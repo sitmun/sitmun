@@ -12,7 +12,6 @@ import {
 } from '../helpers/template';
 import { importLiteralCsv, openLiteralTranslations } from '../helpers/literal-csv';
 import { uniqueValue } from '../helpers/form';
-import { urls } from '../../ports.mjs';
 
 /** Français — non-default; safe to toggle enabled in N5/N13. */
 const FR_LANGUAGE_ID = 5;
@@ -198,7 +197,7 @@ test.describe('Templates + language.default i18n cluster', () => {
         element: plantilla.id,
         column: 'Task.name',
         translation: i18nName,
-        language: `${urls.backend}/api/languages/${overlayLangId}`,
+        language: `http://localhost/api/languages/${overlayLangId}`,
       },
     });
     expect(translationCreate.ok(), await translationCreate.text()).toBeTruthy();

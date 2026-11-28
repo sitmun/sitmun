@@ -9,7 +9,9 @@ import {
   readViewerCredentials,
   TERRITORY_ID,
 } from './fixtures';
-import { ports, urls } from '../ports.mjs';
+import { urls } from '../ports.mjs';
+
+const WMS_STUB = urls.wmsStub.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Map Legend task (#164): DiBa/ArcGIS-style WMS exposes Style/LegendURL (Capas “i”
@@ -221,7 +223,7 @@ test.describe('Map Legend task (#164)', () => {
     await expect(capasLegendImg.first()).toBeAttached({ timeout: 60_000 });
     await expect(capasLegendImg.first()).toHaveAttribute(
       'data-img',
-      new RegExp(`${ports.wmsStub}/legend|/legend\\?layer=`, 'i'),
+      new RegExp(`${WMS_STUB}/legend|/legend\\?layer=`, 'i'),
     );
 
     await openLegendPanel(page);
@@ -235,7 +237,7 @@ test.describe('Map Legend task (#164)', () => {
       (await legendImg.first().getAttribute('src')) ||
       (await legendImg.first().getAttribute('data-img'));
     expect(src, 'legend task must show a non-empty image src').toBeTruthy();
-    expect(src!).toMatch(new RegExp(`legend|data:image|\\.png|base64|${ports.wmsStub}`, 'i'));
+    expect(src!).toMatch(new RegExp(`legend|data:image|\\.png|base64|${WMS_STUB}`, 'i'));
   });
 
   test('folds legend symbols from the heading without redrawing the entry', async ({

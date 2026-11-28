@@ -218,7 +218,7 @@ test.describe('Saved service layers', () => {
         queryableFeatureEnabled: false,
         useAllStyles: false,
         blocked: false,
-        service: `${urls.backend}/api/services/${serviceId}`,
+        service: `http://localhost/api/services/${serviceId}`,
       },
     });
     expect(layer.ok(), await layer.text()).toBeTruthy();

@@ -4,29 +4,30 @@
  * the admin/viewer E2E proxy configs, so two checkouts can run suites at once.
  */
 const BASE = {
-  admin: 4300,
-  viewer: 4400,
-  backend: 18080,
-  gateway: 18081,
-  proxy: 18082,
-  mbtiles: 18084,
-  wmsStub: 18093,
-  wmtsStub: 18094,
+  backend: 29200,
+  gateway: 29201,
+  proxy: 29202,
+  mbtiles: 29203,
+  wmsStub: 29204,
+  wmtsStub: 29205,
+  admin: 29206,
+  viewer: 29207,
 };
 
-// Base ports differ by less than 1000 or by about 13,700, so a multiple of 1000
-// up to 30000 never lands on another checkout's port and stays below the
-// macOS ephemeral range (49152).
-const MAX_OFFSET = 30_000;
+// 29200-29299 has no IANA TCP assignment (registry read 2026-11-28) and sits below
+// the Linux ephemeral range (32768). A block of 8 and a step of 10 give each of up
+// to 10 checkouts its own ports inside that range.
+const STEP = 10;
+const MAX_OFFSET = 90;
 
 function readOffset(raw) {
   if (raw === undefined || raw === '') {
     return 0;
   }
   const offset = Number(raw);
-  if (!Number.isInteger(offset) || offset < 0 || offset > MAX_OFFSET || offset % 1000 !== 0) {
+  if (!Number.isInteger(offset) || offset < 0 || offset > MAX_OFFSET || offset % STEP !== 0) {
     throw new Error(
-      `SITMUN_E2E_PORT_OFFSET must be a multiple of 1000 from 0 to ${MAX_OFFSET}, got "${raw}"`,
+      `SITMUN_E2E_PORT_OFFSET must be a multiple of ${STEP} from 0 to ${MAX_OFFSET}, got "${raw}"`,
     );
   }
   return offset;
@@ -38,7 +39,7 @@ export const ports = Object.freeze(
   Object.fromEntries(Object.entries(BASE).map(([name, port]) => [name, port + portOffset])),
 );
 
-// Stubs and the gateway bind 127.0.0.1 only; the rest bind every interface.
+// Stubs and the gateway bind 127.0.0.1 only, admin `ng serve` binds ::1, the rest bind every interface.
 export const urls = Object.freeze({
   admin: `http://localhost:${ports.admin}`,
   viewer: `http://localhost:${ports.viewer}`,
@@ -48,4 +49,7 @@ export const urls = Object.freeze({
   mbtiles: `http://127.0.0.1:${ports.mbtiles}`,
   wmsStub: `http://127.0.0.1:${ports.wmsStub}`,
   wmtsStub: `http://127.0.0.1:${ports.wmtsStub}`,
+  // The mobile gateway forwards here: one address, and the Host the backend builds links from.
+  backendIpv4: `http://127.0.0.1:${ports.backend}`,
+  proxyIpv4: `http://127.0.0.1:${ports.proxy}`,
 });

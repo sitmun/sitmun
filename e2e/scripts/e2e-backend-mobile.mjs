@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeH2Changelog } from './e2e-h2-changelog.mjs';
 import { attachChildLifecycle, fail, isWindows, spawnDetached } from './e2e-process.mjs';
-import { ports } from '../ports.mjs';
+import { ports, urls } from '../ports.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const stackRoot = resolve(__dirname, '../..');
@@ -34,7 +34,7 @@ const springArgs = [
   '--spring.datasource.password=',
   `--spring.liquibase.change-log=file:${changelog}`,
   '--server.forward-headers-strategy=framework',
-  `--sitmun.proxy-middleware.url=http://localhost:${ports.gateway}/middleware`,
+  `--sitmun.proxy-middleware.url=${urls.gateway}/middleware`,
 ].join(' ');
 
 const child = spawnDetached(gradlew, [':sitmun-backend:bootRun', '--no-daemon', `--args=${springArgs}`], {

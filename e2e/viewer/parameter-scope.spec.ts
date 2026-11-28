@@ -143,8 +143,8 @@ async function createScopedParameters(admin: APIRequestContext): Promise<void> {
   });
   expect(login.ok(), `admin login failed: ${login.status()}`).toBeTruthy();
 
-  const service = `${urls.backend}/api/services/${SERVICE_ID}`;
-  const cartography = `${urls.backend}/api/cartographies/${CARTOGRAPHY_ID}`;
+  const service = `http://localhost/api/services/${SERVICE_ID}`;
+  const cartography = `http://localhost/api/cartographies/${CARTOGRAPHY_ID}`;
   await postParameter(admin, '/backend/api/service-parameters', {
     name: 'E2E_PROTOCOL',
     value: 'protocol',
@@ -213,7 +213,7 @@ async function createProxiedCartography(
     `create ${type} service failed: ${createdService.status()} ${await createdService.text()}`,
   ).toBeTruthy();
   const serviceId = idFrom(createdService.headers().location ?? '', 'services');
-  const service = `${urls.backend}/api/services/${serviceId}`;
+  const service = `http://localhost/api/services/${serviceId}`;
 
   const createdLayer = await admin.post('/backend/api/cartographies', {
     headers: ADMIN_HEADERS,
@@ -232,7 +232,7 @@ async function createProxiedCartography(
     `create ${type} cartography failed: ${createdLayer.status()} ${await createdLayer.text()}`,
   ).toBeTruthy();
   const cartographyId = idFrom(createdLayer.headers().location ?? '', 'cartographies');
-  const cartography = `${urls.backend}/api/cartographies/${cartographyId}`;
+  const cartography = `http://localhost/api/cartographies/${cartographyId}`;
 
   const permissions = await admin.get('/backend/api/cartographies/10004/permissions', {
     headers: { 'X-SITMUN-Client': 'admin' },
@@ -252,7 +252,7 @@ async function createProxiedCartography(
     headers: ADMIN_HEADERS,
     data: {
       cartography,
-      territory: `${urls.backend}/api/territories/${TERRITORY_ID}`,
+      territory: `http://localhost/api/territories/${TERRITORY_ID}`,
     },
   });
   expect(
@@ -263,7 +263,7 @@ async function createProxiedCartography(
 }
 
 async function serviceUri(admin: APIRequestContext, cartographyId: number): Promise<string> {
-  return `${urls.backend}/api/services/${await serviceIdOf(admin, cartographyId)}`;
+  return `http://localhost/api/services/${await serviceIdOf(admin, cartographyId)}`;
 }
 
 async function serviceIdOf(admin: APIRequestContext, cartographyId: number): Promise<number> {

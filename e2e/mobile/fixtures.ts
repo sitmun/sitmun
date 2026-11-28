@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { ports, urls } from '../ports.mjs';
+import { urls } from '../ports.mjs';
 
 export const MOBILE_FIXTURE_FILE = path.join(process.cwd(), 'e2e', '.auth', 'mobile.json');
 export const EDITION_APP_ID = 10001;
@@ -10,7 +10,7 @@ export const WMTS_SERVICE_ID = 10001;
 export const WMTS_LAYER_ID = 10001;
 export const WMTS_UPSTREAM_URL = `${urls.wmtsStub}/wmts`;
 
-export const GATEWAY = `http://localhost:${ports.gateway}`;
+export const GATEWAY = urls.gateway;
 export const BACKEND = `${GATEWAY}/backend`;
 export const MIDDLEWARE = `${GATEWAY}/middleware`;
 

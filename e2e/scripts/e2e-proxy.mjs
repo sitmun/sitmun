@@ -39,7 +39,7 @@ try {
 // Playwright starts webServers in parallel; proxy config fetch needs backend first.
 await waitForHttpOk(BACKEND_HEALTH_URL, BACKEND_WAIT_MS, prefix);
 
-console.error(`[e2e-proxy] Starting proxy middleware on port ${ports.proxy}...`);
+console.error(`[e2e-proxy] Starting proxy middleware on ${urls.proxy}...`);
 
 const child = spawnDetached(gradlew, [':sitmun-proxy:bootRun', '--no-daemon', `--args=--server.port=${ports.proxy}`], {
   cwd: stackRoot,

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
-import { ports, urls } from './ports.mjs';
+import { urls } from './ports.mjs';
 
 const repoRoot = path.resolve(__dirname, '..');
 
@@ -19,7 +19,7 @@ export default defineConfig({
     ? [['line'], ['html', { open: 'never', outputFolder: path.join(repoRoot, 'playwright-report') }]]
     : [['list'], ['html', { open: 'never', outputFolder: path.join(repoRoot, 'playwright-report') }]],
   use: {
-    baseURL: `http://localhost:${ports.gateway}`,
+    baseURL: urls.gateway,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

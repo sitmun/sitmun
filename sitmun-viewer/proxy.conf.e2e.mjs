@@ -1,7 +1,7 @@
-import { ports, urls } from '../e2e/ports.mjs';
+import { urls } from '../e2e/ports.mjs';
 
 const forwarded = (prefix) => ({
-  'X-Forwarded-Host': `localhost:${ports.viewer}`,
+  'X-Forwarded-Host': new URL(urls.viewer).host,
   'X-Forwarded-Proto': 'http',
   'X-Forwarded-Prefix': prefix,
 });

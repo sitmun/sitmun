@@ -43,7 +43,7 @@ test.describe('Layer form feature information', () => {
         queryableFeatureEnabled: false,
         useAllStyles: false,
         blocked: false,
-        service: `${urls.backend}/api/services/${serviceId}`,
+        service: `http://localhost/api/services/${serviceId}`,
       },
     });
     expect(layer.ok(), `create layer: ${layer.status()} ${await layer.text()}`).toBeTruthy();

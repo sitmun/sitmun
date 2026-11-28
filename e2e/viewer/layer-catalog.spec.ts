@@ -25,7 +25,6 @@ import {
   UPSTREAM_URL,
   UPSTREAM_USER,
 } from './fixtures';
-import { urls } from '../ports.mjs';
 
 /**
  * Layer catalog DOM contract for #45.
@@ -1877,7 +1876,7 @@ async function seedWfsCatalogLeaf(admin: APIRequestContext): Promise<WfsSeed> {
     `create WFS service failed: ${createdService.status()} ${await createdService.text()}`,
   ).toBeTruthy();
   const serviceId = idFrom(createdService.headers().location ?? '', 'services');
-  const service = `${urls.backend}/api/services/${serviceId}`;
+  const service = `http://localhost/api/services/${serviceId}`;
 
   const createdLayer = await admin.post('/backend/api/cartographies', {
     headers: ADMIN_JSON,
@@ -1896,7 +1895,7 @@ async function seedWfsCatalogLeaf(admin: APIRequestContext): Promise<WfsSeed> {
     `create WFS cartography failed: ${createdLayer.status()} ${await createdLayer.text()}`,
   ).toBeTruthy();
   const cartographyId = idFrom(createdLayer.headers().location ?? '', 'cartographies');
-  const cartography = `${urls.backend}/api/cartographies/${cartographyId}`;
+  const cartography = `http://localhost/api/cartographies/${cartographyId}`;
 
   const permissions = await admin.get('/backend/api/cartographies/10004/permissions', {
     headers: { 'X-SITMUN-Client': 'admin' },
@@ -1916,7 +1915,7 @@ async function seedWfsCatalogLeaf(admin: APIRequestContext): Promise<WfsSeed> {
     headers: ADMIN_JSON,
     data: {
       cartography,
-      territory: `${urls.backend}/api/territories/${TERRITORY_ID}`,
+      territory: `http://localhost/api/territories/${TERRITORY_ID}`,
     },
   });
   expect(
@@ -1954,7 +1953,7 @@ async function seedWfsCatalogLeaf(admin: APIRequestContext): Promise<WfsSeed> {
         element: parameterId,
         column: 'CartographyParameter.value',
         translation: field.translated,
-        language: `${urls.backend}/api/languages/${uiLanguage.id}`,
+        language: `http://localhost/api/languages/${uiLanguage.id}`,
       },
     });
     expect(
@@ -1976,8 +1975,8 @@ async function seedWfsCatalogLeaf(admin: APIRequestContext): Promise<WfsSeed> {
     headers: ADMIN_JSON,
     data: {
       name: WFS_LEAF_TITLE,
-      tree: `${urls.backend}/api/trees/${treeId}`,
-      parent: `${urls.backend}/api/tree-nodes/${CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID}`,
+      tree: `http://localhost/api/trees/${treeId}`,
+      parent: `http://localhost/api/tree-nodes/${CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID}`,
       cartography,
       queryableActive: true,
       visible: true,

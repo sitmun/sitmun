@@ -1,4 +1,4 @@
-import { ports, urls } from '../e2e/ports.mjs';
+import { urls } from '../e2e/ports.mjs';
 
 export default {
   '/backend': {
@@ -7,7 +7,7 @@ export default {
     changeOrigin: true,
     pathRewrite: { '^/backend': '' },
     headers: {
-      'X-Forwarded-Host': `localhost:${ports.admin}`,
+      'X-Forwarded-Host': new URL(urls.admin).host,
       'X-Forwarded-Proto': 'http',
       'X-Forwarded-Prefix': '/backend',
     },

@@ -163,18 +163,18 @@ Rerun the suite outside the sandbox. A missing browser executable is environment
 
 [`e2e/ports.mjs`](ports.mjs) holds every port. Configs, specs, `e2e/scripts/`, the admin and viewer `proxy.conf.e2e.mjs`, and `sitmun-viewer/scripts/serve-e2e.mjs` import it. The Menorca fixture gets the WMS stub URL as the Liquibase property `e2eWmsStubUrl`.
 
-`SITMUN_E2E_PORT_OFFSET` shifts every port. It must be a multiple of 1000 from 0 to 30000; anything else fails at config load. Unset means 0.
+`SITMUN_E2E_PORT_OFFSET` shifts every port. It must be a multiple of 10 from 0 to 90; anything else fails at config load. Unset means 0. The ports stay inside 29200–29299, which has no IANA TCP assignment and sits below the Linux ephemeral range.
 
 | Process | Port (offset 0) |
 | ------- | ---- |
-| Admin (`ng serve` E2E) | 4300 |
-| Viewer (static `serve-e2e`) | 4400 |
-| Backend (`bootRun` H2) | 18080 |
-| Mobile gateway (`/backend`, `/middleware`) | 18081 |
-| Proxy middleware | 18082 |
-| MBTiles (internal; not on gateway) | 18084 |
-| Secured WMS stub | 18093 |
-| WMTS stub | 18094 |
+| Backend (`bootRun` H2) | 29200 |
+| Mobile gateway (`/backend`, `/middleware`) | 29201 |
+| Proxy middleware | 29202 |
+| MBTiles (internal; not on gateway) | 29203 |
+| Secured WMS stub | 29204 |
+| WMTS stub | 29205 |
+| Admin (`ng serve` E2E) | 29206 |
+| Viewer (static `serve-e2e`) | 29207 |
 
 The suite starts its own processes and fails if a port is already in use (`reuseExistingServer: false`). Run a second suite from another checkout with its own offset:
 
@@ -182,8 +182,10 @@ The suite starts its own processes and fails if a port is already in use (`reuse
 # checkout A
 pnpm run e2e:viewer
 # checkout B, at the same time
-SITMUN_E2E_PORT_OFFSET=1000 pnpm run e2e
+SITMUN_E2E_PORT_OFFSET=10 pnpm run e2e
 ```
+
+The offset prevents port clashes, not memory pressure. On a 16 GB machine, two suites at once is the limit: a third pushed swap to 16 of 17 GB and failed UI waits. `SITMUN_E2E_SKIP_BUILD=1` reuses `sitmun-viewer/dist` instead of building it again, which removes the largest memory spike. Use it only when that build matches the viewer source.
 
 ## Commands
 

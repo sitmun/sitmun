@@ -3,10 +3,9 @@
  * Local WMTS stub for Playwright (Background Map GEO 1/2 layer names topo / orto).
  */
 import { createServer } from 'node:http';
-import { ports } from '../ports.mjs';
+import { urls } from '../ports.mjs';
 
-const HOST = '127.0.0.1';
-const PORT = ports.wmtsStub;
+const { hostname: HOST, port: PORT } = new URL(urls.wmtsStub);
 
 const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
 <Capabilities xmlns="http://www.opengis.net/wmts/1.0"
@@ -22,12 +21,12 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
   <!-- API-SITNA reads OperationsMetadata to pick the request encoding. -->
   <ows:OperationsMetadata>
     <ows:Operation name="GetCapabilities">
-      <ows:DCP><ows:HTTP><ows:Get xlink:href="http://${HOST}:${PORT}/wmts?">
+      <ows:DCP><ows:HTTP><ows:Get xlink:href="${urls.wmtsStub}/wmts?">
         <ows:Constraint name="GetEncoding"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint>
       </ows:Get></ows:HTTP></ows:DCP>
     </ows:Operation>
     <ows:Operation name="GetTile">
-      <ows:DCP><ows:HTTP><ows:Get xlink:href="http://${HOST}:${PORT}/wmts?">
+      <ows:DCP><ows:HTTP><ows:Get xlink:href="${urls.wmtsStub}/wmts?">
         <ows:Constraint name="GetEncoding"><ows:AllowedValues><ows:Value>KVP</ows:Value></ows:AllowedValues></ows:Constraint>
       </ows:Get></ows:HTTP></ows:DCP>
     </ows:Operation>
@@ -48,7 +47,7 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <TileMatrixSet>EPSG:3857</TileMatrixSet>
       </TileMatrixSetLink>
       <ResourceURL format="image/png" resourceType="tile"
-        template="http://${HOST}:${PORT}/wmts/tile/topo/{TileMatrix}/{TileCol}/{TileRow}.png"/>
+        template="${urls.wmtsStub}/wmts/tile/topo/{TileMatrix}/{TileCol}/{TileRow}.png"/>
     </Layer>
     <Layer>
       <ows:Title>orto</ows:Title>
@@ -61,7 +60,7 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <TileMatrixSet>EPSG:25831</TileMatrixSet>
       </TileMatrixSetLink>
       <ResourceURL format="image/png" resourceType="tile"
-        template="http://${HOST}:${PORT}/wmts/tile/orto/{TileMatrix}/{TileCol}/{TileRow}.png"/>
+        template="${urls.wmtsStub}/wmts/tile/orto/{TileMatrix}/{TileCol}/{TileRow}.png"/>
     </Layer>
     <Layer>
       <ows:Title>E2E Layer</ows:Title>
@@ -74,7 +73,7 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <TileMatrixSet>EPSG:25831</TileMatrixSet>
       </TileMatrixSetLink>
       <ResourceURL format="image/png" resourceType="tile"
-        template="http://${HOST}:${PORT}/wmts/tile/e2e-layer/{TileMatrix}/{TileCol}/{TileRow}.png"/>
+        template="${urls.wmtsStub}/wmts/tile/e2e-layer/{TileMatrix}/{TileCol}/{TileRow}.png"/>
     </Layer>
     <!-- Web Mercator only: a WMTS background whose grid differs from the map CRS (#380). -->
     <Layer>
@@ -88,7 +87,7 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <TileMatrixSet>EPSG:3857</TileMatrixSet>
       </TileMatrixSetLink>
       <ResourceURL format="image/png" resourceType="tile"
-        template="http://${HOST}:${PORT}/wmts/tile/merc/{TileMatrix}/{TileCol}/{TileRow}.png"/>
+        template="${urls.wmtsStub}/wmts/tile/merc/{TileMatrix}/{TileCol}/{TileRow}.png"/>
     </Layer>
     <TileMatrixSet>
       <ows:Identifier>EPSG:25831</ows:Identifier>
@@ -152,7 +151,7 @@ function fail(message) {
 const server = createServer((req, res) => {
   // The viewer suite loads the stub from the browser on the viewer origin.
   res.setHeader('Access-Control-Allow-Origin', '*');
-  const url = new URL(req.url ?? '/', `http://${HOST}:${PORT}`);
+  const url = new URL(req.url ?? '/', urls.wmtsStub);
   if (req.method === 'GET' && url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
@@ -182,7 +181,7 @@ const server = createServer((req, res) => {
 
 server.on('error', (error) => fail(`Failed to bind ${HOST}:${PORT}: ${error.message}`));
 server.listen(PORT, HOST, () => {
-  console.error(`[e2e-wmts-stub] listening on http://${HOST}:${PORT}`);
+  console.error(`[e2e-wmts-stub] listening on ${urls.wmtsStub}`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {

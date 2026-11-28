@@ -8,12 +8,11 @@ import {
   uniqueValue,
   waitForFormReady,
 } from './form';
-import { urls } from '../../ports.mjs';
 
 export const POSITIONS_TAB =
   /Data associated to territory|Puestos por territorio|Positions par territoire/i;
 export const ADMIN_HEADERS = { 'X-SITMUN-Client': 'admin' };
-export const TERRITORY_URI = `${urls.backend}/api/territories/10001`;
+export const TERRITORY_URI = 'http://localhost/api/territories/10001';
 export const EN_CREATED_DATE_HEADER = 'Valid from';
 export const EN_EXPIRATION_DATE_HEADER = 'Valid until';
 export const ES_CREATED_DATE_HEADER = 'Fecha de alta';
@@ -44,7 +43,7 @@ type PositionBody = {
 };
 
 export function userUri(id: number): string {
-  return `${urls.backend}/api/users/${id}`;
+  return `http://localhost/api/users/${id}`;
 }
 
 export async function createUserViaForm(

@@ -25,7 +25,7 @@ if (!existsSync(proxyRoot) || !existsSync(gradlew)) {
 
 await waitForHttpOk(BACKEND_HEALTH_URL, BACKEND_WAIT_MS, prefix);
 
-console.error(`[e2e-proxy-mobile] Starting proxy middleware on port ${ports.proxy}...`);
+console.error(`[e2e-proxy-mobile] Starting proxy middleware on ${urls.proxy}...`);
 
 const child = spawnDetached(
   gradlew,
