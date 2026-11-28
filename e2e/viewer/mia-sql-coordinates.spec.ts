@@ -8,6 +8,7 @@ import {
   loginAndOpenMap,
 } from './helpers/mia';
 import { ADMIN_HEADERS, createSqlTask, grant, loginAdmin } from './helpers/tasks';
+import { urls } from '../ports.mjs';
 
 const RENDER_PATH = '/api/tasks/template/more-info-advanced/render';
 
@@ -17,7 +18,7 @@ const RENDER_PATH = '/api/tasks/template/more-info-advanced/render';
  */
 test.describe('MIA click coordinates to a SQL child', () => {
   test('SQL child binds the clicked X and Y', async ({ page, playwright }) => {
-    const admin = await playwright.request.newContext({ baseURL: 'http://localhost:4400' });
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
     const created: number[] = [];
     try {
       await loginAdmin(admin);

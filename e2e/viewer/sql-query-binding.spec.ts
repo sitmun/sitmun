@@ -1,12 +1,13 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { APP_ID, ROLE_ID, TERRITORY_ID, readViewerCredentials } from './fixtures';
+import { urls } from '../ports.mjs';
 import { ADMIN_HEADERS, createSqlTask, loginAdmin } from './helpers/tasks';
 
 test.describe('SQL query binding', () => {
   test('an undeclared key is rejected', async ({ playwright }) => {
-    const admin = await playwright.request.newContext({ baseURL: 'http://localhost:4400' });
-    const viewer = await playwright.request.newContext({ baseURL: 'http://localhost:4400' });
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
     try {
       await loginAdmin(admin);
       const taskId = await createSqlTask(admin, 'SELECT 1 AS n', []);
@@ -22,8 +23,8 @@ test.describe('SQL query binding', () => {
   });
 
   test('territory id, a quoted user, provided and optional values, and the row cap', async ({ playwright }) => {
-    const admin = await playwright.request.newContext({ baseURL: 'http://localhost:4400' });
-    const viewer = await playwright.request.newContext({ baseURL: 'http://localhost:4400' });
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
     try {
       await loginAdmin(admin);
       const token = await proxyToken(viewer);
