@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Map**: Opening the overview map no longer shows «Some services are unavailable due to a configuration issue» ([#421](https://github.com/sitmun/sitmun/issues/421)).
 - **Map**: A background that cannot be loaded is skipped with a warning that names it (`map.warning.baseLayerSkipped`), and the map and the other backgrounds load ([#380](https://github.com/sitmun/sitmun/issues/380)).
 - **Map**: An application with more than one of Scale, Scale Bar and Scale Selector shows all of them, stacked in the bottom-right corner, without the «Configuration conflict» message ([#374](https://github.com/sitmun/sitmun/issues/374)).
+- **Map**: A click on the map no longer sends GetFeatureInfo for a layer whose tree node has Consultable (`queryableActive`) off, or whose GFI toggle in Capas is off ([#377](https://github.com/sitmun/sitmun/issues/377)). Both set `layer.options.sitmunGfiEnabled` to false, and `FeatureInfoControlHandler` advised `TC.wrap.layer.Raster.prototype.getInfo` to report such a layer as not queryable. API-SITNA 4.10 never sets `TC.wrap.layer.Raster`, so the advice was never installed and only the cartography flag (through GetCapabilities `queryable`) took effect. The handler now advises the `RasterWrapper` that `api-sitna/TC/ol/layer/Raster.js` exports, the object whose `getInfo` the map click reads. `e2e/viewer/gfi-node-consultable.spec.ts` covers it.
 
 ## [1.3.0] - 2026-11-12
 
