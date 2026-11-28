@@ -19,6 +19,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ports } from '../ports.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const GFI_XML_PATH = join(__dirname, '../mia-cross/fixtures/gfi-34_TOPO_TX.xml');
@@ -64,7 +65,7 @@ const GFI_JSON = JSON.stringify({
 
 
 const HOST = '127.0.0.1';
-const PORT = 18093;
+const PORT = ports.wmsStub;
 const USER = 'e2e-wms';
 const PASSWORD = 'e2e-wms-secret';
 const EXPECTED_AUTH = `Basic ${Buffer.from(`${USER}:${PASSWORD}`).toString('base64')}`;

@@ -8,6 +8,7 @@ import {
   waitForFormReady,
 } from '../helpers/form';
 import type { APIRequestContext, ConsoleMessage, Page } from '@playwright/test';
+import { urls } from '../../ports.mjs';
 
 const FEATURE_INFORMATION_TAB =
   /Alphanumeric information|Información alfanumérica|Informació alfanumèrica|Informacion alfanumerica|Information alphanumérique/i;
@@ -182,8 +183,8 @@ test.describe('Layers form', () => {
           'Content-Type': 'application/json',
         },
         data: {
-          cartography: `http://localhost:18080/api/cartographies/${id}`,
-          territory: `http://localhost:18080/api/territories/${territory.id}`,
+          cartography: `${urls.backend}/api/cartographies/${id}`,
+          territory: `${urls.backend}/api/territories/${territory.id}`,
         },
       });
       expect(

@@ -8,6 +8,7 @@ import {
   uniqueValue,
   waitForFormReady,
 } from '../helpers/form';
+import { urls } from '../../ports.mjs';
 
 const ADMIN_HEADERS = {
   'X-SITMUN-Client': 'admin',
@@ -80,7 +81,7 @@ async function createTouristicTreeWithMenu(
     data: {
       name: menuName,
       type: 'menu',
-      tree: `http://localhost:18080/api/trees/${tree.id}`,
+      tree: `${urls.backend}/api/trees/${tree.id}`,
     },
   });
   expect(
@@ -98,8 +99,8 @@ async function createTouristicTreeWithMenu(
     data: {
       name: childName,
       type: 'list',
-      tree: `http://localhost:18080/api/trees/${tree.id}`,
-      parent: `http://localhost:18080/api/tree-nodes/${menu.id}`,
+      tree: `${urls.backend}/api/trees/${tree.id}`,
+      parent: `${urls.backend}/api/tree-nodes/${menu.id}`,
     },
   });
   expect(

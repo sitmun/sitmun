@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { createServer, request as httpRequest } from 'node:http';
+import { ports } from '../ports.mjs';
 
 const HOST = '127.0.0.1';
-const PORT = 18081;
+const PORT = ports.gateway;
 
 const ROUTES = [
-  { prefix: '/backend', target: 'http://127.0.0.1:18080' },
-  { prefix: '/middleware', target: 'http://127.0.0.1:18082' },
+  { prefix: '/backend', target: `http://127.0.0.1:${ports.backend}` },
+  { prefix: '/middleware', target: `http://127.0.0.1:${ports.proxy}` },
 ];
 
 function fail(message) {

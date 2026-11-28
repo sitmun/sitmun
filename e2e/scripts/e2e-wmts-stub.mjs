@@ -3,9 +3,10 @@
  * Local WMTS stub for Playwright (Background Map GEO 1/2 layer names topo / orto).
  */
 import { createServer } from 'node:http';
+import { ports } from '../ports.mjs';
 
 const HOST = '127.0.0.1';
-const PORT = 18094;
+const PORT = ports.wmtsStub;
 
 const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
 <Capabilities xmlns="http://www.opengis.net/wmts/1.0"
@@ -149,7 +150,7 @@ function fail(message) {
 }
 
 const server = createServer((req, res) => {
-  // The viewer suite loads the stub from the browser (localhost:4400), a different origin.
+  // The viewer suite loads the stub from the browser on the viewer origin.
   res.setHeader('Access-Control-Allow-Origin', '*');
   const url = new URL(req.url ?? '/', `http://${HOST}:${PORT}`);
   if (req.method === 'GET' && url.pathname === '/health') {
