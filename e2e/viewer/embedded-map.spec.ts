@@ -117,7 +117,8 @@ test.describe('Embedded map', () => {
       throw new Error('missing embedded map frame');
     }
     await frame.waitForLoadState('load');
-    // A refused frame (X-Frame-Options, frame-ancestors) commits an error URL, not src.
+    // A refused frame (X-Frame-Options, frame-ancestors, local network access) commits
+    // an error URL, not src.
     expect(frame.url()).toBe(src);
 
     const embedded = page.frameLocator('iframe[name="sitmun"]');
