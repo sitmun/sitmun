@@ -210,7 +210,6 @@ const LEGEND_PNG = Buffer.from(
   'base64',
 );
 
-// OpenLayers draws the image at its pixel size, so a fixed 1×1 body paints about one pixel, off the overview canvas.
 function getMapPng(url) {
   const size = (name) => {
     const key = [...url.searchParams.keys()].find((k) => k.toLowerCase() === name);
