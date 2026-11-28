@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Stack
 
 - **CI**: An upgrade from 1.3.0 runs on PostgreSQL 12, PostgreSQL 16, and Oracle 23ai. It installs the published 1.3.0 backend image, then checks that this tree's backend starts on that database and that every 1.3.0 changeset keeps its checksum.
+- **MIA**: A More Info Advanced child task can map `clickX` and `clickY`, the map coordinates of the identify click. `e2e/viewer/mia-sql-coordinates.spec.ts` binds them in a SQL child ([#359](https://github.com/sitmun/sitmun/issues/359)).
 - **E2E**: `viewer-embedded` opens the embedded map without login, in a cross-origin `iframe`, and for a non-public app; the map now uses the address language ([#416](https://github.com/sitmun/sitmun/issues/416)). See `sitmun-viewer/CHANGELOG.md`.
 - **Database**: [docs/database-changelogs.md](docs/database-changelogs.md) sets one policy for Liquibase changes after 1.3.0 in all six trees, enforced by `check_changelog_immutability.py` and `test_changelog_logical_paths.py`. A database that ran the earlier 1.3.1 ids of the #403 fix records the new ids as `MARK_RAN`.
 - **E2E**: The root Playwright suites bind ports 29200–29207 instead of 4300, 4400 and 18080–18094. `SITMUN_E2E_PORT_OFFSET` (a multiple of 10, up to 90) shifts them, so two checkouts can run suites at the same time. See `e2e/README.md` § Owned ports.
@@ -33,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **E2E**: The commands in `e2e/README.md` pass `--project=…` straight to Playwright. With `pnpm run e2e -- --project=admin-forms`, pnpm passed the `--` on and Playwright ignored what followed, so the whole suite ran ([#429](https://github.com/sitmun/sitmun/issues/429)).
 - **E2E**: The admin SQL query test specs type into the add-parameter dialog only once its Name field has focus. The dialog moves focus to Name when its open animation ends, so on a slow runner the label typed earlier went into Name and the reserved-name error never showed. The specs also open **Probar** only once the save-first hint is gone and the button is enabled, so a test fails in 10 s with that state instead of timing out at 60 s ([#432](https://github.com/sitmun/sitmun/issues/432)).
 - **E2E**: The overview-through-proxy spec waits for the map and the overview to load before opening the overview, so a slow runner no longer clicks a tab with no handler yet ([#421](https://github.com/sitmun/sitmun/issues/421)).
+- **E2E**: The MIA PDF export specs use the download bar of their own Plantilla. A second MIA on the layer adds a bar in a hidden tab, and the check failed on two bars ([#309](https://github.com/sitmun/sitmun/issues/309)).
 
 #### Backend Core
 
@@ -64,6 +66,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Map**: Consultable off and the Capas GFI toggle stop map-click GetFeatureInfo again ([#377](https://github.com/sitmun/sitmun/issues/377)). See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: Loaded Layers rows keep their chevron ([#172](https://github.com/sitmun/sitmun/issues/172)). See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: Share links restore the 3D camera ([#175](https://github.com/sitmun/sitmun/issues/175)). See `sitmun-viewer/CHANGELOG.md`.
+- **Map**: A click on the overview tab while the map loads opens the overview ([#450](https://github.com/sitmun/sitmun/issues/450)). See `sitmun-viewer/CHANGELOG.md`.
 
 #### Mobile Editor
 

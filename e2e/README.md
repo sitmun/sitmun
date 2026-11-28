@@ -79,6 +79,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-sql-query` | `sql-query-binding.spec.ts` | SQL task parameter binding, validation and the 1000-row cap | |
 | `viewer-parameters` | `parameter-scope.spec.ts` | WMS, GETMAP and INFO parameters reach only their operations | |
 | `viewer-mia` | `mia-render.spec.ts` | More Info Advanced overlay: render, errors, re-render, late responses | [sitmun-viewer-app#162](https://github.com/sitmun/sitmun-viewer-app/pull/162) |
+| `viewer-mia` | `mia-sql-coordinates.spec.ts` | A MIA identify sends the clicked X/Y; a SQL child binds them as `${clickX}`/`${clickY}` | [#359](https://github.com/sitmun/sitmun/issues/359) |
 
 - The WMS stub uses Basic auth, serves an open `/legend` PNG, and answers GetFeatureInfo for `34_TOPO_TX` as JSON. The WMTS stub (`e2e:wmts-stub`) also runs. Production Liquibase is not modified.
 - Capas trash-then-clear is covered in viewer Jest (`layer-catalog-control.handler`), not here.
@@ -90,7 +91,7 @@ Starts admin, viewer, proxy, and the WMS stub on one H2. Specs under `e2e/mia-cr
 
 | Spec | Covers |
 |---|---|
-| `mia-template-viewer.spec.ts` | Plantilla HTML and Catalan literals reach the overlay; type-17 PDF export; `language.default` change |
+| `mia-template-viewer.spec.ts` | Plantilla HTML and Catalan literals reach the overlay; type-17 PDF export from its own bar while a second MIA adds another; `language.default` change |
 | `mia-mapping.spec.ts` | A feature attribute mapped to a Plantilla `$param` |
 | `mia-nested-viewer.spec.ts` | Nested Plantilla A→B in the overlay |
 | `mia-public-viewer.spec.ts` | Public-user render and PDF export |
