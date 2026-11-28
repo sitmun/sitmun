@@ -210,11 +210,7 @@ const LEGEND_PNG = Buffer.from(
   'base64',
 );
 
-/**
- * GetMap body: solid red at alpha 127, at the requested WIDTH × HEIGHT as a real WMS answers.
- * OpenLayers draws an image at its own pixel size, so a fixed 1×1 body paints about one pixel,
- * outside the canvas when the request extent is wider than the view (overview map).
- */
+// OpenLayers draws the image at its pixel size, so a fixed 1×1 body paints about one pixel, off the overview canvas.
 function getMapPng(url) {
   const size = (name) => {
     const key = [...url.searchParams.keys()].find((k) => k.toLowerCase() === name);
