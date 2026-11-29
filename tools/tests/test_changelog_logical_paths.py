@@ -5,8 +5,7 @@ Every shipped changeset pins its logicalFilePath (#404). In every Liquibase
 tree, changes after 1.3.0 live in `releases/<version>.yaml`: inline changesets
 that pin `master.xml`, have author `sitmun`, and an id
 `<version>-<issue>-<topic>[-<dbms>]` unique across the trees. The SQL is inline:
-a version file calls no file and has no `releases/<version>/` folder, except the
-two 1.3.1 files in GRANDFATHERED, merged before this rule.
+a version file calls no file, and `releases/` holds no folder.
 
 A version file is read by a strict reader: anything it does not recognise
 fails the test instead of being skipped.
@@ -40,13 +39,6 @@ YAML_CHANGESET = re.compile(r"^(\s*)- changeSet:\s*$", re.M)
 TOP_ITEM = re.compile(r"^  - (\w+):\s*(?:#.*)?$")
 FIELD = re.compile(r"^      (\w+):\s*(.*?)\s*$")
 REFERENCE = re.compile(r"^\s+(?:- )?(?:path|file):\s*(\S+)\s*$")
-# Merged to dev with sqlFile before the inline rule; rule 2 keeps their checksums.
-GRANDFATHERED = {
-    CHANGELOG / "releases/1.3.1-upgrade.yaml": {
-        "1.3.1/00-restore-changelog-filenames.oracle.sql",
-        "1.3.1/00-restore-changelog-filenames.postgresql.sql",
-    },
-}
 
 
 @dataclass(frozen=True)
@@ -163,7 +155,6 @@ def release_tree_problems(tree: Path) -> list[str]:
     rel = shown(tree)
     master = next((tree / name for name in ("db.changelog-master.yaml", "master.xml") if (tree / name).is_file()), None)
     master_text = master.read_text(encoding="utf-8") if master else ""
-    kept = {releases / r for f, refs in GRANDFATHERED.items() if f.parent == releases for r in refs}
     problems: list[str] = []
     for path in sorted(releases.iterdir()):
         name = path.name
@@ -190,12 +181,11 @@ def release_tree_problems(tree: Path) -> list[str]:
         problems += [
             f"{rel}/releases/{path.name}: calls {r}; write the SQL inline in a `sql:` change"
             for r in references
-            if r not in GRANDFATHERED.get(path, set())
         ]
     problems += [
         f"{rel}/releases/{p.relative_to(releases).as_posix()}: no releases/<version>/ folder; write the SQL inline"
         for p in sorted(releases.rglob("*"))
-        if p.is_file() and p.parent != releases and p not in kept
+        if p.is_file() and p.parent != releases
     ]
     return problems
 
