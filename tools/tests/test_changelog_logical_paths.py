@@ -122,6 +122,8 @@ def read_version_file(text: str) -> tuple[list[Changeset], list[str], list[str]]
             reference = REFERENCE.match(line)
             if reference:
                 references.append(_scalar(reference.group(1)))
+        if any("${" in line for line in body) and fields.get("validCheckSum") != "ANY":
+            problems.append(f"line {number}: SQL with a ${{property}} needs `validCheckSum: ANY`; its checksum follows the value")
         found.append(Changeset(fields.get("id", "?"), fields.get("author", "?"), fields.get("logicalFilePath")))
     return found, references, problems
 
@@ -216,6 +218,21 @@ class LogicalPathTest(unittest.TestCase):
         self.assertEqual([Changeset("1.3.1-375-legend-type", "sitmun", "master.xml")], found)
         self.assertEqual(["1.3.1/rows.csv", "1.3.1/01-fix.sql"], references)
         self.assertEqual([], problems)
+
+    def test_sql_with_a_property_needs_any_checksum(self) -> None:
+        text = (
+            "databaseChangeLog:\n"
+            "  - changeSet:\n"
+            "      id: 9.9.9-1-fix\n"
+            "      author: sitmun\n"
+            "      logicalFilePath: master.xml\n"
+            "      changes:\n"
+            "        - sql:\n"
+            "            sql: UPDATE t SET x = '${upgrade.defaultLanguage}'\n"
+        )
+        self.assertEqual(1, len(read_version_file(text)[2]))
+        pinned = text.replace("      changes:\n", "      validCheckSum: ANY\n      changes:\n")
+        self.assertEqual([], read_version_file(pinned)[2])
 
     def test_version_reader_rejects_what_it_cannot_read(self) -> None:
         for text in (

@@ -473,11 +473,6 @@ def sequences(oracle: bool) -> str:
 
 CATCH_UP = LEGACY.parent / "1.2.8-to-1.2.9"
 RELEASE_131 = LEGACY.parents[1] / "releases/1.3.1.yaml"
-# Checksums of the sqlFile form merged on dev (#403): databases that ran it still validate.
-RESTORE_VALID_CHECKSUMS = {
-    "postgresql": "9:ac435edd54c9eaa50dd6bb8194a72fc6",
-    "oracle": "9:9b0620d43d7f9b003752eca48a5b18cc",
-}
 PG_WIDEN = (
     ("stm_fil_gi", "fgi_valuetype", 50),
     ("stm_geoinfo", "geo_type", 50),
@@ -852,7 +847,7 @@ def restore_changeset(dialect: str, sql: str) -> str:
       dbms: {dialect}
       logicalFilePath: master.xml
       runOrder: first
-      validCheckSum: "{RESTORE_VALID_CHECKSUMS[dialect]}"
+      validCheckSum: ANY
       preConditions:
         - onFail: MARK_RAN
         - sqlCheck:

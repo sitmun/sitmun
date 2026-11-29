@@ -5,7 +5,7 @@ databaseChangeLog:
       dbms: postgresql
       logicalFilePath: master.xml
       runOrder: first
-      validCheckSum: "9:ac435edd54c9eaa50dd6bb8194a72fc6"
+      validCheckSum: ANY
       preConditions:
         - onFail: MARK_RAN
         - sqlCheck:
@@ -229,7 +229,7 @@ databaseChangeLog:
       dbms: oracle
       logicalFilePath: master.xml
       runOrder: first
-      validCheckSum: "9:9b0620d43d7f9b003752eca48a5b18cc"
+      validCheckSum: ANY
       preConditions:
         - onFail: MARK_RAN
         - sqlCheck:
