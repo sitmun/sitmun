@@ -31,7 +31,7 @@ TREES = (
 )
 RELEASE_PATH = "master.xml"
 VERSION = r"\d+\.\d+\.\d+"
-VERSION_FILE = re.compile(rf"^({VERSION})(-upgrade)?\.yaml$")
+VERSION_FILE = re.compile(rf"^({VERSION})\.yaml$")
 TOPIC = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # Liquibase's formatted SQL header, `\s*--[\s]*changeset\s+`, case-insensitive.
 SQL_CHANGESET = re.compile(r"^\s*--\s*changeset\s+([^:\s]+):(\S+)(.*)$", re.M | re.I)
@@ -164,8 +164,6 @@ def release_tree_problems(tree: Path) -> list[str]:
         if not match:
             problems.append(f"{rel}/releases/{name}: not <version>.yaml")
             continue
-        if match.group(2) and tree != CHANGELOG:
-            problems.append(f"{rel}/releases/{name}: only the shipped tree has an -upgrade file")
         if f"releases/{name}" not in master_text:
             problems.append(f"{rel}/releases/{name}: not included by the master")
     for path in version_files(tree):

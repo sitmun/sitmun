@@ -472,7 +472,7 @@ def sequences(oracle: bool) -> str:
 
 
 CATCH_UP = LEGACY.parent / "1.2.8-to-1.2.9"
-RELEASE_131_UPGRADE = LEGACY.parents[1] / "releases/1.3.1-upgrade.yaml"
+RELEASE_131 = LEGACY.parents[1] / "releases/1.3.1.yaml"
 # Checksums of the sqlFile form merged on dev (#403): databases that ran it still validate.
 RESTORE_VALID_CHECKSUMS = {
     "postgresql": "9:ac435edd54c9eaa50dd6bb8194a72fc6",
@@ -851,6 +851,7 @@ def restore_changeset(dialect: str, sql: str) -> str:
       author: sitmun
       dbms: {dialect}
       logicalFilePath: master.xml
+      runOrder: first
       validCheckSum: "{RESTORE_VALID_CHECKSUMS[dialect]}"
       preConditions:
         - onFail: MARK_RAN
@@ -865,13 +866,22 @@ def restore_changeset(dialect: str, sql: str) -> str:
 {body}"""
 
 
-def release_131_upgrade(postgres_rows: list[tuple[str, str, str]], oracle_rows: list[tuple[str, str, str]]) -> str:
+def release_131(
+    postgres_rows: list[tuple[str, str, str]], oracle_rows: list[tuple[str, str, str]], current: str
+) -> str:
+    """releases/1.3.1.yaml with the restore changesets first and every other changeset of `current` kept."""
+    others = [
+        item
+        for item in re.split(r"^(?=  - changeSet:)", current, flags=re.M)[1:]
+        if "\n      id: 1.3.1-403-restore-changelog-filenames-" not in item
+    ]
     return (
-        'databaseChangeLog:\n  - property:\n      name: upgrade.defaultLanguage\n      value: ""\n'
+        "databaseChangeLog:\n"
         + restore_changeset("postgresql", restore_filenames(postgres_rows, version_check_postgres(postgres_rows)))
         + restore_changeset(
             "oracle", restore_filenames(oracle_rows, version_check_oracle(oracle_rows), ORACLE_REPLACEMENTS)
         )
+        + "".join(others)
     )
 
 
@@ -882,7 +892,8 @@ def main() -> None:
     CATCH_UP.mkdir(parents=True, exist_ok=True)
     postgres_rows = load_fixture("postgres-16.csv")
     oracle_rows = load_fixture("oracle-23.csv")
-    RELEASE_131_UPGRADE.write_text(release_131_upgrade(postgres_rows, oracle_rows))
+    current = RELEASE_131.read_text() if RELEASE_131.is_file() else ""
+    RELEASE_131.write_text(release_131(postgres_rows, oracle_rows, current))
     (version_check / "00-version-check.postgresql.sql").write_text(version_check_postgres(postgres_rows))
     (version_check / "00-version-check.oracle.sql").write_text(version_check_oracle(oracle_rows))
     (CATCH_UP / "01-catch-up.postgresql.sql").write_text(catch_up("postgresql"))
