@@ -4,8 +4,9 @@
 Every shipped changeset pins its logicalFilePath (#404). In every Liquibase
 tree, changes after 1.3.0 live in `releases/<version>.yaml`: inline changesets
 that pin `master.xml`, have author `sitmun`, and an id
-`<version>-<issue>-<topic>[-<dbms>]` unique across the trees. SQL and CSV files
-those changesets call sit in `releases/<version>/` and hold no changesets.
+`<version>-<issue>-<topic>[-<dbms>]` unique across the trees. The SQL is inline:
+a version file calls no file and has no `releases/<version>/` folder, except the
+two 1.3.1 files in GRANDFATHERED, merged before this rule.
 
 A version file is read by a strict reader: anything it does not recognise
 fails the test instead of being skipped.
@@ -14,6 +15,7 @@ fails the test instead of being skipped.
 from __future__ import annotations
 
 import re
+import tempfile
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,6 +40,13 @@ YAML_CHANGESET = re.compile(r"^(\s*)- changeSet:\s*$", re.M)
 TOP_ITEM = re.compile(r"^  - (\w+):\s*(?:#.*)?$")
 FIELD = re.compile(r"^      (\w+):\s*(.*?)\s*$")
 REFERENCE = re.compile(r"^\s+(?:- )?(?:path|file):\s*(\S+)\s*$")
+# Merged to dev with sqlFile before the inline rule; rule 2 keeps their checksums.
+GRANDFATHERED = {
+    CHANGELOG / "releases/1.3.1-upgrade.yaml": {
+        "1.3.1/00-restore-changelog-filenames.oracle.sql",
+        "1.3.1/00-restore-changelog-filenames.postgresql.sql",
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -137,6 +146,10 @@ def release_problems(version: str, changeset: Changeset) -> list[str]:
     return problems
 
 
+def shown(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
+
+
 def version_files(tree: Path) -> list[Path]:
     releases = tree / "releases"
     return sorted(p for p in releases.glob("*.yaml")) if releases.is_dir() else []
@@ -147,22 +160,18 @@ def release_tree_problems(tree: Path) -> list[str]:
     releases = tree / "releases"
     if not releases.is_dir():
         return []
-    rel = tree.relative_to(ROOT).as_posix()
+    rel = shown(tree)
     master = next((tree / name for name in ("db.changelog-master.yaml", "master.xml") if (tree / name).is_file()), None)
     master_text = master.read_text(encoding="utf-8") if master else ""
+    kept = {releases / r for f, refs in GRANDFATHERED.items() if f.parent == releases for r in refs}
     problems: list[str] = []
-    versions = {m.group(1) for p in releases.glob("*.yaml") if (m := VERSION_FILE.match(p.name))}
     for path in sorted(releases.iterdir()):
         name = path.name
-        if name == ".gitkeep":
+        if name == ".gitkeep" or path.is_dir():
             continue
         match = VERSION_FILE.match(name)
-        if path.is_dir():
-            if name not in versions:
-                problems.append(f"{rel}/releases/{name}/: no releases/{name}.yaml calls it")
-            continue
         if not match:
-            problems.append(f"{rel}/releases/{name}: not <version>.yaml or <version>/")
+            problems.append(f"{rel}/releases/{name}: not <version>.yaml")
             continue
         if match.group(2) and tree != CHANGELOG:
             problems.append(f"{rel}/releases/{name}: only the shipped tree has an -upgrade file")
@@ -178,26 +187,16 @@ def release_tree_problems(tree: Path) -> list[str]:
         problems += [
             f"{rel}/releases/{path.name}: {c.id}: {p}" for c in found for p in release_problems(version, c)
         ]
-        for reference in references:
-            target = releases / reference
-            if not reference.startswith(f"{version}/") or "/" in reference.removeprefix(f"{version}/"):
-                problems.append(f"{rel}/releases/{path.name}: {reference} is not in releases/{version}/")
-            elif not target.is_file():
-                problems.append(f"{rel}/releases/{path.name}: {reference} does not exist")
-    for folder in sorted(p for p in releases.iterdir() if p.is_dir()):
-        called = {
-            r
-            for f in releases.glob(f"{folder.name}*.yaml")
-            for r in read_version_file(f.read_text(encoding="utf-8"))[1]
-        }
-        for path in sorted(folder.rglob("*")):
-            inner = path.relative_to(releases).as_posix()
-            if path.is_dir():
-                problems.append(f"{rel}/releases/{inner}/: no subfolders in a version folder")
-            elif inner not in called:
-                problems.append(f"{rel}/releases/{inner}: no changeset calls it")
-            elif SQL_CHANGESET.search(path.read_text(encoding="utf-8", errors="replace")):
-                problems.append(f"{rel}/releases/{inner}: holds a changeset; put it in releases/{folder.name}.yaml")
+        problems += [
+            f"{rel}/releases/{path.name}: calls {r}; write the SQL inline in a `sql:` change"
+            for r in references
+            if r not in GRANDFATHERED.get(path, set())
+        ]
+    problems += [
+        f"{rel}/releases/{p.relative_to(releases).as_posix()}: no releases/<version>/ folder; write the SQL inline"
+        for p in sorted(releases.rglob("*"))
+        if p.is_file() and p.parent != releases and p not in kept
+    ]
     return problems
 
 
@@ -246,6 +245,42 @@ class LogicalPathTest(unittest.TestCase):
         self.assertEqual([], release_problems("1.3.1", Changeset("1.3.1-403-restore-postgresql", "sitmun", "master.xml")))
         self.assertEqual(1, len(release_problems("1.3.1", Changeset("1.3.1--", "sitmun", "master.xml"))))
         self.assertEqual(3, len(release_problems("1.3.1", Changeset("legend-type", "other", "releases/1.3.1.yaml"))))
+
+    def test_version_file_calls_no_sql_file(self) -> None:
+        inline = (
+            "databaseChangeLog:\n"
+            "  - changeSet:\n"
+            "      id: 9.9.9-1-fix-postgresql\n"
+            "      author: sitmun\n"
+            "      dbms: postgresql\n"
+            "      logicalFilePath: master.xml\n"
+            "      changes:\n"
+            "        - sql:\n"
+            "            splitStatements: false\n"
+            "            stripComments: false\n"
+            "            sql: SELECT 1\n"
+        )
+        called = inline.replace(
+            "        - sql:\n",
+            "        - sqlFile:\n            path: 9.9.9/01-fix.postgresql.sql\n            relativeToChangelogFile: true\n",
+        ).replace("            sql: SELECT 1\n", "")
+        for text, sql_file, expected in (
+            (inline, False, []),
+            (called, True, ["releases/9.9.9.yaml: calls 9.9.9/01-fix.postgresql.sql", "releases/9.9.9/01-fix.postgresql.sql"]),
+            (inline, True, ["releases/9.9.9/01-fix.postgresql.sql"]),
+        ):
+            with self.subTest(sql_file=sql_file, calls=text is called), tempfile.TemporaryDirectory() as directory:
+                tree = Path(directory)
+                (tree / "releases").mkdir()
+                (tree / "master.xml").write_text('<include file="releases/9.9.9.yaml"/>\n', encoding="utf-8")
+                (tree / "releases/9.9.9.yaml").write_text(text, encoding="utf-8")
+                if sql_file:
+                    (tree / "releases/9.9.9").mkdir()
+                    (tree / "releases/9.9.9/01-fix.postgresql.sql").write_text("SELECT 1;\n", encoding="utf-8")
+                problems = release_tree_problems(tree)
+                self.assertEqual(len(expected), len(problems), problems)
+                for want, got in zip(expected, problems):
+                    self.assertIn(want, got)
 
     def test_every_shipped_changeset_names_its_logical_path(self) -> None:
         missing = [
