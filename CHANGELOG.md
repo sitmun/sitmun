@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **E2E**: The overview-through-proxy spec waits for the map and the overview to load before opening the overview, so a slow runner no longer clicks a tab with no handler yet ([#421](https://github.com/sitmun/sitmun/issues/421)).
 - **E2E**: The MIA PDF export specs use the download bar of their own Plantilla. A second MIA on the layer adds a bar in a hidden tab, and the check failed on two bars ([#309](https://github.com/sitmun/sitmun/issues/309)).
 - **E2E**: The secured WMS stub answers GetMap at the requested size, and the overview-through-proxy spec checks that the overview paints. OpenLayers drew the old 1×1 answer about one pixel wide, off the canvas ([#421](https://github.com/sitmun/sitmun/issues/421)).
+- **Upgrade**: An Oracle database installed at 1.2.2 or 1.2.3 can reach 1.3.x. Before 1.2.9, run the pre-step in [docs/upgrade/1.2.9-to-1.3.0.md](docs/upgrade/1.2.9-to-1.3.0.md#oracle-databases-installed-at-122-or-123); otherwise 1.2.9 stops with `ORA-00001` on `STM_TRANSLATION` ([#152](https://github.com/sitmun/sitmun/issues/152)). A count query tells whether a database needs it.
 
 #### Backend Core
 
