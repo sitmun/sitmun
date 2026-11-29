@@ -18,11 +18,13 @@ All notable changes to this project will be documented in this file. The format 
 - **Map**: Opening the overview map no longer shows «Some services are unavailable due to a configuration issue» ([#421](https://github.com/sitmun/sitmun/issues/421)).
 - **Map**: A background that cannot be loaded is skipped with a warning that names it (`map.warning.baseLayerSkipped`), and the map and the other backgrounds load ([#380](https://github.com/sitmun/sitmun/issues/380)).
 - **Map**: An application with more than one of Scale, Scale Bar and Scale Selector shows all of them, stacked in the bottom-right corner, without the «Configuration conflict» message ([#374](https://github.com/sitmun/sitmun/issues/374)).
+- **Map**: The Scale Selector's screen-size button shows its «estimated map size» tooltip, and map pages no longer log `TypeError: Cannot convert undefined or null to object` from it.
 - **Map**: A map click sends no GetFeatureInfo for a layer whose tree node has Consultable off or whose Capas GFI toggle is off ([#377](https://github.com/sitmun/sitmun/issues/377)).
 - **Map**: A Loaded Layers row keeps its › / ‹ chevron after it is expanded or collapsed ([#172](https://github.com/sitmun/sitmun/issues/172)).
 - **Map**: The embedded map (`embedded-map/:applicationId/:territoryId/:lang`) shows its messages and requests its profile in the address language. It passed that language only to API-SITNA and used the saved or default language for the rest ([#416](https://github.com/sitmun/sitmun/issues/416)).
 - **Map**: A share link saved in 3D reopens in 3D at the same camera; one saved in the flat view stays flat ([#175](https://github.com/sitmun/sitmun/issues/175)).
 - **Map**: A click on the overview tab while the map is still loading opens the overview once the map is ready, instead of being lost ([#450](https://github.com/sitmun/sitmun/issues/450)).
+- **Map**: The Tools tab no longer goes missing on a map page that loads slowly. `script.js` hid it when no tool control had drawn its markup yet; it now checks, once the map is ready, which controls the map registered.
 
 ## [1.3.0] - 2026-11-12
 
