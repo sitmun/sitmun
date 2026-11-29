@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1.3.1-358-geoinfo-fk-indexes-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >
+        Index every foreign key that points at STM_GEOINFO. Without the index, Oracle locks the whole
+        child table to delete a cartography, and concurrent deletes deadlock with ORA-00060 (#358).
+      changes:
+        - sqlFile:
+            path: 1.3.1/358-geoinfo-fk-indexes.oracle.sql
+            relativeToChangelogFile: true
+            splitStatements: false
+            stripComments: false
