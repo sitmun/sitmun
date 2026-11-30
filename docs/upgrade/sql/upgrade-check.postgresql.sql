@@ -94,7 +94,7 @@ BEGIN
 
 
   IF installed = '1.1.1 to 1.2.1' THEN
-    RAISE NOTICE '  Older schema:       NOTE     the upgrade first converts this database to the 1.2.2 schema. It stops, changing nothing, and lists the columns if one that becomes required is empty or one that gets shorter holds a longer value';
+    RAISE NOTICE '  Older schema:       NOTE     the upgrade first converts this database to the 1.2.2 schema. It stops, changing nothing, and lists the columns if one that becomes required is empty';
   END IF;
 
   IF problems = 0 THEN
