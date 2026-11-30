@@ -82,7 +82,7 @@ case "$ENGINE" in
   oracle-11) KIND=oracle; IMAGE=gvenzl/oracle-xe:11; SERVICE=XE; PORT=15342; SPRING=oracle-11 ;;
   *) echo "unknown engine $ENGINE" >&2; exit 2 ;;
 esac
-# shellcheck disable=SC2207
+# shellcheck disable=SC2046
 [[ $# -gt 0 ]] || set -- $(versions_for "$ENGINE")
 if [[ "$ENGINE" == oracle-11 || "$ENGINE" == oracle-21 ]] && [[ "$(uname -s)" == "Darwin" ]]; then
   DB=(colima ssh --profile oracle-xe -- sudo docker)
