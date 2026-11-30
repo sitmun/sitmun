@@ -32,7 +32,7 @@ BEGIN
   END IF;
   SELECT array_agg(id) INTO marks FROM databasechangelog
   WHERE author = 'sitmun'
-    AND id IN ('1', '8', '21', '08-application-responsible-institution', '25-fix-auth-mode-swap', 'upgrade-version-check-postgresql');
+    AND id IN ('1', '8', '21', '33', '08-application-responsible-institution', '25-fix-auth-mode-swap', 'upgrade-version-check-postgresql');
   marks := COALESCE(marks, ARRAY[]::text[]);
   IF 'upgrade-version-check-postgresql' = ANY (marks) THEN
     installed := '1.3.0 or later';
@@ -42,6 +42,10 @@ BEGIN
   ELSIF '08-application-responsible-institution' = ANY (marks) THEN
     installed := '1.2.8';
     from_12x := true;
+  ELSIF '33' = ANY (marks) THEN
+    RAISE NOTICE '  Installed version:  a development profile database';
+    RAISE NOTICE 'RESULT: CANNOT UPGRADE. A database installed from the stack development profile has no upgrade.';
+    RETURN;
   ELSIF '8' = ANY (marks) AND '21' = ANY (marks) THEN
     installed := '1.1.1 to 1.2.1';
     from_12x := true;

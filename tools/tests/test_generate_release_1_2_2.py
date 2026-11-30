@@ -36,6 +36,7 @@ class GenerateRelease122Test(unittest.TestCase):
         guard = release_128.guard(generator.NEVER, generator.BEFORE_1_2_2)
         self.assertIn("b.id = '8'", guard)
         self.assertIn("c.id = '21'", guard)
+        self.assertIn("NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33'", guard)
         self.assertNotIn("filename", guard.lower())
         blocks = re.split(r"(?m)^  - changeSet:\n", self.shipped())[1:]
         self.assertEqual(43, len(blocks))

@@ -15,7 +15,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: false
@@ -67,7 +67,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '22' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '22' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -86,7 +86,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '23' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '23' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -120,7 +120,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -137,7 +137,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-2' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-2' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -205,7 +205,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -277,7 +277,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-2' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-2' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -306,7 +306,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-3' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-3' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -332,7 +332,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-4' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-4' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -354,7 +354,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-5' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-5' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -379,7 +379,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-6' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-6' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -396,7 +396,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '26-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '26-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -421,7 +421,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '27-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '27-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -489,7 +489,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '28-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '28-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -509,7 +509,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '29-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '29-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -559,7 +559,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '30-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '30-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -578,7 +578,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '31-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '31-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -627,7 +627,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '32-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '32-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -647,7 +647,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1052,7 +1052,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1077,7 +1077,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1117,7 +1117,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: false
@@ -1251,7 +1251,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '22' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '22' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1270,7 +1270,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '23' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '23' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1304,7 +1304,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1321,7 +1321,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-2' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '24-2' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1389,7 +1389,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1461,7 +1461,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-2' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-2' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1490,7 +1490,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-3' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-3' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1524,7 +1524,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-4' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-4' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1546,7 +1546,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-5' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-5' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1579,7 +1579,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-6' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-6' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1596,7 +1596,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-7' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '25-7' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1613,7 +1613,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '26-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '26-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1638,7 +1638,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '27-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '27-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1706,7 +1706,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '28-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '28-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1726,7 +1726,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '29-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '29-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1776,7 +1776,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '30-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '30-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1795,7 +1795,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '31-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '31-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1844,7 +1844,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '32-1' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '32-1' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -1864,7 +1864,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: false
@@ -2089,7 +2089,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true
@@ -2114,7 +2114,7 @@ databaseChangeLog:
         - onFail: CONTINUE
         - sqlCheck:
             expectedResult: "1"
-            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
+            sql: "SELECT COUNT(*) FROM databasechangelog b WHERE b.id = '8' AND b.author = 'sitmun' AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun') AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '1.2.2-not-a-release-row' AND d.author = 'sitmun')"
       changes:
         - sql:
             splitStatements: true

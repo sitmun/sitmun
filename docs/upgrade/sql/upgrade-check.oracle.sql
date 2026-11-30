@@ -58,6 +58,10 @@ BEGIN
   ELSIF has_row('08-application-responsible-institution') THEN
     installed := '1.2.8';
     from_12x := TRUE;
+  ELSIF has_row('33') THEN
+    say('  Installed version:  a development profile database');
+    say('RESULT: CANNOT UPGRADE. A database installed from the stack development profile has no upgrade.');
+    RETURN;
   ELSIF has_row('8') AND has_row('21') THEN
     installed := '1.1.1 to 1.2.1';
     from_12x := TRUE;

@@ -30,10 +30,12 @@ FACTS = ROOT / "tools/seed-data/upgrade/1.2.1-to-1.2.2"
 VERSION = "1.2.2"
 DIALECTS = ("postgresql", "oracle")
 # Row 8 is in every 1.1.0 to 1.2.1 changelog and never in a 1.2.2 one. Row 21 came with 1.1.1:
-# a 1.1.0 install stops before it.
+# a 1.1.0 install stops before it. Row 33 is only in the stack development profile, which shares
+# rows 1 to 32-1 with these releases and has no upgrade.
 BEFORE_1_2_2 = (
     "b.id = '8' AND b.author = 'sitmun'"
     " AND EXISTS (SELECT 1 FROM databasechangelog c WHERE c.id = '21' AND c.author = 'sitmun')"
+    " AND NOT EXISTS (SELECT 1 FROM databasechangelog d WHERE d.id = '33' AND d.author = 'sitmun')"
 )
 # A row no release wrote: present once this entry has converted the changelog.
 NEVER = "1.2.2-not-a-release-row"
