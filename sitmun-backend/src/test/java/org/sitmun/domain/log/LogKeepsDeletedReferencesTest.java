@@ -50,8 +50,10 @@ class LogKeepsDeletedReferencesTest {
         status -> {
           jdbc.update(
               "INSERT INTO STM_USER (USE_ID, USE_USER, USE_ADM, USE_BLOCKED)"
-                  + " VALUES (?, 'log-keeps-user', FALSE, FALSE)",
-              USER_ID);
+                  + " VALUES (?, 'log-keeps-user', ?, ?)",
+              USER_ID,
+              false,
+              false);
           jdbc.update(
               "INSERT INTO STM_LOG (LOG_ID, LOG_TYPE, LOG_USERID) VALUES (?, 'test', ?)",
               LOG_ID,
