@@ -24,7 +24,7 @@ cp profiles/postgres.env .env
 docker compose up -d --pull always --no-build
 ```
 
-`docker compose up -d` without `--no-build` builds this checkout. An upgrade from 1.2.8 or 1.2.9 sets `SITMUN_UPGRADE_DEFAULT_LANGUAGE` in `.env` before that start. See [Upgrade 1.2.9 to 1.3.0](docs/upgrade/1.2.9-to-1.3.0.md) and [Upgrade 1.2.8 to 1.3.0](docs/upgrade/1.2.8-to-1.3.0.md). Local URLs are in [README.md](README.md). Variables, databases, and backup are below.
+`docker compose up -d` without `--no-build` builds this checkout. An upgrade from 1.2.x sets `SITMUN_UPGRADE_DEFAULT_LANGUAGE` in `.env` before that start. See [Upgrade an existing installation](docs/upgrade/README.md). Local URLs are in [README.md](README.md). Variables, databases, and backup are below.
 
 ## Configuration
 
@@ -39,6 +39,7 @@ Defaults below apply when the variable is unset.
 | `LOCAL_PORT` | Host port published by nginx | `9000` |
 | `LOCAL_BASE_PATH` | Prefix inside the nginx container | `/` |
 | `ENVIRONMENT` | Frontend image. `development` builds Angular `docker-dev`. Any other value builds `production`. | `development` |
+| `COMPOSE_FILE` | Compose files to load. `profiles/development-*.env` set `compose.yaml:compose.dev-ports.yaml` with `COMPOSE_PATH_SEPARATOR=:`. | `compose.yaml` |
 | `COMPOSE_PROFILES` | `postgres` or `oracle`. Add `,demo` for the example database (`,dev` is a deprecated alias). Add `,mbtiles` for MBTiles. | unset |
 | `DATABASE_TYPE` | Fallback Spring profile when `SPRING_PROFILES_ACTIVE` is unset | `postgres` |
 | `SPRING_PROFILES_ACTIVE` | Backend Spring profiles | `DATABASE_TYPE`, else `postgres` |
@@ -47,18 +48,33 @@ Defaults below apply when the variable is unset.
 | `DATABASE` | Database name | `sitmun3` |
 | `DATABASE_USERNAME` | Database user | `sitmun3` |
 | `DATABASE_PASSWORD` | Database password | `sitmun3` |
-| `FORCE_USE_OF_PROXY` | Sets `SITMUN_PROXY_FORCE` | `false` |
-| `SITMUN_PROXY_MIDDLEWARE_VALIDATE_USER_ACCESS` | Proxy access check | `true` |
 | `SITMUN_USER_SECRET` | Backend JWT signing secret. Minimum 32 characters. | required |
 | `MIDDLEWARE_SECRET` | Shared secret. Backend receives it as `SITMUN_PROXY_MIDDLEWARE_SECRET`. Proxy receives it as `SITMUN_BACKEND_CONFIG_SECRET`. | required |
 | `SITMUN_MBTILES_JOB_HANDLE_SECRET` | Proxy MBTiles job-handle secret. Minimum 32 characters. | required |
 | `SITMUN_UPGRADE_DEFAULT_LANGUAGE` | Language of existing database text on an upgrade. Must match `STM_CONF` `language.default`. Compose forwards it to the backend. Empty on a new install. | empty |
 | `SITMUN_BOOTSTRAP_ADMIN_PASSWORD` | Password applied when the built-in admin password is empty. 8 to 50 characters, and not the username. Compose forwards it. Remove it from `.env` after `GET /api/dashboard/health` is UP. | empty |
 | `SITMUN_BOOTSTRAP_LANGUAGE` | Database language applied with that password. An unknown, disabled, or already-current value does not change translations. | empty |
+| `SITMUN_CLIENT_UNSAFE_ALLOWED_HOSTS` | Comma-separated upstream hosts whose certificate and hostname are not checked, or `*` for every host. Compose forwards it to the backend and the proxy. | empty |
 
 A secret that is blank or shorter than 32 characters stops the backend or the proxy from starting. `setup.ps1` and `setup.sh` append the three secrets when those keys are absent. Do not commit the values.
 
 On a new production database the first visit to Admin asks for a password and a language. Replace the database password for a deployment other than a local demo. Compose falls back to `sitmun3` / `sitmun3`.
+
+### Host ports
+
+| Service | Host port | Published by |
+| --- | --- | --- |
+| `front` (nginx) | `LOCAL_PORT`, default `9000` | `compose.yaml` |
+| `backend` | `9001` | `compose.dev-ports.yaml` only |
+| `proxy` | `9002` | `compose.dev-ports.yaml` only |
+| `postgres` / `oracle` / `example` | `9003` / `9004` / `9005` | `compose.yaml`, when the profile is on |
+
+`profiles/postgres.env`, `profiles/oracle.env`, and `profiles/showcase.env` do not load `compose.dev-ports.yaml`. The backend and the proxy are reachable only through nginx at `/backend/` and `/middleware/`. Port 9001 would skip every control the front applies. Do not add the overlay on a production host. Check that nothing listens on 9001 or 9002:
+
+```text
+docker compose ps --format '{{.Service}} {{.Ports}}'
+curl http://localhost:9000/backend/api/dashboard/health
+```
 
 ## Databases
 
@@ -89,7 +105,7 @@ Compose service `example`, host port `9005`, image `postgres:16-alpine`. Opt in 
 
 ### MBTiles
 
-Opt in with `,mbtiles`. The service is only on the Compose network. Nginx returns 404 for `/mbtiles`. Admin, viewer, and WMS/WFS proxy traffic do not need it. Root Playwright starts MBTiles with `pnpm run e2e:mbtiles` on port 18084, not this Compose service.
+Opt in with `,mbtiles`. The service is only on the Compose network. Nginx returns 404 for `/mbtiles`. Admin, viewer, and WMS/WFS proxy traffic do not need it. Root Playwright starts MBTiles with `pnpm run e2e:mbtiles` on port 29203 plus `SITMUN_E2E_PORT_OFFSET`, not this Compose service.
 
 ## Backup
 
