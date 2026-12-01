@@ -13,11 +13,15 @@
  *
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
+ * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
+ * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { crc32, deflateSync } from 'node:zlib';
+import { urls } from '../ports.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const GFI_XML_PATH = join(__dirname, '../mia-cross/fixtures/gfi-34_TOPO_TX.xml');
@@ -62,21 +66,26 @@ const GFI_JSON = JSON.stringify({
 });
 
 
-const HOST = '127.0.0.1';
-const PORT = 18093;
+const { hostname: HOST, port: PORT } = new URL(urls.wmsStub);
 const USER = 'e2e-wms';
 const PASSWORD = 'e2e-wms-secret';
 const EXPECTED_AUTH = `Basic ${Buffer.from(`${USER}:${PASSWORD}`).toString('base64')}`;
 
 // OnlineResource must be the stub base URL so proxy middleware can rewrite it to
 // the public proxy path (empty OnlineResource made OL GetMap hit the viewer origin).
-const STUB_WMS_URL = `http://${HOST}:${PORT}/wms`;
-const STUB_LEGEND_URL = `http://${HOST}:${PORT}/legend`;
-const STUB_WFS_URL = `http://${HOST}:${PORT}/wfs`;
+const STUB_WMS_URL = `${urls.wmsStub}/wms`;
+const STUB_LEGEND_URL = `${urls.wmsStub}/legend`;
+const STUB_WFS_URL = `${urls.wmsStub}/wfs`;
 const WFS_TYPE_NAME = 'e2e_wfs_point';
 
 const WFS_CAPABILITIES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <wfs:WFS_Capabilities version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs" xmlns:ows="http://www.opengis.net/ows" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <ows:ServiceIdentification>
+    <ows:Title>E2E WFS stub</ows:Title>
+    <ows:Abstract>E2E WFS capabilities stub</ows:Abstract>
+    <ows:ServiceType>WFS</ows:ServiceType>
+    <ows:ServiceTypeVersion>2.0.0</ows:ServiceTypeVersion>
+  </ows:ServiceIdentification>
   <ows:OperationsMetadata>
     <ows:Operation name="GetFeature">
       <ows:DCP>
@@ -100,6 +109,26 @@ const WFS_CAPABILITIES_XML = `<?xml version="1.0" encoding="UTF-8"?>
     </FeatureType>
   </FeatureTypeList>
 </wfs:WFS_Capabilities>
+`;
+
+/** INSPIRE-style DescribeFeatureType: XSD in the default namespace, no `xsd:` prefix (#419). */
+const INSPIRE_TYPE_NAME = 'e2e_inspire_point';
+const INSPIRE_SCHEMA_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:app="http://e2e.sitmun/inspire" targetNamespace="http://e2e.sitmun/inspire" elementFormDefault="qualified">
+  <import namespace="http://www.opengis.net/gml/3.2" schemaLocation="http://schemas.opengis.net/gml/3.2.1/gml.xsd"/>
+  <element name="${INSPIRE_TYPE_NAME}" type="app:${INSPIRE_TYPE_NAME}Type" substitutionGroup="gml:AbstractFeature"/>
+  <complexType name="${INSPIRE_TYPE_NAME}Type">
+    <complexContent>
+      <extension base="gml:AbstractFeatureType">
+        <sequence>
+          <element name="code" type="string"/>
+          <element name="place" type="string"/>
+          <element name="geom" type="gml:PointPropertyType"/>
+        </sequence>
+      </extension>
+    </complexContent>
+  </complexType>
+</schema>
 `;
 
 const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -182,10 +211,33 @@ const LEGEND_PNG = Buffer.from(
   'base64',
 );
 
-const GETMAP_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
+function getMapPng(url) {
+  const size = (name) => {
+    const key = [...url.searchParams.keys()].find((k) => k.toLowerCase() === name);
+    return Math.min(Math.max(Number.parseInt(url.searchParams.get(key) ?? '', 10) || 1, 1), 4096);
+  };
+  const [width, height] = [size('width'), size('height')];
+  const chunk = (type, data) => {
+    const typed = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const out = Buffer.alloc(typed.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    typed.copy(out, 4);
+    out.writeUInt32BE(crc32(typed), typed.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  const row = Buffer.alloc(1 + width * 4);
+  for (let x = 0; x < width; x++) row.set([255, 0, 0, 127], 1 + x * 4);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array(height).fill(row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
 function layerXml(name) {
   // Capas #92 E2E: Toponímia out-of-scale when OGC scale > 100000 (zoom out).
@@ -294,7 +346,7 @@ function rememberQuery(url) {
 }
 
 const server = createServer((req, res) => {
-  const url = new URL(req.url ?? '/', `http://${HOST}:${PORT}`);
+  const url = new URL(req.url ?? '/', urls.wmsStub);
   const method = req.method ?? 'GET';
 
   if (method === 'GET' && url.pathname === '/health') {
@@ -325,6 +377,22 @@ const server = createServer((req, res) => {
       'Access-Control-Allow-Origin': '*',
     });
     res.end('<!DOCTYPE html><html><body>e2e-embed-deny</body></html>');
+    return;
+  }
+
+  // A real loopback page, not page.route: Chromium blocks a routed page's frame to
+  // localhost with ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS.
+  if (method === 'GET' && url.pathname === '/embed/viewer') {
+    const path = url.searchParams.get('path') ?? '';
+    if (!/^\/embedded-map\/\d+\/\d+\/[a-z-]+$/i.test(path)) {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      res.end('path must be /embedded-map/{app}/{territory}/{lang}');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(
+      `<!DOCTYPE html><html><head><title>host</title></head><body><iframe name="sitmun" src="${urls.viewer}${path}" style="width:1000px;height:700px"></iframe></body></html>`,
+    );
     return;
   }
 
@@ -418,7 +486,7 @@ const server = createServer((req, res) => {
         'X-E2E-Upstream': 'secured-wms',
         ...cors,
       });
-      res.end(GETMAP_PNG);
+      res.end(getMapPng(url));
       return;
     }
 
@@ -509,6 +577,20 @@ const server = createServer((req, res) => {
     return;
   }
 
+  if (method === 'GET' && url.pathname === '/wfs-inspire') {
+    const requestName = requestNameOf(url);
+    console.error(`[e2e-wms-stub] ${method} /wfs-inspire request=${requestName || 'none'}`);
+    rememberQuery(url);
+    if (requestName !== 'describefeaturetype') {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      res.end('only DescribeFeatureType');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-inspire-schema' });
+    res.end(INSPIRE_SCHEMA_XML);
+    return;
+  }
+
   if (method === 'GET' && url.pathname === '/wfs') {
     const authorization = req.headers.authorization;
     const accepted = !authorization || authorization === EXPECTED_AUTH;
@@ -545,7 +627,7 @@ server.on('error', (error) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.error(`[e2e-wms-stub] Listening on http://${HOST}:${PORT}`);
+  console.error(`[e2e-wms-stub] Listening on ${urls.wmsStub}`);
 });
 
 const shutdown = () => {
