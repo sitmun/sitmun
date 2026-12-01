@@ -347,7 +347,7 @@ run_spec() {
   fi
   local installed language=en
   case "$kind:$version" in
-    stopped:1.2.9) installed="1.2.8" ;;
+    stopped:1.2.9) installed="1.2.9, whose install stopped at changeset 22c" ;;
     *:1.2.[2-7]) installed="1.2.2 to 1.2.7" ;;
     *:1.1.0) installed="1.1.0, not fully installed" ;;
     *:1.1.*|*:1.2.[01]) installed="1.1.1 to 1.2.1" ;;
