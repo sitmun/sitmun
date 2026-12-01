@@ -20,12 +20,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Stack
 
+- **Upgrade**: [docs/upgrade/README.md](docs/upgrade/README.md) is one guide for upgrading an installed version to the current one, in three steps: back up, run the read-only check `docs/upgrade/sql/upgrade-check.<dialect>.sql`, start the current version. The check names the installed version and what to fix. It replaces the 1.2.8 and 1.2.9 hop guides. A 1.2.2 to 1.2.7 database now upgrades without installing 1.2.9 first.
+- **CI**: `liquibase-upgrade.yml` has one upgrade job per database server: PostgreSQL 12, PostgreSQL 16, PostgreSQL 18, Oracle 11g, Oracle 21c (stand-in for 19c), and Oracle 23ai. Each runs `test_liquibase_upgrade_from_old_releases.sh` over every guide version that can exist there, refused and hand-corrected cases included, and starts the backend on each result. The admin Playwright run on an upgraded PostgreSQL 16 stays its own job. `test_liquibase_upgrade_from_1.3.0.sh` is removed.
+- **CI**: `test_version_pins.py` no longer copies pnpm catalog versions. It checks that `pnpm-lock.yaml` resolves each catalog entry to the `pnpm-workspace.yaml` version, so a Dependabot npm bump passes without a test edit. Dependabot ignores `api-sitna`, `ol`, and `cesium`, which move together by hand.
+- **Database**: Each version's Liquibase changes sit in one file, `releases/<version>.yaml`, with the SQL inline. `test_changelog_logical_paths.py` rejects `sqlFile`, `loadData`, and `releases/<version>/` folders. The #403 restore changesets move into `releases/1.3.1.yaml` with `runOrder: first` and `validCheckSum: ANY`, so a database that ran them still starts. See [docs/database-changelogs.md](docs/database-changelogs.md).
+- **Database**: The shipped Liquibase tree has one entry per version. The 1.3.0 master changesets, `upgrade/`, `baseline/`, and the loose 1.3.0 files move under `releases/1.2.9` and `releases/1.3.0`, content unchanged, and the master only includes `releases/<version>.yaml`. Every changeset keeps its id, recorded file name, and checksum, so an installed database runs nothing again. See [docs/database-changelogs.md](docs/database-changelogs.md).
 - **Security**: `compose.yaml` no longer publishes the backend on host port 9001 or the proxy on 9002. Port 9001 skipped the nginx front. [`compose.dev-ports.yaml`](compose.dev-ports.yaml) publishes both, and `profiles/development-*.env` load it through `COMPOSE_FILE`. A development `.env` copied before this change needs those `COMPOSE_PATH_SEPARATOR` and `COMPOSE_FILE` lines. The front still reaches them at `/backend/` and `/middleware/`.
 
 ### Fixed
 
 #### Stack
 
+- **Compose**: A development `front` image (`ENVIRONMENT=development`, the default) works on any `LOCAL_PORT`. Its admin and viewer called `http://localhost:9000/backend`, so on another port the admin stayed on "The server is still starting". The Angular `docker-dev` configuration now compiles `environment.docker-dev.ts`, which takes the backend path from `<base href>`. See `sitmun-admin/CHANGELOG.md` and `sitmun-viewer/CHANGELOG.md`.
 - **Images**: The ghcr.io package pages of `front`, `backend`, `proxy`, and `mbtiles` show a description, licence, source, and documentation link ([#383](https://github.com/sitmun/sitmun/issues/383)). The 1.3.0 packages change only if their tags are published again.
 - **Compose**: `compose.yaml` forwards `SITMUN_CLIENT_UNSAFE_ALLOWED_HOSTS` to the backend and the proxy. In 1.3.0 the variable never reached either container, so a value in `.env` had no effect and self-signed upstream servers kept failing the certificate check ([#378](https://github.com/sitmun/sitmun/issues/378)).
 - **Setup**: `setup.sh` and `setup.ps1` add a newline before appending a missing secret when `.env` does not end with one. The first secret was joined to the last line, for example `COMPOSE_PROFILES=postgresSITMUN_USER_SECRET=…`, which broke that line and left the secret unset ([#390](https://github.com/sitmun/sitmun/issues/390)). `tools/tests/test_setup_compose_secrets.sh` checks both scripts; the `setup.ps1` case needs `pwsh`.
@@ -37,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **E2E**: The MIA PDF export specs use the download bar of their own Plantilla. A second MIA on the layer adds a bar in a hidden tab, and the check failed on two bars ([#309](https://github.com/sitmun/sitmun/issues/309)).
 - **E2E**: The secured WMS stub answers GetMap at the requested size, and the overview-through-proxy spec checks that the overview paints. OpenLayers drew the old 1×1 answer about one pixel wide, off the canvas ([#421](https://github.com/sitmun/sitmun/issues/421)).
 - **E2E**: The `Map chrome responsive (#135)` tests no longer fail when another suite runs at the same time. They caught the missing Tools tab fixed under Viewer Application. A new spec holds the print templates until the map loads, so the tab check fails without the fix.
+- **Upgrade**: An Oracle database installed at 1.2.2 or 1.2.3 upgrades with no manual step. The 1.2.9 release stopped on it with `ORA-00001` on `STM_TRANSLATION` ([#152](https://github.com/sitmun/sitmun/issues/152)) because it loaded the translation seed again; the upgrade no longer loads it. The pre-step scripts in `docs/upgrade/sql/` and `generate_translation_id_prestep.py`, added for that case, are removed.
 
 #### Backend Core
 
@@ -48,6 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Feature types**: In the admin layer form, **Cargar propiedades del servicio** reads the fields of a WFS feature type from servers whose schema has no `xsd:` prefix, such as INSPIRE services. It showed «No se ha podido leer el tipo de entidad del WFS» ([#419](https://github.com/sitmun/sitmun/issues/419)). See `sitmun-backend/CHANGELOG.md`.
 - **Data REST filters**: Lists filtered by a related item show only matching rows again. The Localizador, Imagen de mapa and Exportación documental task lists, the Plantilla, tree-node, locator and more-info task pickers, the task group's tasks, and the territory's users all listed every row ([#372](https://github.com/sitmun/sitmun/issues/372)). See `sitmun-backend/CHANGELOG.md`.
 - **Territories**: A blocked territory is hidden from the viewer and the proxy ([#376](https://github.com/sitmun/sitmun/issues/376)). Check which territories are blocked before upgrading; see `sitmun-backend/CHANGELOG.md`.
+- **Database**: On Oracle, deleting several layers at once in the admin no longer fails with a deadlock (`ORA-00060`) ([#358](https://github.com/sitmun/sitmun/issues/358)). PostgreSQL gets the same indexes. See `sitmun-backend/CHANGELOG.md`.
 
 #### Admin Application
 
