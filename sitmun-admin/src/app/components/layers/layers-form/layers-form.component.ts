@@ -1234,15 +1234,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
       return true;
     }
     const geometry = this.parameterRows(row).filter((item) => this.geometryKind(item));
-    if (geometry.some((item) => item.options?.layerGeometry === true)) {
-      return false;
-    }
-    const last = [...geometry].sort((left, right) => {
-      const leftOrder = left.order == null || left.order === '' ? Number.MAX_SAFE_INTEGER : Number(left.order);
-      const rightOrder = right.order == null || right.order === '' ? Number.MAX_SAFE_INTEGER : Number(right.order);
-      return leftOrder - rightOrder;
-    }).at(-1);
-    return last?.name === row.name;
+    return geometry.length === 1 && geometry[0].name === row.name;
   }
 
   private geometryKind(row: CartographyParameter | null | undefined): string | null {

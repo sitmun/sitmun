@@ -1482,6 +1482,13 @@ describe('LayersFormComponent', () => {
       }
     });
 
+    it('uses the only geometry as the layer geometry until the administrator marks another (#138)', () => {
+      component['parametersGrid'] = undefined as never;
+      const only = { name: 'centrelineGeometry', options: { geometryKind: 'Curve' } };
+
+      expect(component['isEffectiveLayerGeometry'](only as never)).toBe(true);
+    });
+
     it('edits the layer geometry mark and a generic Geometry type on the parameter row', async () => {
       const schema = {
         'xsd:schema': {
@@ -1550,7 +1557,7 @@ describe('LayersFormComponent', () => {
       expect(rows[2].options).toBeNull();
       expect(component.entityForm.pristine).toBe(true);
       expect(component['isEffectiveLayerGeometry'](rows[0] as never)).toBe(false);
-      expect(component['isEffectiveLayerGeometry'](rows[1] as never)).toBe(true);
+      expect(component['isEffectiveLayerGeometry'](rows[1] as never)).toBe(false);
       expect(rows[1].options?.layerGeometry).toBeUndefined();
       expect(component.preferredGeometryTypes).toEqual([
         'point',
