@@ -1439,7 +1439,7 @@ describe('LayersFormComponent', () => {
         value: 'the_geom',
         type: 'INFO',
         format: 'Geometry',
-        options: { geometryKind: 'Point' }
+        options: { geometryKind: 'Point', layerGeometry: true }
       }));
       expect(farsName).toEqual(expect.objectContaining({ format: null }));
       expect(farsName?.options).toBeNull();
@@ -1482,11 +1482,25 @@ describe('LayersFormComponent', () => {
       }
     });
 
-    it('uses the only geometry as the layer geometry until the administrator marks another (#138)', () => {
+    it('uses the only geometry as the layer geometry (#138)', () => {
       component['parametersGrid'] = undefined as never;
       const only = { name: 'centrelineGeometry', options: { geometryKind: 'Curve' } };
 
       expect(component['isEffectiveLayerGeometry'](only as never)).toBe(true);
+    });
+
+    it('shows the first geometry by order as the layer geometry when several are unmarked (#138)', () => {
+      const rows = [
+        { name: 'shape', order: 2, options: { geometryKind: 'Curve' } },
+        { name: 'nom', order: 0, options: null },
+        { name: 'geom_a', order: 1, options: { geometryKind: 'Point' } }
+      ];
+      component['parametersGrid'] = {
+        dataGrid: { gridApi: {}, getAllCurrentData: () => rows }
+      } as never;
+
+      expect(component['isEffectiveLayerGeometry'](rows[2] as never)).toBe(true);
+      expect(component['isEffectiveLayerGeometry'](rows[0] as never)).toBe(false);
     });
 
     it('edits the layer geometry mark and a generic Geometry type on the parameter row', async () => {
@@ -1550,13 +1564,13 @@ describe('LayersFormComponent', () => {
       await flushSeed();
 
       expect(rows.map((row) => row.name)).toEqual(['geom_a', 'shape', 'nom']);
-      expect(rows[0].options).toEqual({ geometryKind: 'Point' });
+      expect(rows[0].options).toEqual({ geometryKind: 'Point', layerGeometry: true });
       expect(rows[1].options).toEqual({ geometryKind: 'Geometry' });
       expect(rows[0].format).toBe('Geometry');
       expect(rows[1].format).toBe('Geometry');
       expect(rows[2].options).toBeNull();
       expect(component.entityForm.pristine).toBe(true);
-      expect(component['isEffectiveLayerGeometry'](rows[0] as never)).toBe(false);
+      expect(component['isEffectiveLayerGeometry'](rows[0] as never)).toBe(true);
       expect(component['isEffectiveLayerGeometry'](rows[1] as never)).toBe(false);
       expect(rows[1].options?.layerGeometry).toBeUndefined();
       expect(component.preferredGeometryTypes).toEqual([
@@ -1800,7 +1814,7 @@ describe('LayersFormComponent', () => {
       }[];
       expect(drafted.find((row) => row.name === 'centrelineGeometry')).toEqual(expect.objectContaining({
         format: 'Geometry',
-        options: { geometryKind: 'Curve' }
+        options: { geometryKind: 'Curve', layerGeometry: true }
       }));
       expect(drafted.map((row) => row.name)).toEqual(expect.arrayContaining(['fictitious', 'inspireId', 'validTo']));
       expect(component.featureInfoSeedMessage).toBe('');

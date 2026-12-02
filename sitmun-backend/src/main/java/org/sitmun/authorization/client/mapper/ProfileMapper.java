@@ -207,7 +207,7 @@ public abstract class ProfileMapper {
     return geometry.stream()
         .filter(ProfileMapper::isChosenGeometry)
         .findFirst()
-        .orElse(geometry.size() == 1 ? geometry.get(0) : null);
+        .orElse(geometry.isEmpty() ? null : geometry.get(0));
   }
 
   private static List<CartographyParameter> geometryParameters(Cartography cartography) {
