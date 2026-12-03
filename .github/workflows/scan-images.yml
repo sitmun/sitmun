@@ -1,0 +1,63 @@
+name: Scan images
+
+# Publish images calls this after the push. A manual run scans a tag already published,
+# for example 1.3.0, and publishes nothing.
+# A finding never fails the run: the images are public by then (#287).
+# The reports go to a workflow artifact and, when release v<tag> exists, to its assets.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag without the leading v, for example 1.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: read
+    env:
+      SITMUN_VERSION: ${{ inputs.tag }}
+      REPORT: image-scan-${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan the images
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo '```'
+            tools/scripts/scan-images.sh "$SITMUN_VERSION" "$REPORT"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the reports
+        if: always() && hashFiles(format('{0}/*', env.REPORT)) != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.REPORT }}
+          path: ${{ env.REPORT }}
+      - name: Attach the reports to the release
+        if: always() && hashFiles(format('{0}/*', env.REPORT)) != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "v${SITMUN_VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::No release v${SITMUN_VERSION} yet. Create it, then run Scan images with tag ${SITMUN_VERSION}."
+            exit 0
+          fi
+          zip -qr "${REPORT}.zip" "$REPORT"
+          gh release upload "v${SITMUN_VERSION}" "${REPORT}.zip" --clobber --repo "$GITHUB_REPOSITORY"
