@@ -32,7 +32,7 @@ describe('ApplicationComponent', () => {
       declarations: [ApplicationComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-      provideTranslateService(),
+        provideTranslateService(),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
@@ -176,5 +176,24 @@ describe('ApplicationComponent', () => {
 
     expect(component.notFound).toBe(true);
     expect(component.application).toBeUndefined();
+  });
+
+  it('opens the signed-in territory page from the territory information control', () => {
+    const router = TestBed.inject(Router);
+
+    component.onTerritoryInfoClick({ id: 7, name: 'Montseny' } as any);
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/user/territory/7');
+  });
+
+  it('opens the public territory page from the public application page', () => {
+    const router = TestBed.inject(Router) as unknown as { url: string };
+    router.url = '/public/application/1';
+
+    component.onTerritoryInfoClick({ id: 7, name: 'Montseny' } as any);
+
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith(
+      '/public/territory/7'
+    );
   });
 });

@@ -6,6 +6,18 @@
   min-height: 100vh;
   height: 100%;
 
+  #territory-information {
+    box-sizing: border-box;
+    background-color: white;
+    width: 100%;
+    height: auto;
+    padding: 10px 20px;
+  }
+
+  .dashboard-container #territory-information {
+    margin-bottom: 16px;
+  }
+
   #territory {
     padding-top: 20px;
     padding-left: dimensions.$page-inline-gutter;
@@ -43,16 +55,6 @@
 
       #right-side {
         flex: 1;
-        #territory-information {
-          box-sizing: border-box;
-          background-color: white;
-          width: 100%;
-          height: auto;
-          padding-top: 10px;
-          padding-left: 20px;
-          padding-right: 20px;
-          padding-bottom: 10px;
-        }
       }
     }
 

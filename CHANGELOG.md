@@ -54,6 +54,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Backend Core
 
+- **Client configuration**: The client territory list returns the territory description ([#497](https://github.com/sitmun/sitmun/issues/497)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: An upgrade from a 1.2.x database, whatever file name its Liquibase recorded, or from an Oracle database that took the `26_*` fix for changeset 22c, no longer stops with `upgrade to 1.2.8 first` ([#403](https://github.com/sitmun/sitmun/issues/403)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: A database upgraded to 1.3.x no longer runs 23 changesets again when the shipped changelog is loaded without the profile master ([#404](https://github.com/sitmun/sitmun/issues/404)). See `sitmun-backend/CHANGELOG.md`.
 - **Proxy token**: A viewer user whose account has a recorded password change (the `admin` after first run, or any user after a password reset) can use private layers and SQL or Web API tasks again; the proxy no longer answers 401 ([#387](https://github.com/sitmun/sitmun/issues/387)). See `sitmun-backend/CHANGELOG.md`.
@@ -78,6 +79,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Viewer Application
 
+- **Dashboard**: A territory's information page opens again from the application page and the dashboard territory dialog ([#497](https://github.com/sitmun/sitmun/issues/497)). See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: The overview map draws a WMTS background instead of staying empty ([#388](https://github.com/sitmun/sitmun/issues/388)). See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: A misconfigured background, such as a WMTS service without `matrixSet`, a wrong layer name, or a grid in another reference system, is left out with a warning instead of stopping the whole map ([#380](https://github.com/sitmun/sitmun/issues/380)). See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: An application with the scale and the scale bar (or the scale selector) shows them stacked instead of on top of each other, and no longer warns «Configuration conflict» ([#374](https://github.com/sitmun/sitmun/issues/374)). See `sitmun-viewer/CHANGELOG.md`.

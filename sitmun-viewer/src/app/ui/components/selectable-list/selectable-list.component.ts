@@ -45,6 +45,9 @@ export class SelectableListComponent {
 
   // Events - parent decides what to do
   @Output() itemClicked = new EventEmitter<any>();
+  /** Translation key (param `name`) for a per-item information button; none when unset. */
+  @Input() itemInfoLabelKey?: string;
+  @Output() itemInfoClicked = new EventEmitter<any>();
   @Output() closed = new EventEmitter<void>();
 
   isItemSelected(itemId: number | string): boolean {
@@ -91,6 +94,11 @@ export class SelectableListComponent {
       return;
     }
     this.itemClicked.emit(item);
+  }
+
+  onItemInfoClick(item: any, event: Event): void {
+    event.stopPropagation();
+    this.itemInfoClicked.emit(item);
   }
 
   clearSearch(): void {

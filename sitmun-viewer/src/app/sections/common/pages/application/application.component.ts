@@ -167,4 +167,12 @@ export class ApplicationComponent implements OnInit, OnDestroy {
       void this.router.navigateByUrl(mapUrl);
     }
   }
+
+  onTerritoryInfoClick(territory: ItemDto): void {
+    void this.router.navigateByUrl(
+      this.isPublic()
+        ? NavigationPath.Section.Public.Territory(territory.id)
+        : NavigationPath.Section.User.Territory(territory.id)
+    );
+  }
 }

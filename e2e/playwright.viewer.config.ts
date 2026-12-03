@@ -87,6 +87,12 @@ export default defineConfig({
       },
     },
     {
+      name: 'viewer-territory',
+      testMatch: /territory-information\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' },
+    },
+    {
       name: 'viewer-embedded',
       testMatch: /embedded-map\.spec\.ts/,
       dependencies: ['viewer-setup'],

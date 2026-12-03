@@ -209,4 +209,44 @@ describe('DashboardItemComponent', () => {
 
     expect(component.listOfTerritories).toEqual([{ id: 42, name: '' }]);
   });
+
+  it('does not open the territory dialog when territories load on display', () => {
+    const commonService = TestBed.inject(CommonService) as unknown as {
+      fetchTerritoriesByApplication: jest.Mock;
+    };
+    commonService.fetchTerritoriesByApplication.mockReturnValue(
+      of({ content: [{ id: 4, name: 'A' }, { id: 5, name: 'B' }] })
+    );
+    tagSpy.mockClear();
+
+    component.item = { ...component.item, id: 2 };
+    component.ngOnChanges({
+      item: {
+        previousValue: undefined,
+        currentValue: component.item,
+        firstChange: false,
+        isFirstChange: () => false
+      }
+    });
+
+    expect(component.nbTerritory).toBe(2);
+    expect(tagSpy).not.toHaveBeenCalled();
+  });
+
+  it('opens the territory dialog when a click starts the territory load', () => {
+    const commonService = TestBed.inject(CommonService) as unknown as {
+      fetchTerritoriesByApplication: jest.Mock;
+    };
+    commonService.fetchTerritoriesByApplication.mockReturnValue(
+      of({ content: [{ id: 4, name: 'A' }, { id: 5, name: 'B' }] })
+    );
+    component.territoriesLoaded = true;
+    component.nbTerritory = 2;
+    component.listOfTerritories = [];
+
+    component.navigateToMap(component.item.id);
+
+    expect(tagSpy).toHaveBeenCalledTimes(1);
+  });
 });
+

@@ -18,5 +18,7 @@
     [searchPlaceholder]="'dashboardDialogTag.inputPlaceholder' | translate"
     [searchValue]="searchValue"
     (searchValueChange)="onSearchChange($event)"
-    (itemClicked)="onTerritoryClick($event)"></app-selectable-list>
+    itemInfoLabelKey="territory.openInformation"
+    (itemClicked)="onTerritoryClick($event)"
+    (itemInfoClicked)="onTerritoryInfoClick($event)"></app-selectable-list>
 </mat-dialog-content>

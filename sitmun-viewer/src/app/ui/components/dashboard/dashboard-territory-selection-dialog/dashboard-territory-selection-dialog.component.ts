@@ -70,4 +70,14 @@ export class DashboardTerritorySelectionDialogComponent implements OnInit {
       });
     }
   }
+
+  onTerritoryInfoClick(territory: any): void {
+    const territoryUrl = this.router.url.startsWith('/public')
+      ? NavigationPath.Section.Public.Territory(territory.id)
+      : NavigationPath.Section.User.Territory(territory.id);
+
+    this.router.navigateByUrl(territoryUrl).then(() => {
+      this.dialogRef.close();
+    });
+  }
 }

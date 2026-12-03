@@ -68,22 +68,35 @@
               [class.disabled-text]="isUnavailable(item.id)">
               {{ getItemName(item) }}
             </span>
-            @if (hasLogo(item)) {
-              <img
-                matListItemMeta
-                [ngSrc]="item[logoProperty]"
-                width="40"
-                height="40"
-                [alt]="getItemName(item)"
-                [class.disabled-image]="isUnavailable(item.id)" />
-            }
-            @if (!hasLogo(item)) {
-              <mat-icon
-                matListItemMeta
-                [class.disabled-icon]="isUnavailable(item.id)">
-                {{ defaultIcon }}
-              </mat-icon>
-            }
+            <div matListItemMeta class="item-meta">
+              @if (itemInfoLabelKey) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="item-info-button"
+                  [attr.aria-label]="
+                    itemInfoLabelKey | translate: { name: getItemName(item) }
+                  "
+                  (click)="onItemInfoClick(item, $event)">
+                  <mat-icon>info</mat-icon>
+                </button>
+              }
+              @if (hasLogo(item)) {
+                <img
+                  class="item-logo"
+                  [ngSrc]="item[logoProperty]"
+                  width="40"
+                  height="40"
+                  [alt]="getItemName(item)"
+                  [class.disabled-image]="isUnavailable(item.id)" />
+              } @else {
+                <mat-icon
+                  class="item-icon"
+                  [class.disabled-icon]="isUnavailable(item.id)">
+                  {{ defaultIcon }}
+                </mat-icon>
+              }
+            </div>
           </mat-list-item>
         }
       }

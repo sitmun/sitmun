@@ -104,7 +104,8 @@ export class DashboardItemComponent implements OnInit, OnChanges {
       : NavigationPath.Section.User.Application(applicationId);
   }
 
-  fillTerritory(appId: number) {
+  /** `openWhenSeveral`: the load was started by a click, so show the territory choice. */
+  fillTerritory(appId: number, openWhenSeveral = false) {
     this.territoriesLoading = true;
     this.territoriesLoaded = false;
     this.commonService.fetchTerritoriesByApplication(appId).subscribe({
@@ -113,7 +114,7 @@ export class DashboardItemComponent implements OnInit, OnChanges {
         this.nbTerritory = res.content.length;
         this.territoriesLoading = false;
         this.territoriesLoaded = true;
-        if (this.nbTerritory > 1) {
+        if (openWhenSeveral && this.nbTerritory > 1) {
           this.displayTerritoriesTag(this.item);
         }
       },
@@ -159,7 +160,7 @@ export class DashboardItemComponent implements OnInit, OnChanges {
       );
     } else if (this.nbTerritory > 1) {
       if (this.listOfTerritories.length === 0) {
-        this.fillTerritory(idApp);
+        this.fillTerritory(idApp, true);
       } else {
         this.displayTerritoriesTag(this.item);
       }

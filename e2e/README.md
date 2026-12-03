@@ -57,6 +57,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 |---|---|---|---|
 | `viewer-public` | `language-chrome.spec.ts` | Login language chrome and endonyms | |
 | `viewer-public` | `public-access.spec.ts` | Public dashboard; private profile and its WMS answer 403; contact email rules | |
+| `viewer-territory` | `territory-information.spec.ts` | Public and signed-in: the territory information button on the application page and in the dashboard territory dialog opens the territory page with its applications and description; selecting the territory still opens the map | [#497](https://github.com/sitmun/sitmun/issues/497) |
 | `viewer-embedded` | `embedded-map.spec.ts` | `embedded-map/{app}/{territory}/{lang}` opens without login, shows and requests the address language, and loads in a cross-origin `iframe`; a non-public application shows **You cannot open this map.** and stays on the address | [#416](https://github.com/sitmun/sitmun/issues/416) |
 | `viewer-language` | `language-reload-warning.spec.ts` | On a map, a language change asks first; cancel keeps language and map, confirm reloads in the new language | [#180](https://github.com/sitmun/sitmun/issues/180) |
 | `viewer-password` | `password-access.spec.ts` | Password login, private profile, proxy token, secured WMS; session refresh; expired positions | [sitmun-backend-core#264](https://github.com/sitmun/sitmun-backend-core/issues/264), [sitmun-backend-core#184](https://github.com/sitmun/sitmun-backend-core/issues/184) |

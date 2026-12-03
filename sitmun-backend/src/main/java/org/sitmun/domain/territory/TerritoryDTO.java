@@ -18,6 +18,7 @@ public class TerritoryDTO {
   private Integer id;
   private String code;
   private String name;
+  private String description;
   private String territorialAuthorityName;
   private String territorialAuthorityAddress;
   private String territorialAuthorityEmail;

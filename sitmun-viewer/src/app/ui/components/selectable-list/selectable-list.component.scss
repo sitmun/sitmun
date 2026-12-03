@@ -107,7 +107,17 @@ mat-card {
         pointer-events: none;
       }
 
-      img[matListItemMeta] {
+      .item-meta {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .item-info-button {
+        color: colors.$primary-orange;
+      }
+
+      img.item-logo {
         width: 40px;
         height: 40px;
         object-fit: contain;
@@ -121,7 +131,7 @@ mat-card {
         }
       }
 
-      ::ng-deep mat-icon[matListItemMeta] {
+      ::ng-deep mat-icon.item-icon {
         color: colors.$primary-orange !important;
         cursor: pointer;
         pointer-events: auto;
