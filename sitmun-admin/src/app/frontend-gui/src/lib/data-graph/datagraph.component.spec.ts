@@ -219,4 +219,24 @@ describe('DatagraphComponent', () => {
 
     expect(component.chartOption.tooltip).toEqual({trigger: 'axis'});
   });
+
+  it('draws a multi-series legend above the plot, clear of the rotated date labels', () => {
+    component.series = [
+      {name: 'ok', data: [{index: '2026-10-06', value: 98}], kind: 'bar'},
+      {name: 'failed', data: [{index: '2026-10-06', value: 31}], kind: 'bar'},
+    ];
+    component.axis = 'time';
+    component.stacked = true;
+    component.ngOnChanges({});
+
+    // jest/create-jest-config.ts stubs `echarts`; the layout check needs the real renderer.
+    const echarts: typeof import('echarts') = jest.requireActual('echarts/dist/echarts.js');
+    const chart = echarts.init(null, undefined, {renderer: 'svg', ssr: true, width: 600, height: 240});
+    chart.setOption({...component.chartOption, animation: false});
+    const svg = chart.renderToSVGString();
+    chart.dispose();
+    const legendY = Number(/translate\([\d.]+ ([\d.]+)\)[^>]*>failed<\/text>/.exec(svg)?.[1]);
+
+    expect(legendY).toBeLessThan(240 * 0.1);
+  });
 });

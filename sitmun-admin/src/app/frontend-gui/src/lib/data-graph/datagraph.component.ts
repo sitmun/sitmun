@@ -94,7 +94,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
         rotate: horizontal ? 0 : 45,
         fontSize: 10,
         color: '#666',
-        interval: labels === 'all' ? 0 : 'auto',
+        interval: labels === 'all' ? 0 : 'auto' as const,
       },
     };
     const valueAxis = {type: 'value' as const, axisLabel: {fontSize: 10, color: '#666'}};
@@ -109,7 +109,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
         : noted
           ? {trigger: 'axis', formatter: (params: unknown) => this.noteTooltip(params)}
           : {trigger: 'axis'},
-      legend: series.length > 1 ? {data: series.map(item => item.name)} : undefined,
+      legend: series.length > 1 ? {top: 0, data: series.map(item => item.name)} : undefined,
       grid: {left: '5%', right: '5%', bottom: '20%', top: '10%', containLabel: true},
       xAxis,
       yAxis,
