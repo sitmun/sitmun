@@ -146,10 +146,18 @@ async function expectTerritoryPage(
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: territory.name })).toBeVisible();
   await showApplicationTab(page, app);
-  await expect(
-    page.locator('mat-card.dashboard-item').filter({ hasText: app.title || app.name }),
-  ).toBeVisible();
+  const card = page.locator('mat-card.dashboard-item').filter({ hasText: app.title || app.name });
+  await expect(card).toBeVisible();
   await expect(page.getByText(description, { exact: true })).toBeVisible();
+  await expectDetailsButtonInside(card);
+}
+
+/** The card's details button is not cut off when the information panel narrows the cards. */
+async function expectDetailsButtonInside(card: Locator): Promise<void> {
+  const cardBox = await card.boundingBox();
+  const buttonBox = await card.locator('.secondary-button').boundingBox();
+  expect(cardBox && buttonBox).toBeTruthy();
+  expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
 }
 
 async function runSection(page: Page, request: APIRequestContext, section: Section) {

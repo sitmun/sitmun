@@ -161,12 +161,13 @@
     padding: 8px 0px 0px 16px;
     margin: 0;
 
+    // In a narrow card the primary label shortens so the details button stays whole.
     .primary-button {
       display: flex;
       align-items: center;
       justify-content: center;
-      min-width: fit-content;
-      flex-shrink: 0;
+      min-width: 0;
+      flex-shrink: 1;
       background-color: colors.$primary-orange;
       color: colors.$white;
       padding-left: 16px;
@@ -178,8 +179,16 @@
         color: colors.$white;
       }
 
+      ::ng-deep .mdc-button__label {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+      }
+
       .button-text {
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       &:hover:not(:disabled) {
@@ -199,6 +208,7 @@
     }
 
     .secondary-button {
+      flex-shrink: 0;
       color: colors.$primary-orange;
 
       mat-icon {
