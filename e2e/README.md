@@ -80,6 +80,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-gfi-fields` | `gfi-shared-service-parameters.spec.ts` | One identify over two layers of one service asks each on its own address, lists both, and keeps a layer filter on its layer | [#202](https://github.com/sitmun/sitmun/issues/202) |
 | `viewer-gfi` | `gfi-html-embed.spec.ts` | HTML GetFeatureInfo iframes respect `X-Frame-Options` | [sitmun-viewer-app#169](https://github.com/sitmun/sitmun-viewer-app/issues/169) |
 | `viewer-sql-query` | `sql-query-binding.spec.ts` | SQL task parameter binding, validation and the 1000-row cap | |
+| `viewer-shapefile` | `shapefile-import.spec.ts` | A zipped shapefile opened from Data Loader becomes a work layer with its three features | [#257](https://github.com/sitmun/sitmun/security/dependabot/257) |
 | `viewer-parameters` | `parameter-scope.spec.ts` | WMS, GETMAP and INFO parameters reach only their operations | |
 | `viewer-mia` | `mia-render.spec.ts` | More Info Advanced overlay: render, errors, re-render, late responses | [sitmun-viewer-app#162](https://github.com/sitmun/sitmun-viewer-app/pull/162) |
 | `viewer-mia` | `mia-sql-coordinates.spec.ts` | A MIA identify sends the clicked X/Y; a SQL child binds them as `${clickX}`/`${clickY}` | [#359](https://github.com/sitmun/sitmun/issues/359) |
