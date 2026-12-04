@@ -255,6 +255,7 @@
   "territory.noApplications": "No hay aplicaciones disponibles en este territorio.",
   "territory.noSearchResults": "Ninguna aplicación coincide con su búsqueda.",
   "territory.notFound": "Territorio no encontrado.",
+  "territory.openInformation": "Información de {{name}}",
   "workLayerManager.gfi.label": "Información de entidades",
   "workLayerManager.gfi.off": "Información de entidades desactivada",
   "workLayerManager.gfi.on": "Información de entidades activada",

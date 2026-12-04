@@ -57,8 +57,10 @@
                   "
                   [searchValue]="searchValue"
                   (searchValueChange)="onSearchChange($event)"
-                  (itemClicked)="
-                    onTerritoryClick($event)
+                  itemInfoLabelKey="territory.openInformation"
+                  (itemClicked)="onTerritoryClick($event)"
+                  (itemInfoClicked)="
+                    onTerritoryInfoClick($event)
                   "></app-selectable-list>
               </div>
             </div>

@@ -255,6 +255,7 @@
   "territory.noApplications": "No applications available in this territory.",
   "territory.noSearchResults": "No applications match your search.",
   "territory.notFound": "Territory not found.",
+  "territory.openInformation": "Information about {{name}}",
   "workLayerManager.gfi.label": "Feature Info",
   "workLayerManager.gfi.off": "Feature Info off",
   "workLayerManager.gfi.on": "Feature Info on",

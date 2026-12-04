@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Client configuration**: `GET /api/config/client/territory` returns each territory's `description`, which the viewer's territory page shows ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **Profile**: A WFS layer with several geometry fields and none marked as the layer geometry publishes the first one by parameter order as `geometryName`. It published the last one. Operators: check layers with several geometry fields and no mark, since the map now draws the first ([#138](https://github.com/sitmun/sitmun/issues/138)).
 - **Database**: An Oracle upgrade from 1.2.x no longer stops with `ORA-01440` when a tree node points at a task. The 1.3.0 upgrade narrows `STM_TREE_NOD.TNO_TASKID` to `NUMBER(10, 0)`, which Oracle refuses on a column with values. `1.3.1-tree-node-task-id-oracle` rebuilds the column first.
 - **Log**: A user that appears in the usage log can be deleted. `STM_LOG` no longer has foreign keys to users, territories, applications, tasks, or layers: a log row keeps the id of what it logged, and `GET /api/logs/{id}` answers for a row whose item is gone. An upgrade from 1.2.x no longer stops with `STM_LOG orphan count` on a log that points at deleted items; 1.3.1 drops the keys from every database.
