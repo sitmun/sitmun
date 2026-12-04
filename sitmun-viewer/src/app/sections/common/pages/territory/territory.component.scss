@@ -37,25 +37,8 @@
       min-width: 0;
     }
 
-    #territory-details {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      gap: 24px;
-
-      #left-side {
-        flex: 3;
-        max-width: 75%;
-
-        &.left-side--full {
-          flex: 1;
-          max-width: 100%;
-        }
-      }
-
-      #right-side {
-        flex: 1;
-      }
+    #territory-details #territory-information {
+      margin-bottom: 16px;
     }
 
     button:not(.mat-mdc-button) {
@@ -83,30 +66,6 @@
 
     .territory-name {
       min-width: 0;
-    }
-  }
-
-  #territory-details {
-    flex-direction: column;
-    gap: 0;
-
-    #left-side,
-    #right-side {
-      flex: unset;
-    }
-
-    #left-side {
-      flex: unset;
-      box-sizing: border-box;
-      max-width: 100% !important;
-      width: 100% !important;
-      padding: 0;
-    }
-
-    #right-side {
-      width: 100%;
-      margin-bottom: 150px;
-      padding: 0 !important;
     }
   }
 }

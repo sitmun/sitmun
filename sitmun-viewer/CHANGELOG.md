@@ -15,7 +15,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
-- **Dashboard**: Each territory in an application page's territory list and in the dashboard's territory dialog has an information button that opens its page, with its applications and, also when not signed in, its description ([#497](https://github.com/sitmun/sitmun/issues/497)).
+- **Dashboard**: Each territory in an application page's territory list and in the dashboard's territory dialog has an information button that opens its page. That page shows the territory description above its applications, signed in or not ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **Dashboard**: A territory page no longer opens a territory dialog by itself for an application with several territories; the dialog opens when its button is clicked ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **WFS layers**: A WFS layer without a chosen geometry draws the first geometry property of each feature ([#138](https://github.com/sitmun/sitmun/issues/138)).
 - **Build**: The `docker-dev` build calls the backend on the address that serves the viewer. It compiled `environment.ts`, whose `apiUrl` is `http://localhost:9000/backend`, so a development `front` image only worked on host port 9000. `docker-dev` now compiles `environment.docker-dev.ts`, which derives `backend` from `<base href>`. `ng serve` is unchanged. `jest/docker-dev-environment.spec.ts` checks it.

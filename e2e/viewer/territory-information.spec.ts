@@ -150,6 +150,12 @@ async function expectTerritoryPage(
   await expect(card).toBeVisible();
   await expect(page.getByText(description, { exact: true })).toBeVisible();
   await expectDetailsButtonInside(card);
+  // The panel sits above the cards, so they keep their width and the primary label shows whole.
+  const panelBox = await page.locator('#territory-information').boundingBox();
+  const cardBox = await card.boundingBox();
+  expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(cardBox!.y);
+  const label = card.locator('.primary-button .button-text');
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 }
 
 /** The card's details button is not cut off when the information panel narrows the cards. */

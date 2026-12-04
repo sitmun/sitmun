@@ -91,9 +91,10 @@
       }
       @if (!loading && !loadError && !notFound && territory) {
         <div id="territory-details">
-          <div
-            id="left-side"
-            [class.left-side--full]="!showTerritoryInformationPanel">
+          @if (showTerritoryInformationPanel) {
+            <ng-container *ngTemplateOutlet="territoryInformation" />
+          }
+          <div id="left-side">
             @if (allApplications.length > 0) {
               <div id="research">
                 <app-dashboard-searchbox
@@ -118,11 +119,6 @@
                 (loadMore)="loadMoreItems()" />
             }
           </div>
-          @if (showTerritoryInformationPanel) {
-            <div id="right-side">
-              <ng-container *ngTemplateOutlet="territoryInformation" />
-            </div>
-          }
         </div>
       }
     </div>
