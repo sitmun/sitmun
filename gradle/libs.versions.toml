@@ -20,6 +20,7 @@ bucket4j = "8.22.0"
 openhtmltopdf = "1.0.10"
 jsoup = "1.24.1"
 guava = "33.4.8-jre"
+commons-io = "2.22.0"
 mapstruct = "1.6.3"
 querydsl = "5.1.0"
 handlebars = "4.5.8"
@@ -89,7 +90,7 @@ querydsl-apt = { module = "com.querydsl:querydsl-apt", version.ref = "querydsl" 
 mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
 mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3" }
-commons-io = { module = "commons-io:commons-io" }
+commons-io = { module = "commons-io:commons-io", version.ref = "commons-io" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 handlebars = { module = "com.github.jknack:handlebars", version.ref = "handlebars" }
 opencsv = { module = "com.opencsv:opencsv", version.ref = "opencsv" }
