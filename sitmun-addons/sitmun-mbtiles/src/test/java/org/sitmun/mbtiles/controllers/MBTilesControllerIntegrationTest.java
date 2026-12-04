@@ -6,12 +6,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import javax.imageio.ImageIO;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.sitmun.mbtiles.dto.BoundingBoxDto;
@@ -41,6 +51,65 @@ class MBTilesControllerIntegrationTest {
   @Autowired private JobRepository jobRepository;
 
   @Autowired private JobOperator jobOperator;
+
+  /**
+   * Each tile is delayed so a job of a dozen tiles stays {@code STARTED} for longer than the
+   * Awaitility poll interval; the stop tests need to observe that state.
+   */
+  private static final long TILE_DELAY_MS = 100;
+
+  private static HttpServer wmts;
+
+  @BeforeAll
+  static void startWmts() throws IOException {
+    byte[] capabilities;
+    try (InputStream in =
+        MBTilesControllerIntegrationTest.class.getResourceAsStream(
+            "/wmts/geoserver-epsg3857-with-limits.xml")) {
+      capabilities = in.readAllBytes();
+    }
+    byte[] tile = blankPng();
+    wmts = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    wmts.createContext(
+        "/wmts",
+        exchange -> {
+          String query = exchange.getRequestURI().getQuery();
+          if (query != null && query.contains("REQUEST=GetCapabilities")) {
+            respond(exchange, "application/xml", capabilities);
+          } else if (query != null && query.contains("REQUEST=GetTile")) {
+            try {
+              Thread.sleep(TILE_DELAY_MS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+            respond(exchange, "image/png", tile);
+          } else {
+            exchange.sendResponseHeaders(400, -1);
+            exchange.close();
+          }
+        });
+    wmts.start();
+  }
+
+  @AfterAll
+  static void stopWmts() {
+    wmts.stop(0);
+  }
+
+  private static byte[] blankPng() throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB), "png", out);
+    return out.toByteArray();
+  }
+
+  private static void respond(HttpExchange exchange, String contentType, byte[] body)
+      throws IOException {
+    exchange.getResponseHeaders().set("Content-Type", contentType);
+    exchange.sendResponseHeaders(200, body.length);
+    try (OutputStream out = exchange.getResponseBody()) {
+      out.write(body);
+    }
+  }
 
   @Test
   @DisplayName("Should start MBTiles job with valid request")
@@ -172,7 +241,6 @@ class MBTilesControllerIntegrationTest {
   }
 
   @Test
-  @Disabled("External WMTS (ide.cime.es) Awaitility flake; same failure on trunk Boot 3.5.4")
   @DisplayName("Should demonstrate complete MBTiles workflow - create, status, download")
   void demonstrateCompleteMBTilesWorkflow() throws Exception {
     // Given - Create a job
@@ -210,11 +278,9 @@ class MBTilesControllerIntegrationTest {
   }
 
   private TileRequestDto createTileRequest() {
-
-    // Map services from Postman request
     MapServiceDto mapService =
         MapServiceDto.builder()
-            .url("https://ide.cime.es/geoserver2/gwc/service/wmts")
+            .url("http://127.0.0.1:" + wmts.getAddress().getPort() + "/wmts")
             .layers(List.of("base_referencia:base_referencia"))
             .type("WMTS")
             .build();
@@ -256,12 +322,15 @@ class MBTilesControllerIntegrationTest {
     awaitCondition(jobId, status -> status == BatchStatus.COMPLETED);
   }
 
-  private void awaitStoppingStoppedCompletedFailed(long jobId) {
+  /**
+   * Every execution gets ID 1 in the job repository, so a job still {@code STOPPING} when the test
+   * returns would interrupt the next test's job.
+   */
+  private void awaitEnded(long jobId) {
     awaitCondition(
         jobId,
         status ->
             status == BatchStatus.STOPPED
-                || status == BatchStatus.STOPPING
                 || status == BatchStatus.COMPLETED
                 || status == BatchStatus.FAILED);
   }
@@ -273,7 +342,7 @@ class MBTilesControllerIntegrationTest {
       JobExecution jobExecution = jobRepository.getJobExecution(jobId);
       assertNotNull(jobExecution, "Job should be created in Spring Batch");
       assertTrue(jobOperator.stop(jobExecution));
-      awaitStoppingStoppedCompletedFailed(jobId);
+      awaitEnded(jobId);
     } catch (Exception e) {
       log.error("Error stopping job {}: {}", jobId, e.getMessage());
       fail("Failed to stop job " + jobId + ": " + e.getMessage());
