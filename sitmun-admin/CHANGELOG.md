@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Dependencies**: `fast-xml-parser` 5.12.1 (was 5.8.0), a security update.
+- **Dependencies**: `echarts` 6.1.0 (was 5.6.0), which fixes an XSS advisory ([GHSA-fgmj-fm8m-jvvx](https://github.com/advisories/GHSA-fgmj-fm8m-jvvx)).
+- **Services**: The service **Usage** chart keeps its legend above the bars. echarts 6 places it at the bottom by default, over the date labels.
 
 ### Fixed
 
