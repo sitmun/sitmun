@@ -95,7 +95,7 @@ catalog:
   copy-webpack-plugin: 14.0.0
   cordova-plugin-httpd: 0.9.3
   d3: 3.5.17
-  dompurify: 3.4.17
+  dompurify: 3.5.0
   draggabilly: 2.4.1
   echarts: 5.6.0
   eslint: 9.39.5
