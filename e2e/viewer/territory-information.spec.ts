@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { isBackendRequest, readViewerCredentials } from './fixtures';
 
 /**
@@ -121,6 +121,19 @@ async function showApplicationTab(page: Page, app: Application): Promise<void> {
   }
 }
 
+/** Information buttons line up in one column whether the item shows a logo or the default icon. */
+async function expectInfoButtonsAligned(list: Locator): Promise<void> {
+  const buttons = list.locator('button.item-info-button');
+  await expect
+    .poll(async () => {
+      const lefts = await buttons.evaluateAll((els) =>
+        els.map((el) => Math.round(el.getBoundingClientRect().left)),
+      );
+      return new Set(lefts).size;
+    })
+    .toBe(1);
+}
+
 async function expectTerritoryPage(
   page: Page,
   section: Section,
@@ -154,6 +167,7 @@ async function runSection(page: Page, request: APIRequestContext, section: Secti
     await expect(territoryList).toBeVisible({ timeout: 30_000 });
     const listInfo = territoryList.getByRole('button', { name: infoButtonName(territory.name) });
     await expect(listInfo).toBeVisible();
+    await expectInfoButtonsAligned(territoryList);
     await listInfo.click();
     await expectTerritoryPage(page, section, territory, territoryApp, description);
 

@@ -131,7 +131,10 @@ mat-card {
         }
       }
 
+      // Same box as the logo, so the information buttons line up in one column.
       ::ng-deep mat-icon.item-icon {
+        width: 40px;
+        text-align: center;
         color: colors.$primary-orange !important;
         cursor: pointer;
         pointer-events: auto;
