@@ -4,7 +4,7 @@ name: Scan images
 # for example 1.3.0, and publishes nothing.
 # A finding never fails the run: the images are public by then (#287).
 # The reports go to a workflow artifact and, when release v<tag> exists, to its assets.
-# A second upload to the same release fails, so the report taken at release time stays.
+# A later run replaces that asset (--clobber).
 
 on:
   workflow_call:
@@ -71,4 +71,4 @@ jobs:
             exit 1
           fi
           zip -qr "${REPORT}.zip" "$REPORT"
-          gh release upload "v${SITMUN_VERSION}" "${REPORT}.zip" --repo "$GITHUB_REPOSITORY"
+          gh release upload "v${SITMUN_VERSION}" "${REPORT}.zip" --clobber --repo "$GITHUB_REPOSITORY"

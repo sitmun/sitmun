@@ -19,7 +19,7 @@ docker buildx imagetools inspect ghcr.io/sitmun/backend:1.3.1 --format '{{json .
 docker buildx imagetools inspect ghcr.io/sitmun/backend:1.3.1 --format '{{json .Provenance}}'
 ```
 
-After the push, [`.github/workflows/scan-images.yml`](.github/workflows/scan-images.yml) runs [`tools/scripts/scan-images.sh`](tools/scripts/scan-images.sh), which scans the four images on both platforms with Trivy. It writes `<image>-<tag>-<arch>.json` and `.txt`, uploads them as artifact `image-scan-<tag>`, and attaches `image-scan-<tag>.zip` to release `v<tag>` when that release exists. A finding does not fail the run, because the images are already public. If the release did not exist yet, create it, then run **Scan images** by hand with the tag (for example `1.3.1`). That run scans and attaches only; it publishes nothing. The same scan runs locally:
+After the push, [`.github/workflows/scan-images.yml`](.github/workflows/scan-images.yml) runs [`tools/scripts/scan-images.sh`](tools/scripts/scan-images.sh), which scans the four images on both platforms with Trivy. It writes `<image>-<tag>-<arch>.json` and `.txt`, uploads them as artifact `image-scan-<tag>`, and attaches `image-scan-<tag>.zip` to release `v<tag>` when that release exists. A finding does not fail the run, because the images are already public. If the release did not exist yet, create it, then run **Scan images** by hand with the tag (for example `1.3.1`). That run scans and attaches only; it publishes nothing. A later run replaces the zip on the release. The same scan runs locally:
 
 ```bash
 tools/scripts/scan-images.sh 1.3.1 image-scan-1.3.1
