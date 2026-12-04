@@ -24,6 +24,11 @@ dependencies {
     implementation libs.hibernate.validator
 
     implementation libs.mbtiles4j
+    constraints {
+        implementation(libs.commons.io) {
+            because 'mbtiles4j 1.2.0 brings commons-io 2.4 (CVE-2024-47554, CVE-2021-29425)'
+        }
+    }
     implementation libs.proj4j
     implementation libs.proj4j.epsg
     implementation libs.dom4j
