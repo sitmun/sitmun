@@ -3,10 +3,10 @@ import {TestBed} from '@angular/core/testing';
 
 import {of} from 'rxjs';
 
-import {RestService} from './rest.service';
 import {ResourceArray} from '../resource/resource-array.model';
 import {Resource} from '../resource/resource.model';
 import {ResourceService} from '../resource/resource.service';
+import {RestService} from './rest.service';
 
 class TestEntity extends Resource {
   name?: string;

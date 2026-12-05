@@ -7,8 +7,8 @@ import { firstValueFrom } from 'rxjs';
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import { ExternalService, ResourceService } from '@app/core/hal';
 
-import { AdminRuntimeConfigurationService } from './admin-runtime-configuration.service';
 import { AdminConfiguration } from '../models/admin-configuration.model';
+import { AdminRuntimeConfigurationService } from './admin-runtime-configuration.service';
 
 const MOCK_RESPONSE: AdminConfiguration = {
   imageUpload: {

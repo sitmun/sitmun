@@ -2,14 +2,14 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { AppConfigService } from './app-config.service';
-import { ControlRegistryService } from './control-registry.service';
-import { SitnaApiService } from './sitna-api.service';
 import {
   ControlHandler,
   SitnaControlConfig
 } from '../controls/control-handler.interface';
 import { NotificationService } from '../notifications/services/NotificationService';
+import { AppConfigService } from './app-config.service';
+import { ControlRegistryService } from './control-registry.service';
+import { SitnaApiService } from './sitna-api.service';
 
 /**
  * Mock handler for testing

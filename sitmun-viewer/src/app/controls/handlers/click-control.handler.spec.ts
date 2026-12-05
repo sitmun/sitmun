@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { ClickControlHandler } from './click-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { ClickControlHandler } from './click-control.handler';
 
 describe('ClickControlHandler', () => {
   let handler: ClickControlHandler;

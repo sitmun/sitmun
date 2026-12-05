@@ -1,7 +1,7 @@
 import { Resource } from '@app/core/hal/resource/resource.model';
 
-import {Application, ApplicationProjection} from './application.model';
 import {Background, BackgroundProjection} from '../../cartography/models/background.model';
+import {Application, ApplicationProjection} from './application.model';
 
 /**
  * Application background model

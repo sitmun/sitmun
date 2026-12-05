@@ -5,8 +5,8 @@ import { Router } from '@angular/router';
 import { NavigationPath, RoutingDefault } from '@config/app.config';
 import { Subject, from, isObservable } from 'rxjs';
 
-import { sitnaMapGuard } from './sitna-map.guard';
 import { SitnaLoaderService } from '../services/sitna-loader.service';
+import { sitnaMapGuard } from './sitna-map.guard';
 
 describe('SitnaMapGuard', () => {
   let sitnaLoaderSpy: jest.Mocked<Pick<SitnaLoaderService, 'waitForSITNAMap'>>;

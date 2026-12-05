@@ -1,7 +1,7 @@
 import { Resource } from '@app/core/hal/resource/resource.model';
 
-import { Cartography } from './cartography.model';
 import { TerritoryType } from '../../territory/models/territory-type.model';
+import { Cartography } from './cartography.model';
 /**
  * Cartography availability model
  */

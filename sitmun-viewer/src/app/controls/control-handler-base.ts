@@ -2,13 +2,13 @@ import { inject } from '@angular/core';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
+import { AppConfigService } from '../services/app-config.service';
+import { SitnaApiService } from '../services/sitna-api.service';
+import { PatchManager, createPatchManager } from '../utils/patch-manager';
 import {
   ControlHandler,
   SitnaControlConfig
 } from './control-handler.interface';
-import { AppConfigService } from '../services/app-config.service';
-import { SitnaApiService } from '../services/sitna-api.service';
-import { PatchManager, createPatchManager } from '../utils/patch-manager';
 
 /**
  * Base class for control handlers providing common functionality.

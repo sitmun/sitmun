@@ -1,8 +1,8 @@
 import {Resource} from '@app/core/hal/resource/resource.model';
 
-import {TreeNode} from './tree-node.model';
 import {ApplicationTree} from '../../application/models/application-tree.model';
 import {Role} from '../../role/models/role.model';
+import {TreeNode} from './tree-node.model';
 
 /**
  * Tree model

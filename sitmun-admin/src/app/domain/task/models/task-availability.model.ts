@@ -1,7 +1,7 @@
 import {Resource} from '@app/core/hal/resource/resource.model';
 
-import {Task, TaskProjection} from './task.model';
 import {Territory, TerritoryProjection} from '../../territory/models/territory.model';
+import {Task, TaskProjection} from './task.model';
 
 /**
  * Task availability model

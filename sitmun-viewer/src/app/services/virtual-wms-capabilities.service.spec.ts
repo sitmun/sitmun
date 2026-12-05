@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import type { AppCfg } from '@api/model/app-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
+import { WMSCapabilities } from '../types/wms-capabilities';
 import { AppConfigService } from './app-config.service';
 import { ConfigLookupService } from './config-lookup.service';
 import { LanguageService } from './language.service';
 import { LayerInfoService } from './layer-info.service';
 import { RasterLayerService } from './raster-layer.service';
 import { VirtualWmsCapabilitiesService } from './virtual-wms-capabilities.service';
-import { WMSCapabilities } from '../types/wms-capabilities';
 
 describe('VirtualWmsCapabilitiesService', () => {
   let service: VirtualWmsCapabilitiesService;

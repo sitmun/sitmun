@@ -4,10 +4,10 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { DownloadControlHandler } from './download-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import { UIStateService } from '../../services/ui-state.service';
+import { DownloadControlHandler } from './download-control.handler';
 
 describe('DownloadControlHandler', () => {
   let handler: DownloadControlHandler;

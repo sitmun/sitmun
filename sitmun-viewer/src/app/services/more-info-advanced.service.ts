@@ -5,9 +5,9 @@ import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
-import { LanguageService } from './language.service';
 import { environment } from '../../environments/environment';
 import { setIgnoreErrors } from '../config/error-handler.interceptor';
+import { LanguageService } from './language.service';
 
 /**
  * Represents a child task inside a More Info Advanced (MIA) task.

@@ -9,8 +9,8 @@ import { TranslatePipe, TranslateService, provideTranslateService } from '@ngx-t
 import { OpenModalRef } from '@ui/modal/service/open-modal-ref';
 import { of, throwError } from 'rxjs';
 
-import { LoginModalComponent } from './login-modal.component';
 import { NotificationService } from '../../../../notifications/services/NotificationService';
+import { LoginModalComponent } from './login-modal.component';
 
 describe('LoginModalComponent', () => {
   let component: LoginModalComponent;

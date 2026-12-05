@@ -1,7 +1,7 @@
 import {Resource} from '@app/core/hal/resource/resource.model';
 
-import {Cartography, CartographyProjection} from './cartography.model';
 import {Territory, TerritoryProjection} from '../../territory/models/territory.model';
+import {Cartography, CartographyProjection} from './cartography.model';
 
 /**
  * Represents the availability of a cartography for a specific territory

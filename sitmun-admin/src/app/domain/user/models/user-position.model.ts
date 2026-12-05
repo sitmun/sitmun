@@ -1,7 +1,7 @@
 import {Resource} from '@app/core/hal/resource/resource.model';
 
-import {User} from './user.model';
 import {Territory} from '../../territory/models/territory.model';
+import {User} from './user.model';
 
 /**
  * User position model

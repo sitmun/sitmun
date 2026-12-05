@@ -18,8 +18,8 @@ import { of } from 'rxjs';
 import { NotificationService } from 'src/app/notifications/services/NotificationService';
 import { AppConfigService } from 'src/app/services/app-config.service';
 
-import { ChangeApplicationTerritoryDialogComponent } from './change-application-territory-dialog.component';
 import { SelectableListComponent } from '../selectable-list/selectable-list.component';
+import { ChangeApplicationTerritoryDialogComponent } from './change-application-territory-dialog.component';
 
 describe('ChangeApplicationTerritoryDialogComponent', () => {
   let component: ChangeApplicationTerritoryDialogComponent;

@@ -2,6 +2,11 @@ import { inject, Injectable } from '@angular/core';
 
 import type { AppCfg, AppLayer, AppService } from '@api/model/app-cfg';
 
+import {
+  WMSCapabilities,
+  WMSLayer,
+  WmsOnlineResourceLink
+} from '../types/wms-capabilities';
 import { ConfigLookupService } from './config-lookup.service';
 import { inferOgcLinkFormat, LayerInfoService } from './layer-info.service';
 import { isProfileLayerQueryable } from './profile-layer-queryable';
@@ -9,11 +14,6 @@ import {
   VirtualWmsCapabilitiesService,
   RealLayerConfig
 } from './virtual-wms-capabilities.service';
-import {
-  WMSCapabilities,
-  WMSLayer,
-  WmsOnlineResourceLink
-} from '../types/wms-capabilities';
 
 /**
  * Service for Raster layer-specific functionality.

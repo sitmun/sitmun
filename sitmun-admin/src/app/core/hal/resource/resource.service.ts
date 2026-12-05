@@ -7,13 +7,13 @@ import { catchError, map } from 'rxjs/operators';
 
 import { LoggerService } from '@app/services/logger.service';
 
-import {ResourceArray} from './resource-array.model';
-import {ResourceHelper} from './resource-helper';
-import type {Resource} from './resource.model';
 import type {SubTypeBuilder} from '../common/subtype-builder';
 import {ExternalService} from '../config/external.service';
 import type {HalOptions} from '../rest/rest.service';
 import type {Sort} from '../rest/sort.model';
+import {ResourceArray} from './resource-array.model';
+import {ResourceHelper} from './resource-helper';
+import type {Resource} from './resource.model';
 
 
 

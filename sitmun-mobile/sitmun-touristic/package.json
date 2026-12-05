@@ -76,7 +76,7 @@
     "angular-eslint": "catalog:",
     "babel-jest": "catalog:",
     "eslint": "catalog:",
-    "eslint-plugin-import": "catalog:",
+    "eslint-plugin-import-x": "catalog:",
     "eslint-plugin-unused-imports": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",

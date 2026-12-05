@@ -6,6 +6,12 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { constants } from '@environments/constants';
 
+import {
+  sortBackgroundsByOrder,
+  toDefaultBaseLayer
+} from '../utils/background-order.util';
+import { createNoBaseMapLayer } from '../utils/no-base-map.util';
+import { resolutionFromScaleDenominator } from '../utils/scale-resolution';
 import { AppConfigService } from './app-config.service';
 import { ConfigLookupService } from './config-lookup.service';
 import { ControlRegistryService } from './control-registry.service';
@@ -14,12 +20,6 @@ import {
   featureTypeNames
 } from './feature-type-names';
 import { wfsLayerGeometryOptions } from './wfs-layer-geometry';
-import {
-  sortBackgroundsByOrder,
-  toDefaultBaseLayer
-} from '../utils/background-order.util';
-import { createNoBaseMapLayer } from '../utils/no-base-map.util';
-import { resolutionFromScaleDenominator } from '../utils/scale-resolution';
 
 /**
  * Service for converting AppCfg to SITNA map-level configuration.

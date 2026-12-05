@@ -446,7 +446,7 @@ CATALOG_SHARED = (
     "bootstrap",
     "cesium",
     "eslint",
-    "eslint-plugin-import",
+    "eslint-plugin-import-x",
     "jest",
     "jest-environment-jsdom",
     "jest-preset-angular",

@@ -8,10 +8,10 @@ import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { from, isObservable, of, throwError } from 'rxjs';
 
-import { publicAuthClearGuard } from './public-auth-clear.guard';
 import { environment } from '../../../environments/environment';
 import { IndexedDbService } from '../../auth/services/indexed-db.service';
 import { NotificationService } from '../../notifications/services/NotificationService';
+import { publicAuthClearGuard } from './public-auth-clear.guard';
 
 describe('publicAuthClearGuard', () => {
   let clearAuthentication: jest.Mock;

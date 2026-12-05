@@ -19,8 +19,8 @@ import { Router } from '@angular/router';
 import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 
-import { MenuComponent } from './menu.component';
 import { AboutDialogComponent } from '../about-dialog/about-dialog.component';
+import { MenuComponent } from './menu.component';
 
 function installedPackageVersion(name: string): string {
   const manifest = JSON.parse(

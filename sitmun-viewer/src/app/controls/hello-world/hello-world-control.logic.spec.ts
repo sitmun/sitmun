@@ -1,14 +1,14 @@
 import {
+  BaseCustomControlInstance,
+  ControlLogicBase,
+  createPrototypeWrappers
+} from '../utils/sitna-patch-helpers';
+import {
   HelloWorldControlLogic,
   HelloWorldControlInstance,
   prototypeWrappers,
   TEMPLATE_PATH
 } from './hello-world-control.logic';
-import {
-  BaseCustomControlInstance,
-  ControlLogicBase,
-  createPrototypeWrappers
-} from '../utils/sitna-patch-helpers';
 
 /**
  * Create a mock HelloWorldControlInstance for testing.
