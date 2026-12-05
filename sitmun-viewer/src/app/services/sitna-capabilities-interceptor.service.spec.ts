@@ -2,12 +2,12 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg } from '@api/model/app-cfg';
 
+import { WMSCapabilities } from '../types/wms-capabilities';
 import { ConfigLookupService } from './config-lookup.service';
 import { RasterLayerService } from './raster-layer.service';
 import { SitnaApiService } from './sitna-api.service';
 import { SitnaCapabilitiesInterceptor } from './sitna-capabilities-interceptor.service';
 import { VirtualWmsCapabilitiesService } from './virtual-wms-capabilities.service';
-import { WMSCapabilities } from '../types/wms-capabilities';
 
 interface FakeLayer {
   url?: string;

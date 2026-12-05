@@ -4,6 +4,8 @@
  * Exports all control handlers for easy registration.
  */
 
+import { HelloWorldControlHandler } from '../hello-world/hello-world-control.handler';
+import { LocatorControlHandler } from '../locator/locator-control.handler';
 import { AttributionControlHandler } from './attribution-control.handler';
 import { BasemapSelectorControlHandler } from './basemap-selector-control.handler';
 import { ClickControlHandler } from './click-control.handler';
@@ -35,8 +37,6 @@ import { ThreeDControlHandler } from './threed-control.handler';
 import { WFSEditControlHandler } from './wfs-edit-control.handler';
 import { WFSQueryControlHandler } from './wfs-query-control.handler';
 import { WorkLayerManagerControlHandler } from './work-layer-manager-control.handler';
-import { HelloWorldControlHandler } from '../hello-world/hello-world-control.handler';
-import { LocatorControlHandler } from '../locator/locator-control.handler';
 
 // Native SITNA Controls
 export { CoordinatesControlHandler } from './coordinates-control.handler';

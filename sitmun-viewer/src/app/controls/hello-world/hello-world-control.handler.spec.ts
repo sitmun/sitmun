@@ -4,10 +4,10 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { HelloWorldControlHandler } from './hello-world-control.handler';
-import { prototypeWrappers } from './hello-world-control.logic';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { HelloWorldControlHandler } from './hello-world-control.handler';
+import { prototypeWrappers } from './hello-world-control.logic';
 
 describe('HelloWorldControlHandler', () => {
   let handler: HelloWorldControlHandler;

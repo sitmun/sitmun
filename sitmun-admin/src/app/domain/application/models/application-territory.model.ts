@@ -1,7 +1,7 @@
 import {Resource} from "@app/core/hal/resource/resource.model";
 
-import {Application} from "./application.model";
 import {Territory} from "../../territory/models/territory.model";
+import {Application} from "./application.model";
 
 export class ApplicationTerritory extends Resource {
   public override id: number;

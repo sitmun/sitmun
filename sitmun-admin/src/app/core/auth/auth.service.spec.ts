@@ -3,11 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed, inject } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { ExternalConfigurationService } from '../config/external-configuration.service';
+import { ExternalService , HalModule , ResourceService } from '../hal';
 import { AuthService } from './auth.service';
 import { LoginService } from './login.service';
 import { Principal } from './principal.service';
-import { ExternalConfigurationService } from '../config/external-configuration.service';
-import { ExternalService , HalModule , ResourceService } from '../hal';
 
 describe('AuthService', () => {
   let httpMock: HttpTestingController;

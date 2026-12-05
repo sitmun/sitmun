@@ -1,7 +1,7 @@
 import { Resource } from '@app/core/hal/resource/resource.model';
 
-import { Application, ApplicationProjection } from './application.model';
 import { Tree } from '../../tree/models/tree.model';
+import { Application, ApplicationProjection } from './application.model';
 
 /**
  * Application tree association model

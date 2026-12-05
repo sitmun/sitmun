@@ -7,10 +7,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 
 
-import { WorkLayerManagerControlHandler } from './work-layer-manager-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { ConfigLookupService } from '../../services/config-lookup.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { WorkLayerManagerControlHandler } from './work-layer-manager-control.handler';
 
 function createWlmRow(layerId: string, opts?: { withInfo?: boolean }): HTMLLIElement {
   const li = document.createElement('li');

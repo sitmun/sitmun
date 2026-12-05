@@ -2,7 +2,7 @@
 const eslint = require("@eslint/js");
 const tseslint = require("typescript-eslint");
 const angular = require("angular-eslint");
-const importPlugin = require("eslint-plugin-import");
+const importPlugin = require("eslint-plugin-import-x");
 const unusedImportsPlugin = require("eslint-plugin-unused-imports");
 
 module.exports = tseslint.config(
@@ -20,6 +20,10 @@ module.exports = tseslint.config(
       "unused-imports": unusedImportsPlugin,
     },
     rules: {
+      // ESLint 10 added these to recommended; off keeps the ESLint 9 rule set.
+      "no-unassigned-vars": "off",
+      "no-useless-assignment": "off",
+      "preserve-caught-error": "off",
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "unused-imports/no-unused-imports": "error",

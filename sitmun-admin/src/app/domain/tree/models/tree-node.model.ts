@@ -1,8 +1,8 @@
 import {Resource} from '@app/core/hal/resource/resource.model';
 
-import {Tree} from './tree.model';
 import {Cartography} from '../../cartography/models/cartography.model';
 import {Task} from '../../task/models/task.model';
+import {Tree} from './tree.model';
 
 /**
  * Tree node model

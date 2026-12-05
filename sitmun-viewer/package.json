@@ -67,7 +67,7 @@
     "@types/proj4": "catalog:",
     "angular-eslint": "catalog:",
     "eslint": "catalog:",
-    "eslint-plugin-import": "catalog:",
+    "eslint-plugin-import-x": "catalog:",
     "eslint-plugin-unused-imports": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",

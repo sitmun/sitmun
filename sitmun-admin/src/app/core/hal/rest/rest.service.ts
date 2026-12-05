@@ -3,13 +3,13 @@ import {Injector} from "@angular/core";
 import {EMPTY, firstValueFrom, Observable, of, switchMap, throwError} from 'rxjs';
 import {expand, map, reduce} from 'rxjs/operators';
 
-import {Sort} from './sort.model';
 import {SubTypeBuilder} from '../common/subtype-builder';
 import type {HalPage} from '../hal-page';
 import {ALL_PAGES_CHUNK_SIZE, ALL_PAGES_FETCH_SIZE} from '../infinite-page-size';
 import {ResourceArray} from '../resource/resource-array.model';
 import {Resource} from '../resource/resource.model';
 import {ResourceService} from '../resource/resource.service';
+import {Sort} from './sort.model';
 
 /** HAL param data model */
 export type HalParam = { key: string, value: string | number | boolean };

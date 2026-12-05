@@ -1,8 +1,8 @@
 import { TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 
-import { FeatureInfoMoreInfoHandler } from './more-info.handler';
 import { MoreInfoService } from '../../services/more-info.service';
+import { FeatureInfoMoreInfoHandler } from './more-info.handler';
 
 describe('FeatureInfoMoreInfoHandler', () => {
   let handler: FeatureInfoMoreInfoHandler;

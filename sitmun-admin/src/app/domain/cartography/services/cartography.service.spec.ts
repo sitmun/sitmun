@@ -6,8 +6,8 @@ import { of } from 'rxjs';
 import { ResourceArray } from '@app/core/hal/resource/resource-array.model';
 import { ResourceService } from '@app/core/hal/resource/resource.service';
 
-import { CartographyService } from './cartography.service';
 import { CartographyProjection } from '../models/cartography.model';
+import { CartographyService } from './cartography.service';
 
 describe('CartographyService', () => {
   let service: CartographyService;
