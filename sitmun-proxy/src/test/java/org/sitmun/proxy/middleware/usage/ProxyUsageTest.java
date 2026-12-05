@@ -248,6 +248,7 @@ class ProxyUsageTest {
     when(response.body()).thenReturn(responseBody);
     when(responseBody.bytes()).thenReturn(body);
     when(response.code()).thenReturn(status);
+    when(response.request()).thenReturn(new Request.Builder().url(GET_MAP).build());
     when(response.header("content-type")).thenReturn(contentType);
     when(httpClient.executeRequest(any(Request.class))).thenReturn(response);
   }

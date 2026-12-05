@@ -9,6 +9,10 @@ import org.springframework.http.ResponseEntity;
 public class RequestExecutorResponseImpl<T> implements RequestExecutorResponse<T> {
 
   private String baseUrl;
+
+  /** URL that produced the body, after any upstream redirects. */
+  private String upstreamUrl;
+
   private int statusCode;
   private String contentType;
   private T body;

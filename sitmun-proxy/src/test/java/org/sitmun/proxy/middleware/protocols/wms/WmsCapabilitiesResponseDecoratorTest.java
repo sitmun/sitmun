@@ -204,6 +204,18 @@ class WmsCapabilitiesResponseDecoratorTest {
   }
 
   @Test
+  @DisplayName("replaces the URL the upstream redirected to (#502)")
+  void replacesRedirectTarget() {
+    String published = "https://ide.amb.cat/servei/catalunya/topografia_1000/wms";
+    String target = "https://ide.amb.cat/geoserveis/services/topografia_1000/MapServer/WMSServer";
+    final RequestExecutorResponseImpl<byte[]> resp =
+        response("<Get>" + onlineResourceWrap(target + "?") + "</Get>");
+    resp.setUpstreamUrl(target + "?SERVICE=WMS&REQUEST=GetCapabilities");
+    decorator.addBehavior(resp, capabilitiesPayload(published + "?SERVICE=WMS"));
+    assertThat(bodyOf(resp)).doesNotContain(target).contains(onlineResourceWrap(PROXY_URL + "?"));
+  }
+
+  @Test
   @DisplayName(
       "replaces both the primary source and the extra source when both appear in the same document")
   void replacesBothPrimaryAndExtraSource() {
