@@ -1,5 +1,30 @@
+diff --git a/TC/Control.js b/TC/Control.js
+index 7d9e224a573445fdf1a1fc8c82eddc0e19cfe88b..f018adc22942285c95a64285028b241b2433cd18 100644
+--- a/TC/Control.js
++++ b/TC/Control.js
+@@ -419,7 +419,7 @@ TC.inherit(TC.Control, EventTarget);
+ TC.Control.create = async function (type, options) {
+     const ctorName = type.substr(0, 1).toUpperCase() + type.substr(1);
+     if (!TC.control[ctorName]) {
+-        const module = await import('./control/' + ctorName);
++        const module = await import('./control/' + ctorName + '.js');
+         TC.control[ctorName] = module.default;
+     }
+     return new TC.control[ctorName](void (0), options);
+diff --git a/TC/Map.js b/TC/Map.js
+--- a/TC/Map.js
++++ b/TC/Map.js
+@@ -2291,7 +2291,7 @@
+             if (!ctl) {
+                 const ctorName = control.substring(0, 1).toUpperCase() + control.substring(1);
+                 if (!TC.control?.[ctorName]) {
+-                    const module = await import(/* webpackMode: "eager" */ './control/' + ctorName);
++                    const module = await import(/* webpackMode: "eager" */ './control/' + ctorName + '.js');
+                     TC.control[ctorName] ??= module.default;
+                 }
+                 ctl = new TC.control[ctorName](undefined, options);
 diff --git a/TC/control/DataLoader.js b/TC/control/DataLoader.js
-index 4056f934b277ac52bf7da92c0a0e3f125ff002e3..92dfa9e793a0319ede54799cd98f77801e906293 100644
+index febfe87d22e6ed821fedf7b8081e3ce2ce1841af..80eb2cf6fa9bc436494438171f20e22f762e3cd0 100644
 --- a/TC/control/DataLoader.js
 +++ b/TC/control/DataLoader.js
 @@ -104,10 +104,14 @@ class DataLoader extends TabContainer {
@@ -28,7 +53,7 @@ index 4056f934b277ac52bf7da92c0a0e3f125ff002e3..92dfa9e793a0319ede54799cd98f7780
          self.model = new DataloaderModel();
      }
 diff --git a/TC/control/PrintMap.js b/TC/control/PrintMap.js
-index faad6c4132728bf568a77b38efe7bad7b6371a9e..2d79a18755719c43d8566829d06c596bb3c1b2d9 100644
+index af35b69d8494ae9dd9d5fd86377d5cc7deb9d744..ba01e27a86c42b4b9a8fda438dc7eb7d67e04dc8 100644
 --- a/TC/control/PrintMap.js
 +++ b/TC/control/PrintMap.js
 @@ -804,8 +804,8 @@ class PrintMap extends MapInfo {
@@ -43,7 +68,7 @@ index faad6c4132728bf568a77b38efe7bad7b6371a9e..2d79a18755719c43d8566829d06c596b
              });
          } else {
 diff --git a/TC/control/ScaleSelector.js b/TC/control/ScaleSelector.js
-index baa552043a4e24ae8fa8da047fd3ca7367f9aa94..d0c22cce72314015ee22915f5fa61fa70f5e0d75 100644
+index 84beb2ef4b81f259d38f2b300aa74c4366700508..7ac67709d3d347cf9470eee6e14b81af5f377f74 100644
 --- a/TC/control/ScaleSelector.js
 +++ b/TC/control/ScaleSelector.js
 @@ -22,6 +22,7 @@ class ScaleSelector extends Scale {
@@ -54,6 +79,19 @@ index baa552043a4e24ae8fa8da047fd3ca7367f9aa94..d0c22cce72314015ee22915f5fa61fa7
          if (!this.map) {
              throw Error('ScaleSelector no registrado');
          }
+diff --git a/TC/control/WebComponentControl.js b/TC/control/WebComponentControl.js
+index 174fbe13fa876abf3d19fb54f525ad6fc6ed4375..6b8839b25fdd354c41c4c486ab1cd76d7af43f23 100644
+--- a/TC/control/WebComponentControl.js
++++ b/TC/control/WebComponentControl.js
+@@ -1093,7 +1093,7 @@ class WebComponentControl extends HTMLElement {
+     static async create(type, options) {
+         const ctorName = type.substr(0, 1).toUpperCase() + type.substr(1);
+         if (!TC.control[ctorName]) {
+-            const module = await import('./' + ctorName);
++            const module = await import('./' + ctorName + '.js');
+             TC.control[ctorName] = module.default;
+         }
+         return new TC.control[ctorName](void (0), options);
 diff --git a/TC/templates/tc-ctl-cbms.mjs b/TC/templates/tc-ctl-cbms.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..7a12af8590fedf2b3f946473eb1d3680d954b0a5
@@ -207,8 +245,21 @@ index 0000000000000000000000000000000000000000..f60d3709b8471e9a586a0d5a62ffe191
 +    + "-time-ticks\"></datalist>\n    <div class=\"tc-ctl-time-axis\"></div>\n</div>\n<div class=\"tc-ctl-time-warn\">[[layerNotInTimeline]]</div>";
 +},"useData":true}
 \ No newline at end of file
+diff --git a/TC/tool/Elevation.js b/TC/tool/Elevation.js
+index 27e46cf450b3db1f63d16eb8ae272c97e6d82972..2e21f71dc1a18fc2a43e346d3e528788782e4cec 100644
+--- a/TC/tool/Elevation.js
++++ b/TC/tool/Elevation.js
+@@ -75,7 +75,7 @@ class Elevation {
+             const ctorName = serviceName.substr(0, 1).toUpperCase() + serviceName.substr(1);
+ 
+             const srvOptions = typeof options === 'string' ? {} : options;
+-            import('./' + ctorName).then(function (elevationModule) {
++            import('./' + ctorName + '.js').then(function (elevationModule) {
+                 const ElevationService = elevationModule.default;
+                 TC.tool[ctorName] = ElevationService;
+                 try {
 diff --git a/TC/tool/FeatureHistoryEvent.d.ts b/TC/tool/FeatureHistoryEvent.d.ts
-index 7099b0ded0396edc63d07293fe1755ecb7126122..21a59ce27b87c36507c0799d33e73d20cb7bc4b6 100644
+index c1e37c4709cf99f3ff56515b502db7387b5b9e2a..21a59ce27b87c36507c0799d33e73d20cb7bc4b6 100644
 --- a/TC/tool/FeatureHistoryEvent.d.ts
 +++ b/TC/tool/FeatureHistoryEvent.d.ts
 @@ -1,16 +1,3 @@
@@ -232,8 +283,34 @@ index 7099b0ded0396edc63d07293fe1755ecb7126122..21a59ce27b87c36507c0799d33e73d20
 +export default class FeatureHistoryEvent extends Event {
 +  constructor(type: string, eventInitDict?: EventInit);
 +}
+diff --git a/TC/view/ThreeD.js b/TC/view/ThreeD.js
+index 16e3917b298c65a12fd9987700548711b6423de7..d7d2d1e3d5d2a0f05df03513fa8ad9700cd125a2 100644
+--- a/TC/view/ThreeD.js
++++ b/TC/view/ThreeD.js
+@@ -2723,16 +2723,18 @@ const ThreeD = (function (namespace, signature, factory) {
+ 
+             if (Consts.view.THREED === view) {
+                 const importPromise = self.map.controls.filter((c) => !c.containerControl && c.constructor)
+-                    .map((control) => control.constructor.name)
++                    // TC.control key, not constructor.name: a bundler may rename classes.
++                    .map((control) => Object.keys(TC.control).find((key) => TC.control[key] === control.constructor) ?? control.constructor.name)
+                     .map((control) => {                                        
+-                        const promise = import("../control/3D/" + control + ".js");
++                        // esbuild throws synchronously for a path outside the bundle; webpack rejected.
++                        const promise = Promise.resolve().then(() => import("../control/3D/" + control + ".js"));
+                         promise.then(({ default: ControlFor3d }) => {
+                             console.warn('Módulo 3D de ' + control + ' cargado');
+                             for (const controlInstance of self.map.getControlsByClass(control)) {
+                                 new ControlFor3d({ map: self, twoDControl: controlInstance });
+                             }
+                         }).catch((err) => {
+-                            if (err.code !== "MODULE_NOT_FOUND") throw err;
++                            if (err.code !== "MODULE_NOT_FOUND" && !err.message?.startsWith("Module not found in bundle")) throw err;
+                         });
+                         return promise;
+                     });                
 diff --git a/workers/tc-caps-web-worker-blob.mjs b/workers/tc-caps-web-worker-blob.mjs
-index 82ba279b2c673c6bda2cc18b33fd3e4e526db43d..013f081c67c2c3d6535d4de71ec0c2e956cd2cfd 100644
+index 881a384c32638abf612f764e9a9ed70abdf91698..219bd34d9f9a010f41ebdf835ffac3f55a50aa61 100644
 --- a/workers/tc-caps-web-worker-blob.mjs
 +++ b/workers/tc-caps-web-worker-blob.mjs
 @@ -744,7 +744,6 @@ console.log("MILLISECONDS",end2-start2);

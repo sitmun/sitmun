@@ -49,7 +49,7 @@ COPY --chown=node:node sitmun-viewer/*.json sitmun-viewer/*.js sitmun-viewer/
 COPY --chown=node:node sitmun-viewer/src/ sitmun-viewer/src/
 COPY --chown=node:node docker/front/viewer/environment.prod.ts.template sitmun-viewer/src/environments/environment.prod.ts.template
 COPY --chown=node:node docker/front/viewer/index.html.template sitmun-viewer/src/index.html.template
-# Cap the viewer webpack heap so the build works when Docker VM RAM < 8 GiB.
+# Cap the viewer build heap so the build works when Docker VM RAM < 8 GiB.
 # Local pnpm run build uses 8192 MiB (the script default) when NODE_OPTIONS is unset.
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 WORKDIR /home/node/app/sitmun-viewer
