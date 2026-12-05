@@ -2,8 +2,8 @@ import { Injectable } from '@angular/core';
 
 import { SitnaApiService } from '../../services/sitna-api.service';
 import { CustomControlHandler } from '../custom-control-handler';
-import { prototypeWrappers } from './hello-world-control.logic';
 import { CustomControlShellConfig } from '../utils/sitna-patch-helpers';
+import { prototypeWrappers } from './hello-world-control.logic';
 
 /**
  * Handler for the HelloWorld custom control.

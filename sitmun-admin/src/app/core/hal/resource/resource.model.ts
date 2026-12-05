@@ -7,10 +7,10 @@ import utpl from 'uri-templates';
 
 import {LoggerService} from '@app/services/logger.service';
 
-import type {ResourceArray} from './resource-array.model';
-import {ResourceHelper} from './resource-helper';
 import type {SubTypeBuilder} from '../common/subtype-builder';
 import type {HalOptions} from '../rest/rest.service';
+import type {ResourceArray} from './resource-array.model';
+import {ResourceHelper} from './resource-helper';
 
 
 /** Abstract resource class*/

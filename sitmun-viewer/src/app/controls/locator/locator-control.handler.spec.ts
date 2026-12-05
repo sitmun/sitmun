@@ -4,11 +4,11 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg } from '@api/model/app-cfg';
 
-import { LocatorControlHandler } from './locator-control.handler';
-import { prototypeWrappers } from './locator-control.logic';
 import { AppConfigService } from '../../services/app-config.service';
 import { LocatorService } from '../../services/locator.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { LocatorControlHandler } from './locator-control.handler';
+import { prototypeWrappers } from './locator-control.logic';
 
 describe('LocatorControlHandler', () => {
   let handler: LocatorControlHandler;

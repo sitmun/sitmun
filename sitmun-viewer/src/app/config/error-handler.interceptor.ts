@@ -11,10 +11,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
-import { isSitmunBackendApiUrl } from './backend-api-url';
 import { MessageBoxService } from '../../util/message-box-service';
 import { NotificationService } from '../notifications/services/NotificationService';
 import { ErrorTrackingService } from '../services/error-tracking.service';
+import { isSitmunBackendApiUrl } from './backend-api-url';
 
 // No se controlan los errores en las peticiones que lleven esta cabecera (con cualquier valor)
 const HTTP_HEADER_API_CAN_FAIL = 'Api-Can-Fail';

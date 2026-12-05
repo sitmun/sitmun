@@ -8,8 +8,8 @@ import { of, ReplaySubject, Subject } from 'rxjs';
 
 import { DataGridComponent, GridEventType } from '@app/frontend-gui/src/lib/data-grid/data-grid.component';
 
-import { RelationGridComponent } from './relation-grid.component';
 import { RelationGridTable } from '../../data-tables.util';
+import { RelationGridComponent } from './relation-grid.component';
 
 describe('RelationGridComponent', () => {
   let component: RelationGridComponent;

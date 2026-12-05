@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { NavBarControlHandler } from './navbar-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { NavBarControlHandler } from './navbar-control.handler';
 
 describe('NavBarControlHandler', () => {
   let handler: NavBarControlHandler;

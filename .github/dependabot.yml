@@ -7,6 +7,7 @@ updates:
       interval: weekly
     # Majors only. Patches and minors still open.
     # Angular and its build, lint, and Jest packages move as one migration.
+    # eslint and @eslint/js share a major, so they open one pull request.
     # TipTap 2, ECharts 5, and ngx-echarts 19 each break their own API on a major.
     # api-sitna pins exact ol and cesium versions, and its patch and the cesium
     # overrides name those versions. Move the three together by hand.
@@ -44,6 +45,10 @@ updates:
       tiptap:
         patterns:
           - "@tiptap/*"
+      eslint:
+        patterns:
+          - eslint
+          - "@eslint/js"
   - package-ecosystem: gradle
     directory: /
     target-branch: dev

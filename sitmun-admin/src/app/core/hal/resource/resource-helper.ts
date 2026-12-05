@@ -2,10 +2,10 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 
 import utpl from 'uri-templates';
 
-import {ResourceArray} from './resource-array.model';
-import type {Resource} from './resource.model';
 import type {SubTypeBuilder} from '../common/subtype-builder';
 import type {HalOptions} from '../rest/rest.service';
+import {ResourceArray} from './resource-array.model';
+import type {Resource} from './resource.model';
 
 
 /** REST API access helper */

@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { ScaleControlHandler } from './scale-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { ScaleControlHandler } from './scale-control.handler';
 
 describe('ScaleControlHandler', () => {
   let handler: ScaleControlHandler;

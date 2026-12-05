@@ -5,11 +5,11 @@ import { TestBed, inject } from '@angular/core/testing';
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
-import { AccountService } from './account.service';
 import { LoggerService } from '../../services/logger.service';
 import { configureLoggerForTests } from '../../testing/test-helpers';
 import { ExternalConfigurationService } from '../config/external-configuration.service';
 import { ExternalService , ResourceService } from '../hal';
+import { AccountService } from './account.service';
 
 describe('AccountService', () => {
   beforeEach(() => {

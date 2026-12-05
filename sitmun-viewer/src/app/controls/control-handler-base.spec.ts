@@ -4,10 +4,10 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { ControlHandlerBase } from './control-handler-base';
-import { SitnaControlConfig } from './control-handler.interface';
 import { AppConfigService } from '../services/app-config.service';
 import { SitnaApiService } from '../services/sitna-api.service';
+import { ControlHandlerBase } from './control-handler-base';
+import { SitnaControlConfig } from './control-handler.interface';
 
 /**
  * Concrete test implementation of ControlHandlerBase

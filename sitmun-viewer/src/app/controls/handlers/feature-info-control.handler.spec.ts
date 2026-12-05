@@ -9,10 +9,10 @@ import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import RasterWrapper from 'api-sitna/TC/ol/layer/Raster.js';
 
-import { FeatureInfoControlHandler } from './feature-info-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { resolveSitmunGfiEnabled } from '../../services/profile-layer-queryable';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { FeatureInfoControlHandler } from './feature-info-control.handler';
 
 // The real module pulls in OpenLayers ESM that Jest does not transform.
 jest.mock('api-sitna/TC/ol/layer/Raster.js', () => ({

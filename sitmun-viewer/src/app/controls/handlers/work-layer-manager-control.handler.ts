@@ -5,6 +5,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 
+import { ConfigLookupService } from '../../services/config-lookup.service';
+import { SitnaApiService } from '../../services/sitna-api.service';
+import type { Meld, MeldJoinPoint } from '../../types/meld.types';
+import { ControlHandlerBase } from '../control-handler-base';
 import { catalogLayerPathTitles } from './catalog-layer-path';
 import {
   collapseCatalogCompositeWorkLayerPath,
@@ -14,10 +18,6 @@ import {
   collectionOrderFromList,
   showWorkLayerStackTopFirst
 } from './work-layer-stack-order';
-import { ConfigLookupService } from '../../services/config-lookup.service';
-import { SitnaApiService } from '../../services/sitna-api.service';
-import type { Meld, MeldJoinPoint } from '../../types/meld.types';
-import { ControlHandlerBase } from '../control-handler-base';
 
 declare function require(module: string): any;
 

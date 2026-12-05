@@ -41,9 +41,9 @@ import { LoggerService } from '@app/services/logger.service';
 import { UtilsService } from '@app/services/utils.service';
 import { magic } from '@environments/constants';
 
+import { createTaskAvailabilitiesTable, createTaskRolesTable, updateTaskGroupRelation } from '../../tasks-shared/task-relation-tables';
 import { MapImageLayerCatalogService, MapImageLayerOption } from './map-image-layer-catalog.service';
 import { MapImageSourcesAdapter, MapImageSource } from './map-image-sources.adapter';
-import { createTaskAvailabilitiesTable, createTaskRolesTable, updateTaskGroupRelation } from '../../tasks-shared/task-relation-tables';
 
 type MapImageSourceProperties = MapImageSource;
 

@@ -12,8 +12,6 @@ import { Subject } from 'rxjs';
 
 import { constants } from '@environments/constants';
 
-import { catalogLayerPathTitles } from './catalog-layer-path';
-import { LayerCatalogControlHandler } from './layer-catalog-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { CatalogLayerSelectionService } from '../../services/catalog-layer-selection.service';
 import { ConfigLookupService } from '../../services/config-lookup.service';
@@ -21,6 +19,8 @@ import { LanguageService } from '../../services/language.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import { SitnaCapabilitiesInterceptor } from '../../services/sitna-capabilities-interceptor.service';
 import { VirtualWmsCapabilitiesService } from '../../services/virtual-wms-capabilities.service';
+import { catalogLayerPathTitles } from './catalog-layer-path';
+import { LayerCatalogControlHandler } from './layer-catalog-control.handler';
 
 describe('LayerCatalogControlHandler', () => {
   let handler: LayerCatalogControlHandler;

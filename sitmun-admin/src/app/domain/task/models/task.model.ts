@@ -1,15 +1,15 @@
 import { Resource } from '@app/core/hal/resource/resource.model';
 
+import { Cartography } from '../../cartography/models/cartography.model';
+import { Connection } from '../../connection/models/connection.model';
+import { Role } from '../../role/models/role.model';
+import { Service } from '../../service/models/service.model';
 import {TaskAvailability} from './task-availability.model';
 import {TaskGroup} from './task-group.model';
 import {TaskParameter} from './task-parameter.model';
 import { TaskProperties, TaskPropertiesContract } from './task-properties';
 import {TaskType} from './task-type.model';
 import {TaskUI} from './task-ui.model';
-import { Cartography } from '../../cartography/models/cartography.model';
-import { Connection } from '../../connection/models/connection.model';
-import { Role } from '../../role/models/role.model';
-import { Service } from '../../service/models/service.model';
 
 
 /** Task model */

@@ -25,14 +25,14 @@ import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
+import { MessageBoxService } from '../../util/message-box-service';
+import { NotificationService } from '../notifications/services/NotificationService';
+import { ErrorTrackingService } from '../services/error-tracking.service';
 import { CustomAuthConfig } from './app.config';
 import {
   ErrorHandlerInterceptor,
   setIgnoreErrors
 } from './error-handler.interceptor';
-import { MessageBoxService } from '../../util/message-box-service';
-import { NotificationService } from '../notifications/services/NotificationService';
-import { ErrorTrackingService } from '../services/error-tracking.service';
 
 describe('ErrorHandlerInterceptor', () => {
   const backendUrl = `${environment.apiUrl}/api/configuration`;

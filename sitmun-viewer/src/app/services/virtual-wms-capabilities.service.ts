@@ -8,9 +8,6 @@ import type {
   AppTree
 } from '@api/model/app-cfg';
 
-import { applyFolderCatalogInfo } from './folder-catalog-info';
-import { inferOgcLinkFormat } from './layer-info.service';
-import { isProfileLayerQueryable } from './profile-layer-queryable';
 import {
   WMSCapabilities,
   WMSCapability,
@@ -18,6 +15,9 @@ import {
   WMSLayer,
   WmsOnlineResourceLink
 } from '../types/wms-capabilities';
+import { applyFolderCatalogInfo } from './folder-catalog-info';
+import { inferOgcLinkFormat } from './layer-info.service';
+import { isProfileLayerQueryable } from './profile-layer-queryable';
 
 /**
  * Type definition for real layer configuration returned by findRealLayerConfig.

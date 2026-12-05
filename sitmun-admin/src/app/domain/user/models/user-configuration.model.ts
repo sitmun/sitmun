@@ -1,8 +1,8 @@
 import {Resource} from '@app/core/hal/resource/resource.model';
 
-import {User} from './user.model';
 import {Role} from '../../role/models/role.model';
 import {Territory} from '../../territory/models/territory.model';
+import {User} from './user.model';
 
 /**
  * User permission model

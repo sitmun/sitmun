@@ -2,12 +2,12 @@ import { Injectable, inject } from '@angular/core';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { prototypeWrappers } from './locator-control.logic';
 import { LocatorService } from '../../services/locator.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import { SitnaControlConfig } from '../control-handler.interface';
 import { CustomControlHandler } from '../custom-control-handler';
 import { CustomControlShellConfig } from '../utils/sitna-patch-helpers';
+import { prototypeWrappers } from './locator-control.logic';
 
 /**
  * Handler for the Locator custom control.

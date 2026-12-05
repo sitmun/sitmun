@@ -2,9 +2,9 @@ import { inject, Injectable } from '@angular/core';
 
 import { TranslateService } from '@ngx-translate/core';
 
-import { SitnaApiService } from './sitna-api.service';
 import { NotificationService } from '../notifications/services/NotificationService';
 import type { Meld, MeldJoinPoint } from '../types/meld.types';
+import { SitnaApiService } from './sitna-api.service';
 
 declare function require(module: string): any;
 

@@ -11,10 +11,10 @@ import { of } from 'rxjs';
 import {ExternalService, ResourceService} from '@app/core/hal/services';
 import { CodeListService, LanguageService, TranslationService } from '@app/domain';
 
-import { LoginComponent } from './login.component';
 import { AccountService , AuthService , LoginService , Principal , ExternalConfigurationService } from '../../core';
 import { SitmunFrontendGuiModule } from '../../frontend-gui/src/lib/public_api';
 import { MaterialModule } from '../../material-module';
+import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;

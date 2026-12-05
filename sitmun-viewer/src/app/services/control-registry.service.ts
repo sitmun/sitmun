@@ -3,8 +3,6 @@ import { Injectable } from '@angular/core';
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 import type { SitnaControls } from '@api/model/sitna-cfg';
 
-import { AppConfigService } from './app-config.service';
-import { SitnaApiService } from './sitna-api.service';
 import { ControlHandlerBase } from '../controls/control-handler-base';
 import {
   BootstrapEligibilityOptions,
@@ -12,6 +10,8 @@ import {
 } from '../controls/control-handler.interface';
 import { applySitnaInfraPatches } from '../controls/utils/sitna-patch-helpers';
 import { NotificationService } from '../notifications/services/NotificationService';
+import { AppConfigService } from './app-config.service';
+import { SitnaApiService } from './sitna-api.service';
 
 /**
  * Registry service for control handlers.

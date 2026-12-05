@@ -6,8 +6,8 @@ import { ResourceHelper } from '@app/core/hal/resource/resource-helper';
 import { ResourceService } from '@app/core/hal/resource/resource.service';
 import { LoggerService } from '@app/services/logger.service';
 
-import { TreeNodeService } from './tree-node.service';
 import { TreeNode } from '../models/tree-node.model';
+import { TreeNodeService } from './tree-node.service';
 
 describe('TreeNodeService', () => {
   let service: TreeNodeService;
