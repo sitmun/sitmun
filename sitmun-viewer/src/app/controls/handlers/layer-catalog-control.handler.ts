@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 
 import { constants } from '@environments/constants';
 
+import { keepWmsStylesInStep, wmsStyles } from '../../map/wms-styles';
 import {
   CatalogInfoKind,
   catalogInfoKind
@@ -576,6 +577,17 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
             ? [String(layerOptions.layerNames)]
             : [];
 
+          const profileStyle =
+            realLayerConfig && realLayerConfig.type !== constants.codeValue.serviceType.wfs
+              ? appLayer?.style
+              : undefined;
+          if (profileStyle) {
+            layerOptions['params'] = {
+              ...(layerOptions['params'] as Record<string, unknown> | undefined),
+              STYLES: wmsStyles(effectiveLayerNames, profileStyle)
+            };
+          }
+
           const Raster = TC.layer.Raster;
 
           const commitClaimOnly = async (): Promise<any> => {
@@ -777,6 +789,10 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
                   self.map,
                   () => self.map.addLayer(layerOptions)
                 );
+
+                if (profileStyle) {
+                  keepWmsStylesInStep(addedLayer, profileStyle);
+                }
 
                 // LAYERERROR during add rolls back Capas; do not re-claim.
                 if (handler.consumeCatalogAddFailure(self.map, layerName)) {

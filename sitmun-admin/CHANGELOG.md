@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Layers**: The **Styles** tab is on in production and follows **Service parameters**. Its notice says what reaches the viewer: the name of the default style, sent as WMS `STYLES` once per layer name ([#502](https://github.com/sitmun/sitmun/issues/502)). The other columns and the use-all-styles switch still do not.
+- **Layers**: The **Styles** grid shows **Name**, **Default style**, **Title** and **Description**. **Title** and **Description** are translatable. The legend fields sit behind a new experimental flag, `layers-cartography-styles-legend`, off in production ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Layers**: The use-all-styles switch sits behind a new experimental flag, `layers-cartography-styles-use-all`, off in production. Its hint now gives the meaning from [sitmun-backend-core#121](https://github.com/sitmun/sitmun-backend-core/issues/121): one layer per style in the table. No client reads it yet. The **Styles** notice adds that the tab has no effect on WMTS and WFS layers ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Services**: A layer registered from WMS capabilities makes the style named `default` its default style, and otherwise the first style listed. Its legend link comes from that style ([#502](https://github.com/sitmun/sitmun/issues/502)).
+
 - **Dependencies**: `fast-xml-parser` 5.12.1 (was 5.8.0), a security update.
 - **Dependencies**: `echarts` 6.1.0 (was 5.6.0), which fixes an XSS advisory ([GHSA-fgmj-fm8m-jvvx](https://github.com/advisories/GHSA-fgmj-fm8m-jvvx)).
 - **Services**: The service **Usage** chart keeps its legend above the bars. echarts 6 places it at the bottom by default, over the date labels.

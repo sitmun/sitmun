@@ -494,7 +494,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
           flex: 1,
           minWidth: 180,
           cellRenderer: (params: { value?: string; data?: CartographyParameter }) =>
-            this.renderTranslatableLabelCell(params.value, params.data)
+            this.renderTranslatableLabelCell(params.value, params.data, (row) => this.translateParameterRow(row))
         },
         {
           ...this.utils.getSelectColumnDef(
@@ -695,12 +695,14 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
         {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.name', 'name', 120), flex: 0},
         {...this.utils.getBooleanColumnDef('entity.cartography.styles.parameters.defaultStyle', 'defaultStyle', true, null, null, true),
           flex: 0, minWidth: 100, maxWidth: 120},
-        {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.title', 'title', 120), flex: 1, minWidth: 120},
-        {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.description', 'description', 140), flex: 2, minWidth: 140},
-        {...this.utils.getEditableColumnWithLinkDef('entity.cartography.styles.parameters.url', 'legendURL.onlineResource', 200), flex: 2, minWidth: 200},
-        {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.format', 'legendURL.format', 100), flex: 0},
-        {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.width', 'legendURL.width', 70), flex: 0},
-        {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.height', 'legendURL.height', 70), flex: 0},
+        {...this.styleTranslatableColumnDef('title', 120), flex: 1, minWidth: 120},
+        {...this.styleTranslatableColumnDef('description', 140), flex: 2, minWidth: 140},
+        ...(this.featureFlagService.isFeatureEnabled('LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE') ? [
+          {...this.utils.getEditableColumnWithLinkDef('entity.cartography.styles.parameters.url', 'legendURL.onlineResource', 200), flex: 2, minWidth: 200},
+          {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.format', 'legendURL.format', 100), flex: 0},
+          {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.width', 'legendURL.width', 70), flex: 0},
+          {...this.utils.getEditableColumnDef('entity.cartography.styles.parameters.height', 'legendURL.height', 70), flex: 0},
+        ].map(column => ({...column, headerClass: 'sitmun-experimental-header'})) : []),
         this.utils.getStatusColumnDef()
       ])
       .withRelationsFetcher(() => {
@@ -1113,7 +1115,22 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     return `${this.utils.getTranslate('entity.cartography.parameters.value')} (${this.defaultLang})`;
   }
 
-  private renderTranslatableLabelCell(value: string | undefined, row: CartographyParameter | undefined): HTMLElement {
+  private styleTranslatableColumnDef(property: 'title' | 'description', width: number) {
+    return {
+      ...this.utils.getEditableColumnDef(`entity.cartography.styles.parameters.${property}`, property, width),
+      headerValueGetter: () =>
+        `${this.utils.getTranslate(`entity.cartography.styles.parameters.${property}`)} (${this.defaultLang})`,
+      cellRenderer: (params: { value?: string; data?: CartographyStyle }) =>
+        this.renderTranslatableLabelCell(params.value, params.data, (row) =>
+          this.translateElement('CartographyStyle', property, row.id, row[property] ?? '', 250))
+    };
+  }
+
+  private renderTranslatableLabelCell<T extends { id?: number }>(
+    value: string | undefined,
+    row: T | undefined,
+    translate: (row: T & { id: number }) => Promise<void>
+  ): HTMLElement {
     const root = document.createElement('div');
     root.className = 'sitmun-i18n-cell';
     const text = document.createElement('span');
@@ -1139,7 +1156,9 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     icon.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      void this.translateParameterRow(row);
+      if (typeof row?.id === 'number') {
+        void translate(row as T & { id: number });
+      }
     });
     root.append(text, icon);
     return root;

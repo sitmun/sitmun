@@ -236,6 +236,37 @@ describe('WMSCapabilitiesService', () => {
         ['label', false],
       ]);
     });
+    it('picks the style named default when it is not listed first, and keeps title and abstract (#502)', async () => {
+      capabilitiesService.getInfo.mockReturnValue(
+        of({
+          asJson: {
+            WMS_Capabilities: {
+              Capability: {
+                Layer: {
+                  CRS: ['EPSG:25831'],
+                  Layer: {
+                    Name: 'topografia',
+                    Title: 'Topografia',
+                    Style: [
+                      { Name: 'border', Title: 'Border', Abstract: 'Outlines only' },
+                      { Name: 'Default', Title: 'Full symbology', Abstract: 'Server default' },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        } as never)
+      );
+
+      const result = await service.processWMSServiceCapabilities({ url: 'https://example.org/wms', type: 'WMS' });
+
+      expect(result.styles.get('topografia')?.map(({ name, title, description, defaultStyle }) =>
+        [name, title, description, defaultStyle])).toEqual([
+        ['border', 'Border', 'Outlines only', false],
+        ['Default', 'Full symbology', 'Server default', true],
+      ]);
+    });
   });
 
   describe('capabilities helper payload', () => {

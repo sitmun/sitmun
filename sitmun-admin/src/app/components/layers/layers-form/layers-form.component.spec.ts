@@ -19,6 +19,7 @@ import {ExternalUrlLinkComponent} from '@app/components/shared/external-url-link
 import {FormToolbarComponent} from '@app/components/shared/form-toolbar/form-toolbar.component';
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import { FeatureFlagComponent } from '@app/core/features/feature-flag.component';
+import { DEV_FEATURE_FLAGS, PROD_FEATURE_FLAGS } from '@app/core/features/feature-flag.config';
 import { FeatureFlagDirective } from '@app/core/features/feature-flag.directive';
 import { FeatureFlagPipe } from '@app/core/features/feature-flag.pipe';
 import { FeatureFlagService } from '@app/core/features/feature-flag.service';
@@ -1053,6 +1054,23 @@ describe('LayersFormComponent', () => {
       expect(detailsTab).not.toContain('formControlName="serviceType"');
     });
 
+    it('ships the Styles tab in production, after Service parameters, with the viewer notice', () => {
+      expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE.enabled).toBe(true);
+      expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE.experimental).toBeFalsy();
+      const stylesTab = layersFormTemplate.match(
+        /\*appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"[\s\S]*?<\/ng-container>/,
+      )?.[0] ?? '';
+      expect(stylesTab).toContain("'entity.cartography.styles.viewerNotice'");
+      expect(stylesTab).not.toContain('experimentalSitnaProfileNotice');
+      const tabOrder = [
+        'LAYERS_SERVICE_PARAMETERS_FEATURE',
+        'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE',
+        'LAYERS_FEATURE_INFORMATION_TAB_FEATURE',
+        'LAYERS_FILTERS_TAB_FEATURE',
+      ].map((flag) => layersFormTemplate.indexOf(`*appFeatureFlag="'${flag}'"`));
+      expect(tabOrder).toEqual([...tabOrder].sort((a, b) => a - b));
+    });
+
     it('uses feature-type wording when the linked service is WFS', () => {
       const protocol = constants.codeValue.serviceType;
       const flags = TestBed.inject(FeatureFlagService);
@@ -1834,6 +1852,66 @@ describe('LayersFormComponent', () => {
       expect(urlColumn.editable).toBe(true);
       expect(urlColumn.cellRenderer).toBe('externalUrlRenderer');
       expect(urlColumn.cellRendererParams).toEqual({ editable: true });
+    });
+
+    describe('styles grid (#502)', () => {
+      const legendFields = ['legendURL.onlineResource', 'legendURL.format', 'legendURL.width', 'legendURL.height'];
+      const fields = (table: { relationsColumnsDefs: { field?: string }[] }) =>
+        table.relationsColumnsDefs.map((col) => col.field).filter(Boolean);
+
+      it('keeps the legend fields behind an experimental flag that production turns off', () => {
+        expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE).toMatchObject({ enabled: false, experimental: true });
+        expect(DEV_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE).toMatchObject({ enabled: true, experimental: true });
+      });
+
+      it('shows name, default, title and description, and flags the legend columns as experimental', () => {
+        const table = component['stylesTable'];
+        expect(fields(table)).toEqual(['name', 'defaultStyle', 'title', 'description', ...legendFields, 'status']);
+        legendFields.forEach((field) => {
+          const column = table.relationsColumnsDefs.find((col) => col.field === field);
+          expect(column.headerClass).toBe('sitmun-experimental-header');
+        });
+      });
+
+      it('drops the legend columns when the legend flag is off', () => {
+        const flags = TestBed.inject(FeatureFlagService);
+        const original = flags.isFeatureEnabled.bind(flags);
+        jest.spyOn(flags, 'isFeatureEnabled').mockImplementation((flag) =>
+          flag === 'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE' ? false : original(flag));
+        expect(fields(component['defineStylesTable']())).toEqual(['name', 'defaultStyle', 'title', 'description', 'status']);
+      });
+
+      it('makes title and description translatable cells labelled with the default language', () => {
+        const table = component['stylesTable'];
+        for (const field of ['title', 'description']) {
+          const column = table.relationsColumnsDefs.find((col) => col.field === field);
+          expect(column.headerValueGetter()).toMatch(new RegExp(`\\(${component.defaultLang}\\)$`));
+          const cell = column.cellRenderer({ value: 'Full symbology', data: { id: 5 } }) as HTMLElement;
+          expect(cell.textContent).toContain('Full symbology');
+          expect(cell.querySelector('.sitmun-i18n-cell-translate')).not.toBeNull();
+        }
+      });
+
+      it('hides the use-all-styles card in production, behind its own experimental flag', () => {
+        expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE).toMatchObject({ enabled: false, experimental: true });
+        expect(DEV_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE).toMatchObject({ enabled: true, experimental: true });
+        const stylesTab = layersFormTemplate.slice(
+          layersFormTemplate.indexOf(`*appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"`),
+          layersFormTemplate.indexOf(`*appFeatureFlag="'LAYERS_FEATURE_INFORMATION_TAB_FEATURE'"`));
+        const flagged = stylesTab.slice(stylesTab.indexOf(`*appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE'"`));
+        expect(stylesTab.indexOf(`*appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE'"`)).toBeGreaterThan(-1);
+        expect(flagged.slice(0, flagged.indexOf('</ng-container>'))).toContain('formControlName="useAllStyles"');
+        expect(flagged).toContain(`[flag]="'LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE'"`);
+      });
+
+      it('puts the legend fields of the add-style dialog behind the legend flag', () => {
+        const dialog = layersFormTemplate.slice(layersFormTemplate.indexOf('<ng-template #newStyleDialog>'));
+        const legend = dialog.slice(dialog.indexOf(`*appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'"`), dialog.indexOf('</ng-template>'));
+        for (const control of ['url', 'format', 'width', 'height']) {
+          expect(legend).toContain(`formControlName="${control}"`);
+        }
+        expect(legend).toContain(`[flag]="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'"`);
+      });
     });
   });
 

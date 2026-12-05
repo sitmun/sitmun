@@ -9,10 +9,12 @@ import lombok.*;
 import org.sitmun.domain.PersistenceConstants;
 import org.sitmun.domain.StoredFlagListener;
 import org.sitmun.domain.cartography.Cartography;
+import org.sitmun.infrastructure.persistence.type.i18n.I18n;
+import org.sitmun.infrastructure.persistence.type.i18n.I18nListener;
 
 /** Geographic Information style. */
 @Entity
-@EntityListeners(StoredFlagListener.class)
+@EntityListeners({I18nListener.class, StoredFlagListener.class})
 @Table(
     name = "STM_STY_GI",
     uniqueConstraints =
@@ -48,10 +50,12 @@ public class CartographyStyle {
   /** Style title. */
   @Column(name = "SGI_TITLE", length = PersistenceConstants.SHORT_DESCRIPTION)
   @Size(max = PersistenceConstants.SHORT_DESCRIPTION)
+  @I18n
   private String title;
 
   /** Style abstract. */
   @Column(name = "SGI_ABSTRACT", length = PersistenceConstants.SHORT_DESCRIPTION)
+  @I18n
   private String description;
 
   /** Style legend. */

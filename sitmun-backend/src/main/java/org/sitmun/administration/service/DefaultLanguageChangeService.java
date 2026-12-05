@@ -68,6 +68,10 @@ public class DefaultLanguageChangeService {
           new TranslatableField("Cartography", "STM_GEOINFO", "GEO_ID", "name", "GEO_NAME"),
           new TranslatableField(
               "Cartography", "STM_GEOINFO", "GEO_ID", "description", "GEO_ABSTRACT"),
+          // CartographyStyle
+          new TranslatableField("CartographyStyle", "STM_STY_GI", "SGI_ID", "title", "SGI_TITLE"),
+          new TranslatableField(
+              "CartographyStyle", "STM_STY_GI", "SGI_ID", "description", "SGI_ABSTRACT"),
           // Tree
           new TranslatableField("Tree", "STM_TREE", "TRE_ID", "name", "TRE_NAME"),
           new TranslatableField("Tree", "STM_TREE", "TRE_ID", "description", "TRE_ABSTRACT"),

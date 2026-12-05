@@ -339,6 +339,48 @@
       </mat-tab>
     }
   </ng-container>
+  <ng-container *appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <app-feature-flag [text]="'entity.cartography.styles.header' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"></app-feature-flag>
+      </ng-template>
+      <ng-template matTabContent>
+        <mat-card appearance="outlined" class="sitmun-mat-card-margin sitmun-experimental-notice-card">
+          <mat-card-content class="sitmun-experimental-notice">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <p>{{ 'entity.cartography.styles.viewerNotice' | translate }}</p>
+          </mat-card-content>
+        </mat-card>
+        @if (dataLoaded) {
+          <ng-container *appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE'">
+            <form [formGroup]="entityForm">
+              <mat-card appearance="outlined" class="sitmun-mat-card-margin">
+                <mat-card-content class="sitmun-service-form-stack">
+                  <div class="sitmun-toggle-with-hint">
+                    <mat-slide-toggle color="primary" formControlName="useAllStyles">
+                      <app-feature-flag [text]="cartographyCopyKey('entity.cartography.styles.useAllStyles') | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE'"></app-feature-flag>
+                    </mat-slide-toggle>
+                    <p class="sitmun-form-hint-text">{{ 'entity.cartography.styles.useAllStylesHint' | translate }}</p>
+                  </div>
+                </mat-card-content>
+              </mat-card>
+            </form>
+          </ng-container>
+        }
+        <mat-card appearance="outlined" class="sitmun-mat-card-margin">
+          <mat-card-content>
+            @if (dataLoaded) {
+              <app-relation-grid
+                [table]="stylesTable"
+                [allNewElements]="isNewOrDuplicated()"
+                templateDialogName="newStyleDialog"
+              ></app-relation-grid>
+            }
+          </mat-card-content>
+        </mat-card>
+      </ng-template>
+    </mat-tab>
+  </ng-container>
   <ng-container *appFeatureFlag="'LAYERS_FEATURE_INFORMATION_TAB_FEATURE'">
     <mat-tab>
       <ng-template mat-tab-label>
@@ -426,46 +468,6 @@
                 [table]="territorialFiltersTable"
                 [allNewElements]="isNewOrDuplicated()"
                 templateDialogName="newTerritorialFilterDialog"
-              ></app-relation-grid>
-            }
-          </mat-card-content>
-        </mat-card>
-      </ng-template>
-    </mat-tab>
-  </ng-container>
-  <ng-container *appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'">
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <app-feature-flag [text]="'entity.cartography.styles.header' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"></app-feature-flag>
-      </ng-template>
-      <ng-template matTabContent>
-        <mat-card appearance="outlined" class="sitmun-mat-card-margin sitmun-experimental-notice-card">
-          <mat-card-content class="sitmun-experimental-notice">
-            <mat-icon aria-hidden="true">info</mat-icon>
-            <p>{{ 'entity.cartography.experimentalSitnaProfileNotice' | translate }}</p>
-          </mat-card-content>
-        </mat-card>
-        @if (dataLoaded) {
-          <form [formGroup]="entityForm">
-            <mat-card appearance="outlined" class="sitmun-mat-card-margin">
-              <mat-card-content class="sitmun-service-form-stack">
-                <div class="sitmun-toggle-with-hint">
-                  <mat-slide-toggle color="primary" formControlName="useAllStyles">
-                    {{ cartographyCopyKey('entity.cartography.styles.useAllStyles') | translate }}
-                  </mat-slide-toggle>
-                  <p class="sitmun-form-hint-text">{{ 'entity.cartography.styles.useAllStylesHint' | translate }}</p>
-                </div>
-              </mat-card-content>
-            </mat-card>
-          </form>
-        }
-        <mat-card appearance="outlined" class="sitmun-mat-card-margin">
-          <mat-card-content>
-            @if (dataLoaded) {
-              <app-relation-grid
-                [table]="stylesTable"
-                [allNewElements]="isNewOrDuplicated()"
-                templateDialogName="newStyleDialog"
               ></app-relation-grid>
             }
           </mat-card-content>
@@ -562,26 +564,28 @@
         <mat-slide-toggle color="primary" formControlName="defaultStyle">
           {{ 'entity.cartography.styles.parameters.defaultStyle' | translate }}
         </mat-slide-toggle>
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>{{ 'entity.cartography.styles.parameters.url' | translate }}</mat-label>
-          <input matInput type="text" formControlName="url" [maxlength]="4000">
-          <app-external-url-link
-            matSuffix
-            [url]="$safeNavigationMigration(stylesTable.templateDialog('newStyleDialog').form.get('url')?.value)">
-          </app-external-url-link>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>{{ 'entity.cartography.styles.parameters.format' | translate }}</mat-label>
-          <input matInput type="text" formControlName="format" [maxlength]="50">
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>{{ 'entity.cartography.styles.parameters.width' | translate }}</mat-label>
-          <input matInput type="number" formControlName="width">
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>{{ 'entity.cartography.styles.parameters.height' | translate }}</mat-label>
-          <input matInput type="number" formControlName="height">
-        </mat-form-field>
+        <ng-container *appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'">
+          <mat-form-field appearance="outline" class="full">
+            <mat-label><app-feature-flag [text]="'entity.cartography.styles.parameters.url' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'"></app-feature-flag></mat-label>
+            <input matInput type="text" formControlName="url" [maxlength]="4000">
+            <app-external-url-link
+              matSuffix
+              [url]="$safeNavigationMigration(stylesTable.templateDialog('newStyleDialog').form.get('url')?.value)">
+            </app-external-url-link>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full">
+            <mat-label><app-feature-flag [text]="'entity.cartography.styles.parameters.format' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'"></app-feature-flag></mat-label>
+            <input matInput type="text" formControlName="format" [maxlength]="50">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full">
+            <mat-label><app-feature-flag [text]="'entity.cartography.styles.parameters.width' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'"></app-feature-flag></mat-label>
+            <input matInput type="number" formControlName="width">
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="full">
+            <mat-label><app-feature-flag [text]="'entity.cartography.styles.parameters.height' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE'"></app-feature-flag></mat-label>
+            <input matInput type="number" formControlName="height">
+          </mat-form-field>
+        </ng-container>
       </mat-card-content>
     </mat-card>
   </form>

@@ -636,6 +636,20 @@ app-login .mat-app-background {
   }
 }
 
+/* Grid columns behind an experimental flag: same red label and flask as app-feature-flag. */
+.ag-header-cell.sitmun-experimental-header .ag-header-cell-text {
+  color: var(--mat-warn-main, #f44336);
+
+  &::after {
+    content: 'science';
+    font-family: 'Material Icons';
+    font-size: 18px;
+    line-height: 1;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+}
+
 .ag-cell.sitmun-format-options-cell {
   .ag-cell-wrapper,
   .ag-cell-value {

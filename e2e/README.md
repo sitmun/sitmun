@@ -82,6 +82,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-sql-query` | `sql-query-binding.spec.ts` | SQL task parameter binding, validation and the 1000-row cap | |
 | `viewer-shapefile` | `shapefile-import.spec.ts` | A zipped shapefile opened from Data Loader becomes a work layer with its three features | [#257](https://github.com/sitmun/sitmun/security/dependabot/257) |
 | `viewer-parameters` | `parameter-scope.spec.ts` | WMS, GETMAP and INFO parameters reach only their operations | |
+| `viewer-styles` | `layer-styles.spec.ts` | The layer default style reaches GetMap as `STYLES`, once per `LAYERS` name, direct and proxied, and after `LAYERS` changes; a `STYLES` row in Service parameters overrides it | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `viewer-mia` | `mia-render.spec.ts` | More Info Advanced overlay: render, errors, re-render, late responses | [sitmun-viewer-app#162](https://github.com/sitmun/sitmun-viewer-app/pull/162) |
 | `viewer-mia` | `mia-sql-coordinates.spec.ts` | A MIA identify sends the clicked X/Y; a SQL child binds them as `${clickX}`/`${clickY}` | [#359](https://github.com/sitmun/sitmun/issues/359) |
 
