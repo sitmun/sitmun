@@ -475,6 +475,7 @@
   "entity.cartography.styles.useAllStyles": "Fes servir tots els estils WMS del servei (no només els de la taula)",
   "entity.cartography.styles.useAllStyles.wfs": "Fes servir tots els estils del tipus d'entitat del servei (no només els de la taula)",
   "entity.cartography.styles.useAllStylesHint": "Si està desmarcat, es limita als estils amb nom que configureu a la taula (estil per defecte, enllaços de llegenda, etc.). Si està marcat, la cartografia es tracta com si exposés tots els estils que el servei publica per al conjunt de capes; consulteu la documentació de domini sobre useAllStyles.",
+  "entity.cartography.styles.viewerNotice": "En una capa WMS, el visor envia el nom de l'estil per defecte com a STYLES a GetMap, una vegada per cada nom de capa. Sense estil per defecte, STYLES queda buit. En un servei amb proxy, una fila STYLES a Paràmetres del servei el substitueix. El visor no rep els altres estils, títols, llegendes ni l'interruptor d'utilitzar tots els estils.",
   "entity.cartography.territories.header": "Territoris",
   "entity.cartography.territories.parameters.code": "Codi",
   "entity.cartography.territories.parameters.name": "Nom",

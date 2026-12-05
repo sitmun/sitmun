@@ -475,6 +475,7 @@
   "entity.cartography.styles.useAllStyles": "Use every WMS style from the service (not only the list below)",
   "entity.cartography.styles.useAllStyles.wfs": "Use every feature type style from the service (not only the list below)",
   "entity.cartography.styles.useAllStylesHint": "When unchecked, restrict to the named styles you configure in the table (default style, legend links, etc.). When checked, the cartography is treated as exposing all styles the service publishes for the layer set—see domain documentation for useAllStyles.",
+  "entity.cartography.styles.viewerNotice": "On a WMS layer, the viewer sends the name of the default style as STYLES in GetMap, once per layer name. With no default style, STYLES stays empty. On a proxied service, a STYLES row in Service parameters replaces it. The viewer does not receive the other styles, titles, legends or the use-all-styles switch.",
   "entity.cartography.territories.header": "Territories",
   "entity.cartography.territories.parameters.code": "Code",
   "entity.cartography.territories.parameters.name": "Name",

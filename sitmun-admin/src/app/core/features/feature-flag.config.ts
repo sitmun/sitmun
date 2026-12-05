@@ -65,8 +65,7 @@ export const PROD_FEATURE_FLAGS: Record<FeatureFlagKeys, FeatureFlagConfig> = {
   },
   LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE: {
     key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE,
-    enabled: false,
-    experimental: true,
+    enabled: true,
     description: 'featureFlags.layersCartographyStylesTab.description',
     category: 'Layers'
   },
@@ -141,7 +140,7 @@ export const DEV_FEATURE_FLAGS: Record<FeatureFlagKeys, FeatureFlagConfig> = {
   LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE: {
     key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE,
     enabled: true,
-    experimental: true,
+    experimental: false,
     description: 'featureFlags.layersCartographyStylesTab.description',
     category: 'Layers'
   },

@@ -38,6 +38,10 @@ public class CartographyDto {
   String datasetURL;
   String legendType;
   String legendURL;
+
+  /** WMS only: the default style name, sent as {@code STYLES} once per name in {@link #layers}. */
+  String style;
+
   Boolean queryableFeatureEnabled;
   List<FeatureInfoFieldDto> featureInfoFields;
   String url;

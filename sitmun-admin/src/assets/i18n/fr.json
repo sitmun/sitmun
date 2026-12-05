@@ -475,6 +475,7 @@
   "entity.cartography.styles.useAllStyles": "Utiliser tous les styles WMS du service (pas seulement ceux du tableau)",
   "entity.cartography.styles.useAllStyles.wfs": "Utiliser tous les styles du type d'entité du service (pas seulement ceux du tableau)",
   "entity.cartography.styles.useAllStylesHint": "Si la case est décochée, limitez-vous aux styles nommés configurés dans le tableau (style par défaut, liens de légende, etc.). Si elle est cochée, la cartographie est considérée comme exposant tous les styles publiés par le service pour le jeu de couches ; voir la documentation métier pour useAllStyles.",
+  "entity.cartography.styles.viewerNotice": "Sur une couche WMS, le visualiseur envoie le nom du style par défaut comme STYLES dans GetMap, une fois par nom de couche. Sans style par défaut, STYLES reste vide. Sur un service avec proxy, une ligne STYLES dans Paramètres du service le remplace. Le visualiseur ne reçoit ni les autres styles, ni les titres, ni les légendes, ni l'option d'utiliser tous les styles.",
   "entity.cartography.territories.header": "Territoires",
   "entity.cartography.territories.parameters.code": "Code",
   "entity.cartography.territories.parameters.name": "Nom",

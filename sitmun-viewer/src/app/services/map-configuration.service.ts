@@ -6,6 +6,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { constants } from '@environments/constants';
 
+import { wmsStyles } from '../map/wms-styles';
 import {
   sortBackgroundsByOrder,
   toDefaultBaseLayer
@@ -144,6 +145,9 @@ export class MapConfigurationService {
                 thumbnail || MapConfigurationService.DEFAULT_THUMBNAIL_URL
             };
             const protocol = constants.codeValue.serviceType;
+            if (service.type === protocol.wms && layer.style) {
+              a.params = { STYLES: wmsStyles(layer.layers, layer.style) };
+            }
             if (service.type === protocol.wmts) {
               a.layerNames = layer.layers[0];
             }

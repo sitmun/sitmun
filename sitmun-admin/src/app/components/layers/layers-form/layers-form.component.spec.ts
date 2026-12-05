@@ -19,6 +19,7 @@ import {ExternalUrlLinkComponent} from '@app/components/shared/external-url-link
 import {FormToolbarComponent} from '@app/components/shared/form-toolbar/form-toolbar.component';
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import { FeatureFlagComponent } from '@app/core/features/feature-flag.component';
+import { PROD_FEATURE_FLAGS } from '@app/core/features/feature-flag.config';
 import { FeatureFlagDirective } from '@app/core/features/feature-flag.directive';
 import { FeatureFlagPipe } from '@app/core/features/feature-flag.pipe';
 import { FeatureFlagService } from '@app/core/features/feature-flag.service';
@@ -1051,6 +1052,16 @@ describe('LayersFormComponent', () => {
       )?.[0] ?? '';
       expect(detailsTab).toContain("'entity.service.type'");
       expect(detailsTab).not.toContain('formControlName="serviceType"');
+    });
+
+    it('ships the Styles tab in production with the viewer notice', () => {
+      expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE.enabled).toBe(true);
+      expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE.experimental).toBeFalsy();
+      const stylesTab = layersFormTemplate.match(
+        /\*appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"[\s\S]*?<\/ng-container>/,
+      )?.[0] ?? '';
+      expect(stylesTab).toContain("'entity.cartography.styles.viewerNotice'");
+      expect(stylesTab).not.toContain('experimentalSitnaProfileNotice');
     });
 
     it('uses feature-type wording when the linked service is WFS', () => {

@@ -16,6 +16,7 @@ export interface SitnaBaseLayer {
   minResolution?: number;
   maxResolution?: number;
   overviewMapLayer?: string;
+  params?: Record<string, string>;
 }
 
 //WorkLayers

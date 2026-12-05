@@ -12,6 +12,8 @@
  * - GetFeatureInfo for 34_TOPO_TX / tu007rts_ccavalls → JSON FeatureCollection (or XML fixture)
  * - GetFeatureInfo for 03_ALTI_LN alone → JSON FeatureCollection (#202 guard)
  * - /last-query → names and values of recent upstream queries
+ * - /amb/wms → 307 to /amb/WMSServer, like AMB topografia_1000 (#502): no CORS on the redirect,
+ *   capabilities advertise the target, GetMap refuses `STYLES=` and unequal STYLES/LAYERS counts
  *
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
@@ -330,6 +332,97 @@ ${LAYER_NAMES.map(layerXml).join('\n')}
 </WMS_Capabilities>
 `;
 
+/** AMB topografia_1000 (#502): the published URL redirects; capabilities advertise the target. */
+const AMB_PUBLISHED_PATH = '/amb/wms';
+const AMB_TARGET_PATH = '/amb/WMSServer';
+const AMB_LAYER_NAMES = ['1', '2'];
+
+const AMB_CAPABILITIES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <Service>
+    <Name>WMS</Name>
+    <Title>E2E AMB-like WMS</Title>
+  </Service>
+  <Capability>
+    <Request>
+${['GetCapabilities', 'GetMap']
+  .map(
+    (operation) => `      <${operation}>
+        <Format>${operation === 'GetMap' ? 'image/png' : 'text/xml'}</Format>
+        <DCPType><HTTP><Get>
+          <OnlineResource xlink:type="simple" xlink:href="${urls.wmsStub}${AMB_TARGET_PATH}?"/>
+        </Get></HTTP></DCPType>
+      </${operation}>`,
+  )
+  .join('\n')}
+    </Request>
+    <Layer>
+      <Title>topografia_1000</Title>
+      <CRS>EPSG:25831</CRS>
+      <EX_GeographicBoundingBox>
+        <westBoundLongitude>-1.5</westBoundLongitude>
+        <eastBoundLongitude>3.5</eastBoundLongitude>
+        <southBoundLatitude>40.0</southBoundLatitude>
+        <northBoundLatitude>43.5</northBoundLatitude>
+      </EX_GeographicBoundingBox>
+      <Layer>
+        <Title>group</Title>
+${AMB_LAYER_NAMES.map(
+  (name) => `        <Layer queryable="0">
+          <Name>${name}</Name>
+          <Title>AMB ${name}</Title>
+          <Style><Name>default</Name><Title>default</Title></Style>
+        </Layer>`,
+).join('\n')}
+      </Layer>
+    </Layer>
+  </Capability>
+</WMS_Capabilities>
+`;
+
+/** ArcGIS Server rules seen on ide.amb.cat: an empty STYLES is refused, counts must match. */
+function ambGetMapError(url) {
+  const param = (name) => {
+    const key = [...url.searchParams.keys()].find((k) => k.toUpperCase() === name);
+    return key === undefined ? undefined : url.searchParams.get(key);
+  };
+  const styles = param('STYLES');
+  if (!styles) {
+    return serviceException('StylesNotDefined', "Parameter 'styles' is required.");
+  }
+  if (styles.split(',').length !== (param('LAYERS') ?? '').split(',').length) {
+    return serviceException(
+      'StyleNotDefined',
+      "Parameters 'styles' and 'layers' should have the same number of entries.",
+    );
+  }
+  return null;
+}
+
+function serveAmb(url, res) {
+  rememberQuery(url);
+  if (url.pathname === AMB_PUBLISHED_PATH) {
+    // No CORS header on the redirect, as on ide.amb.cat.
+    res.writeHead(307, { Location: `${urls.wmsStub}${AMB_TARGET_PATH}${url.search}` });
+    res.end();
+    return;
+  }
+  const cors = { 'Access-Control-Allow-Origin': '*' };
+  if (requestNameOf(url) === 'getmap') {
+    const error = ambGetMapError(url);
+    if (error) {
+      res.writeHead(200, { 'Content-Type': 'text/xml', ...cors });
+      res.end(error);
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'image/png', ...cors });
+    res.end(getMapPng(url));
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': 'text/xml', ...cors });
+  res.end(AMB_CAPABILITIES_XML);
+}
+
 function serviceException(code, message, version = '1.3.0') {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <ServiceExceptionReport version="${version}">
@@ -371,6 +464,11 @@ const server = createServer((req, res) => {
   if (method === 'GET' && url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
+    return;
+  }
+
+  if (method === 'GET' && (url.pathname === AMB_PUBLISHED_PATH || url.pathname === AMB_TARGET_PATH)) {
+    serveAmb(url, res);
     return;
   }
 
