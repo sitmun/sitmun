@@ -19,20 +19,20 @@ catalog:
   '@angular-eslint/eslint-plugin-template': 22.8.0
   '@angular-eslint/schematics': 22.8.0
   '@angular-eslint/template-parser': 22.8.0
-  '@angular/animations': 22.3.0
+  '@angular/animations': 22.3.2
   '@angular/build': 22.3.0
-  '@angular/cdk': 22.3.0
+  '@angular/cdk': 22.3.2
   '@angular/cli': 22.3.0
-  '@angular/common': 22.3.0
-  '@angular/compiler': 22.3.0
-  '@angular/compiler-cli': 22.3.0
-  '@angular/core': 22.3.0
-  '@angular/forms': 22.3.0
-  '@angular/language-service': 22.3.0
-  '@angular/material': 22.3.0
-  '@angular/platform-browser': 22.3.0
-  '@angular/platform-browser-dynamic': 22.3.0
-  '@angular/router': 22.3.0
+  '@angular/common': 22.3.2
+  '@angular/compiler': 22.3.2
+  '@angular/compiler-cli': 22.3.2
+  '@angular/core': 22.3.2
+  '@angular/forms': 22.3.2
+  '@angular/language-service': 22.3.2
+  '@angular/material': 22.3.2
+  '@angular/platform-browser': 22.3.2
+  '@angular/platform-browser-dynamic': 22.3.2
+  '@angular/router': 22.3.2
   '@babel/core': 8.1.2
   '@babel/preset-env': 8.0.7
   '@capacitor-community/device': 8.0.0
