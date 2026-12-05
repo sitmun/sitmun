@@ -1,7 +1,6 @@
 # Stage 0, "build-apps", based on Node.js, to build and compile both frontend apps sequentially
 # Each app's About-dialog version comes from its package.json at build time (not stack VERSION).
-ARG NODE_VERSION=24.22.0
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION} AS build-apps
+FROM --platform=$BUILDPLATFORM node:24.22.0@sha256:925de64a85319052d6971ae81ef2417da956e8a3a2c4a0fac732327970f017f5 AS build-apps
 ARG PUBLIC_BASE_PATH=/
 ARG ENVIRONMENT=development
 ENV PUBLIC_BASE_PATH=${PUBLIC_BASE_PATH}

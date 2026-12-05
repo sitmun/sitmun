@@ -153,7 +153,7 @@ docker run -d --name "$CONTAINER" --network "$NETWORK" \
   -e POSTGRES_DB="$DB" \
   -e POSTGRES_USER="$DB_USER" \
   -e POSTGRES_PASSWORD="$DB_PASS" \
-  postgres:16-alpine
+  postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
 
 echo -n "  Waiting for Postgres"
 for i in $(seq 1 30); do

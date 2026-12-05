@@ -45,11 +45,11 @@ PGDATA=/var/lib/postgresql/sitmun-data
 DOCKER=(docker)
 
 case "$ENGINE" in
-  postgres-16) IMAGE=postgres:16-alpine; KIND=postgres; PROFILE=postgres ;;
-  postgres-12) IMAGE=postgres:12-alpine; KIND=postgres; PROFILE=postgres ;;
-  oracle-23) IMAGE=gvenzl/oracle-free:23-slim; KIND=oracle; PROFILE=oracle; SERVICE=sitmun3 ;;
-  oracle-21) IMAGE=gvenzl/oracle-xe:21-slim; KIND=oracle; PROFILE=oracle; SERVICE=sitmun3 ;;
-  oracle-11) IMAGE=gvenzl/oracle-xe:11; KIND=oracle; PROFILE=oracle; SERVICE=XE ;;
+  postgres-16) IMAGE=postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d; KIND=postgres; PROFILE=postgres ;;
+  postgres-12) IMAGE=postgres:12-alpine@sha256:7c8f4870583184ebadf7f17a6513620aac5f365a7938dc6a6911c1d5df2f481a; KIND=postgres; PROFILE=postgres ;;
+  oracle-23) IMAGE=gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844; KIND=oracle; PROFILE=oracle; SERVICE=sitmun3 ;;
+  oracle-21) IMAGE=gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792; KIND=oracle; PROFILE=oracle; SERVICE=sitmun3 ;;
+  oracle-11) IMAGE=gvenzl/oracle-xe:11@sha256:d473674de2145270fcf6749aba6145898880f7ff09025584fcc37704e130b5b8; KIND=oracle; PROFILE=oracle; SERVICE=XE ;;
   *) echo "$USAGE" >&2; exit 2 ;;
 esac
 if [[ "$ENGINE" == oracle-11 || "$ENGINE" == oracle-21 ]] && [[ "$(uname -s)" == "Darwin" ]]; then
