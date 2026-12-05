@@ -32,7 +32,6 @@
     "@angular/forms": "catalog:",
     "@angular/material": "catalog:",
     "@angular/platform-browser": "catalog:",
-    "@angular/platform-browser-dynamic": "catalog:",
     "@angular/router": "catalog:",
     "@codemirror/lang-sql": "catalog:",
     "@codemirror/language": "catalog:",

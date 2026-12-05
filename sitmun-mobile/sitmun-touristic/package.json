@@ -16,13 +16,11 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "catalog:",
     "@angular/common": "catalog:",
     "@angular/compiler": "catalog:",
     "@angular/core": "catalog:",
     "@angular/forms": "catalog:",
     "@angular/platform-browser": "catalog:",
-    "@angular/platform-browser-dynamic": "catalog:",
     "@angular/router": "catalog:",
     "@capacitor-community/sqlite": "catalog:",
     "@capacitor/android": "catalog:",

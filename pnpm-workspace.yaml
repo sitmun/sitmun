@@ -28,7 +28,6 @@ catalog:
   '@angular/language-service': 22.3.0
   '@angular/material': 22.3.0
   '@angular/platform-browser': 22.3.0
-  '@angular/platform-browser-dynamic': 22.3.0
   '@angular/router': 22.3.0
   '@capacitor-community/device': 8.0.0
   '@capacitor-community/sqlite': 8.1.1
