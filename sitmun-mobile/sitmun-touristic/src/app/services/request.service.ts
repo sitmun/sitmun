@@ -339,7 +339,7 @@ export class RequestService {
   }
 
   private getPathValue(obj: any, path: string, namespaces: any, multilanguage: boolean) {
-    let result = null;
+    let result;
     if (multilanguage) {
       path = this.applyLanguageToProperty(path);
     }
@@ -387,7 +387,7 @@ export class RequestService {
   }
 
   private applyLanguageToProperty(path: string) {
-    let newPath = path;
+    let newPath: string;
     const lang = this.languageService.getLanguage();
     if (path.endsWith(`']`)) {
       newPath = path.substring(0, path.length - 2).concat(`_${lang}']`);

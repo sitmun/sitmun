@@ -841,7 +841,7 @@ export class MapPage implements OnInit {
   toggleVisible(node: TreeNode) {
     node.visible = !node.visible;
     this.treeviewService.toggleVisible(node);
-    let layer = null;
+    let layer;
     if (node.resource || node.action) {
       //layer
       layer = this.mapa
