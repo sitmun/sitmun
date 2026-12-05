@@ -20,7 +20,7 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "target": "ES2022",
-    "module": "es2020",
+    "module": "preserve",
     "types": ["node"],
     "paths": {
       "@auth/*": ["src/app/auth/*"],
