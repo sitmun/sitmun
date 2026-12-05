@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Tests**: The controller integration tests serve WMTS capabilities and tiles from a local server, so CI no longer depends on `ide.cime.es`.
+
 ### Fixed
 
 - **WMTS grid**: A layer downloads from the service's Web Mercator tile matrix set, whatever its name, not only from a set named `EPSG:3857` ([#321](https://github.com/sitmun/sitmun/issues/321)). A set counts only with 256-pixel tiles aligned to the Web Mercator origin, so the IDEIB orthophotos, published only in EPSG:25831, are skipped.

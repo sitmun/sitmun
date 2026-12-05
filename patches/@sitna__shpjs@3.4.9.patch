@@ -1,0 +1,59 @@
+diff --git a/lib/index.js b/lib/index.js
+index e9b086caea6590d4def9361c002bb41d749bb30a..a71623670a599696473156964885634e2d1e0764 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -59,9 +59,12 @@ shp.combine = function(arr) {
+   return out;
+ };
+ shp.parseZip = function(buffer, whiteList) {
++  return unzip(toBuffer(buffer)).then(function(zip) {
++    return parseZipEntries(zip, whiteList);
++  });
++};
++function parseZipEntries(zip, whiteList) {
+   var key;
+-  buffer = toBuffer(buffer);
+-  var zip = unzip(buffer);
+   var names = [];
+   whiteList = whiteList || [];
+   for (key in zip) {
+@@ -105,7 +108,7 @@ shp.parseZip = function(buffer, whiteList) {
+   } else {
+     return geojson;
+   }
+-};
++}
+ 
+ function getZip(base, whiteList) {
+   return binaryAjax(base).then(function(a) {
+diff --git a/lib/unzip.js b/lib/unzip.js
+index ad76f92877796ac932d723c832e1c52da19c4904..0a1b3bd302b77191f7f54db58dd1193310961c49 100644
+--- a/lib/unzip.js
++++ b/lib/unzip.js
+@@ -2,16 +2,15 @@
+ 
+ var JSZip = require('jszip');
+ module.exports = function(buffer) {
+-	var zip = new JSZip(buffer);
+-	var files = zip.file(/.+/);
+-	var out = {};
+-	files.forEach(function(a) {
+-		if (a.name.slice(-3).toLowerCase() === 'shp' || a.name.slice(-3).toLowerCase() === 'dbf') {
+-			out[a.name] = a.asNodeBuffer();
+-		}
+-		else {
+-			out[a.name] = a.asText();
+-		}
++	return JSZip.loadAsync(buffer).then(function(zip) {
++		var out = {};
++		return Promise.all(zip.file(/.+/).map(function(a) {
++			var ext = a.name.slice(-3).toLowerCase();
++			return a.async(ext === 'shp' || ext === 'dbf' ? 'nodebuffer' : 'text').then(function(data) {
++				out[a.name] = data;
++			});
++		})).then(function() {
++			return out;
++		});
+ 	});
+-	return out;
+ };
