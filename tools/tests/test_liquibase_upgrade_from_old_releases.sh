@@ -75,12 +75,12 @@ versions_for() {
 }
 
 case "$ENGINE" in
-  postgres-16) KIND=postgres; IMAGE=postgres:16-alpine; PORT=54370; SPRING=postgres ;;
-  postgres-12) KIND=postgres; IMAGE=postgres:12-alpine; PORT=54371; SPRING=postgres ;;
-  postgres-18) KIND=postgres; IMAGE=postgres:18-alpine; PORT=54372; SPRING=postgres ;;
-  oracle-23) KIND=oracle; IMAGE=gvenzl/oracle-free:23-slim; SERVICE=FREEPDB1; PORT=15340; SPRING=oracle ;;
-  oracle-21) KIND=oracle; IMAGE=gvenzl/oracle-xe:21-slim; SERVICE=XEPDB1; PORT=15341; SPRING=oracle ;;
-  oracle-11) KIND=oracle; IMAGE=gvenzl/oracle-xe:11; SERVICE=XE; PORT=15342; SPRING=oracle-11 ;;
+  postgres-16) KIND=postgres; IMAGE=postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d; PORT=54370; SPRING=postgres ;;
+  postgres-12) KIND=postgres; IMAGE=postgres:12-alpine@sha256:7c8f4870583184ebadf7f17a6513620aac5f365a7938dc6a6911c1d5df2f481a; PORT=54371; SPRING=postgres ;;
+  postgres-18) KIND=postgres; IMAGE=postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71; PORT=54372; SPRING=postgres ;;
+  oracle-23) KIND=oracle; IMAGE=gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844; SERVICE=FREEPDB1; PORT=15340; SPRING=oracle ;;
+  oracle-21) KIND=oracle; IMAGE=gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792; SERVICE=XEPDB1; PORT=15341; SPRING=oracle ;;
+  oracle-11) KIND=oracle; IMAGE=gvenzl/oracle-xe:11@sha256:d473674de2145270fcf6749aba6145898880f7ff09025584fcc37704e130b5b8; SERVICE=XE; PORT=15342; SPRING=oracle-11 ;;
   *) echo "unknown engine $ENGINE" >&2; exit 2 ;;
 esac
 # shellcheck disable=SC2046

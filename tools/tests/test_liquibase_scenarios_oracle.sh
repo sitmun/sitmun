@@ -98,7 +98,7 @@ docker run -d --name "$CONTAINER" --network "$NETWORK" \
   -e APP_USER="$DB_USER" \
   -e APP_USER_PASSWORD="$DB_PASS" \
   -e ORACLE_DATABASE="$DB" \
-  gvenzl/oracle-free:23-slim
+  gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844
 
 echo -n "  Waiting for Oracle (this takes ~90s)"
 for i in $(seq 1 90); do

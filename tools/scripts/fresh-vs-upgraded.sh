@@ -7,11 +7,11 @@ run_fresh_vs_upgraded() {
   local image port kind profile service
   local use_colima=0
   case "$engine" in
-    postgres-16) image=postgres:16-alpine; port=54375; kind=postgres; profile=postgres ;;
-    postgres-12) image=postgres:12-alpine; port=54376; kind=postgres; profile=postgres ;;
-    oracle-23) image=gvenzl/oracle-free:23-slim; port=15240; kind=oracle; profile=oracle; service=sitmun3 ;;
-    oracle-21) image=gvenzl/oracle-xe:21-slim; port=15241; kind=oracle; profile=oracle; service=sitmun3; use_colima=1 ;;
-    oracle-11) image=gvenzl/oracle-xe:11; port=15242; kind=oracle11; profile=oracle; service=XE; use_colima=1 ;;
+    postgres-16) image=postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d; port=54375; kind=postgres; profile=postgres ;;
+    postgres-12) image=postgres:12-alpine@sha256:7c8f4870583184ebadf7f17a6513620aac5f365a7938dc6a6911c1d5df2f481a; port=54376; kind=postgres; profile=postgres ;;
+    oracle-23) image=gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844; port=15240; kind=oracle; profile=oracle; service=sitmun3 ;;
+    oracle-21) image=gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792; port=15241; kind=oracle; profile=oracle; service=sitmun3; use_colima=1 ;;
+    oracle-11) image=gvenzl/oracle-xe:11@sha256:d473674de2145270fcf6749aba6145898880f7ff09025584fcc37704e130b5b8; port=15242; kind=oracle11; profile=oracle; service=XE; use_colima=1 ;;
     *) echo "unknown engine $engine" >&2; return 2 ;;
   esac
 
