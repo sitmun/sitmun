@@ -322,6 +322,32 @@ describe('map view snapshot', () => {
     expect(importState).toHaveBeenCalledWith(camera);
   });
 
+  it('waits for the 3D control to render before opening the 3D view', async () => {
+    const { map, importState } = threeDMap();
+    let rendered = false;
+    const original = map.controls[0].set3D.getMockImplementation()!;
+    // SITNA ThreeD.set3D reads its button, which exists only after the lazily loaded template renders.
+    map.controls[0].set3D.mockImplementation(async () => {
+      if (!rendered) {
+        throw new TypeError("Cannot set properties of undefined (setting 'disabled')");
+      }
+      await original();
+    });
+    const control = map.controls[0] as { renderPromise?: () => Promise<unknown> };
+    control.renderPromise = () =>
+      new Promise((resolve) =>
+        setTimeout(() => {
+          rendered = true;
+          resolve(control);
+        }, 0)
+      );
+
+    await applySharedView3D(map, camera);
+
+    expect(map.on3DView).toBe(true);
+    expect(importState).toHaveBeenCalledWith(camera);
+  });
+
   it('keeps the flat view for a link without a 3D camera', async () => {
     const { map, importState } = threeDMap();
     await applySharedView3D(map, undefined);
