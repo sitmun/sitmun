@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Database**: A database installed at 1.2.2 to 1.2.7 upgrades to the current version in one start. `releases/1.2.8.yaml` adds the four built-in rows it lacks and runs the 1.2.8 changesets before the version check. It loads no seed file, so the default language, built-in task settings, and built-in users keep the installation's values. A 1.1.0 to 1.2.1 database is still refused and left unchanged.
 - **MIA**: `POST /api/tasks/template/more-info-advanced/render` accepts `clickCoordinates` `[x, y]` and maps them as `clickX` and `clickY`, ahead of feature attributes of those names ([#359](https://github.com/sitmun/sitmun/issues/359)).
 
+### Changed
+
+- **Dependencies**: `guava` 33.7.2-jre replaces 33.4.8-jre and fixes CVE-2026-102554 ([#287](https://github.com/sitmun/sitmun/issues/287)).
+
 ### Fixed
 
 - **Client configuration**: `GET /api/config/client/territory` returns each territory's `description`, which the viewer's territory page shows ([#497](https://github.com/sitmun/sitmun/issues/497)).
