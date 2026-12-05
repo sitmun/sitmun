@@ -70,8 +70,6 @@
     "zone.js": "catalog:"
   },
   "devDependencies": {
-    "@angular-builders/jest": "catalog:",
-    "@angular-devkit/build-angular": "catalog:",
     "@angular-eslint/builder": "catalog:",
     "@angular-eslint/eslint-plugin": "catalog:",
     "@angular-eslint/eslint-plugin-template": "catalog:",

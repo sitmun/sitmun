@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Dependencies**: `dompurify`, which sanitizes More Info Advanced HTML, moves from 3.4.17 to 3.5.1 for two security fixes. The SITNA map engine uses the same version.
 - **Dependencies**: The shapefile reader of the SITNA map engine uses `jszip` 3.10.2 instead of 2.7.0, for a security fix ([#257](https://github.com/sitmun/sitmun/security/dependabot/257)). Shapefile import works as before.
 - **Build**: `ng build` and `ng serve` use the Angular application builder instead of `@angular-builders/custom-webpack` and `webpack.config.js`. The build still writes to `dist/viewer-app` with no `browser/` subfolder. The map engine (Cesium) now loads with the app, which adds about 0.7 MB compressed to the first page load ([#159](https://github.com/sitmun/sitmun/issues/159)).
+- **Build**: The unused `ng test` target is removed, with `@angular-builders/jest` and `@angular-devkit/build-angular`. `pnpm test` still runs Jest directly ([#159](https://github.com/sitmun/sitmun/issues/159)).
 
 ### Fixed
 

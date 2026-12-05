@@ -428,7 +428,6 @@ CATALOG_SHARED = (
     "@angular/build",
     "@angular/cli",
     "@angular/core",
-    "@angular-devkit/build-angular",
     "@babel/core",
     "@babel/preset-env",
     "@eslint/js",
