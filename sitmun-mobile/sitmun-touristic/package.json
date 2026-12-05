@@ -65,6 +65,7 @@
     "@angular-eslint/eslint-plugin-template": "catalog:",
     "@angular-eslint/schematics": "catalog:",
     "@angular-eslint/template-parser": "catalog:",
+    "@angular/build": "catalog:",
     "@angular/cli": "catalog:",
     "@angular/compiler-cli": "catalog:",
     "@angular/language-service": "catalog:",
