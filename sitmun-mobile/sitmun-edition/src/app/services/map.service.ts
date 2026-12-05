@@ -192,8 +192,8 @@ export class MapService {
 
   private async applyMapDataFromProfile(mapa: any, application: any, zoom: number, downloadExtent: number[], selectedProj: string) {
     let srs = '';
-    let center = [];
-    let bbox = [];
+    let center: number[];
+    let bbox: number[];
     //origen descraga mapa se define extent    
     if (downloadExtent && downloadExtent.length === 4) {
       bbox = downloadExtent;

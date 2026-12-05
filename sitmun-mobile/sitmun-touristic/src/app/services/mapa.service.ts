@@ -243,7 +243,7 @@ export class MapaService {
   }
 
   createFeature(obj: any, mapProj: string) {
-    let feature: any = null;
+    let feature: any;
     if (!(obj.geom instanceof Object)) {
       feature = this.createFeatureByWKT(obj.geom, obj.proj, mapProj);
     } else {

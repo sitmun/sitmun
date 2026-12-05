@@ -32,7 +32,6 @@ export class FeatureInfoService {
       const olLayer = layer.getImpl().getOL3Layer();
       let param;
       if (layer.isVisible() && layer.isQueryable() && !M.utils.isNullOrEmpty(olLayer)) {
-        param = {};
         const informationParams: any = {
           INFO_FORMAT: this.controlImpl.format_,
           FEATURE_COUNT: this.controlImpl.featureCount_,
