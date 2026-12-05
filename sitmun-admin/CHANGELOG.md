@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dependencies**: `fast-xml-parser` 5.12.1 (was 5.8.0), a security update.
 - **Dependencies**: `echarts` 6.1.0 (was 5.6.0), which fixes an XSS advisory ([GHSA-fgmj-fm8m-jvvx](https://github.com/advisories/GHSA-fgmj-fm8m-jvvx)).
 - **Services**: The service **Usage** chart keeps its legend above the bars. echarts 6 places it at the bottom by default, over the date labels.
+- **Build**: `ng build` and `ng serve` use the Angular application builder instead of the deprecated browser builder. The build still writes to `dist/admin-app` with no `browser/` subfolder ([#159](https://github.com/sitmun/sitmun/issues/159)).
 
 ### Fixed
 
