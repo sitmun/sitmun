@@ -26,7 +26,6 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 import { AuthenticationModule } from '@auth/auth.module';
 import { AUTH_CONFIG_DI } from '@auth/authentication.options';
@@ -93,7 +92,6 @@ registerLocaleData(localeEs);
     UiModule,
     TranslatePipe,
     FormsModule,
-    BrowserAnimationsModule,
     SharedPipesModule,
     MatToolbarModule,
     MatMenuModule,

@@ -16,7 +16,6 @@ catalog:
   '@angular-eslint/eslint-plugin-template': 22.8.0
   '@angular-eslint/schematics': 22.8.0
   '@angular-eslint/template-parser': 22.8.0
-  '@angular/animations': 22.3.0
   '@angular/build': 22.3.0
   '@angular/cdk': 22.3.0
   '@angular/cli': 22.3.0
@@ -153,6 +152,8 @@ overrides:
   "jsonpath@1.3.0>underscore": 1.13.8
   # @angular/build lists karma as an optional peer and pnpm installs it; every app tests with Jest.
   "@angular/build>karma": "-"
+  # No app imports @angular/platform-browser/animations; pnpm installs this optional peer anyway.
+  "@angular/platform-browser>@angular/animations": "-"
   # @sitna/shpjs 3.4.9 wants jszip ^2.4.0; patches/@sitna__shpjs@3.4.9.patch moves lib/unzip.js to the jszip 3 API.
   "@sitna/shpjs@3.4.9>jszip": 3.10.2
   "@jest/reporters@30.5.2>glob": 14.0.7

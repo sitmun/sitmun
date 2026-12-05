@@ -13,7 +13,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
 import { AuthenticationService } from '@auth/services/authentication.service';
@@ -40,7 +39,6 @@ describe('MenuComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [MenuComponent, AboutDialogComponent],
       imports: [
-        BrowserAnimationsModule,
         NgOptimizedImage,
         TranslatePipe,
         FormsModule,

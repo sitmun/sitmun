@@ -1,11 +1,3 @@
-import {
-  trigger,
-  transition,
-  style,
-  animate,
-  query,
-  stagger
-} from '@angular/animations';
 import {Component, OnInit, ChangeDetectionStrategy} from '@angular/core';
 
 import { TranslateService } from '@ngx-translate/core';
@@ -32,24 +24,6 @@ const FILTER_MENU = {menu: '<span class="ag-icon ag-icon-filter" role="presentat
     selector: 'app-dashboard',
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss'],
-    animations: [
-        trigger('fadeIn', [
-            transition(':enter', [
-                style({ opacity: 0, transform: 'translateY(20px)' }),
-                animate('500ms ease-out', style({ opacity: 1, transform: 'translateY(0)' }))
-            ])
-        ]),
-        trigger('listAnimation', [
-            transition('* => *', [
-                query(':enter', [
-                    style({ opacity: 0, transform: 'translateY(20px)' }),
-                    stagger(50, [
-                        animate('400ms ease-out', style({ opacity: 1, transform: 'translateY(0)' }))
-                    ])
-                ], { optional: true })
-            ])
-        ])
-    ],
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })

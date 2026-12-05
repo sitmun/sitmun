@@ -9,7 +9,6 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, firstValueFrom, Observable, of } from 'rxjs';
@@ -249,7 +248,6 @@ describe('TreeNodesComponent', () => {
         MatSelectModule,
         MatCheckboxModule,
         MatSlideToggleModule,
-        BrowserAnimationsModule,
         TranslatePipe,
         SitmunFrontendGuiModule
       ],

@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconModule } from '@angular/material/icon';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { FeatureFlagComponent } from './feature-flag.component';
 import { FeatureFlagPipe } from './feature-flag.pipe';
@@ -19,7 +18,7 @@ describe('FeatureFlagComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [FeatureFlagComponent, FeatureFlagPipe],
-      imports: [MatIconModule, MatIconTestingModule, NoopAnimationsModule],
+      imports: [MatIconModule, MatIconTestingModule],
       providers: [
         { provide: FeatureFlagService, useValue: featureFlagService }
       ]

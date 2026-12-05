@@ -24,7 +24,6 @@
     "@ag-grid-community/csv-export": "catalog:",
     "@ag-grid-community/infinite-row-model": "catalog:",
     "@ag-grid-community/styles": "catalog:",
-    "@angular/animations": "catalog:",
     "@angular/cdk": "catalog:",
     "@angular/common": "catalog:",
     "@angular/compiler": "catalog:",

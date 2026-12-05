@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and the Jest harness uses `@angular/platform-browser/testing`. The unused `@angular/animations` dependency is removed ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng build` and `ng serve` use the Angular application builder instead of the deprecated browser builder. The build still writes to `www`, where Capacitor reads it, with no `browser/` subfolder ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng serve` drops the unused `ci` configuration, which set an option the dev server does not accept. The production build no longer lists the app's CommonJS dependencies as warnings ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Dependencies**: XML responses are parsed with `@xmldom/xmldom` 0.8.15 instead of the abandoned `xmldom` 0.6.0, which has open security advisories and no patched release.

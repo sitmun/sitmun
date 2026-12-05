@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -29,7 +28,6 @@ describe('LiteralTranslationCsvDialogComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         LiteralTranslationCsvDialogComponent,
-        NoopAnimationsModule,
         TranslatePipe,
       ],
       providers: [

@@ -4,7 +4,6 @@ import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterModule } from '@angular/router';
 
 import { AgGridModule } from '@ag-grid-community/angular';
@@ -58,7 +57,6 @@ describe('TaskQueryFormComponent', () => {
         RelationGridStubComponent,
         MaterialModule,
         MatIconTestingModule,
-        BrowserAnimationsModule,
         TranslatePipe
       ],
       providers: [
