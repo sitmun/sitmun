@@ -48,7 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Proxy Middleware
 
-- **WMS**: A proxied WMS whose URL redirects draws through the proxy. `viewer-redirect` covers it ([#502](https://github.com/sitmun/sitmun/issues/502)). See `sitmun-proxy/CHANGELOG.md`.
+- **WMS**: A proxied WMS whose URL redirects, with any redirect status, draws through the proxy. `viewer-redirect` covers 307 and `WmsCapabilitiesRedirectTest` covers 300 to 308 ([#502](https://github.com/sitmun/sitmun/issues/502)). See `sitmun-proxy/CHANGELOG.md`.
 
 #### Stack
 

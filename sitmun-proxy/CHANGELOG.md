@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **WMS**: A proxied WMS whose URL redirects, such as AMB `topografia_1000`, draws through the proxy with its service parameters ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **WMS**: A proxied WMS whose URL redirects (300, 301, 302, 303, 307 or 308), such as AMB `topografia_1000`, draws through the proxy with its service parameters ([#502](https://github.com/sitmun/sitmun/issues/502)).
 
 ### Changed
 
