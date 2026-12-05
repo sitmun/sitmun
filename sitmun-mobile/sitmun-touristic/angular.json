@@ -43,6 +43,13 @@
             ],
             "scripts": [
               "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"
+            ],
+            "allowedCommonJsDependencies": [
+              "@xmldom/xmldom",
+              "jsonpath",
+              "uri-templates",
+              "xmlbuilder2",
+              "xpath"
             ]
           },
           "configurations": {
@@ -93,9 +100,6 @@
             },
             "development": {
               "buildTarget": "app:build:development"
-            },
-            "ci": {
-              "progress": false
             }
           },
           "defaultConfiguration": "development"
