@@ -19,10 +19,10 @@ import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { NEVER } from 'rxjs';
 import { environment } from 'src/environments/environment';
 
+import { NotificationService } from '../../notifications/services/NotificationService';
 import { SUPPRESS_AUTH_REDIRECT_ON_401 } from './auth-http-context';
 import { AuthenticationService } from './authentication.service';
 import { IndexedDbService } from './indexed-db.service';
-import { NotificationService } from '../../notifications/services/NotificationService';
 
 describe('AuthenticationService (FS-03)', () => {
   let service: AuthenticationService<unknown>;

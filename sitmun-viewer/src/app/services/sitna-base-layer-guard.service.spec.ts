@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 
 import { TranslateService } from '@ngx-translate/core';
 
+import { NotificationService } from '../notifications/services/NotificationService';
 import { SitnaApiService } from './sitna-api.service';
 import { SitnaBaseLayerGuard } from './sitna-base-layer-guard.service';
-import { NotificationService } from '../notifications/services/NotificationService';
 
 class FakeMap {
   isLoaded = false;

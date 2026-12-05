@@ -6,18 +6,18 @@ import type { AppCfg } from '@api/model/app-cfg';
 import { TranslateService } from '@ngx-translate/core';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 
-import {
-  MoreInfoAdvancedControlHandler,
-  resolveMiaGfiTarget,
-  sanitizeMiaRenderedHtml,
-  splitMiaLayers
-} from './more-info-advanced-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import {
   MiaTask,
   MoreInfoAdvancedService
 } from '../../services/more-info-advanced.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import {
+  MoreInfoAdvancedControlHandler,
+  resolveMiaGfiTarget,
+  sanitizeMiaRenderedHtml,
+  splitMiaLayers
+} from './more-info-advanced-control.handler';
 
 describe('sanitizeMiaRenderedHtml', () => {
   it('keeps iframe tags for MIA rendered html', () => {

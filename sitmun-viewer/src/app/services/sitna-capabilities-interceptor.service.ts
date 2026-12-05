@@ -2,11 +2,11 @@ import { inject, Injectable } from '@angular/core';
 
 import type { AppCfg } from '@api/model/app-cfg';
 
+import type { Meld, MeldJoinPoint } from '../types/meld.types';
 import { ConfigLookupService } from './config-lookup.service';
 import { RasterLayerService } from './raster-layer.service';
 import { SitnaApiService } from './sitna-api.service';
 import { VirtualWmsCapabilitiesService } from './virtual-wms-capabilities.service';
-import type { Meld, MeldJoinPoint } from '../types/meld.types';
 
 declare function require(module: string): any;
 

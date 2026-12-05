@@ -44,14 +44,6 @@ import {LoggerService} from '@app/services/logger.service';
 import {UtilsService} from '@app/services/utils.service';
 import {constants} from '@environments/constants';
 
-import {
-  applyDataBasedColumnWidths,
-  prepareClientSideColumnDefs,
-  prepareInfiniteColumnDefs,
-  resolveAutoSizeStrategy,
-  usesContentBasedColumnSizing,
-  usesFlexColumnLayout,
-} from './data-grid-column-layout';
 import {BtnCheckboxFilterComponent} from '../btn-checkbox-filter/btn-checkbox-filter.component';
 import {
   BtnCheckboxRenderedComponent
@@ -60,6 +52,14 @@ import {BtnEditRenderedComponent} from '../btn-edit-rendered/btn-edit-rendered.c
 import {DialogMessageComponent} from '../dialog-message/dialog-message.component';
 import {EditableLinkRendererComponent} from '../editable-link-renderer/editable-link-renderer.component';
 import {RouterLinkRendererComponent} from '../router-link-renderer/router-link-renderer.component';
+import {
+  applyDataBasedColumnWidths,
+  prepareClientSideColumnDefs,
+  prepareInfiniteColumnDefs,
+  resolveAutoSizeStrategy,
+  usesContentBasedColumnSizing,
+  usesFlexColumnLayout,
+} from './data-grid-column-layout';
 
 // AG Grid 32 moved editors/filters into CommunityFeaturesModule; without it,
 // inline editors never mount. Date columns still use the grid's datePicker

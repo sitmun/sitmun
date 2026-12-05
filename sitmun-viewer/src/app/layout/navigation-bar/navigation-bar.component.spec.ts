@@ -20,8 +20,8 @@ import { BehaviorSubject, of } from 'rxjs';
 import { ErrorTrackingService } from 'src/app/services/error-tracking.service';
 import { LanguageService } from 'src/app/services/language.service';
 
-import { NavigationBarComponent } from './navigation-bar.component';
 import { MessageBoxService } from '../../../util/message-box-service';
+import { NavigationBarComponent } from './navigation-bar.component';
 
 describe('NavigationBarComponent', () => {
   let component: NavigationBarComponent;

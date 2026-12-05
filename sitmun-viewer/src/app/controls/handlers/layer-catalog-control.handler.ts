@@ -6,8 +6,6 @@ import { Subscription } from 'rxjs';
 
 import { constants } from '@environments/constants';
 
-import { catalogLayerPathTitles } from './catalog-layer-path';
-import { ensureLayerCatalogInfoAffordance } from './layer-catalog-info-affordance';
 import {
   CatalogInfoKind,
   catalogInfoKind
@@ -41,6 +39,8 @@ import {
   BootstrapEligibilityOptions,
   SitnaControlConfig
 } from '../control-handler.interface';
+import { catalogLayerPathTitles } from './catalog-layer-path';
+import { ensureLayerCatalogInfoAffordance } from './layer-catalog-info-affordance';
 
 const LCAT_LOADING_I18N = 'layerCatalog.loading';
 const LCAT_LOADING_WFS_I18N = 'layerCatalog.loading.wfs';

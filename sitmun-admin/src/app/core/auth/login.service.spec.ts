@@ -5,11 +5,11 @@ import { provideRouter } from '@angular/router';
 
 import { AccountService } from '@app/core/account/account.service';
 
+import { ExternalConfigurationService } from '../config/external-configuration.service';
+import { ExternalService, HalModule, ResourceService } from '../hal';
 import { AuthService } from './auth.service';
 import { LoginService } from './login.service';
 import { Principal } from './principal.service';
-import { ExternalConfigurationService } from '../config/external-configuration.service';
-import { ExternalService, HalModule, ResourceService } from '../hal';
 
 describe('LoginService', () => {
   let loginService: LoginService;

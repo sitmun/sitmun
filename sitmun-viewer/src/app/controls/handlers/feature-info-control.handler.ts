@@ -3,6 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import type { AppCfg } from '@api/model/app-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
+import { MoreInfoService } from '../../services/more-info.service';
+import { SitnaApiService } from '../../services/sitna-api.service';
+import type { Meld, MeldJoinPoint } from '../../types/meld.types';
+import { ControlHandlerBase } from '../control-handler-base';
 import {
   applyFeatureInfoOverlay,
   planFeatureInfoOverlay,
@@ -12,10 +16,6 @@ import {
 import { settleHtmlGfiIframes } from './html-gfi-embed.util';
 import { FeatureInfoMoreInfoHandler } from './more-info.handler';
 import { installPopupDragReleasePatch } from './popup-drag-release';
-import { MoreInfoService } from '../../services/more-info.service';
-import { SitnaApiService } from '../../services/sitna-api.service';
-import type { Meld, MeldJoinPoint } from '../../types/meld.types';
-import { ControlHandlerBase } from '../control-handler-base';
 
 declare function require(module: string): unknown;
 const meld = require('meld') as Meld;

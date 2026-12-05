@@ -7,8 +7,8 @@ import { TerritoryComponent } from '@sections/common/pages/territory/territory.c
 import { PublicDashboardComponent } from '@sections/public/public-dashboard/public-dashboard.component';
 import { PublicMapComponent } from '@sections/public/public-map/public-map.component';
 
-import { publicAuthClearGuard } from './public-auth-clear.guard';
 import { sitnaMapGuard } from '../../guards/sitna-map.guard';
+import { publicAuthClearGuard } from './public-auth-clear.guard';
 
 const routes: Routes = [
   { path: '', redirectTo: RoutingDefault.Auth, pathMatch: 'full' },

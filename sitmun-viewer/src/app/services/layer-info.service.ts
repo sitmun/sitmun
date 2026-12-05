@@ -2,11 +2,11 @@ import { inject, Injectable } from '@angular/core';
 
 import { TranslateService } from '@ngx-translate/core';
 
-import { LanguageService } from './language.service';
 import {
   WMSLayer,
   WmsOnlineResourceLink
 } from '../types/wms-capabilities';
+import { LanguageService } from './language.service';
 
 /** Link shape for layer catalog info modal (Metadata / Download). */
 export interface WmsLayerCatalogLink {

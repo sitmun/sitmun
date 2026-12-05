@@ -1,9 +1,9 @@
 import type { AppCfg } from '@api/model/app-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
-import { resolveFeaturePath } from './feature-info-fields';
 import { MoreInfoService } from '../../services/more-info.service';
 import { normalizeMoreInfoRows, normalizeXmlRows } from '../utils/more-info-data.utils';
+import { resolveFeaturePath } from './feature-info-fields';
 
 export class FeatureInfoMoreInfoHandler {
   private placeholderCounter = 0;

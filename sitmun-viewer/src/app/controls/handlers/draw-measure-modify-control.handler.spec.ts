@@ -4,10 +4,10 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { DrawMeasureModifyControlHandler } from './draw-measure-modify-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import { UIStateService } from '../../services/ui-state.service';
+import { DrawMeasureModifyControlHandler } from './draw-measure-modify-control.handler';
 
 describe('DrawMeasureModifyControlHandler', () => {
   let handler: DrawMeasureModifyControlHandler;

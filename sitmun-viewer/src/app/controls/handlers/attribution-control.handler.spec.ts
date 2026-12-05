@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
-import { AttributionControlHandler } from './attribution-control.handler';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { AttributionControlHandler } from './attribution-control.handler';
 
 describe('AttributionControlHandler', () => {
   let handler: AttributionControlHandler;

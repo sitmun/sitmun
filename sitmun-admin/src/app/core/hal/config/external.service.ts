@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import {Inject, Injectable} from '@angular/core';
 
+import {ResourceHelper} from '../resource/resource-helper';
 import {ExternalConfigurationHandlerInterface} from './external-configuration-handler.interface';
 import { ExternalConfiguration } from './external-configuration.model';
-import {ResourceHelper} from '../resource/resource-helper';
 
 
 /** ExternalService */

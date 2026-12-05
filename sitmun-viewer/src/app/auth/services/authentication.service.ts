@@ -34,10 +34,10 @@ import {
   timer
 } from 'rxjs';
 
-import { suppressAuthRedirectContext } from './auth-http-context';
-import { IndexedDbService } from './indexed-db.service';
 import { environment } from '../../../environments/environment';
 import { NotificationService } from '../../notifications/services/NotificationService';
+import { suppressAuthRedirectContext } from './auth-http-context';
+import { IndexedDbService } from './indexed-db.service';
 
 const PROXY_ERROR_THRESHOLD = 3;
 

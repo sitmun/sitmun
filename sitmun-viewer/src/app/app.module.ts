@@ -38,16 +38,16 @@ import { WarningModalComponent } from '@sections/common/modals/warning-modal/war
 import { EmbeddedMapComponent } from '@sections/embedded/embedded-map/embedded-map.component';
 import { UiModule } from '@ui/ui.module';
 
+import {
+  MessageBoxDialogComponent,
+  MessageBoxService
+} from '../util/message-box-service';
 import { SharedPipesModule } from './../util/pipe/SharedPipesModule';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { CredentialsInterceptor } from './config/credentials.interceptor';
 import { ErrorHandlerInterceptor } from './config/error-handler.interceptor';
 import { ALL_CONTROL_HANDLERS } from './controls/handlers';
-import {
-  MessageBoxDialogComponent,
-  MessageBoxService
-} from '../util/message-box-service';
 import { AuthorizedLayoutComponent } from './layout/authorized-layout/authorized-layout.component';
 import { FooterComponent } from './layout/footer/footer.component';
 import { NavigationBarComponent } from './layout/navigation-bar/navigation-bar.component';

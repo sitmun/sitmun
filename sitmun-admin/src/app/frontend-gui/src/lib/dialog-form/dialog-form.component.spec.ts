@@ -11,8 +11,8 @@ import { of } from 'rxjs';
 import {LoggerService} from '@app/services/logger.service';
 import {configureLoggerForTests} from '@app/testing/test-helpers';
 
-import { DIALOG_FORM_EVENTS, DialogFormComponent } from './dialog-form.component';
 import { DialogMessageComponent } from '../dialog-message/dialog-message.component';
+import { DIALOG_FORM_EVENTS, DialogFormComponent } from './dialog-form.component';
 
 describe('DialogFormComponent', () => {
   let component: DialogFormComponent;

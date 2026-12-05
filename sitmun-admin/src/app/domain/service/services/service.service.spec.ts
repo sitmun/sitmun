@@ -7,8 +7,8 @@ import { of } from 'rxjs';
 import { ResourceArray } from '@app/core/hal/resource/resource-array.model';
 import { ResourceService } from '@app/core/hal/resource/resource.service';
 
-import { ServiceService } from './service.service';
 import { Service } from '../models/service.model';
+import { ServiceService } from './service.service';
 
 describe('ServiceService', () => {
   let service: ServiceService;

@@ -1,3 +1,4 @@
+import { WMSLayer, WmsOnlineResourceLink } from '../types/wms-capabilities';
 import {
   CatalogInfoKind,
   CatalogInfoNode,
@@ -5,7 +6,6 @@ import {
   catalogInfoVisible
 } from './catalog-info-kind';
 import { inferOgcLinkFormat } from './layer-info.service';
-import { WMSLayer, WmsOnlineResourceLink } from '../types/wms-capabilities';
 
 /**
  * SITNA renders the folder information button only when the group layer has

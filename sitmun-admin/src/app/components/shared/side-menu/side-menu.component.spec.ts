@@ -12,8 +12,8 @@ import { MaterialModule } from '@app/material-module';
 import { LoggerService } from '@app/services/logger.service';
 import { configureLoggerForTests } from '@app/testing/test-helpers';
 
-import { SideMenuComponent } from './side-menu.component';
 import { APP_ROUTES } from '../../../app-routes';
+import { SideMenuComponent } from './side-menu.component';
 
 describe('SideMenuComponent', () => {
   let component: SideMenuComponent;

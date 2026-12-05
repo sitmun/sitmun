@@ -23,6 +23,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { DashboardSearchboxComponent } from '@ui/components/dashboard/dashboard-searchbox/dashboard-searchbox.component';
 import { ModalModule } from '@ui/modal/modal.module';
 
+import { SharedPipesModule } from '../../util/pipe/SharedPipesModule';
 import { ApplicationDetailsComponent } from './components/application-details/application-details.component';
 import { ChangeApplicationTerritoryDialogComponent } from './components/change-application-territory-dialog/change-application-territory-dialog.component';
 import { DashboardItemComponent } from './components/dashboard/dashboard-item/dashboard-item.component';
@@ -37,7 +38,6 @@ import { ReturnButtonComponent } from './components/return-button/return-button.
 import { SecondaryButtonComponent } from './components/secondary-button/secondary-button.component';
 import { SelectableListComponent } from './components/selectable-list/selectable-list.component';
 import { TerritoryDetailsComponent } from './components/territory-details/territory-details.component';
-import { SharedPipesModule } from '../../util/pipe/SharedPipesModule';
 
 @NgModule({
   imports: [
