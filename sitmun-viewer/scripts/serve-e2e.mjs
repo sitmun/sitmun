@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Static e2e host for dist/viewer-app with the same /backend and /middleware
- * proxies as proxy.conf.e2e.mjs. Avoids webpack-dev-server under Playwright load.
+ * proxies as proxy.conf.e2e.mjs. Avoids the dev server under Playwright load.
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import http from 'node:http';

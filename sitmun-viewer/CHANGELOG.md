@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file. The format 
 - **UI**: The confirm and alert dialogs show their buttons in the current language instead of Spanish.
 - **Dependencies**: `dompurify`, which sanitizes More Info Advanced HTML, moves from 3.4.17 to 3.5.1 for two security fixes. The SITNA map engine uses the same version.
 - **Dependencies**: The shapefile reader of the SITNA map engine uses `jszip` 3.10.2 instead of 2.7.0, for a security fix ([#257](https://github.com/sitmun/sitmun/security/dependabot/257)). Shapefile import works as before.
+- **Build**: `ng build` and `ng serve` use the Angular application builder instead of `@angular-builders/custom-webpack` and `webpack.config.js`. The build still writes to `dist/viewer-app` with no `browser/` subfolder. The map engine (Cesium) now loads with the app, which adds about 0.7 MB compressed to the first page load ([#159](https://github.com/sitmun/sitmun/issues/159)).
 
 ### Fixed
 
@@ -36,6 +37,10 @@ All notable changes to this project will be documented in this file. The format 
 - **Map**: A share link saved in 3D reopens in 3D at the same camera; one saved in the flat view stays flat ([#175](https://github.com/sitmun/sitmun/issues/175)).
 - **Map**: A click on the overview tab while the map is still loading opens the overview once the map is ready, instead of being lost ([#450](https://github.com/sitmun/sitmun/issues/450)).
 - **Map**: The Tools tab no longer goes missing on a map page that loads slowly. `script.js` hid it when no tool control had drawn its markup yet; it now checks, once the map is ready, which controls the map registered.
+
+### Removed
+
+- **Build**: The `/catastro-inspire` development-server proxy to `ovc.catastro.meh.es`. No app code, Docker config or `compose.yaml` requested that path ([#159](https://github.com/sitmun/sitmun/issues/159)).
 
 ## [1.3.0] - 2026-11-12
 

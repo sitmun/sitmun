@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Build the e2e configuration once, then serve dist statically with proxies.
- * Playwright suites load Cesium heavily; webpack-dev-server dies mid-suite under that load.
+ * Playwright suites load Cesium heavily; the dev server died mid-suite under that load.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';

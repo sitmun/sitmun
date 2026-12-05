@@ -11,7 +11,6 @@ catalog:
   '@ag-grid-community/csv-export': 32.3.9
   '@ag-grid-community/infinite-row-model': 32.3.9
   '@ag-grid-community/styles': 32.3.9
-  '@angular-builders/custom-webpack': 22.0.1
   '@angular-builders/jest': 22.0.1
   '@angular-devkit/build-angular': 22.3.0
   '@angular-eslint/builder': 22.8.0
@@ -93,7 +92,6 @@ catalog:
   capacitor-native-settings: 8.2.0
   cesium: 1.142.0
   codemirror: 6.0.2
-  copy-webpack-plugin: 14.0.0
   cordova-plugin-httpd: 0.9.3
   d3: 3.5.17
   dompurify: 3.5.1
@@ -133,8 +131,6 @@ catalog:
   uri-templates: 0.2.0
   url-template: 3.1.1
   util: 0.12.5
-  webpack: 5.112.2
-  webpack-cli: 6.0.1
   xml2js: 0.6.2
   '@xmldom/xmldom': 0.8.15
   xpath: 0.0.34
