@@ -11,6 +11,18 @@ index 7d9e224a573445fdf1a1fc8c82eddc0e19cfe88b..f018adc22942285c95a64285028b241b
          TC.control[ctorName] = module.default;
      }
      return new TC.control[ctorName](void (0), options);
+diff --git a/TC/Map.js b/TC/Map.js
+--- a/TC/Map.js
++++ b/TC/Map.js
+@@ -2291,7 +2291,7 @@
+             if (!ctl) {
+                 const ctorName = control.substring(0, 1).toUpperCase() + control.substring(1);
+                 if (!TC.control?.[ctorName]) {
+-                    const module = await import(/* webpackMode: "eager" */ './control/' + ctorName);
++                    const module = await import(/* webpackMode: "eager" */ './control/' + ctorName + '.js');
+                     TC.control[ctorName] ??= module.default;
+                 }
+                 ctl = new TC.control[ctorName](undefined, options);
 diff --git a/TC/control/DataLoader.js b/TC/control/DataLoader.js
 index febfe87d22e6ed821fedf7b8081e3ce2ce1841af..80eb2cf6fa9bc436494438171f20e22f762e3cd0 100644
 --- a/TC/control/DataLoader.js
