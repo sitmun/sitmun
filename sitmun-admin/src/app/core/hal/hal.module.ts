@@ -3,8 +3,6 @@ import {ModuleWithProviders, NgModule} from '@angular/core';
 import {ExternalService} from './config/external.service';
 import {ResourceService} from './resource/resource.service';
 
-import 'rxjs';
-
 // Export all the public API
 export {ExternalService} from './config/external.service';
 export {RestService} from './rest/rest.service';
