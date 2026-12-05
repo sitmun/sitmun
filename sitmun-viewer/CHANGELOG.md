@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Map**: Changing the language on a map asks first, since the map reloads to its initial state; Cancel keeps the language and the map ([#180](https://github.com/sitmun/sitmun/issues/180)).
 - **UI**: The confirm and alert dialogs show their buttons in the current language instead of Spanish.
 - **Dependencies**: `dompurify`, which sanitizes More Info Advanced HTML, moves from 3.4.17 to 3.5.1 for two security fixes. The SITNA map engine uses the same version.
+- **Dependencies**: The shapefile reader of the SITNA map engine uses `jszip` 3.10.2 instead of 2.7.0, for a security fix ([#257](https://github.com/sitmun/sitmun/security/dependabot/257)). Shapefile import works as before.
 
 ### Fixed
 
