@@ -78,7 +78,7 @@ catalog:
   '@tiptap/pm': 2.27.3
   '@tiptap/starter-kit': 2.27.3
   '@types/mocha': 10.0.10
-  '@types/proj4': 2.5.2
+  '@types/proj4': 2.19.0
   '@types/xml2js': 0.4.14
   ajv: 8.20.0
   api-sitna: 4.10.0
@@ -113,7 +113,7 @@ catalog:
   pako: 2.2.0
   prettier: 3.9.10
   process: 0.11.10
-  proj4: 2.22.0
+  proj4: 2.23.0
   regex-parser: 2.3.1
   sql-formatter: 15.10.0
   stacktrace-js: 2.0.2
