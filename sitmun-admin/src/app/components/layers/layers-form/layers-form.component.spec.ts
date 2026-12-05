@@ -1054,7 +1054,7 @@ describe('LayersFormComponent', () => {
       expect(detailsTab).not.toContain('formControlName="serviceType"');
     });
 
-    it('ships the Styles tab in production with the viewer notice', () => {
+    it('ships the Styles tab in production, after Service parameters, with the viewer notice', () => {
       expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE.enabled).toBe(true);
       expect(PROD_FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE.experimental).toBeFalsy();
       const stylesTab = layersFormTemplate.match(
@@ -1062,6 +1062,13 @@ describe('LayersFormComponent', () => {
       )?.[0] ?? '';
       expect(stylesTab).toContain("'entity.cartography.styles.viewerNotice'");
       expect(stylesTab).not.toContain('experimentalSitnaProfileNotice');
+      const tabOrder = [
+        'LAYERS_SERVICE_PARAMETERS_FEATURE',
+        'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE',
+        'LAYERS_FEATURE_INFORMATION_TAB_FEATURE',
+        'LAYERS_FILTERS_TAB_FEATURE',
+      ].map((flag) => layersFormTemplate.indexOf(`*appFeatureFlag="'${flag}'"`));
+      expect(tabOrder).toEqual([...tabOrder].sort((a, b) => a - b));
     });
 
     it('uses feature-type wording when the linked service is WFS', () => {

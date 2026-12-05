@@ -339,6 +339,46 @@
       </mat-tab>
     }
   </ng-container>
+  <ng-container *appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <app-feature-flag [text]="'entity.cartography.styles.header' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"></app-feature-flag>
+      </ng-template>
+      <ng-template matTabContent>
+        <mat-card appearance="outlined" class="sitmun-mat-card-margin sitmun-experimental-notice-card">
+          <mat-card-content class="sitmun-experimental-notice">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <p>{{ 'entity.cartography.styles.viewerNotice' | translate }}</p>
+          </mat-card-content>
+        </mat-card>
+        @if (dataLoaded) {
+          <form [formGroup]="entityForm">
+            <mat-card appearance="outlined" class="sitmun-mat-card-margin">
+              <mat-card-content class="sitmun-service-form-stack">
+                <div class="sitmun-toggle-with-hint">
+                  <mat-slide-toggle color="primary" formControlName="useAllStyles">
+                    {{ cartographyCopyKey('entity.cartography.styles.useAllStyles') | translate }}
+                  </mat-slide-toggle>
+                  <p class="sitmun-form-hint-text">{{ 'entity.cartography.styles.useAllStylesHint' | translate }}</p>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </form>
+        }
+        <mat-card appearance="outlined" class="sitmun-mat-card-margin">
+          <mat-card-content>
+            @if (dataLoaded) {
+              <app-relation-grid
+                [table]="stylesTable"
+                [allNewElements]="isNewOrDuplicated()"
+                templateDialogName="newStyleDialog"
+              ></app-relation-grid>
+            }
+          </mat-card-content>
+        </mat-card>
+      </ng-template>
+    </mat-tab>
+  </ng-container>
   <ng-container *appFeatureFlag="'LAYERS_FEATURE_INFORMATION_TAB_FEATURE'">
     <mat-tab>
       <ng-template mat-tab-label>
@@ -426,46 +466,6 @@
                 [table]="territorialFiltersTable"
                 [allNewElements]="isNewOrDuplicated()"
                 templateDialogName="newTerritorialFilterDialog"
-              ></app-relation-grid>
-            }
-          </mat-card-content>
-        </mat-card>
-      </ng-template>
-    </mat-tab>
-  </ng-container>
-  <ng-container *appFeatureFlag="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'">
-    <mat-tab>
-      <ng-template mat-tab-label>
-        <app-feature-flag [text]="'entity.cartography.styles.header' | translate" [flag]="'LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE'"></app-feature-flag>
-      </ng-template>
-      <ng-template matTabContent>
-        <mat-card appearance="outlined" class="sitmun-mat-card-margin sitmun-experimental-notice-card">
-          <mat-card-content class="sitmun-experimental-notice">
-            <mat-icon aria-hidden="true">info</mat-icon>
-            <p>{{ 'entity.cartography.styles.viewerNotice' | translate }}</p>
-          </mat-card-content>
-        </mat-card>
-        @if (dataLoaded) {
-          <form [formGroup]="entityForm">
-            <mat-card appearance="outlined" class="sitmun-mat-card-margin">
-              <mat-card-content class="sitmun-service-form-stack">
-                <div class="sitmun-toggle-with-hint">
-                  <mat-slide-toggle color="primary" formControlName="useAllStyles">
-                    {{ cartographyCopyKey('entity.cartography.styles.useAllStyles') | translate }}
-                  </mat-slide-toggle>
-                  <p class="sitmun-form-hint-text">{{ 'entity.cartography.styles.useAllStylesHint' | translate }}</p>
-                </div>
-              </mat-card-content>
-            </mat-card>
-          </form>
-        }
-        <mat-card appearance="outlined" class="sitmun-mat-card-margin">
-          <mat-card-content>
-            @if (dataLoaded) {
-              <app-relation-grid
-                [table]="stylesTable"
-                [allNewElements]="isNewOrDuplicated()"
-                templateDialogName="newStyleDialog"
               ></app-relation-grid>
             }
           </mat-card-content>
