@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -46,7 +45,6 @@ describe('LiteralTranslationsComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         LiteralTranslationsComponent,
-        NoopAnimationsModule,
         MatIconTestingModule,
         TranslatePipe,
       ],

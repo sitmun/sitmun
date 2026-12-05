@@ -3,7 +3,6 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute, convertToParamMap, RouterModule } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -40,7 +39,6 @@ describe('TerritoryTypeFormComponent', () => {
         RouterModule.forRoot([], {}),
         MaterialModule,
         MatIconTestingModule,
-        BrowserAnimationsModule,
         TranslatePipe,
       ],
       providers: [

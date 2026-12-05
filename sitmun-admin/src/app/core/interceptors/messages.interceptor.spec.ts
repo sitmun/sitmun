@@ -11,7 +11,6 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { catchError } from 'rxjs';
@@ -36,7 +35,6 @@ describe('MessagesInterceptor', () => {
 
     TestBed.configureTestingModule({
       imports: [
-        NoopAnimationsModule,
         MatSnackBarModule,
         TranslatePipe
       ],

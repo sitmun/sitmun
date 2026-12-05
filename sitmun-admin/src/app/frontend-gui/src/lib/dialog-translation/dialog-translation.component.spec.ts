@@ -9,7 +9,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslateLoader, TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -31,7 +30,6 @@ describe('DialogTranslationComponent', () => {
         MatFormFieldModule,
         MatInputModule,
         MatTooltipModule,
-        NoopAnimationsModule,
         TranslatePipe,
         ReactiveFormsModule,
       ],

@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`. The unused `@angular/animations` dependency is removed ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng build` and `ng serve` use the Angular application builder instead of the deprecated browser builder. The build still writes to `www`, where Capacitor reads it, with no `browser/` subfolder ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng serve` drops the unused `ci` configuration, which set an option the dev server does not accept. The production build no longer lists the app's CommonJS dependencies as warnings ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Language**: The unused `download.scope` label is removed from every language file. `i18n-parity.spec.ts` requires each language file to match the English keys and to contain no empty value.

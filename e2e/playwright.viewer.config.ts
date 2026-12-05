@@ -135,6 +135,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      name: 'viewer-toolbar',
+      testMatch: /navigation-bar-collapse\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'viewer-share-3d',
       testMatch: /share-3d-camera\.spec\.ts/,
       dependencies: ['viewer-setup'],

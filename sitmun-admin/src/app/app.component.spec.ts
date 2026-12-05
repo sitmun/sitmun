@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -31,7 +30,6 @@ describe('AppComponent', () => {
         MatIconTestingModule,
         MaterialModule,
         SitmunFrontendGuiModule,
-        BrowserAnimationsModule,
         TranslatePipe
       ],
       declarations: [

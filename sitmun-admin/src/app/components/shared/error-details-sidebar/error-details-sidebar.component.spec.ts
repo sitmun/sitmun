@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
@@ -72,7 +71,6 @@ describe('ErrorDetailsSidebarComponent', () => {
         MatIconModule,
         MatButtonModule,
         MatExpansionModule,
-        NoopAnimationsModule,
         TranslatePipe
       ],
       providers: [

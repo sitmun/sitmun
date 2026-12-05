@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTreeModule } from '@angular/material/tree';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -104,7 +103,6 @@ describe('DataTreeComponent', () => {
         MatInputModule,
         MatTooltipModule,
         DragDropModule,
-        NoopAnimationsModule
       ],
       providers: [
       provideTranslateService(),

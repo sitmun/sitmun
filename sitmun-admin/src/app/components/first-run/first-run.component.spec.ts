@@ -1,7 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormField } from '@angular/forms/signals';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -59,7 +58,6 @@ describe('FirstRunComponent', () => {
           },
         }),
         provideRouter([]),
-        provideNoopAnimations(),
         { provide: Router, useValue: router },
         { provide: LanguageService, useValue: languageService },
         { provide: FirstRunService, useValue: firstRunService },
