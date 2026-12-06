@@ -1,4 +1,5 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { SKIP_MESSAGES_INTERCEPTOR } from '@app/core/interceptors/messages.interceptor';
@@ -11,8 +12,7 @@ describe('TaskTemplatePreviewService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [TaskTemplatePreviewService],
+      providers: [provideHttpClient(), provideHttpClientTesting(), TaskTemplatePreviewService],
     });
 
     service = TestBed.inject(TaskTemplatePreviewService);

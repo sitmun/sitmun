@@ -1,5 +1,5 @@
-import { HttpHeaders } from '@angular/common/http';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpHeaders, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { LiteralTranslationsAdminService } from './literal-translations-admin.service';
@@ -10,8 +10,7 @@ describe('LiteralTranslationsAdminService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LiteralTranslationsAdminService],
+      providers: [provideHttpClient(), provideHttpClientTesting(), LiteralTranslationsAdminService],
     });
 
     service = TestBed.inject(LiteralTranslationsAdminService);

@@ -1,4 +1,5 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { ResourceService } from '@app/core/hal/services';
@@ -11,8 +12,9 @@ describe('SetupStatusService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         SetupStatusService,
         { provide: ResourceService, useValue: { getResourceUrl: () => 'http://localhost:8080/api/' } },
       ],

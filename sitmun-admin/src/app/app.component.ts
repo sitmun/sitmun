@@ -66,7 +66,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.initializeErrorTracking();
 
     if (!config.languagesToUse || config.languagesToUse.length === 0) {
-      this.loggerService.warn('Languages not loaded - APP_INITIALIZER may have failed');
+      this.loggerService.warn('Languages not loaded - an app initializer may have failed');
     } else {
       this.loggerService.debug(`App component initialized with ${config.languagesToUse.length} languages available`);
     }

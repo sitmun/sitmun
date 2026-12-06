@@ -1,4 +1,5 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { I18nService } from '@api/services/i18n.service';
@@ -40,8 +41,9 @@ describe('LanguageService', () => {
       getLanguageIcon: jest.fn().mockReturnValue('')
     };
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         LanguageService,
         {
           provide: I18nService,

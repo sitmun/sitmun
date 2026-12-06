@@ -38,7 +38,7 @@ export class AppConfigService {
 
   /**
    * Load configuration from JSON file
-   * Should be called during app initialization (APP_INITIALIZER)
+   * Should be called during app initialization (`provideAppInitializer`)
    * Falls back to default config if loading fails
    */
   async loadConfig(): Promise<void> {
@@ -94,7 +94,7 @@ export class AppConfigService {
 }
 
 /**
- * Factory function for APP_INITIALIZER to load config before app starts
+ * Factory function for `provideAppInitializer` to load config before app starts
  */
 export function initializeAppConfig(
   configService: AppConfigService

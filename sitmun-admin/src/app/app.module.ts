@@ -268,7 +268,6 @@ import {SetupStatusService} from './services/setup-status.service';
         { provide: ErrorHandler, useClass: GlobalErrorHandler },
         { provide: 'ExternalConfigurationService', useClass: ExternalConfigurationService },
         { provide: MAT_TABS_CONFIG, useValue: { animationDuration: '0ms' } },
-        // APP_INITIALIZER providers
         // AppConfigService must be initialized FIRST (before languages) so fallback is available
         provideAppInitializer(() => initializeAppConfig(inject(AppConfigService))()),
         provideAppInitializer(() => initializeIcons(inject(IconsService))()),
