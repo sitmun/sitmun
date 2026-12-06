@@ -1,11 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { APP_ID, isBackendRequest, readViewerCredentials, TERRITORY_ID } from './fixtures';
 
-/**
- * On a map, **Hide toolbar** collapses the navigation bar to zero height and makes it
- * ignore the pointer; **Show toolbar** restores it (#159: the collapse no longer uses
- * @angular/animations).
- */
 async function login(page: Page): Promise<void> {
   const credentials = await readViewerCredentials();
   await page.goto('/auth/login');

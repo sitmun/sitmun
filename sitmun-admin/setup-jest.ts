@@ -3,7 +3,6 @@ import {setupZoneTestEnv} from 'jest-preset-angular/setup-env/zone';
 import {MATERIAL_ANIMATIONS} from '@angular/material/core';
 
 if (typeof window !== 'undefined') {
-  // Material animations stay off in every spec, as NoopAnimationsModule did.
   setupZoneTestEnv({
     teardown: {destroyAfterEach: false},
     extraProviders: [{provide: MATERIAL_ANIMATIONS, useValue: {animationsDisabled: true}}],
