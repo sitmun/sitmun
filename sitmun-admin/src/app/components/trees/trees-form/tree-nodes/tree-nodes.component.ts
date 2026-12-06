@@ -4017,10 +4017,10 @@ export class TreeNodesComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     try {
-      // Create cartography proxy and fetch styles
-      const cartographyProxy = this.cartographyService.createProxy(cartographyId);
+      // A proxy from createProxy has only a self link, so getRelationArray would return [].
+      const cartography = await firstValueFrom(this.cartographyService.get(cartographyId));
       const styles = await firstValueFrom(
-        cartographyProxy.getRelationArray(CartographyStyle, 'styles')
+        cartography.getRelationArray(CartographyStyle, 'styles')
       );
 
       // Store styles

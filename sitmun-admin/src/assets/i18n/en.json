@@ -1245,6 +1245,7 @@
   "entity.tree.treeIndicator.loadDataFolder": "Folder shows a load control in the viewer catalog",
   "entity.tree.treeIndicator.loadByDefault": "Loads in working layers when the map opens",
   "entity.tree.webUrl": "URL web",
+  "entity.tree.warning.node-style-not-in-layer": "These nodes use a style their layer no longer has: {{nodes}}. The viewer draws them with the layer's default style. Open each node in the tree structure and pick a style.",
   "entity.user.administrator": "SITMUN administrator user",
   "entity.user.applicationsAsContact.header": "Applications (point of contact)",
   "entity.user.appliesToChildrenTerritories": "Applied to children",

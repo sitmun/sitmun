@@ -10,10 +10,13 @@ export type RequiredFieldsEntityFormAlert = {
   additionalCount: number;
 };
 
+/** A warning i18n key, with interpolation params when the message names things. */
+export type EntityFormWarning = string | { key: string; params: Record<string, string> };
+
 /** Classified alert row for entity form alerts panel. */
 export type EntityFormAlert =
   | RequiredFieldsEntityFormAlert
-  | { kind: 'warningKey'; key: string }
+  | { kind: 'warningKey'; key: string; params?: Record<string, string> }
   | { kind: 'infoKey'; key: string }
   | { kind: 'plainInfo'; message: string };
 
@@ -100,7 +103,7 @@ export function buildEntityFormAlerts(options: {
   entityLabelPrefix?: string;
   fieldLabelKeys?: Record<string, string>;
   translateService: TranslateService;
-  warnings?: string[] | null;
+  warnings?: readonly EntityFormWarning[] | null;
   infoMessageKeys?: readonly string[];
   customAlertMessage?: string | null;
 }): EntityFormAlert[] {
@@ -123,14 +126,16 @@ export function buildEntityFormAlerts(options: {
   const warningKeys = options.warnings ?? [];
   const infoKeys = new Set(options.infoMessageKeys ?? []);
 
-  for (const key of warningKeys) {
-    if (!key) {
+  for (const warning of warningKeys) {
+    if (!warning) {
       continue;
     }
-    if (infoKeys.has(key)) {
-      alerts.push({ kind: 'infoKey', key });
+    if (typeof warning !== 'string') {
+      alerts.push({ kind: 'warningKey', ...warning });
+    } else if (infoKeys.has(warning)) {
+      alerts.push({ kind: 'infoKey', key: warning });
     } else {
-      alerts.push({ kind: 'warningKey', key });
+      alerts.push({ kind: 'warningKey', key: warning });
     }
   }
 

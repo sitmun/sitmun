@@ -63,4 +63,15 @@ describe('form-field-label.resolver', () => {
     expect(alerts[1]).toEqual({ kind: 'plainInfo', message: 'Tree rule' });
     expect(alerts[2]).toEqual({ kind: 'warningKey', key: 'entity.test.warning' });
   });
+
+  it('buildEntityFormAlerts keeps the params of a warning that names things', () => {
+    const alerts = buildEntityFormAlerts({
+      translateService,
+      warnings: [{ key: 'entity.test.warning', params: { nodes: 'A, B' } }],
+      infoMessageKeys: ['entity.test.warning'],
+    });
+    expect(alerts).toEqual([
+      { kind: 'warningKey', key: 'entity.test.warning', params: { nodes: 'A, B' } },
+    ]);
+  });
 });

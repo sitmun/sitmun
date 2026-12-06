@@ -19,6 +19,7 @@ import {merge, Subscription} from 'rxjs';
 import {WarningsPanelComponent} from '@app/components/shared/warnings-panel/warnings-panel.component';
 import {
   EntityFormAlert,
+  EntityFormWarning,
   buildEntityFormAlerts,
   hasEntityFormAlerts,
 } from '@app/utils/form-field-label.resolver';
@@ -41,7 +42,7 @@ export class EntityFormAlertsComponent implements OnChanges, OnInit {
 
   @Input() fieldLabelKeys: Record<string, string> | undefined;
 
-  @Input() warnings: string[] | null = null;
+  @Input() warnings: readonly EntityFormWarning[] | null = null;
 
   @Input() infoMessageKeys: readonly string[] = [];
 

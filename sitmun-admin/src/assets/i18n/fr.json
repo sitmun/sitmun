@@ -1243,6 +1243,7 @@
   "entity.tree.treeIndicator.loadDataFolder": "Le dossier affiche un contrôle de chargement dans le catalogue du visualiseur",
   "entity.tree.treeIndicator.loadByDefault": "Chargé dans les couches de travail à l'ouverture de la carte",
   "entity.tree.webUrl": "URL web",
+  "entity.tree.warning.node-style-not-in-layer": "Ces nœuds utilisent un style que leur couche n’a plus : {{nodes}}. La visionneuse les dessine avec le style par défaut de la couche. Ouvrez chaque nœud dans la structure de l’arbre et choisissez un style.",
   "entity.user.administrator": "Utilisateur administrateur SITMUN",
   "entity.user.applicationsAsContact.header": "Applications (point de contact)",
   "entity.user.appliesToChildrenTerritories": "Applicable aux enfants",

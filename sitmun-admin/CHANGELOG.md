@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Trees**: Opening a tree warns about nodes whose style their layer no longer has and names them. The viewer draws those nodes with the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Trees**: A layer node's **Style** field lists the layer's styles and shows the stored one. It was always disabled at **Default** ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Layers**: Deleting a style that a tree node uses, from the **Styles** tab, names the style and says tree nodes use it: `Cannot delete "<style>" because it is being used by Tree nodes`. A delete from any relation tab without an entity type gets the same message when the backend names the referencing entity, through the new key `backend.error.data-integrity-violation.constraint.named` ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Forms**: Leaving a form while it is still saving waits for the save, and asks about unsaved changes only if the save failed.
 - **Forms**: A relation grid requests its rows once when it opens. `DataGridComponent` loaded them in `ngOnInit` and again in `onGridReady`, so every relation tab, a fat layer's **Territorios** included, sent each GET twice ([#153](https://github.com/sitmun/sitmun/issues/153)).
