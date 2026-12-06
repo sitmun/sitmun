@@ -162,6 +162,43 @@ class CartographyStyleMoveDataRestTest {
   }
 
   @Test
+  @DisplayName("PUT text/uri-list on the style's cartography refuses a name the target layer has")
+  @WithMockUser(roles = "ADMIN")
+  void putLinkRefusesDuplicateNameOnTarget() throws Exception {
+    cartographyStyleRepository.save(
+        CartographyStyle.builder()
+            .name(unusedStyle.getName())
+            .defaultStyle(false)
+            .cartography(target)
+            .build());
+    entityManager.flush();
+    entityManager.clear();
+
+    mvc.perform(
+            put(styleUri(unusedStyle) + "/cartography")
+                .contentType(URI_LIST)
+                .content(cartographyUri(target)))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.type").value(ProblemTypes.DATA_INTEGRITY_VIOLATION));
+
+    assertStyleOn(source, unusedStyle);
+  }
+
+  @Test
+  @DisplayName("PUT text/uri-list on the style's own cartography keeps the style")
+  @WithMockUser(roles = "ADMIN")
+  void putLinkToSameCartographyKeepsStyle() throws Exception {
+    mvc.perform(
+            put(styleUri(usedStyle) + "/cartography")
+                .contentType(URI_LIST)
+                .content(cartographyUri(source)))
+        .andExpect(status().isNoContent());
+
+    entityManager.flush();
+    assertStyleOn(source, usedStyle);
+  }
+
+  @Test
   @DisplayName("PUT without a cartography, as the admin Styles tab sends, keeps a style in use")
   @WithMockUser(roles = "ADMIN")
   void putWithoutCartographyKeepsStyleInUse() throws Exception {

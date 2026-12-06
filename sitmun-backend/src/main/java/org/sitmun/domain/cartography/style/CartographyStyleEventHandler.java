@@ -55,7 +55,8 @@ public class CartographyStyleEventHandler {
 
   /**
    * A style a tree node uses must stay on that node's layer, so the style's cartography link cannot
-   * be changed or removed while the style is in use.
+   * be changed or removed while the style is in use. A moved style must not take a name its new
+   * layer already has.
    */
   @HandleBeforeLinkSave
   @HandleBeforeLinkDelete
@@ -64,9 +65,10 @@ public class CartographyStyleEventHandler {
       @NotNull CartographyStyle cartographyStyle, Object linked) {
     // The request already set the new link on this instance; detach it to read the stored one.
     entityManager.detach(cartographyStyle);
-    cartographyStyleRepository
-        .findById(cartographyStyle.getId())
-        .ifPresent(stored -> rejectMoveInUse(cartographyStyle, stored));
+    Optional<CartographyStyle> stored =
+        cartographyStyleRepository.findById(cartographyStyle.getId());
+    rejectDuplicateName(cartographyStyle, stored.orElse(null));
+    stored.ifPresent(it -> rejectMoveInUse(cartographyStyle, it));
   }
 
   /**
