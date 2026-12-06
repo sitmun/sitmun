@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Forms**: Leaving a form while it is still saving waits for the save, and asks about unsaved changes only if the save failed.
 - **Forms**: A relation grid requests its rows once when it opens. `DataGridComponent` loaded them in `ngOnInit` and again in `onGridReady`, so every relation tab, a fat layer's **Territorios** included, sent each GET twice ([#153](https://github.com/sitmun/sitmun/issues/153)).
 - **Layers**: Loading feature properties marks the first geometry field as the layer geometry when none is marked. A layer with several geometry fields and no mark shows the first one by order as checked, which is the one the map draws. It showed the last ([#138](https://github.com/sitmun/sitmun/issues/138)).
 - **Build**: The `docker-dev` build calls the backend on the address that serves the admin. It compiled `environment.ts`, whose `apiBaseURL` is `http://localhost:9000/backend`, so a development `front` image on another host port stayed on the waiting page. `docker-dev` now compiles `environment.docker-dev.ts`, which derives `backend` from `<base href>`. `ng serve` is unchanged. `jest/docker-dev-environment.spec.ts` checks it.
