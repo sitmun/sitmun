@@ -6,7 +6,8 @@ import { IonicModule } from '@ionic/angular';
 
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { ProfileModalComponent } from '../../components/profile-modal/profile-modal.component';
+import { ProfileModalComponent } from '@app/components/profile-modal/profile-modal.component';
+
 import { ApplistPageRoutingModule } from './applist-routing.module';
 import { ApplistPage } from './applist.page';
 

@@ -3,7 +3,8 @@ import { NavigationExtras, Router } from '@angular/router';
 
 import { App } from '@capacitor/app';
 
-import { constants } from '../../environments/constants';
+import { constants } from '@environments/constants';
+
 import { HistoricService } from './historic.service';
 import { LanguageService } from './language.service';
 

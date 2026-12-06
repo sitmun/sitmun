@@ -9,13 +9,13 @@ import { debounceTime, distinctUntilChanged, filter } from "rxjs/operators";
 import {
   AuthorizationService,
   Node,
-} from "../../services/authorization.service";
-import { DatabaseService } from "../../services/database.service";
-import { LanguageService } from "../../services/language.service";
-import { MapaService } from "../../services/mapa.service";
-import { RequestService } from "../../services/request.service";
-import { RoutingService } from "../../services/routing.service";
-import { TreeNode, TreeviewService } from "../../services/treeview.service";
+} from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { MapaService } from "@app/services/mapa.service";
+import { RequestService } from "@app/services/request.service";
+import { RoutingService } from "@app/services/routing.service";
+import { TreeNode, TreeviewService } from "@app/services/treeview.service";
 
 //import { HttpClient } from '@angular/common/http';
 

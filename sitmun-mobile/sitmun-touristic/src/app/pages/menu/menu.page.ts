@@ -3,14 +3,14 @@ import { ActivatedRoute, Router } from "@angular/router";
 
 import { LoadingController } from "@ionic/angular";
 
-import { constants } from "../../../environments/constants";
 import {
   AuthorizationService,
   Node,
-} from "../../services/authorization.service";
-import { DatabaseService } from "../../services/database.service";
-import { LanguageService } from "../../services/language.service";
-import { RoutingService } from "../../services/routing.service";
+} from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { RoutingService } from "@app/services/routing.service";
+import { constants } from "@environments/constants";
 
 @Component({
   selector: "app-menu",

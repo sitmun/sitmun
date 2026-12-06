@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 
 import { CapacitorHttp } from '@capacitor/core';
 
-import { environment } from '../../environments/environment';
+import { environment } from '@environments/environment';
+
 import { DatabaseService } from './database.service';
 import { InstancesService } from './instances.service';
 

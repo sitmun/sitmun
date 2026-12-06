@@ -13,7 +13,7 @@ import { VerifyAccountService } from '@auth/services/verifyAccount.service';
 import { TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 
-import { NotificationService } from '../../../notifications/services/NotificationService';
+import { NotificationService } from '@app/notifications/services/NotificationService';
 
 @Component({
   standalone: false,

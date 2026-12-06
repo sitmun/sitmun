@@ -16,9 +16,9 @@ import { AuthenticationService } from '@auth/services/authentication.service';
 import { NavigationPath, QueryParam } from '@config/app.config';
 import { TranslateService } from '@ngx-translate/core';
 
+import { NotificationService } from '@app/notifications/services/NotificationService';
 import { environment } from '@environments/environment';
 
-import { NotificationService } from '../../../notifications/services/NotificationService';
 import {
   extractProblemType,
   isProblemDetail

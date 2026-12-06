@@ -12,8 +12,8 @@ import { OpenModalService } from '@ui/modal/service/open-modal.service';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 
-import { AppConfigService } from '../../../../services/app-config.service';
-import { filterDashboardItemsByKeyword } from '../../../../utils/dashboard-filter.util';
+import { AppConfigService } from '@app/services/app-config.service';
+import { filterDashboardItemsByKeyword } from '@app/utils/dashboard-filter.util';
 
 @Directive()
 export abstract class AbstractDashboardComponent implements OnInit, OnDestroy {

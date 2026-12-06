@@ -10,7 +10,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { OpenModalService } from '@ui/modal/service/open-modal.service';
 import { Subject, of, throwError } from 'rxjs';
 
-import { AppConfigService } from '../../../../services/app-config.service';
+import { AppConfigService } from '@app/services/app-config.service';
+
 import { AbstractDashboardComponent } from './abstract-dashboard.component';
 
 @Directive()

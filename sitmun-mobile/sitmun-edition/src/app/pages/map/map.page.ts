@@ -15,19 +15,19 @@ import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 
 import { firstValueFrom, forkJoin } from "rxjs";
 
-import { ProfileModalComponent } from "../../components/profile-modal/profile-modal.component";
-import { AuthorizationService } from "../../services/authorization.service";
-import { DatabaseService } from "../../services/database.service";
-import { LanguageService } from "../../services/language.service";
-import { SessionExpiredError } from "../../services/login.service";
-import { MapService } from "../../services/map.service";
-import { NetworkService } from "../../services/network.service";
-import { TreeNode, TreeviewService } from "../../services/treeview.service";
+import { ProfileModalComponent } from "@app/components/profile-modal/profile-modal.component";
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { SessionExpiredError } from "@app/services/login.service";
+import { MapService } from "@app/services/map.service";
+import { NetworkService } from "@app/services/network.service";
+import { TreeNode, TreeviewService } from "@app/services/treeview.service";
 import {
   classifyUploadFailure,
   UploadFailure,
-} from "../../services/upload-failure";
-import { FeatureChange, WfsService } from "../../services/wfs.service";
+} from "@app/services/upload-failure";
+import { FeatureChange, WfsService } from "@app/services/wfs.service";
 
 declare let M: any;
 
