@@ -96,6 +96,9 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
    */
   private dataTablesHaveChanges = false;
 
+  /** The running save, awaited by {@link canDeactivate}; null when idle. */
+  private saveInFlight: Promise<boolean> | null = null;
+
   /**
    * Configuration object for AG Grid theme styling.
    * Contains theme-specific settings from the global configuration.
@@ -514,6 +517,8 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
    * Prompts before leaving when there are unsaved changes.
    */
   async canDeactivate(): Promise<boolean> {
+    // Judge the form after an in-flight save: its relation grids report clean before afterSave runs.
+    await this.saveInFlight?.catch(() => false);
     if (!this.hasPendingChanges()) {
       return true;
     }
@@ -533,6 +538,25 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
   }
 
   /**
+   * Saves the entity and its data tables, then resets change tracking.
+   *
+   * @returns {Promise<boolean>} false when the save failed
+   */
+  private async persist(): Promise<boolean> {
+    try {
+      await this.saveEntity();
+      await this.dataTables.saveAll();
+    } catch (error) {
+      this.loggerService.error('Save failed', error);
+      return false;
+    }
+    // Recover the original entity (includes properties that could have been updated by data tables)
+    this.entityToEdit = await this.fetchOriginal();
+    this.afterSave();
+    return true;
+  }
+
+  /**
    * Handles the save button click event.
    * Validates the form, saves the entity, updates related data, and navigates as needed.
    *
@@ -542,16 +566,11 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
     this.loggerService.info('onSaveButtonClicked', this.explainFormValidity());
     if (this.canSaveEntity) {
       const duplicated = this.isDuplicated();
-      try {
-        await this.saveEntity();
-        await this.dataTables.saveAll();
-      } catch (error) {
-        this.loggerService.error('Save failed', error);
-        return Promise.resolve(false);
+      this.saveInFlight = this.persist();
+      const saved = await this.saveInFlight.finally(() => this.saveInFlight = null);
+      if (!saved) {
+        return false;
       }
-      // Recover the original entity (includes properties that could have been updated by data tables)
-      this.entityToEdit = await this.fetchOriginal();
-      this.afterSave();
       if (duplicated) {
         // Fix the navigation to correctly build the relative path
         const segments = this.activatedRoute.snapshot.url.map(segment => segment.path);

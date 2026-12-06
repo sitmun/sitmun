@@ -32,6 +32,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/service-capabilities-mapserver.spec.ts` | **Get Metadata** on a MapServer URL with `?map=` | [#391](https://github.com/sitmun/sitmun/issues/391) |
 | `forms/service-capabilities-wfs.spec.ts` | **Get Metadata** and **Feature types** for a WFS service | [#382](https://github.com/sitmun/sitmun/issues/382) |
 | `forms/service-layer-styles.spec.ts` | A layer registered from the Layers tab keeps all its styles | [#384](https://github.com/sitmun/sitmun/issues/384) |
+| `forms/service-layer-styles.spec.ts` | Leaving the service form while its save finishes opens the next page with no unsaved-changes prompt | |
 | `forms/service-new-layer-status.spec.ts` | On a new service, only registered layers are created; edits and removals of unregistered rows are not saved | [#371](https://github.com/sitmun/sitmun/issues/371), [#430](https://github.com/sitmun/sitmun/issues/430), [#431](https://github.com/sitmun/sitmun/issues/431) |
 | `forms/task-type-filter.spec.ts` | **Tarea → Localizador** lists only locator tasks | [#372](https://github.com/sitmun/sitmun/issues/372) |
 | `forms/task-query-rules.spec.ts` | SQL query task save rules: placeholders, parameters, `MUN_INES`, `WITH`, reserved names | |
