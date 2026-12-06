@@ -68,7 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **E2E**: The MIA PDF export specs use the download bar of their own Plantilla. A second MIA on the layer adds a bar in a hidden tab, and the check failed on two bars ([#309](https://github.com/sitmun/sitmun/issues/309)).
 - **E2E**: The secured WMS stub answers GetMap at the requested size, and the overview-through-proxy spec checks that the overview paints. OpenLayers drew the old 1×1 answer about one pixel wide, off the canvas ([#421](https://github.com/sitmun/sitmun/issues/421)).
 - **E2E**: The `Map chrome responsive (#135)` tests no longer fail when another suite runs at the same time. They caught the missing Tools tab fixed under Viewer Application. A new spec holds the print templates until the map loads, so the tab check fails without the fix.
-- **CI**: `e2e.yml` keeps one Gradle cache per suite. E2E Mobile Web restored another suite's cache, fetched the `sitmun-mbtiles` jars from Maven Central, and failed on its `429` replies before any test ran.
+- **CI**: Each E2E suite has its own Gradle cache, so E2E Mobile Web keeps the `sitmun-mbtiles` jars instead of fetching them from Maven Central.
 - **Upgrade**: An Oracle database installed at 1.2.2 or 1.2.3 upgrades with no manual step. The 1.2.9 release stopped on it with `ORA-00001` on `STM_TRANSLATION` ([#152](https://github.com/sitmun/sitmun/issues/152)) because it loaded the translation seed again; the upgrade no longer loads it. The pre-step scripts in `docs/upgrade/sql/` and `generate_translation_id_prestep.py`, added for that case, are removed.
 
 #### Backend Core
