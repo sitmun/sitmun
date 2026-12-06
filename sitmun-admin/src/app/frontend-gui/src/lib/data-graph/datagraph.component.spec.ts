@@ -239,4 +239,40 @@ describe('DatagraphComponent', () => {
 
     expect(legendY).toBeLessThan(240 * 0.1);
   });
+
+  describe('keeps axis labels inside the chart', () => {
+    const wide = [
+      {index: '2026-10-01', value: 123456789},
+      {index: '2026-10-02', value: 987654321},
+    ];
+
+    function plotRect(): number[] {
+      const echarts: typeof import('echarts') = jest.requireActual('echarts/dist/echarts.js');
+      const chart = echarts.init(null, undefined, {renderer: 'svg', ssr: true, width: 600, height: 240});
+      chart.setOption({...component.chartOption, animation: false});
+      const rect = (chart as any).getModel().getComponent('grid', 0).coordinateSystem.getRect();
+      chart.dispose();
+      return [rect.x, rect.y, rect.width, rect.height].map((n: number) => Math.round(n * 10) / 10);
+    }
+
+    it('for a bar chart', () => {
+      component.type = 'bar';
+      component.data = wide;
+      component.ngOnChanges({});
+      expect(plotRect()).toEqual([102.4, 24, 467.6, 116.6]);
+    });
+
+    it('for an area chart', () => {
+      component.type = 'area';
+      component.data = wide;
+      component.ngOnChanges({});
+      expect(plotRect()).toEqual([102.4, 24, 467.6, 116.6]);
+    });
+
+    it('for a series chart', () => {
+      component.series = [{name: 'ok', data: wide, kind: 'bar'}];
+      component.ngOnChanges({});
+      expect(plotRect()).toEqual([102.4, 24, 467.6, 116.6]);
+    });
+  });
 });

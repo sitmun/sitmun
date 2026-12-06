@@ -1,7 +1,7 @@
 import {Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 
 import * as echarts from 'echarts';
-import {EChartsOption} from 'echarts';
+import {BarSeriesOption, EChartsOption, LineSeriesOption} from 'echarts';
 
 /** `note` replaces the `series: value` tooltip line for that point. */
 export type DataPoint = { index: string; value: number | null; note?: string };
@@ -315,7 +315,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
           },
           animationDuration: 1000,
           animationEasing: 'cubicOut'
-        }
+        } satisfies LineSeriesOption
       ]
     };
   }
@@ -411,7 +411,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
           },
           animationDuration: 1000,
           animationEasing: 'cubicOut'
-        }
+        } satisfies BarSeriesOption
       ]
     };
   }
