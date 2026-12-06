@@ -9,6 +9,8 @@ import org.sitmun.domain.tree.node.TreeNodeRepository;
 import org.sitmun.infrastructure.persistence.exception.BusinessRuleException;
 import org.sitmun.infrastructure.web.dto.ProblemTypes;
 import org.springframework.data.rest.core.annotation.HandleBeforeDelete;
+import org.springframework.data.rest.core.annotation.HandleBeforeLinkDelete;
+import org.springframework.data.rest.core.annotation.HandleBeforeLinkSave;
 import org.springframework.data.rest.core.annotation.HandleBeforeSave;
 import org.springframework.data.rest.core.annotation.RepositoryEventHandler;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RepositoryEventHandler
 public class CartographyEventHandler {
+
+  public static final String STYLES_READ_ONLY =
+      "The styles of a layer cannot be added or removed through the layer."
+          + " Create or delete the style itself through /api/cartography-styles.";
 
   private final TreeNodeRepository treeNodeRepository;
   private final TaskRepository taskRepository;
@@ -42,6 +48,18 @@ public class CartographyEventHandler {
       throw new BusinessRuleException(
           ProblemTypes.DATA_INTEGRITY_VIOLATION,
           CartographyServiceParameterEventHandler.PROXIED_REQUIRED);
+    }
+  }
+
+  /**
+   * {@code styles} is the inverse side with orphan removal: a link write would delete styles
+   * without the style delete rules, so styles change only through their own resource.
+   */
+  @HandleBeforeLinkSave
+  @HandleBeforeLinkDelete
+  public void rejectStylesLinkChange(@NotNull Cartography cartography, Object linked) {
+    if (linked == cartography.getStyles()) {
+      throw new BusinessRuleException(ProblemTypes.BAD_REQUEST, STYLES_READ_ONLY);
     }
   }
 
