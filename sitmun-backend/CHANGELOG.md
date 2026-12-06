@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Layer styles**: `PUT`, `PATCH` and `DELETE` on `/api/cartographies/{id}/styles` answer 400, so they can no longer delete a style a tree node uses. Change styles through `/api/cartography-styles` ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Client configuration**: `GET /api/config/client/territory` returns each territory's `description`, which the viewer's territory page shows ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **Profile**: A WFS layer with several geometry fields and none marked as the layer geometry publishes the first one by parameter order as `geometryName`. It published the last one. Operators: check layers with several geometry fields and no mark, since the map now draws the first ([#138](https://github.com/sitmun/sitmun/issues/138)).
 - **Database**: An Oracle upgrade from 1.2.x no longer stops with `ORA-01440` when a tree node points at a task. The 1.3.0 upgrade narrows `STM_TREE_NOD.TNO_TASKID` to `NUMBER(10, 0)`, which Oracle refuses on a column with values. `1.3.1-tree-node-task-id-oracle` rebuilds the column first.

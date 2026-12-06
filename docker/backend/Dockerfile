@@ -1,7 +1,5 @@
-ARG JDK_VERSION=17
-
 # Stage 0, based on Amazon Corretto, to compile the shared library and the backend
-FROM --platform=$BUILDPLATFORM amazoncorretto:${JDK_VERSION}.0.21 AS build-backend-core
+FROM --platform=$BUILDPLATFORM amazoncorretto:17.0.21@sha256:89dc5d071e9dc43e76e4c5fa380fc507313326b61c4c4b837724c5878f7af95d AS build-backend-core
 WORKDIR /usr/src
 COPY gradlew settings.gradle build.gradle gradle.properties .java-version /usr/src/
 COPY gradle /usr/src/gradle

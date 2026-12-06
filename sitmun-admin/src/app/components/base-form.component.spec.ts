@@ -64,7 +64,7 @@ describe('BaseFormComponent (duplicate save #384)', () => {
         LoggerService,
         LoadingOverlayService,
         MessagesInterceptorStateService,
-        { provide: MatDialog, useValue: { open: jest.fn() } },
+        { provide: MatDialog, useValue: { open: jest.fn(() => ({ afterClosed: () => of(undefined) })) } },
         { provide: 'ExternalConfigurationService', useClass: ExternalConfigurationService },
       ],
     }).compileComponents();
@@ -115,5 +115,72 @@ describe('BaseFormComponent (duplicate save #384)', () => {
     component.entityForm.markAsDirty();
 
     expect(component.canSaveEntity).toBe(true);
+  });
+});
+
+describe('BaseFormComponent leave guard during a save', () => {
+  let component: BaseFormStubComponent;
+  let dialog: { open: jest.Mock };
+  let finishSave: (outcome: 'ok' | 'error') => void;
+
+  beforeEach(async () => {
+    dialog = { open: jest.fn(() => ({ afterClosed: () => of(undefined) })) };
+    await TestBed.configureTestingModule({
+      declarations: [BaseFormStubComponent],
+      imports: [ReactiveFormsModule, TranslatePipe],
+      providers: [
+        provideTranslateService({
+          loader: { provide: TranslateLoader, useFactory: () => ({ getTranslation: () => of({}) }) },
+        }),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideErrorHandlerForTests(),
+        TranslationService,
+        CodeListService,
+        ResourceService,
+        ExternalService,
+        LoggerService,
+        LoadingOverlayService,
+        MessagesInterceptorStateService,
+        { provide: MatDialog, useValue: dialog },
+        { provide: 'ExternalConfigurationService', useClass: ExternalConfigurationService },
+      ],
+    }).compileComponents();
+
+    component = TestBed.createComponent(BaseFormStubComponent).componentInstance;
+    configureLoggerForTests(TestBed.inject(LoggerService));
+    component.postFetchData();
+    component.entityID = 7;
+    component.duplicateID = -1;
+    component.entityForm.patchValue({ name: 'Example' });
+    component.entityForm.markAsPristine();
+    // A relation grid row waits to be saved; only afterSave clears the flag.
+    (component as any).dataTablesHaveChanges = true;
+    jest.spyOn(component, 'saveEntity').mockImplementation(
+      () => new Promise<void>((resolve, reject) => {
+        finishSave = (outcome) => (outcome === 'ok' ? resolve() : reject(new Error('save failed')));
+      }),
+    );
+  });
+
+  it('lets the user leave without a prompt once the running save succeeds', async () => {
+    const saving = component.onSaveButtonClicked();
+    const leaving = component.canDeactivate();
+    finishSave('ok');
+
+    await expect(leaving).resolves.toBe(true);
+    await saving;
+    expect(dialog.open).not.toHaveBeenCalled();
+  });
+
+  it('still prompts when the running save fails', async () => {
+    const saving = component.onSaveButtonClicked();
+    const leaving = component.canDeactivate();
+    finishSave('error');
+
+    await expect(leaving).resolves.toBe(false);
+    await expect(saving).resolves.toBe(false);
+    expect(dialog.open).toHaveBeenCalledTimes(1);
   });
 });

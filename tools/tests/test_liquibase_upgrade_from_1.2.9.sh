@@ -22,9 +22,9 @@ ok() { echo "  ✓ $*"; PASS=$((PASS + 1)); }
 fail() { echo "  ✗ $*"; FAIL=$((FAIL + 1)); }
 
 case "$ENGINE" in
-  postgres-16) IMAGE=postgres:16-alpine; PORT=25460; KIND=postgres; LIQUIBASE_PROFILE=postgres; SPRING_PROFILE=postgres; MASTER="$REPO_ROOT/profiles/postgres/liquibase/master.xml" ;;
-  postgres-12) IMAGE=postgres:12-alpine; PORT=25461; KIND=postgres; LIQUIBASE_PROFILE=postgres; SPRING_PROFILE=postgres; MASTER="$REPO_ROOT/profiles/postgres/liquibase/master.xml" ;;
-  oracle-23) IMAGE=gvenzl/oracle-free:23-slim; PORT=15230; KIND=oracle; LIQUIBASE_PROFILE=oracle; SPRING_PROFILE=oracle; MASTER="$REPO_ROOT/profiles/oracle/liquibase/master.xml" ;;
+  postgres-16) IMAGE=postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d; PORT=25460; KIND=postgres; LIQUIBASE_PROFILE=postgres; SPRING_PROFILE=postgres; MASTER="$REPO_ROOT/profiles/postgres/liquibase/master.xml" ;;
+  postgres-12) IMAGE=postgres:12-alpine@sha256:7c8f4870583184ebadf7f17a6513620aac5f365a7938dc6a6911c1d5df2f481a; PORT=25461; KIND=postgres; LIQUIBASE_PROFILE=postgres; SPRING_PROFILE=postgres; MASTER="$REPO_ROOT/profiles/postgres/liquibase/master.xml" ;;
+  oracle-23) IMAGE=gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844; PORT=15230; KIND=oracle; LIQUIBASE_PROFILE=oracle; SPRING_PROFILE=oracle; MASTER="$REPO_ROOT/profiles/oracle/liquibase/master.xml" ;;
   *) echo "unknown engine $ENGINE" >&2; exit 2 ;;
 esac
 

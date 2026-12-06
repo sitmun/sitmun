@@ -9,11 +9,11 @@ import { Router } from "@angular/router";
 
 import { AlertController, Platform } from "@ionic/angular";
 
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
-import { LoginService } from "src/app/services/login.service";
-import { NetworkService } from "src/app/services/network.service";
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { LoginService } from "@app/services/login.service";
+import { NetworkService } from "@app/services/network.service";
 
 const LABELS: Record<string, string> = {
   title: "exit.title",

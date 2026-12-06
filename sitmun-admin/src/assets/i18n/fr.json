@@ -81,6 +81,7 @@
   "backend.error.data-integrity-violation.conflict": "Une ressource avec cette valeur existe déjà",
   "backend.error.data-integrity-violation.constraint.full": "Impossible de {{operation}} {{entityType}} \"{{entityName}}\" car il est utilisé par {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.minimal": "Impossible de compléter cette opération de {{operation}} en raison de contraintes de base de données",
+  "backend.error.data-integrity-violation.constraint.named": "Impossible de {{operation}} \"{{entityName}}\" car il est utilisé par {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.partial": "Impossible de {{operation}} {{entityType}} \"{{entityName}}\" en raison de contraintes de base de données",
   "backend.error.database-connection-error": "Impossible de se connecter à la base de données",
   "backend.error.database-error": "Une erreur de base de données s'est produite",

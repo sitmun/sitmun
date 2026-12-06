@@ -4,11 +4,12 @@ import { CapacitorHttp, HttpOptions } from '@capacitor/core';
 
 import * as xmldom from '@xmldom/xmldom';
 import * as jp from 'jsonpath';
-import { environment } from 'src/environments/environment';
 import uriTemplate from 'uri-templates';
 import { create } from 'xmlbuilder2';
 import { XMLBuilder } from 'xmlbuilder2/lib/interfaces';
 import * as xpath from 'xpath';
+
+import { environment } from '@environments/environment';
 
 import { DatabaseService } from './database.service';
 import { LanguageService } from './language.service';
@@ -339,7 +340,7 @@ export class RequestService {
   }
 
   private getPathValue(obj: any, path: string, namespaces: any, multilanguage: boolean) {
-    let result = null;
+    let result;
     if (multilanguage) {
       path = this.applyLanguageToProperty(path);
     }
@@ -387,7 +388,7 @@ export class RequestService {
   }
 
   private applyLanguageToProperty(path: string) {
-    let newPath = path;
+    let newPath: string;
     const lang = this.languageService.getLanguage();
     if (path.endsWith(`']`)) {
       newPath = path.substring(0, path.length - 2).concat(`_${lang}']`);

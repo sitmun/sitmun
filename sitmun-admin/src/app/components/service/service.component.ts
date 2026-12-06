@@ -103,7 +103,7 @@ export class ServiceComponent extends BaseListComponent<Service> {
   }
 
   override async postFetchData(): Promise<void> {
-    let summaries: ServiceAccessSummary[] = [];
+    let summaries: ServiceAccessSummary[];
     try {
       const loaded = await firstValueFrom(this.serviceService.accessSummaries());
       summaries = Array.isArray(loaded) ? loaded : [];

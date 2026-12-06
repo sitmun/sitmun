@@ -45,7 +45,7 @@ export class DatabaseService {
         await this.db.open();
       }
     } catch (error) {
-      throw Error(`DatabaseServiceError: ${error}`);
+      throw Error(`DatabaseServiceError: ${error}`, { cause: error });
     }
   }
 
@@ -73,7 +73,7 @@ export class DatabaseService {
       await this.createTables();
       await this.closeConnection();      
     } catch (error) {
-      throw Error(`DatabaseServiceError: ${error}`);
+      throw Error(`DatabaseServiceError: ${error}`, { cause: error });
     }
   }
 

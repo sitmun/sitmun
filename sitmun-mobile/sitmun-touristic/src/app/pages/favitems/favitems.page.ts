@@ -3,10 +3,10 @@ import { ActivatedRoute, Router } from "@angular/router";
 
 import { LoadingController, Platform } from "@ionic/angular";
 
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
-import { RoutingService } from "src/app/services/routing.service";
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { RoutingService } from "@app/services/routing.service";
 
 
 @Component({
@@ -94,7 +94,7 @@ export class FavitemsPage implements OnInit {
 
   async toggleVisited(boton: any, fav: any) {
     const btn = boton.target;
-    let visitChange = false;
+    let visitChange: boolean;
     if (btn.classList.contains("active")) {
       btn.classList.remove("active");
       visitChange = false;

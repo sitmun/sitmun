@@ -27,15 +27,13 @@ const config: Config = {
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
   moduleNameMapper: {
+    '^@app/(.*)$': '<rootDir>/src/app/$1',
     '^@auth/(.*)$': '<rootDir>/src/app/auth/$1',
     '^@config/(.*)$': '<rootDir>/src/app/config/$1',
     '^@api/(.*)$': '<rootDir>/src/app/api/$1',
     '^@sections/(.*)$': '<rootDir>/src/app/sections/$1',
-    '^@shared/(.*)$': '<rootDir>/src/app/shared/$1',
     '^@ui/(.*)$': '<rootDir>/src/app/ui/$1',
     '^@environments/(.*)$': '<rootDir>/src/environments/$1',
-    '^src/environments/(.*)$': '<rootDir>/src/environments/$1',
-    '^src/app/(.*)$': '<rootDir>/src/app/$1',
     '^ol/package.json$': '<rootDir>/node_modules/ol/package.json'
   },
 

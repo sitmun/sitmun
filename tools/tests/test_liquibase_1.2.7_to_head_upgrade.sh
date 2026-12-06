@@ -26,9 +26,9 @@ TARGET="${1:-both}"
 # path against a pre-23ai server. That image is amd64 only. Pre-23ai startup is
 # slower, hence the larger default wait.
 # SITMUN_POSTGRES_IMAGE selects the PostgreSQL server (default postgres:16-alpine).
-ORACLE_IMAGE="${SITMUN_ORACLE_IMAGE:-gvenzl/oracle-free:23-slim}"
+ORACLE_IMAGE="${SITMUN_ORACLE_IMAGE:-gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844}"
 ORACLE_WAIT_TRIES="${SITMUN_ORACLE_WAIT_TRIES:-150}"
-POSTGRES_IMAGE="${SITMUN_POSTGRES_IMAGE:-postgres:16-alpine}"
+POSTGRES_IMAGE="${SITMUN_POSTGRES_IMAGE:-postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d}"
 
 PASS=0
 FAIL=0

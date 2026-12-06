@@ -2009,7 +2009,7 @@ export class TreeNodesComponent implements OnInit, OnDestroy, OnChanges {
 
   private createNodesWithCapabilities(groupLayersResult: Array<any>, existingNodes: Array<any>, parentId: number | null | undefined, serviceId: number) {
     groupLayersResult.forEach(element => {
-      let newNode: any = {};
+      let newNode: any;
       let name = element.Title;
       if (name && name.length > 250) {
         name = name.substring(0, 249);

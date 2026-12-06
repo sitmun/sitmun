@@ -30,7 +30,7 @@ BASE="http://localhost:${BACKEND_PORT}"
 
 case "$SITMUN_DB" in
   oracle-11)
-    IMAGE="${SITMUN_DB_IMAGE:-gvenzl/oracle-xe:11}"
+    IMAGE="${SITMUN_DB_IMAGE:-gvenzl/oracle-xe:11@sha256:d473674de2145270fcf6749aba6145898880f7ff09025584fcc37704e130b5b8}"
     HOST_PORT=15211
     CONTAINER=sitmun_test_oracle11
     ENGINE=oracle
@@ -42,7 +42,7 @@ case "$SITMUN_DB" in
     DEFAULT_URL="jdbc:oracle:thin:@//127.0.0.1:${HOST_PORT}/XE"
     ;;
   oracle-19)
-    IMAGE="${SITMUN_DB_IMAGE:-gvenzl/oracle-xe:21-slim}"
+    IMAGE="${SITMUN_DB_IMAGE:-gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792}"
     HOST_PORT=15219
     CONTAINER=sitmun_test_oracle19
     ENGINE=oracle
@@ -55,7 +55,7 @@ case "$SITMUN_DB" in
     DEFAULT_URL="jdbc:oracle:thin:@//127.0.0.1:${HOST_PORT}/sitmun3"
     ;;
   postgres-12)
-    IMAGE="${SITMUN_DB_IMAGE:-postgres:12-alpine}"
+    IMAGE="${SITMUN_DB_IMAGE:-postgres:12-alpine@sha256:7c8f4870583184ebadf7f17a6513620aac5f365a7938dc6a6911c1d5df2f481a}"
     HOST_PORT=54312
     CONTAINER=sitmun_test_postgres12
     ENGINE=postgres
@@ -67,7 +67,7 @@ case "$SITMUN_DB" in
     DEFAULT_URL="jdbc:postgresql://127.0.0.1:${HOST_PORT}/sitmun3"
     ;;
   postgres-16)
-    IMAGE="${SITMUN_DB_IMAGE:-postgres:16-alpine}"
+    IMAGE="${SITMUN_DB_IMAGE:-postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d}"
     HOST_PORT=54316
     CONTAINER=sitmun_test_postgres16
     ENGINE=postgres

@@ -25,6 +25,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/tree-svg-image.spec.ts` | Tree and touristic node SVG images persist without raster scaling | [sitmun-admin-app#330](https://github.com/sitmun/sitmun-admin-app/issues/330) |
 | `forms/layers-form.spec.ts` | Layer **Details**: validation, create, reload. Relation tabs load only when selected | [sitmun-application-stack#41](https://github.com/sitmun/sitmun-application-stack/issues/41) |
 | `forms/layers-list-delete.spec.ts` | Deleting a layer from the grid removes it (204, then 404) | |
+| `forms/layer-style-in-use.spec.ts` | Deleting a style a tree node uses from the layer **Styles** tab answers 422, keeps the style, and the error names the style and **Tree nodes**; attaches a screenshot of it | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `forms/layer-feature-type-schema.spec.ts` | **Load properties from the service** reads a WFS schema without an `xsd:` prefix | [#419](https://github.com/sitmun/sitmun/issues/419) |
 | `forms/cartography-list.spec.ts` | `GET /api/cartographies?size=10000` answers 200 (MIA cartography autocomplete) | |
 | `forms/service-type-options.spec.ts` | The service type list offers only WMS, WFS and WMTS | [sitmun-application-stack#101](https://github.com/sitmun/sitmun-application-stack/issues/101) |
@@ -33,6 +34,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/service-capabilities-wfs.spec.ts` | **Get Metadata** and **Feature types** for a WFS service | [#382](https://github.com/sitmun/sitmun/issues/382) |
 | `forms/service-layer-styles.spec.ts` | A layer registered from the Layers tab keeps all its styles | [#384](https://github.com/sitmun/sitmun/issues/384) |
 | `forms/tree-node-style.spec.ts` | A tree node's **Style** field lists its layer's styles and shows the stored one; the tree form names a node whose style its layer no longer has | [#502](https://github.com/sitmun/sitmun/issues/502) |
+| `forms/service-layer-styles.spec.ts` | Leaving the service form while its save finishes opens the next page with no unsaved-changes prompt | |
 | `forms/service-new-layer-status.spec.ts` | On a new service, only registered layers are created; edits and removals of unregistered rows are not saved | [#371](https://github.com/sitmun/sitmun/issues/371), [#430](https://github.com/sitmun/sitmun/issues/430), [#431](https://github.com/sitmun/sitmun/issues/431) |
 | `forms/task-type-filter.spec.ts` | **Tarea → Localizador** lists only locator tasks | [#372](https://github.com/sitmun/sitmun/issues/372) |
 | `forms/task-query-rules.spec.ts` | SQL query task save rules: placeholders, parameters, `MUN_INES`, `WITH`, reserved names | |

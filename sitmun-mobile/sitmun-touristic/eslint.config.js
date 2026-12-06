@@ -20,10 +20,6 @@ module.exports = tseslint.config(
       "unused-imports": unusedImportsPlugin,
     },
     rules: {
-      // ESLint 10 added these to recommended; off keeps the ESLint 9 rule set.
-      "no-unassigned-vars": "off",
-      "no-useless-assignment": "off",
-      "preserve-caught-error": "off",
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "unused-imports/no-unused-imports": "error",
@@ -61,6 +57,8 @@ module.exports = tseslint.config(
             { pattern: "@angular/**", group: "external", position: "before" },
             { pattern: "@ionic/**", group: "external", position: "before" },
             { pattern: "@capacitor/**", group: "external", position: "before" },
+            { pattern: "@app/**", group: "internal" },
+            { pattern: "@environments/**", group: "internal" },
           ],
           pathGroupsExcludedImportTypes: ["builtin"],
           "newlines-between": "always",

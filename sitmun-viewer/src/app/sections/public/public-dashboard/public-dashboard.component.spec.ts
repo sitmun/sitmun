@@ -10,7 +10,8 @@ import { CommonService } from '@api/services/common.service';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { OpenModalService } from '@ui/modal/service/open-modal.service';
 import { of } from 'rxjs';
-import { AppConfigService } from 'src/app/services/app-config.service';
+
+import { AppConfigService } from '@app/services/app-config.service';
 
 import { PublicDashboardComponent } from './public-dashboard.component';
 

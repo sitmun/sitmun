@@ -17,9 +17,9 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 STACK="legacy/sitmun-application-stack/sitmun-application-stack"
 DB=(docker)
 case "$ENGINE" in
-  oracle-23) IMAGE=gvenzl/oracle-free:23-slim; SERVICE=FREEPDB1; PORT=15330 ;;
-  oracle-21) IMAGE=gvenzl/oracle-xe:21-slim; SERVICE=XEPDB1; PORT=15331 ;;
-  oracle-11) IMAGE=gvenzl/oracle-xe:11; SERVICE=XE; PORT=15332 ;;
+  oracle-23) IMAGE=gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844; SERVICE=FREEPDB1; PORT=15330 ;;
+  oracle-21) IMAGE=gvenzl/oracle-xe:21-slim@sha256:ecdf4302ac3d134e1bac5ef6e0c223c2d0f4d4d2b6d551aa79b2346f1ab8f792; SERVICE=XEPDB1; PORT=15331 ;;
+  oracle-11) IMAGE=gvenzl/oracle-xe:11@sha256:d473674de2145270fcf6749aba6145898880f7ff09025584fcc37704e130b5b8; SERVICE=XE; PORT=15332 ;;
   *) echo "unknown engine $ENGINE" >&2; exit 2 ;;
 esac
 if [[ "$ENGINE" != oracle-23 && "$(uname -s)" == "Darwin" ]]; then

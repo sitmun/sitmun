@@ -81,6 +81,7 @@
   "backend.error.data-integrity-violation.conflict": "Ja existís un recurs damb aguest valor",
   "backend.error.data-integrity-violation.constraint.full": "Non se pòt {{operation}} {{entityType}} \"{{entityName}}\" perque es utilizat per {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.minimal": "Non se pòt completar aguesta operacion de {{operation}} a causa de restriccions dera basa de dades",
+  "backend.error.data-integrity-violation.constraint.named": "Non se pòt {{operation}} \"{{entityName}}\" perque es utilizat per {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.partial": "Non se pòt {{operation}} {{entityType}} \"{{entityName}}\" a causa de restriccions dera basa de dades",
   "backend.error.database-connection-error": "Non s'a pogut connectar damb era basa de dades",
   "backend.error.database-error": "S'a produsit un error ena basa de dades",

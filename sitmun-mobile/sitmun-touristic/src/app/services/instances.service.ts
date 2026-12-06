@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { CapacitorHttp } from '@capacitor/core';
 
-import { environment } from 'src/environments/environment';
+import { environment } from '@environments/environment';
 
 @Injectable({
   providedIn: 'root'

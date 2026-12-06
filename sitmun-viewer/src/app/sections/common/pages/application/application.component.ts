@@ -18,7 +18,8 @@ import { NavigationPath } from '@config/app.config';
 import { TranslateService } from '@ngx-translate/core';
 import { Subject } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
-import { AppConfigService } from 'src/app/services/app-config.service';
+
+import { AppConfigService } from '@app/services/app-config.service';
 
 @Component({
   standalone: false,

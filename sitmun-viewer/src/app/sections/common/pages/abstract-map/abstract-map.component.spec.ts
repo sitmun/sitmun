@@ -16,17 +16,18 @@ import type { AppCfg, GeneralCfg } from '@api/model/app-cfg';
 import { CommonService } from '@api/services/common.service';
 import { TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { LayerCatalogControlHandler } from 'src/app/controls/handlers/layer-catalog-control.handler';
-import { AppConfigService } from 'src/app/services/app-config.service';
-import { ConfigLookupService } from 'src/app/services/config-lookup.service';
-import { ControlRegistryService } from 'src/app/services/control-registry.service';
-import { LanguageService } from 'src/app/services/language.service';
-import { MapConfigurationService } from 'src/app/services/map-configuration.service';
-import { MapInterfaceService } from 'src/app/services/map-interface.service';
-import { MapServiceWorkerService } from 'src/app/services/map-service-worker.service';
-import { MoreInfoAdvancedService } from 'src/app/services/more-info-advanced.service';
-import { SitnaApiService } from 'src/app/services/sitna-api.service';
-import { SitnaBaseLayerGuard } from 'src/app/services/sitna-base-layer-guard.service';
+
+import { LayerCatalogControlHandler } from '@app/controls/handlers/layer-catalog-control.handler';
+import { AppConfigService } from '@app/services/app-config.service';
+import { ConfigLookupService } from '@app/services/config-lookup.service';
+import { ControlRegistryService } from '@app/services/control-registry.service';
+import { LanguageService } from '@app/services/language.service';
+import { MapConfigurationService } from '@app/services/map-configuration.service';
+import { MapInterfaceService } from '@app/services/map-interface.service';
+import { MapServiceWorkerService } from '@app/services/map-service-worker.service';
+import { MoreInfoAdvancedService } from '@app/services/more-info-advanced.service';
+import { SitnaApiService } from '@app/services/sitna-api.service';
+import { SitnaBaseLayerGuard } from '@app/services/sitna-base-layer-guard.service';
 
 import { AbstractMapComponent } from './abstract-map.component';
 

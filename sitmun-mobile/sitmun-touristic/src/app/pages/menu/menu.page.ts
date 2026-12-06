@@ -6,11 +6,11 @@ import { LoadingController } from "@ionic/angular";
 import {
   AuthorizationService,
   Node,
-} from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
-import { RoutingService } from "src/app/services/routing.service";
-import { constants } from "src/environments/constants";
+} from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { RoutingService } from "@app/services/routing.service";
+import { constants } from "@environments/constants";
 
 @Component({
   selector: "app-menu",

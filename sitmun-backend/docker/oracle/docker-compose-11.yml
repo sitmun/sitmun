@@ -31,7 +31,7 @@ services:
         required: true
 
   oracle:
-    image: gvenzl/oracle-xe:11
+    image: gvenzl/oracle-xe:11@sha256:d473674de2145270fcf6749aba6145898880f7ff09025584fcc37704e130b5b8
     restart: unless-stopped
     networks:
       - sitmun-network-oracle-11

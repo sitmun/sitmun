@@ -235,7 +235,7 @@ run_postgres() {
     -e POSTGRES_USER="$DB_USER" \
     -e POSTGRES_PASSWORD="$DB_PASS" \
     -e POSTGRES_DB=postgres \
-    postgres:16-alpine >/dev/null
+    postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d >/dev/null
 
   # wait ready
   for _ in $(seq 1 60); do
@@ -260,7 +260,7 @@ run_postgres() {
         -e POSTGRES_USER="$DB_USER" \
         -e POSTGRES_PASSWORD="$DB_PASS" \
         -e POSTGRES_DB=postgres \
-        postgres:16-alpine >/dev/null
+        postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d >/dev/null
       for _ in $(seq 1 60); do
         docker exec "$CONTAINER" pg_isready -U "$DB_USER" >/dev/null 2>&1 && break
         sleep 1
@@ -458,11 +458,11 @@ run_oracle() {
     docker run -d --name "$CONTAINER" --network "$NETWORK" \
       -p 21521:1521 \
       -e ORACLE_PASSWORD="$SYS_PASS" \
-      gvenzl/oracle-free:23-slim >/dev/null
+      gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844 >/dev/null
   else
     docker run -d --name "$CONTAINER" --network "$NETWORK" \
       -e ORACLE_PASSWORD="$SYS_PASS" \
-      gvenzl/oracle-free:23-slim >/dev/null
+      gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844 >/dev/null
   fi
 
   echo "Waiting for Oracle..."
@@ -563,7 +563,7 @@ run_dev_dialects() {
     -e POSTGRES_USER="$DB_USER" \
     -e POSTGRES_PASSWORD="$DB_PASS" \
     -e POSTGRES_DB=postgres \
-    postgres:16-alpine >/dev/null
+    postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d >/dev/null
 
   for _ in $(seq 1 60); do
     docker exec "$PG_CONTAINER" pg_isready -U "$DB_USER" >/dev/null 2>&1 && break
@@ -578,7 +578,7 @@ run_dev_dialects() {
   docker network create "$ORA_NETWORK"
   docker run -d --name "$ORA_CONTAINER" --network "$ORA_NETWORK" \
     -e ORACLE_PASSWORD="$SYS_PASS" \
-    gvenzl/oracle-free:23-slim >/dev/null
+    gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844 >/dev/null
 
   echo "Waiting for Oracle..."
   for _ in $(seq 1 120); do

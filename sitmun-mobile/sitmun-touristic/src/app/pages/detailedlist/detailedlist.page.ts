@@ -5,11 +5,11 @@ import { LoadingController } from "@ionic/angular";
 import {
   AuthorizationService,
   Node,
-} from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
-import { RequestService } from "src/app/services/request.service";
-import { RoutingService } from "src/app/services/routing.service";
+} from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { RequestService } from "@app/services/request.service";
+import { RoutingService } from "@app/services/routing.service";
 
 @Component({
   selector: "app-detailedlist",

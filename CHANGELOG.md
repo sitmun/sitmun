@@ -27,13 +27,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Stack
 
 - **Release**: Each published `front`, `backend`, `proxy`, and `mbtiles` image carries an SBOM and a provenance attestation for `linux/amd64` and `linux/arm64` ([#287](https://github.com/sitmun/sitmun/issues/287)). See `RELEASE.md` § Images.
+- **Build**: Every GitHub Action is pinned to a commit SHA with its exact version in a comment, every Dockerfile build stage and Compose database image to a `sha256` digest, and the Gradle wrapper to the distribution checksum. `test_version_pins.py` fails on a new tag-only reference.
+- **Build**: The Dockerfile build stages name `node:24.22.0` and `amazoncorretto:17.0.21` literally; `ARG NODE_VERSION` and `ARG JDK_VERSION` are gone. Dependabot covers `.github/actions/*` and the Compose files in `/` and `sitmun-backend/docker/*`.
 - **Dependencies**: `pnpm-lock.yaml` resolves `tar` 7.5.24, `cross-spawn` 7.1.2, and `engine.io` 6.6.13, the security updates from [#482](https://github.com/sitmun/sitmun/pull/482), [#483](https://github.com/sitmun/sitmun/pull/483), and [#485](https://github.com/sitmun/sitmun/pull/485).
 - **Dependencies**: `pnpm-lock.yaml` resolves `glob` 14.0.7, `http-proxy-middleware` 4.2.2, `js-yaml` 3.15.2, `minimatch` 11.0.10, `terser` 5.51.4, `underscore` 1.13.8, and `ws` 8.23.1, which clear open Dependabot alerts. `pnpm-workspace.yaml` overrides the four that a parent pins exactly.
 - **Dependencies**: The backend image ships `guava` 33.7.2-jre, which fixes CVE-2026-102554 from the 1.3.0 image scan ([#287](https://github.com/sitmun/sitmun/issues/287)). See `sitmun-backend/CHANGELOG.md`.
 - **Dependencies**: The `mbtiles` service resolves `commons-io` 2.22.0, the version the backend uses, instead of 2.4 from `mbtiles4j` 1.2.0. This clears CVE-2024-47554 and CVE-2021-29425, found by the 1.3.0 image scan ([#287](https://github.com/sitmun/sitmun/issues/287)).
 - **Dependencies**: `pnpm-workspace.yaml` overrides `glob` to 14.0.7 and `minimatch` to 11.0.10 under Jest, `test-exclude`, `js-beautify`, and `editorconfig`, whose latest releases still ask for vulnerable versions.
 - **Tooling**: The four frontend apps lint with ESLint 10.16.0 instead of the deprecated 9.39.5. `eslint-plugin-import-x` 4.19.0 replaces `eslint-plugin-import`, which has no ESLint 10 release ([#159](https://github.com/sitmun/sitmun/issues/159)).
-- **Tooling**: Lint keeps the ESLint 9 rule set: each `eslint.config.js` turns off the three rules ESLint 10 adds to `recommended`. `import-x` sorts `../` imports before `./` imports, so admin and viewer files reorder those lines.
+- **Tooling**: Lint runs `no-unassigned-vars`, `no-useless-assignment`, and `preserve-caught-error`, which ESLint 10 adds to `recommended`. `import-x` sorts `../` imports before `./` imports, so admin and viewer files reorder those lines.
+- **Tooling**: The four frontend apps compile with TypeScript `"module": "preserve"` instead of `"es2020"`, the value the Angular 22 project template uses with `moduleResolution: "bundler"`.
 - **Build**: The backend no longer applies the unused Liquibase Gradle plugin (`org.liquibase.gradle`). Migrations still run through Spring Boot.
 - **Build**: `gradle.properties` turns on the Gradle configuration cache, so a repeated `./gradlew` command reuses the build setup instead of reading the build files again ([#285](https://github.com/sitmun/sitmun/issues/285)).
 - **Build**: The backend build info no longer records the build time, so an unchanged backend does not rerun its tests. `/api/dashboard/info` no longer returns `build.time`.
@@ -70,6 +73,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Backend Core
 
+- **Layer styles**: The layer `styles` link no longer deletes a style a tree node uses. See `sitmun-backend/CHANGELOG.md`.
 - **Client configuration**: The client territory list returns the territory description ([#497](https://github.com/sitmun/sitmun/issues/497)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: An upgrade from a 1.2.x database, whatever file name its Liquibase recorded, or from an Oracle database that took the `26_*` fix for changeset 22c, no longer stops with `upgrade to 1.2.8 first` ([#403](https://github.com/sitmun/sitmun/issues/403)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: A database upgraded to 1.3.x no longer runs 23 changesets again when the shipped changelog is loaded without the profile master ([#404](https://github.com/sitmun/sitmun/issues/404)). See `sitmun-backend/CHANGELOG.md`.
