@@ -18,8 +18,9 @@ import {
 } from '@api/services/common.service';
 import { NavigationPath } from '@config/app.config';
 import { TranslateService } from '@ngx-translate/core';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
-import { AppConfigService } from 'src/app/services/app-config.service';
+
+import { NotificationService } from '../../../../notifications/services/NotificationService';
+import { AppConfigService } from '../../../../services/app-config.service';
 
 export interface DashboardTerritoryTagPayload {
   application: DashboardItem;

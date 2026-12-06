@@ -9,7 +9,8 @@ import {
 import type { AppCfg } from '@api/model/app-cfg';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { shareReplay, tap, map } from 'rxjs/operators';
-import { environment } from 'src/environments/environment';
+
+import { environment } from '@environments/environment';
 
 import { AppConfigService } from '../../services/app-config.service';
 import { LanguageService } from '../../services/language.service';

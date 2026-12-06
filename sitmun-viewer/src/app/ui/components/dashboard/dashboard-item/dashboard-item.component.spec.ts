@@ -10,9 +10,9 @@ import { Router } from '@angular/router';
 import { CommonService } from '@api/services/common.service';
 import { TranslateNoOpLoader, TranslatePipe, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
-import { AppConfigService } from 'src/app/services/app-config.service';
 
+import { NotificationService } from '../../../../notifications/services/NotificationService';
+import { AppConfigService } from '../../../../services/app-config.service';
 import { DashboardItemComponent } from './dashboard-item.component';
 
 describe('DashboardItemComponent', () => {

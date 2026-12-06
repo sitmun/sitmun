@@ -9,9 +9,10 @@ import {
 import { CustomDetails } from '@api/services/user.service';
 import { AuthenticationService } from '@auth/services/authentication.service';
 import { Observable, of } from 'rxjs';
-import { LanguageDTO } from 'src/app/services/language.service';
-import { environment } from 'src/environments/environment';
 
+import { environment } from '@environments/environment';
+
+import { LanguageDTO } from '../../services/language.service';
 import { messages } from './messages';
 
 @Injectable({

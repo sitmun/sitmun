@@ -15,8 +15,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 
 import { DashboardItem } from '@api/services/common.service';
-import { AppConfigService } from 'src/app/services/app-config.service';
 
+import { AppConfigService } from '../../../../services/app-config.service';
 import { DashboardItemComponent } from '../dashboard-item/dashboard-item.component';
 import { DashboardTerritorySelectionDialogComponent } from '../dashboard-territory-selection-dialog/dashboard-territory-selection-dialog.component';
 

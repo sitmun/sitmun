@@ -23,7 +23,8 @@ import { AuthenticationService } from '@auth/services/authentication.service';
 import { IndexedDbService } from '@auth/services/indexed-db.service';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, throwError } from 'rxjs';
-import { environment } from 'src/environments/environment';
+
+import { environment } from '@environments/environment';
 
 import { MessageBoxService } from '../../util/message-box-service';
 import { NotificationService } from '../notifications/services/NotificationService';

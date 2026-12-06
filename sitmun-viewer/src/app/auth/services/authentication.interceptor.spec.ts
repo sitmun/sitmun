@@ -13,7 +13,8 @@ import { AUTH_CONFIG_DI } from '@auth/authentication.options';
 import { CustomAuthConfig } from '@config/app.config';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
-import { environment } from 'src/environments/environment';
+
+import { environment } from '@environments/environment';
 
 import { NotificationService } from '../../notifications/services/NotificationService';
 import { suppressAuthRedirectContext } from './auth-http-context';
