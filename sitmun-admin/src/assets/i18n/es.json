@@ -1244,6 +1244,7 @@
   "entity.tree.treeIndicator.loadDataFolder": "La carpeta muestra un control de carga en el catálogo del visor",
   "entity.tree.treeIndicator.loadByDefault": "Se carga en capas de trabajo al abrir el mapa",
   "entity.tree.webUrl": "URL web",
+  "entity.tree.warning.node-style-not-in-layer": "Estos nodos usan un estilo que su capa ya no tiene: {{nodes}}. El visor los dibuja con el estilo por defecto de la capa. Abre cada nodo en la estructura del árbol y elige un estilo.",
   "entity.user.administrator": "Usuario administrador de SITMUN",
   "entity.user.applicationsAsContact.header": "Aplicaciones (punto de contacto)",
   "entity.user.appliesToChildrenTerritories": "Aplicado a los hijos",

@@ -1392,6 +1392,7 @@
   "entity.tree.uploadedImageWillBeResized": "Ele será redimensionado para {{width}}×{{height}} px ao salvar.",
   "entity.tree.visible": "Visível",
   "entity.tree.webUrl": "URL web",
+  "entity.tree.warning.node-style-not-in-layer": "Estes nós usam um estilo que a sua camada já não tem: {{nodes}}. O visualizador desenha-os com o estilo predefinido da camada. Abra cada nó na estrutura da árvore e escolha um estilo.",
   "entity.user.administrator": "Administrador",
   "entity.user.applicationsAsContact.header": "Candidaturas (ponto de contato)",
   "entity.user.appliesToChildrenTerritories": "Aplicado aos filhos",

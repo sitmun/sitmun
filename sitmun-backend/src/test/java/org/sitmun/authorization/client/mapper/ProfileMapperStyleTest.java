@@ -69,6 +69,14 @@ class ProfileMapperStyleTest {
     assertThat(ProfileMapper.publishedStyle(node(null, "alt"))).isNull();
   }
 
+  @Test
+  @DisplayName("A tree node style its layer no longer has is not published")
+  void nodeStyleMissingFromLayerIsNotPublished() {
+    Cartography cartography = cartography("WMS", style(2, "default", true));
+
+    assertThat(ProfileMapper.publishedStyle(node(cartography, "alt"))).isNull();
+  }
+
   private static TreeNode node(Cartography cartography, String style) {
     return TreeNode.builder().id(3).name("Node").cartography(cartography).style(style).build();
   }

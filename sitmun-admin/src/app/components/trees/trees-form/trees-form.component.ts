@@ -1,4 +1,4 @@
-import {Component, Injector, ViewChild, afterNextRender, inject, ChangeDetectionStrategy} from '@angular/core';
+import {ChangeDetectorRef, Component, Injector, ViewChild, afterNextRender, inject, ChangeDetectionStrategy} from '@angular/core';
 import {UntypedFormControl, UntypedFormGroup, Validators} from '@angular/forms';
 import {MatDialog} from '@angular/material/dialog';
 import {MatTabChangeEvent, MatTabGroup} from '@angular/material/tabs';
@@ -25,6 +25,7 @@ import {
   TranslationService,
   Tree,
   TreeNode,
+  TreeNodeProjection,
   TreeRulesService,
   TreeService
 } from '@app/domain';
@@ -34,6 +35,7 @@ import {ErrorHandlerService} from '@app/services/error-handler.service';
 import {LoadingOverlayService} from "@app/services/loading-overlay.service";
 import {LoggerService} from '@app/services/logger.service';
 import {UtilsService} from '@app/services/utils.service';
+import {EntityFormWarning} from '@app/utils/form-field-label.resolver';
 import {
   formatImageAccept,
   getImageUploadErrorKey,
@@ -60,6 +62,7 @@ export class TreesFormComponent extends BaseFormComponent<Tree> {
   override readonly codeValues = constants.codeValue;
 
   private readonly injector = inject(Injector);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly treeRulesService = inject(TreeRulesService);
   private readonly adminConfigService = inject(AdminRuntimeConfigurationService);
 
@@ -80,6 +83,8 @@ export class TreesFormComponent extends BaseFormComponent<Tree> {
   treeImagePreviewState: 'uploaded' | 'stored' = 'stored';
 
   currentTreeType: string;
+  /** One warning per key the backend raised on any node, naming those nodes. */
+  nodeWarnings: EntityFormWarning[] = [];
   eagerLoadTreeStructure = false;
   private duplicateStructureTabPrimed = false;
   /** Tab to restore after priming finishes; null when no prime is in flight. */
@@ -284,7 +289,21 @@ export class TreesFormComponent extends BaseFormComponent<Tree> {
   override async fetchRelatedData(): Promise<void> {
     if (this.isEdition()) {
       await this.loadTranslations(this.entityToEdit);
+      await this.loadNodeWarnings();
     }
+  }
+
+  private async loadNodeWarnings(): Promise<void> {
+    const nodes = await firstValueFrom(
+      this.entityToEdit.getRelationArrayEx(TreeNodeProjection, 'allNodes', {projection: 'view'})
+    );
+    const namesByKey = new Map<string, string[]>();
+    for (const node of nodes) {
+      for (const key of node.warnings ?? []) {
+        namesByKey.set(key, [...(namesByKey.get(key) ?? []), node.name]);
+      }
+    }
+    this.nodeWarnings = [...namesByKey].map(([key, names]) => ({key, params: {nodes: names.join(', ')}}));
   }
 
   /**
@@ -318,6 +337,7 @@ export class TreesFormComponent extends BaseFormComponent<Tree> {
     }, { emitEvent: false });
     this.treeImagePreviewState = 'stored';
     super.afterSave();
+    void this.loadNodeWarnings().then(() => this.cdr.markForCheck());
   }
 
   /** Rejects save when another tree already uses the same name (case-insensitive). */

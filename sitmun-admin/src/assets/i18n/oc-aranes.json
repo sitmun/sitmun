@@ -1242,6 +1242,7 @@
   "entity.tree.treeIndicator.loadDataFolder": "Era carpeta mòstre un contraròtle de carga eth catalòg deth visor",
   "entity.tree.treeIndicator.loadByDefault": "Se carga enes capas de trabalh en dobrir lo mapa",
   "entity.tree.webUrl": "URL web",
+  "entity.tree.warning.node-style-not-in-layer": "Aguesti nodes utilizen un estil que la sua capa ja non a: {{nodes}}. Eth visor les dessenhe damb er estil per defècte dera capa. Daurís cada node ena estructura der arbre e trigatz un estil.",
   "entity.user.administrator": "Usèr administrator de SITMUN",
   "entity.user.applicationsAsContact.header": "Aplicacions (punt de contacte)",
   "entity.user.appliesToChildrenTerritories": "Aplicat as hilhs",

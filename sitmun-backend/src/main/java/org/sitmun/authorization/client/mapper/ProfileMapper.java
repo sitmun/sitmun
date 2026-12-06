@@ -33,6 +33,7 @@ import org.sitmun.domain.task.Task;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.domain.tree.Tree;
 import org.sitmun.domain.tree.node.TreeNode;
+import org.sitmun.domain.tree.node.TreeNodeChecksService;
 import org.sitmun.domain.tree.node.TreeNodeRadioPolicy;
 import org.sitmun.domain.user.User;
 import org.sitmun.infrastructure.persistence.type.point.Point;
@@ -190,7 +191,9 @@ public abstract class ProfileMapper {
   }
 
   static String publishedStyle(TreeNode node) {
-    return node.getCartography() != null && isWms(node.getCartography())
+    return node.getCartography() != null
+            && isWms(node.getCartography())
+            && !TreeNodeChecksService.hasStyleNotInLayer(node)
         ? blankToNull(node.getStyle())
         : null;
   }

@@ -95,7 +95,7 @@
               aria-hidden="true">{{ isInfoAlert(alert) ? 'info' : 'warning_amber' }}</mat-icon>
             }
             @if (alert.kind === 'warningKey' || alert.kind === 'infoKey') {
-              <span>{{ alert.key | translate }}</span>
+              <span>{{ alert.key | translate: (alert.kind === 'warningKey' ? alert.params : undefined) }}</span>
             }
             @if (alert.kind === 'plainInfo') {
               <span>{{ alert.message }}</span>

@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Trees**: Opening a tree warns about nodes whose style their layer no longer has and names them. The viewer draws those nodes with the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Trees**: A layer node's **Style** field lists the layer's styles and shows the stored one. It was always disabled at **Default** ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Forms**: A relation grid requests its rows once when it opens. `DataGridComponent` loaded them in `ngOnInit` and again in `onGridReady`, so every relation tab, a fat layer's **Territorios** included, sent each GET twice ([#153](https://github.com/sitmun/sitmun/issues/153)).
 - **Layers**: Loading feature properties marks the first geometry field as the layer geometry when none is marked. A layer with several geometry fields and no mark shows the first one by order as checked, which is the one the map draws. It showed the last ([#138](https://github.com/sitmun/sitmun/issues/138)).
