@@ -15,6 +15,12 @@
 #                       the upgrade says `upgrade to 1.2.8 first` and changes nothing
 #   dev:<version>       the development profile of that release (--contexts=dev), refused
 #   problems:<version>  break what the check looks for and expect two PROBLEM lines
+#   devbuild:fb86bac49  install the oracle profile of development commit fb86bac49, between
+#                       1.2.9 and 1.3.0 (22c corrected as in patched: before 23ai), then give
+#                       its changelog the rows that build has after the development branch
+#                       renamed changesets: 22_* as 26_* (MARK_RAN), 26b, 26c, no 22c, every
+#                       FILENAME master.xml. The upgrade must renumber task 32306 to 37 and
+#                       delete an orphan translation but keep one with an unknown prefix
 #
 # One server holds every version: a database each on PostgreSQL, a schema each on
 # Oracle. Releases before 1.3.0 are installed by the Liquibase their backend ran;
@@ -65,12 +71,15 @@ fail() { echo "  ✗ $*"; FAIL=$((FAIL + 1)); }
 #   The development profile on Oracle before 23ai: its schema has the same booleans.
 versions_for() {
   case "$1" in
-    postgres-18|postgres-16|postgres-12|oracle-23)
+    postgres-18|postgres-16|postgres-12)
       echo refused:1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9 1.3.0 \
         problems:1.2.6 dev:1.2.6 ;;
+    oracle-23)
+      echo refused:1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9 1.3.0 \
+        problems:1.2.6 dev:1.2.6 devbuild:fb86bac49 ;;
     oracle-21|oracle-11)
       echo patched:1.2.2 patched:1.2.3 patched:1.2.4 patched:1.2.5 patched:1.2.6 1.2.7 1.2.8 \
-        stopped:1.2.9 patched:1.2.9 1.3.0 problems:1.2.7 ;;
+        stopped:1.2.9 patched:1.2.9 1.3.0 problems:1.2.7 devbuild:fb86bac49 ;;
   esac
 }
 
@@ -208,6 +217,26 @@ install_130() {
   return "$status"
 }
 
+# correct_22c <liquibase dir>: the two inserts of changeset 22c select `1, 1 ... FROM DUAL`.
+correct_22c() {
+  local step="$1/changelog/22_add_map_image_task_type.yaml"
+  [[ -f "$step" ]] || return 0
+  sed -i.bak -E "s/TRUE, TRUE, ('[A-Za-z]+')\$/1, 1, \\1 FROM DUAL/" "$step" && rm -f "$step.bak"
+  grep -q "FROM DUAL" "$step"
+}
+
+# devbuild_rows <name>: the changelog rows a fb86bac49 install has after the development
+# branch moved its changesets 22, 22b and 22c to 26, 26b and 26c.
+devbuild_rows() {
+  run_sql "$1" "DELETE FROM databasechangelog WHERE id = '22c_document_export_codelists';
+UPDATE databasechangelog SET id = '26_document_export_task_type', exectype = 'MARK_RAN' WHERE id = '22_document_export_task_type';
+UPDATE databasechangelog SET id = '26_map_image_task_type', exectype = 'MARK_RAN' WHERE id = '22_map_image_task_type';
+UPDATE databasechangelog SET id = '26b_map_image_task_type_seq' WHERE id = '22b_map_image_task_type_seq';
+INSERT INTO databasechangelog (id, author, filename, dateexecuted, orderexecuted, exectype, description, liquibase, deployment_id)
+  SELECT '26c_document_export_codelists', 'sitmun', 'master.xml', CURRENT_TIMESTAMP, MAX(orderexecuted) + 1, 'EXECUTED', 'sql', MAX(liquibase), MAX(deployment_id) FROM databasechangelog;
+UPDATE databasechangelog SET filename = 'master.xml';"
+}
+
 # install <version> <name> <kind of spec>
 install() {
   local version="$1" name="$2" spec_kind="$3" tree="profiles/$PROFILE/liquibase" release=4.31.1 contexts=()
@@ -223,7 +252,9 @@ install() {
     1.1.[01]|1.2.[01]) release=4.33.0; tree=back/backend/config/liquibase; contexts=(--contexts=dev) ;;
   esac
   [[ "$spec_kind" == dev ]] && { tree=profiles/development/backend/liquibase; contexts=(--contexts=dev); }
-  git -C "$REPO_ROOT" archive "$STACK/$version" "$tree" | tar -x -C "$work" || return 1
+  local source="$STACK/$version"
+  [[ "$spec_kind" == devbuild ]] && source="$version"
+  git -C "$REPO_ROOT" archive "$source" "$tree" | tar -x -C "$work" || return 1
   if [[ "$spec_kind" == dev ]]; then
     python3 "$REPO_ROOT/tools/bin/prepare_extracted_liquibase.py" --alias-case "$work/$tree" || return 1
   elif [[ "$version" == 1.2.[2-6] ]]; then
@@ -231,13 +262,13 @@ install() {
   fi
   if [[ "$spec_kind" == patched ]]; then
     python3 "$REPO_ROOT/tools/bin/prepare_extracted_liquibase.py" --oracle-booleans "$work/$tree" >/dev/null || return 1
-    local step="$work/$tree/changelog/22_add_map_image_task_type.yaml"
-    if [[ -f "$step" ]]; then
-      sed -i.bak -E "s/TRUE, TRUE, ('[A-Za-z]+')\$/1, 1, \\1 FROM DUAL/" "$step" && rm -f "$step.bak"
-      grep -q "FROM DUAL" "$step" || return 1
-    fi
+    correct_22c "$work/$tree" || return 1
   fi
-  liquibase "$name" "$release" "$work/$tree" master.xml ${contexts[@]+"${contexts[@]}"} >"$OUT/$name-install.log" 2>&1
+  [[ "$spec_kind" == devbuild && "$ENGINE" != oracle-23 ]] && { correct_22c "$work/$tree" || return 1; }
+  liquibase "$name" "$release" "$work/$tree" master.xml ${contexts[@]+"${contexts[@]}"} >"$OUT/$name-install.log" 2>&1 || return 1
+  if [[ "$spec_kind" == devbuild ]]; then
+    devbuild_rows "$name" >>"$OUT/$name-install.log" 2>&1
+  fi
 }
 
 # run_sql <name> <statement;...>
@@ -349,6 +380,7 @@ run_spec() {
   local installed language=en
   case "$kind:$version" in
     stopped:1.2.9) installed="1.2.9, whose install stopped at changeset 22c" ;;
+    devbuild:*) installed="1.2.9" ;;
     *:1.2.[2-7]) installed="1.2.2 to 1.2.7" ;;
     *:1.1.0) installed="1.1.0, not fully installed" ;;
     *:1.1.*|*:1.2.[01]) installed="1.1.1 to 1.2.1" ;;
@@ -403,6 +435,13 @@ INSERT INTO stm_tree_nod (tno_id, tno_name, tno_treeid, tno_taskid) VALUES (9990
     fi
     task_nodes=$(query "$name" "SELECT COUNT(*) FROM stm_tree_nod WHERE tno_taskid IS NOT NULL")
   fi
+  if [[ "$kind" == devbuild ]]; then
+    [[ "$(query "$name" "SELECT COUNT(*) FROM stm_task WHERE tas_id = 32306")" == 1 ]] \
+      || fail "$spec: the install has no task 32306"
+    run_sql "$name" "INSERT INTO stm_translation (tra_id, tra_eleid, tra_column, tra_lanid, tra_name) VALUES (999001, 999999, 'CartographyStyle.title', 1, 'orphan');
+INSERT INTO stm_translation (tra_id, tra_eleid, tra_column, tra_lanid, tra_name) VALUES (999002, 999999, 'Unknown.title', 1, 'unknown prefix');" >"$OUT/$name-translations.log" 2>&1 \
+      || fail "$spec: could not add the translations; see $OUT/$name-translations.log"
+  fi
   local before after status
   before=$(query "$name" "SELECT COUNT(*) FROM databasechangelog")
   upgrade "$name" 1 "$language"
@@ -453,6 +492,21 @@ INSERT INTO stm_tree_nod (tno_id, tno_name, tno_treeid, tno_taskid) VALUES (9990
     ok "$version: its $kept_nodes tree nodes still point at their task"
   else
     fail "$version: tree nodes with a task $task_nodes -> $kept_nodes, TNO_TASKID precision $width"
+  fi
+  if [[ "$kind" == devbuild ]]; then
+    local renumbered translations
+    renumbered=$(rows "$name" "SELECT COUNT(*) || ' ' || MAX(CASE WHEN tas_id = 37 THEN tas_name END) FROM stm_task WHERE tas_id IN (37, 32306)")
+    if [[ "$renumbered" == "1 More Info Advanced" ]]; then
+      ok "$spec: task 32306 is now task 37 More Info Advanced"
+    else
+      fail "$spec: tasks 37 and 32306 are '$renumbered'"
+    fi
+    translations=$(query "$name" "SELECT COUNT(CASE WHEN tra_id = 999001 THEN 1 END) || ':' || COUNT(CASE WHEN tra_id = 999002 THEN 1 END) FROM stm_translation")
+    if [[ "$translations" == 0:1 ]]; then
+      ok "$spec: the orphan translation is gone and the one with an unknown prefix kept"
+    else
+      fail "$spec: rows left of the orphan and unknown-prefix translations: $translations"
+    fi
   fi
   expect_check "$version after the upgrade" "$(upgrade_check "$name" "$language")" "Installed version:  1.3.0 or later" "RESULT: READY"
   upgrade "$name" 2 "$language"
