@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
-import { of, ReplaySubject, Subject } from 'rxjs';
+import { isObservable, of, ReplaySubject, Subject } from 'rxjs';
 
 import { DataGridComponent, GridEventType } from '@app/frontend-gui/src/lib/data-grid/data-grid.component';
 
@@ -144,19 +144,13 @@ describe('RelationGridComponent', () => {
     it('should wire eventAddItemsSubscription when save-capable', () => {
       const dataGridDE = fixture.debugElement.query(By.directive(DataGridComponent));
       const dataGridComponent = dataGridDE.componentInstance as DataGridComponent;
-      expect(dataGridComponent.eventAddItemsSubscription).toBeDefined();
-      // Observables from asObservable() create new instances each time, so we can't compare directly
-      // Just check it's an Observable by checking if it has a subscribe method
-      expect(typeof dataGridComponent.eventAddItemsSubscription?.subscribe).toBe('function');
+      expect(isObservable(dataGridComponent.eventAddItemsSubscription)).toBe(true);
     });
 
     it('should wire eventGetAllRowsSubscription when save-capable', () => {
       const dataGridDE = fixture.debugElement.query(By.directive(DataGridComponent));
       const dataGridComponent = dataGridDE.componentInstance as DataGridComponent;
-      expect(dataGridComponent.eventGetAllRowsSubscription).toBeDefined();
-      // Observables from asObservable() create new instances each time, so we can't compare directly
-      // Just check it's an Observable by checking if it has a subscribe method
-      expect(typeof dataGridComponent.eventGetAllRowsSubscription?.subscribe).toBe('function');
+      expect(isObservable(dataGridComponent.eventGetAllRowsSubscription)).toBe(true);
     });
 
     it('should wire getAllRows output when save-capable', () => {

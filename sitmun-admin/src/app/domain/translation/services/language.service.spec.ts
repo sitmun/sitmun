@@ -60,7 +60,7 @@ describe('LanguageService', () => {
       });
 
       const req = httpMock.expectOne('http://localhost:8080/api/configuration-parameters/search/findByName?name=language.default');
-      req.error(new ErrorEvent('Network error'));
+      req.error(new ProgressEvent('error'));
     });
   });
 
@@ -194,7 +194,7 @@ describe('LanguageService', () => {
       });
 
       const req = httpMock.expectOne('http://localhost:8080/api/language-default/change');
-      req.error(new ErrorEvent('Invalid language'));
+      req.error(new ProgressEvent('error'));
     });
   });
 
