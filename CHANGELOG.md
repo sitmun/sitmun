@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Stack
 
 - **Map**: A layer's **Styles** tab reaches the map. The default style goes to GetMap as WMS `STYLES`, once per layer name, so an AMB layer draws without a hand-written `STYLES` row ([#502](https://github.com/sitmun/sitmun/issues/502)). `e2e/viewer/layer-styles.spec.ts` checks it direct and proxied against a stub that refuses `STYLES=`.
+- **Map**: A layer in the tree with its own **Style** draws in that style, and the admin tree node **Style** field lists the layer's styles. GetMap asked for the layer's default style, and the field was always disabled ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Upgrade**: A layer registered from a service's **Capas** tab has its first style marked as default, so it now asks for that style by name. List them with `SELECT g.geo_id, g.geo_name, g.geo_layers, s.sgi_name FROM stm_geoinfo g JOIN stm_sty_gi s ON s.sgi_giid = g.geo_id WHERE s.sgi_default = true` (Oracle: `= 1`).
 
 - **E2E**: `gfi-shared-service-parameters.spec.ts` checks that one identify over two layers of one service, one with its own `CQL_FILTER`, asks each layer on its own proxy address, gets both answers, and sends the filter only with its layer ([#202](https://github.com/sitmun/sitmun/issues/202)). Since 1.3.0 the viewer no longer joins them on the shared service address, which the proxy refused with 403.

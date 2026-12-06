@@ -188,6 +188,17 @@ public abstract class ProfileMapper {
         .orElse(null);
   }
 
+  /** The node's own style; the viewer sends it in place of the layer's default style. */
+  static String publishedStyle(TreeNode node) {
+    Cartography cartography = node.getCartography();
+    if (cartography == null
+        || cartography.getService() == null
+        || !"WMS".equalsIgnoreCase(cartography.getService().getType())) {
+      return null;
+    }
+    return blankToNull(node.getStyle());
+  }
+
   private static String publishedGeometryName(Cartography cartography) {
     if (!"vector".equals(layerKind(cartography.getService()))) {
       return null;
@@ -444,6 +455,7 @@ public abstract class ProfileMapper {
             .loadData(it.getLoadData())
             .queryableActive(Boolean.TRUE.equals(it.getQueryableActive()))
             .loadByDefault(Boolean.TRUE.equals(it.getActive()))
+            .style(publishedStyle(it))
             .type(it.getType())
             .image(it.getImage())
             .order(it.getOrder())

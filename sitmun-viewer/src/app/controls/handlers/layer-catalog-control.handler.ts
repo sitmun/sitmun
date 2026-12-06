@@ -579,7 +579,7 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
 
           const profileStyle =
             realLayerConfig && realLayerConfig.type !== constants.codeValue.serviceType.wfs
-              ? appLayer?.style
+              ? catalogNode?.style ?? appLayer?.style
               : undefined;
           if (profileStyle) {
             layerOptions['params'] = {

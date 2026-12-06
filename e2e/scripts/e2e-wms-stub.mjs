@@ -13,7 +13,8 @@
  * - GetFeatureInfo for 03_ALTI_LN alone → JSON FeatureCollection (#202 guard)
  * - /last-query → names and values of recent upstream queries
  * - /amb/wms → 307 to /amb/WMSServer, like AMB topografia_1000 (#502): no CORS on the redirect,
- *   capabilities advertise the target, GetMap refuses `STYLES=` and unequal STYLES/LAYERS counts
+ *   capabilities advertise the target, GetMap refuses `STYLES=` and unequal STYLES/LAYERS counts,
+ *   and paints red for STYLES `default`, blue for any other style
  *
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
@@ -228,7 +229,7 @@ const LEGEND_PNG = Buffer.from(
   'base64',
 );
 
-function getMapPng(url) {
+function getMapPng(url, rgba = [255, 0, 0, 127]) {
   const size = (name) => {
     const key = [...url.searchParams.keys()].find((k) => k.toLowerCase() === name);
     return Math.min(Math.max(Number.parseInt(url.searchParams.get(key) ?? '', 10) || 1, 1), 4096);
@@ -247,7 +248,7 @@ function getMapPng(url) {
   header.writeUInt32BE(height, 4);
   header.set([8, 6, 0, 0, 0], 8);
   const row = Buffer.alloc(1 + width * 4);
-  for (let x = 0; x < width; x++) row.set([255, 0, 0, 127], 1 + x * 4);
+  for (let x = 0; x < width; x++) row.set(rgba, 1 + x * 4);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
@@ -415,8 +416,10 @@ function serveAmb(url, res) {
       res.end(error);
       return;
     }
+    // Red for `default`, blue for any other style, so a screenshot shows which style was asked for.
+    const style = new URLSearchParams(url.search.toLowerCase()).get('styles')?.split(',')[0];
     res.writeHead(200, { 'Content-Type': 'image/png', ...cors });
-    res.end(getMapPng(url));
+    res.end(getMapPng(url, style === 'default' ? [255, 0, 0, 127] : [0, 64, 255, 127]));
     return;
   }
   res.writeHead(200, { 'Content-Type': 'text/xml', ...cors });
