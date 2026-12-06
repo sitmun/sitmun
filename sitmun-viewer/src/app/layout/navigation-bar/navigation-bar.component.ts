@@ -1,10 +1,3 @@
-import {
-  trigger,
-  state,
-  style,
-  transition,
-  animate
-} from '@angular/animations';
 import { Location } from '@angular/common';
 import {
   Component,
@@ -48,36 +41,11 @@ import { MessageBoxService } from '../../../util/message-box-service';
   selector: 'app-navigation-bar',
   templateUrl: './navigation-bar.component.html',
   styleUrls: ['./navigation-bar.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  animations: [
-    trigger('toolbarCollapse', [
-      state(
-        'visible',
-        style({
-          height: '64px',
-          minHeight: '64px',
-          overflow: 'visible',
-          pointerEvents: 'auto'
-        })
-      ),
-      state(
-        'hidden',
-        style({
-          height: '0',
-          minHeight: '0',
-          overflow: 'hidden',
-          pointerEvents: 'none'
-        })
-      ),
-      transition('visible <=> hidden', [
-        animate('225ms cubic-bezier(0.4, 0.0, 0.2, 1)')
-      ])
-    ])
-  ]
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class NavigationBarComponent implements OnInit, DoCheck, OnDestroy {
-  @HostBinding('@toolbarCollapse') get toolbarCollapse() {
-    return this.toolbarState;
+  @HostBinding('class.toolbar-hidden') get toolbarHidden(): boolean {
+    return this.navigationBarIsHidden && this.isOnMap();
   }
 
   /** Closes the root toolbar menu (and nested panels such as the language submenu). */
@@ -403,10 +371,6 @@ export class NavigationBarComponent implements OnInit, DoCheck, OnDestroy {
       this.showChangeAppOrTerritoryButton &&
       this.headerBase?.switchApplication?.visible !== false
     );
-  }
-
-  get toolbarState(): string {
-    return this.navigationBarIsHidden && this.isOnMap() ? 'hidden' : 'visible';
   }
 
   /**

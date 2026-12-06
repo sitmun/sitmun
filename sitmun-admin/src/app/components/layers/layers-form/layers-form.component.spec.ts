@@ -7,7 +7,6 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterModule } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -85,7 +84,7 @@ describe('LayersFormComponent', () => {
         FeatureFlagPipe
       ],
       imports: [FormsModule, ReactiveFormsModule, RouterModule.forRoot([], {}), SitmunFrontendGuiModule, EntityFormAlertsComponent, CardLeadComponent,
-        MaterialModule, RouterModule, MatIconTestingModule, BrowserAnimationsModule,
+        MaterialModule, RouterModule, MatIconTestingModule,
         TranslatePipe],
       providers: [
       provideTranslateService({

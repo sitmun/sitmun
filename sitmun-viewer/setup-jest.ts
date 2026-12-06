@@ -1,6 +1,10 @@
 import { setupZoneTestEnv } from 'jest-preset-angular/setup-env/zone';
+// Loaded after the line above, which brings in zone.js/testing and the JIT compiler.
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 
-setupZoneTestEnv();
+setupZoneTestEnv({
+  extraProviders: [{ provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } }]
+});
 
 const mock = () => {
   let storage: { [key: string]: string } = {};

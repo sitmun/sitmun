@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter, RouterModule } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -54,8 +53,7 @@ describe('DashboardComponent', () => {
       teardown: { destroyAfterEach: 0 as any },
       declarations: [ DashboardComponent ],
       imports : [SitmunFrontendGuiModule, DataGridComponent, MatIconTestingModule,
-         MaterialModule, RouterModule, NoopAnimationsModule,
-        TranslatePipe],
+         MaterialModule, RouterModule,        TranslatePipe],
       providers: [
       provideTranslateService({
           loader: {

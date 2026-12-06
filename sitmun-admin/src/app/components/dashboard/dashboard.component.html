@@ -7,7 +7,7 @@
     </span>
   </h4>
 </mat-toolbar>
-<mat-card class="sitmun-mat-card-margin" appearance="outlined" @fadeIn>
+<mat-card class="sitmun-mat-card-margin" appearance="outlined" animate.enter="dashboard-enter">
   <mat-card-content>
     <!-- Loading skeleton for KPI cards -->
     @if (!dataLoaded) {
@@ -89,9 +89,11 @@
         <div class="section-head">
           <h2 id="inventory-title">{{ 'dashboard.inventory' | translate }}</h2>
         </div>
-        <div class="kpi-grid" [@listAnimation]="KPIsTable.length">
+        <div class="kpi-grid">
           @for (kpi of KPIsTable; track kpi) {
             <app-kpi-card
+              animate.enter="kpi-enter"
+              [style.animation-delay.ms]="$index * 50"
               [icon]="kpi.icon"
               [title]="kpi.text"
               [value]="kpi.number"

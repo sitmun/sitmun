@@ -76,6 +76,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-overview` | `overview-map-proxy.spec.ts` | The overview GetMap goes through the proxy with the token | [#421](https://github.com/sitmun/sitmun/issues/421) |
 | `viewer-broken-background` | `broken-background.spec.ts` | A broken WMTS background is skipped with a warning and the map loads | [#380](https://github.com/sitmun/sitmun/issues/380) |
 | `viewer-scale` | `scale-controls.spec.ts` | Scale, scale bar and scale selector do not overlap | [#374](https://github.com/sitmun/sitmun/issues/374) |
+| `viewer-toolbar` | `navigation-bar-collapse.spec.ts` | On a map, **Hide toolbar** collapses the navigation bar to zero height and **Show toolbar** restores it | [#159](https://github.com/sitmun/sitmun/issues/159) |
 | `viewer-share-3d` | `share-3d-camera.spec.ts` | A share link saved in 3D reopens with the saved camera; a flat one stays flat. Needs WebGL | [#175](https://github.com/sitmun/sitmun/issues/175) |
 | `viewer-print` | `print-map.spec.ts` | Print preview page sizes, scrolling and buttons | [sitmun-viewer-app#160](https://github.com/sitmun/sitmun-viewer-app/issues/160), [#181](https://github.com/sitmun/sitmun-viewer-app/issues/181), [#182](https://github.com/sitmun/sitmun-viewer-app/issues/182) |
 | `viewer-gfi-fields` | `gfi-field-list.spec.ts` | GetFeatureInfo include list with a more-info link | |
@@ -223,6 +224,7 @@ pnpm run e2e:viewer --project=viewer-basemap
 pnpm run e2e:viewer --project=viewer-overview
 pnpm run e2e:viewer --project=viewer-broken-background
 pnpm run e2e:viewer --project=viewer-scale
+pnpm run e2e:viewer --project=viewer-toolbar
 pnpm run e2e:viewer --project=viewer-share-3d
 pnpm run e2e:viewer --project=viewer-mia
 

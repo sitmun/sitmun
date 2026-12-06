@@ -2,7 +2,6 @@ import { HttpClient, HttpHandler, provideHttpClient } from '@angular/common/http
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterModule } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -24,7 +23,7 @@ describe('SideMenuComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ SideMenuComponent ],
       imports: [MatIconTestingModule, MaterialModule, RouterModule.forRoot(APP_ROUTES, {}),
-         BrowserAnimationsModule, MatIconTestingModule, TranslatePipe],
+         MatIconTestingModule, TranslatePipe],
       providers: [
       provideTranslateService({
         loader: {

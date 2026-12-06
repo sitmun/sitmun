@@ -7,7 +7,6 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {MatIconTestingModule} from '@angular/material/icon/testing';
 import {MatSelectChange} from '@angular/material/select';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {RouterModule} from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -65,7 +64,6 @@ describe('TerritoryFormComponent', () => {
         RouterModule.forRoot([], {}),
         MaterialModule,
         MatIconTestingModule,
-        BrowserAnimationsModule,
         TranslatePipe,
       ],
       providers: [

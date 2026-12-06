@@ -5,7 +5,6 @@ import {
   NgModule,
 } from '@angular/core';
 import {FormsModule,ReactiveFormsModule} from '@angular/forms';
-import {BrowserAnimationsModule, NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {RouterModule, } from '@angular/router';
 
 //import * as ol from 'openlayers';
@@ -53,7 +52,6 @@ registerLocaleData(localeEs, 'es');
     exports: [
         CommonModule,
         FormsModule,
-        NoopAnimationsModule,
         //AngularHalModule,
         TranslatePipe,
         ReactiveFormsModule,
@@ -73,10 +71,8 @@ registerLocaleData(localeEs, 'es');
     ], imports: [RouterModule,
         CommonModule,
         FormsModule,
-        NoopAnimationsModule,
         //AngularHalModule,
         ReactiveFormsModule,
-        BrowserAnimationsModule,
         AgGridModule,
         // SitmunFrontendCoreModule,
         MaterialModule,

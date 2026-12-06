@@ -440,9 +440,7 @@ CATALOG_SPECIFIERS = {
         "ts-node",
     ),
     "sitmun-viewer/package.json": (
-        "@angular-builders/custom-webpack",
         "@types/proj4",
-        "copy-webpack-plugin",
         "dompurify",
         "draggabilly",
         "jwt-decode",
@@ -454,7 +452,6 @@ CATALOG_SPECIFIERS = {
         "proj4",
         "url-template",
         "util",
-        "webpack-cli",
     ),
     "sitmun-mobile/sitmun-edition/package.json": (
         "@capacitor-community/device",
@@ -478,11 +475,9 @@ CATALOG_SPECIFIERS = {
 }
 # Shared through the catalog by more than one app. Versions live only in pnpm-workspace.yaml.
 CATALOG_SHARED = (
+    "@angular/build",
     "@angular/cli",
     "@angular/core",
-    "@angular-devkit/build-angular",
-    "@babel/core",
-    "@babel/preset-env",
     "@eslint/js",
     "@ionic/angular",
     "@ionic/angular-toolkit",
@@ -492,7 +487,6 @@ CATALOG_SHARED = (
     "@ngx-translate/http-loader",
     "@types/jest",
     "api-sitna",
-    "babel-jest",
     "bootstrap",
     "cesium",
     "eslint",
@@ -504,7 +498,6 @@ CATALOG_SHARED = (
     "rxjs",
     "typescript",
     "typescript-eslint",
-    "webpack",
     "zone.js",
 )
 
@@ -641,14 +634,15 @@ def _failures_js_catalog(_root: Path) -> list[str]:
             failures.append(f"sitmun-viewer/package.json still runs {script}")
     if "api-sitna@4.9.1" in _read(ROOT / "sitmun-viewer/tsconfig.app.json"):
         failures.append("sitmun-viewer/tsconfig.app.json hardcodes api-sitna@4.9.1")
-    webpack_config = _read(ROOT / "sitmun-viewer/webpack.config.js")
-    if "KeepApiSitnaDeclarationPathPlugin" not in webpack_config:
-        failures.append("sitmun-viewer/webpack.config.js must keep the api-sitna declaration path")
-    if "PUBLIC_BASE_PATH" not in webpack_config:
-        failures.append("sitmun-viewer/webpack.config.js must read PUBLIC_BASE_PATH")
+    viewer_build = json.loads(_read(ROOT / "sitmun-viewer/angular.json"))["projects"]["viewer-app"]["architect"]["build"]
+    if viewer_build.get("builder") != "@angular/build:application":
+        failures.append("sitmun-viewer/angular.json build does not use @angular/build:application")
+    # Lazy chunks and SITNA_BASE_URL both follow <base href>; the front image derives it from PUBLIC_BASE_PATH.
     dockerfile = _read(ROOT / "docker/front/Dockerfile")
-    if "webpack.config.js.template" in dockerfile:
-        failures.append("docker/front/Dockerfile overwrites sitmun-viewer/webpack.config.js")
+    if dockerfile.count("--base-href=${PUBLIC_BASE_PATH}viewer/") != 2:
+        failures.append("docker/front/Dockerfile viewer builds must set --base-href from PUBLIC_BASE_PATH")
+    if "node_modules/api-sitna/TC/tool/FeatureHistoryEvent.d.ts" not in _read(ROOT / "sitmun-viewer/tsconfig.app.json"):
+        failures.append("sitmun-viewer/tsconfig.app.json must list the api-sitna declaration by its node_modules path")
     root_pkg = json.loads(_read(ROOT / "package.json"))
     if not str(root_pkg.get("packageManager", "")).startswith("pnpm@"):
         failures.append("root package.json is missing packageManager")

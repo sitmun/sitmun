@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatTreeModule } from '@angular/material/tree';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 import { of } from 'rxjs';
 
@@ -15,7 +14,6 @@ describe('MapTreeComponent', () => {
       declarations: [ MapTreeComponent ],
       imports: [
         MatTreeModule,
-        BrowserAnimationsModule
       ]
     })
     .compileComponents();

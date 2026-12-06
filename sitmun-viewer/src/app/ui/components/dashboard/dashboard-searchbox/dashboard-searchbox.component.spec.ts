@@ -9,7 +9,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
 import { CommonService } from '@api/services/common.service';
@@ -47,7 +46,6 @@ describe('DashboardSearchboxComponent', () => {
         MatIconModule,
         MatInputModule,
         MatProgressSpinnerModule,
-        NoopAnimationsModule
       ],
       declarations: [DashboardSearchboxComponent],
       providers: [

@@ -16,6 +16,9 @@ profiles/**/liquibase/changelog/**/*.yml text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# pnpm patches: keep bytes as written; patched upstream files mix CRLF and LF
+patches/*.patch -text
+
 # Binaries: no line-ending conversion
 *.png binary
 *.jpg binary

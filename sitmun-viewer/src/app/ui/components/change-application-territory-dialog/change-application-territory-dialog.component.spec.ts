@@ -9,7 +9,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
 import { CommonService } from '@api/services/common.service';
@@ -83,7 +82,6 @@ describe('ChangeApplicationTerritoryDialogComponent', () => {
     };
     TestBed.configureTestingModule({
       imports: [
-        NoopAnimationsModule,
         FormsModule,
         TranslatePipe,
         MatDialogModule,

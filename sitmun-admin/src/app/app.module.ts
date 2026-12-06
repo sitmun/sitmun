@@ -5,7 +5,6 @@ import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {FormField} from '@angular/forms/signals';
 import {MAT_TABS_CONFIG} from '@angular/material/tabs';
 import {BrowserModule} from '@angular/platform-browser';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {RouterModule} from '@angular/router';
 
 import {AgGridModule} from '@ag-grid-community/angular';
@@ -252,7 +251,6 @@ import {SetupStatusService} from './services/setup-status.service';
         HalModule.forRoot(),
         TranslatePipe,
         APP_ROUTING,
-        BrowserAnimationsModule,
         NgOptimizedImage,
         CardLeadComponent,
         EntityFormAlertsComponent,

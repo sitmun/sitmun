@@ -11,15 +11,11 @@ catalog:
   '@ag-grid-community/csv-export': 32.3.9
   '@ag-grid-community/infinite-row-model': 32.3.9
   '@ag-grid-community/styles': 32.3.9
-  '@angular-builders/custom-webpack': 22.0.1
-  '@angular-builders/jest': 22.0.1
-  '@angular-devkit/build-angular': 22.3.0
   '@angular-eslint/builder': 22.8.0
   '@angular-eslint/eslint-plugin': 22.8.0
   '@angular-eslint/eslint-plugin-template': 22.8.0
   '@angular-eslint/schematics': 22.8.0
   '@angular-eslint/template-parser': 22.8.0
-  '@angular/animations': 22.3.0
   '@angular/build': 22.3.0
   '@angular/cdk': 22.3.0
   '@angular/cli': 22.3.0
@@ -31,10 +27,7 @@ catalog:
   '@angular/language-service': 22.3.0
   '@angular/material': 22.3.0
   '@angular/platform-browser': 22.3.0
-  '@angular/platform-browser-dynamic': 22.3.0
   '@angular/router': 22.3.0
-  '@babel/core': 8.1.2
-  '@babel/preset-env': 8.0.7
   '@capacitor-community/device': 8.0.0
   '@capacitor-community/sqlite': 8.1.1
   '@capacitor/android': 8.6.0
@@ -88,12 +81,10 @@ catalog:
   '@types/uri-templates': 0.1.34
   '@eslint/js': 10.0.1
   angular-eslint: 22.8.0
-  babel-jest: 30.5.2
   bootstrap: 5.3.7
   capacitor-native-settings: 8.2.0
   cesium: 1.142.0
   codemirror: 6.0.2
-  copy-webpack-plugin: 14.0.0
   cordova-plugin-httpd: 0.9.3
   d3: 3.5.17
   dompurify: 3.5.1
@@ -133,8 +124,6 @@ catalog:
   uri-templates: 0.2.0
   url-template: 3.1.1
   util: 0.12.5
-  webpack: 5.112.2
-  webpack-cli: 6.0.1
   xml2js: 0.6.2
   '@xmldom/xmldom': 0.8.15
   xpath: 0.0.34
@@ -159,10 +148,12 @@ overrides:
   "cesium@1.142.0>@cesium/engine": 26.0.0
   "cesium@1.142.0>@cesium/widgets": 16.0.0
   # Parents pin these exact vulnerable versions; drop each line when its parent moves.
-  "@angular-devkit/build-angular@22.3.0>http-proxy-middleware": 4.2.2
-  "@angular-devkit/build-angular@22.3.0>terser": 5.51.4
   "xmlbuilder2@3.1.1>js-yaml": 3.15.2
   "jsonpath@1.3.0>underscore": 1.13.8
+  # @angular/build lists karma as an optional peer and pnpm installs it; every app tests with Jest.
+  "@angular/build>karma": "-"
+  # No app imports @angular/platform-browser/animations; pnpm installs this optional peer anyway.
+  "@angular/platform-browser>@angular/animations": "-"
   # @sitna/shpjs 3.4.9 wants jszip ^2.4.0; patches/@sitna__shpjs@3.4.9.patch moves lib/unzip.js to the jszip 3 API.
   "@sitna/shpjs@3.4.9>jszip": 3.10.2
   "@jest/reporters@30.5.2>glob": 14.0.7

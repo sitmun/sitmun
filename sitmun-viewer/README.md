@@ -60,7 +60,7 @@ ENVIRONMENT=development docker compose build front
 
 `docker/front/Dockerfile` writes `environment.prod.ts` from `docker/front/viewer/environment.prod.ts.template` (`apiUrl` `${PUBLIC_BASE_PATH}backend`), then runs `--configuration=docker-dev` when `ENVIRONMENT=development` and `--configuration=production` otherwise. Only `production` compiles that generated file. That stage sets `NODE_OPTIONS=--max-old-space-size=4096`.
 
-A non-root base path has to match `--base-href`, `<base href>`, runtime `SITNA_BASE_URL`, the service worker scope, and the webpack `SITNA_BASE_URL` define. `docker/front/viewer/` templates do that.
+A non-root base path has to match `--base-href`, `<base href>`, runtime `SITNA_BASE_URL`, and the service worker scope. `docker/front/viewer/` templates do that.
 
 ## License
 

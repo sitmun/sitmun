@@ -441,10 +441,8 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
     const overview = this.el.nativeElement.querySelector(
       '.tc-ctl-sv-view.tc-hidden'
     );
-    if (this.map) {
-      this.renderer.removeChild(mapFather, this.map);
-      this.map = undefined;
-    }
+    // this.map is the SitnaMap object, not a DOM node; its div is replaced below.
+    this.map = undefined;
     if (overview) {
       this.renderer.removeChild(mapFather, overview);
     }

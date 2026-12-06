@@ -1,6 +1,5 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
@@ -18,7 +17,7 @@ describe('ErrorDetailsSidebarComponent', () => {
     activeSidebar$ = new BehaviorSubject<string | null>(null);
 
     await TestBed.configureTestingModule({
-      imports: [TranslatePipe, NoopAnimationsModule],
+      imports: [TranslatePipe],
       declarations: [ErrorDetailsSidebarComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [

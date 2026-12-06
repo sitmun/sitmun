@@ -9,7 +9,6 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
 import { CommonService } from '@api/services/common.service';
@@ -39,7 +38,6 @@ describe('DashboardComponent', () => {
         MatCardModule,
         MatButtonModule,
         MatIconModule,
-        NoopAnimationsModule,
         FormsModule
       ],
       declarations: [

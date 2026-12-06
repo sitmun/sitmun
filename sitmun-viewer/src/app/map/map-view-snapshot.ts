@@ -216,7 +216,10 @@ export interface MapSnapshotTarget {
   }>;
   view3D?: { importState?: (state: unknown) => Promise<unknown> };
   on3DView?: boolean;
-  controls?: Array<{ set3D?: () => Promise<void> }>;
+  controls?: Array<{
+    set3D?: () => Promise<void>;
+    renderPromise?: () => Promise<unknown>;
+  }>;
 }
 
 export function applyMapSnapshot(
@@ -310,7 +313,10 @@ export async function applySharedView3D(
     return;
   }
   if (!map.on3DView) {
-    await map.controls?.find((control) => control.set3D)?.set3D?.();
+    const control = map.controls?.find((candidate) => candidate.set3D);
+    // set3D reads the control's button, which exists only once its lazily loaded template renders.
+    await control?.renderPromise?.();
+    await control?.set3D?.();
   }
   await map.view3D?.importState?.(camera);
 }

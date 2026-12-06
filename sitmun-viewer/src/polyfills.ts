@@ -50,6 +50,11 @@ import 'zone.js'; // Included with Angular CLI.
 /***************************************************************************************************
  * APPLICATION IMPORTS
  */
+import process from 'process';
+
+// The `util` polyfill (bundled through wkx) reads `process.env` when it loads.
+// Browsers have no `process` global, so install the browser shim before any chunk runs.
+(globalThis as { process?: object }).process ??= process;
 
 /***************************************************************************************************
  * Polyfill para crypto.randomUUID
