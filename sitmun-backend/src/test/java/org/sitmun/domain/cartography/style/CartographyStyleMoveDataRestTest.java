@@ -162,6 +162,20 @@ class CartographyStyleMoveDataRestTest {
   }
 
   @Test
+  @DisplayName("PUT without a cartography, as the admin Styles tab sends, keeps a style in use")
+  @WithMockUser(roles = "ADMIN")
+  void putWithoutCartographyKeepsStyleInUse() throws Exception {
+    mvc.perform(
+            put(styleUri(usedStyle))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"used\",\"title\":\"Edited\",\"defaultStyle\":false}"))
+        .andExpect(status().is2xxSuccessful());
+
+    entityManager.flush();
+    assertStyleOn(source, usedStyle);
+  }
+
+  @Test
   @DisplayName("PATCH of the name on the same layer still renames the nodes")
   @WithMockUser(roles = "ADMIN")
   void patchRenameCascadesToNodes() throws Exception {
