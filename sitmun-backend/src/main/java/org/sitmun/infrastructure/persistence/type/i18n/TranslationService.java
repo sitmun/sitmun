@@ -94,8 +94,9 @@ public class TranslationService {
         entity,
         entityId);
 
+    String columnPrefix = entity + ".";
     List<Translation> translations =
-        translationRepository.findTranslation(entityId, entity, languageTag);
+        translationRepository.findTranslation(entityId, columnPrefix, languageTag);
     List<String> updates = new ArrayList<>();
     for (Translation translation : translations) {
       if (translation.getColumn() == null) {
@@ -106,7 +107,7 @@ public class TranslationService {
             translation.getId());
         continue;
       }
-      String property = translation.getColumn().replace(entity + ".", "");
+      String property = translation.getColumn().substring(columnPrefix.length());
       applyTranslationValue(target, wrapper, property, translation.getTranslation(), updates);
     }
     if (!updates.isEmpty()) {
