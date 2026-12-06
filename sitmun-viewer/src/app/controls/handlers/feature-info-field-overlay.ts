@@ -78,7 +78,7 @@ function sameLayerName(left: string, right: string): boolean {
 
 function mapLayerNames(mapLayer: MapLayerLike): string[] {
   const configured = mapLayer.names ?? [];
-  let leaves: string[] = [];
+  let leaves: string[];
   try {
     leaves = mapLayer.getDisgregatedLayerNames?.() ?? [];
   } catch {

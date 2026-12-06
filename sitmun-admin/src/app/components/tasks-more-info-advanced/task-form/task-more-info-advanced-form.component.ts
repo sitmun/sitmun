@@ -866,7 +866,7 @@ export class TaskMoreInfoAdvancedFormComponent extends BaseFormComponent<TaskPro
 
     loading.add(templateTask.id);
     const childLinks: TemplateChildTaskLink[] = [];
-    let relations: TaskRelation[] = [];
+    let relations: TaskRelation[];
     try {
       relations = await firstValueFrom(templateTask.getRelationArrayEx(TaskRelation, 'relations'));
     } catch (error) {
