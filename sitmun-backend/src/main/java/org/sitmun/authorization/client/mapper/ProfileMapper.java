@@ -94,6 +94,7 @@ public abstract class ProfileMapper {
         .datasetURL(cartography.getDatasetURL())
         .legendType(cartography.getLegendType())
         .legendURL(cartography.getLegendURL())
+        .style(publishedStyle(cartography))
         .queryableFeatureEnabled(cartography.getQueryableFeatureEnabled())
         .featureInfoFields(mapFeatureInfoFields(cartography))
         .parameters(mapServiceParameters(cartography))
@@ -170,6 +171,21 @@ public abstract class ProfileMapper {
       case "WMS", "WMTS" -> "raster";
       default -> null;
     };
+  }
+
+  /** Name of the default style; the viewer sends it as WMS {@code STYLES} for every layer name. */
+  private static String publishedStyle(Cartography cartography) {
+    if (cartography.getService() == null
+        || !"WMS".equalsIgnoreCase(cartography.getService().getType())
+        || cartography.getStyles() == null) {
+      return null;
+    }
+    return cartography.getStyles().stream()
+        .filter(style -> Boolean.TRUE.equals(style.getDefaultStyle()))
+        .map(style -> blankToNull(style.getName()))
+        .filter(Objects::nonNull)
+        .findFirst()
+        .orElse(null);
   }
 
   private static String publishedGeometryName(Cartography cartography) {

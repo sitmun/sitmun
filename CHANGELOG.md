@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Stack
 
+- **Map**: A layer's **Styles** tab reaches the map. The default style goes to GetMap as WMS `STYLES`, once per layer name, so an AMB layer draws without a hand-written `STYLES` row ([#502](https://github.com/sitmun/sitmun/issues/502)). `e2e/viewer/layer-styles.spec.ts` checks it direct and proxied against a stub that refuses `STYLES=`.
+- **Upgrade**: A layer registered from a service's **Capas** tab has its first style marked as default, so it now asks for that style by name. List them with `SELECT g.geo_id, g.geo_name, g.geo_layers, s.sgi_name FROM stm_geoinfo g JOIN stm_sty_gi s ON s.sgi_giid = g.geo_id WHERE s.sgi_default = true` (Oracle: `= 1`).
+
 - **E2E**: `gfi-shared-service-parameters.spec.ts` checks that one identify over two layers of one service, one with its own `CQL_FILTER`, asks each layer on its own proxy address, gets both answers, and sends the filter only with its layer ([#202](https://github.com/sitmun/sitmun/issues/202)). Since 1.3.0 the viewer no longer joins them on the shared service address, which the proxy refused with 403.
 - **CI**: An upgrade from 1.3.0 runs on PostgreSQL 12, PostgreSQL 16, and Oracle 23ai. It installs the published 1.3.0 backend image, then checks that this tree's backend starts on that database and that every 1.3.0 changeset keeps its checksum.
 - **MIA**: A More Info Advanced child task can map `clickX` and `clickY`, the map coordinates of the identify click. `e2e/viewer/mia-sql-coordinates.spec.ts` binds them in a SQL child ([#359](https://github.com/sitmun/sitmun/issues/359)).
@@ -23,13 +26,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Stack
 
 - **Release**: Each published `front`, `backend`, `proxy`, and `mbtiles` image carries an SBOM and a provenance attestation for `linux/amd64` and `linux/arm64` ([#287](https://github.com/sitmun/sitmun/issues/287)). See `RELEASE.md` § Images.
+- **Build**: Every GitHub Action is pinned to a commit SHA with its exact version in a comment, every Dockerfile build stage and Compose database image to a `sha256` digest, and the Gradle wrapper to the distribution checksum. `test_version_pins.py` fails on a new tag-only reference.
+- **Build**: The Dockerfile build stages name `node:24.22.0` and `amazoncorretto:17.0.21` literally; `ARG NODE_VERSION` and `ARG JDK_VERSION` are gone. Dependabot covers `.github/actions/*` and the Compose files in `/` and `sitmun-backend/docker/*`.
 - **Dependencies**: `pnpm-lock.yaml` resolves `tar` 7.5.24, `cross-spawn` 7.1.2, and `engine.io` 6.6.13, the security updates from [#482](https://github.com/sitmun/sitmun/pull/482), [#483](https://github.com/sitmun/sitmun/pull/483), and [#485](https://github.com/sitmun/sitmun/pull/485).
 - **Dependencies**: `pnpm-lock.yaml` resolves `glob` 14.0.7, `http-proxy-middleware` 4.2.2, `js-yaml` 3.15.2, `minimatch` 11.0.10, `terser` 5.51.4, `underscore` 1.13.8, and `ws` 8.23.1, which clear open Dependabot alerts. `pnpm-workspace.yaml` overrides the four that a parent pins exactly.
 - **Dependencies**: The backend image ships `guava` 33.7.2-jre, which fixes CVE-2026-102554 from the 1.3.0 image scan ([#287](https://github.com/sitmun/sitmun/issues/287)). See `sitmun-backend/CHANGELOG.md`.
 - **Dependencies**: The `mbtiles` service resolves `commons-io` 2.22.0, the version the backend uses, instead of 2.4 from `mbtiles4j` 1.2.0. This clears CVE-2024-47554 and CVE-2021-29425, found by the 1.3.0 image scan ([#287](https://github.com/sitmun/sitmun/issues/287)).
 - **Dependencies**: `pnpm-workspace.yaml` overrides `glob` to 14.0.7 and `minimatch` to 11.0.10 under Jest, `test-exclude`, `js-beautify`, and `editorconfig`, whose latest releases still ask for vulnerable versions.
 - **Tooling**: The four frontend apps lint with ESLint 10.16.0 instead of the deprecated 9.39.5. `eslint-plugin-import-x` 4.19.0 replaces `eslint-plugin-import`, which has no ESLint 10 release ([#159](https://github.com/sitmun/sitmun/issues/159)).
-- **Tooling**: Lint keeps the ESLint 9 rule set: each `eslint.config.js` turns off the three rules ESLint 10 adds to `recommended`. `import-x` sorts `../` imports before `./` imports, so admin and viewer files reorder those lines.
+- **Tooling**: Lint runs `no-unassigned-vars`, `no-useless-assignment`, and `preserve-caught-error`, which ESLint 10 adds to `recommended`. `import-x` sorts `../` imports before `./` imports, so admin and viewer files reorder those lines.
+- **Tooling**: The four frontend apps compile with TypeScript `"module": "preserve"` instead of `"es2020"`, the value the Angular 22 project template uses with `moduleResolution: "bundler"`.
 - **Build**: The backend no longer applies the unused Liquibase Gradle plugin (`org.liquibase.gradle`). Migrations still run through Spring Boot.
 - **Build**: `gradle.properties` turns on the Gradle configuration cache, so a repeated `./gradlew` command reuses the build setup instead of reading the build files again ([#285](https://github.com/sitmun/sitmun/issues/285)).
 - **Build**: The backend build info no longer records the build time, so an unchanged backend does not rerun its tests. `/api/dashboard/info` no longer returns `build.time`.
@@ -42,6 +48,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Security**: `compose.yaml` no longer publishes the backend on host port 9001 or the proxy on 9002. Port 9001 skipped the nginx front. [`compose.dev-ports.yaml`](compose.dev-ports.yaml) publishes both, and `profiles/development-*.env` load it through `COMPOSE_FILE`. A development `.env` copied before this change needs those `COMPOSE_PATH_SEPARATOR` and `COMPOSE_FILE` lines. The front still reaches them at `/backend/` and `/middleware/`.
 
 ### Fixed
+
+#### Proxy Middleware
+
+- **WMS**: A proxied WMS whose URL redirects, with any redirect status, draws through the proxy. `viewer-redirect` covers 307 and `WmsCapabilitiesRedirectTest` covers 300 to 308 ([#502](https://github.com/sitmun/sitmun/issues/502)). See `sitmun-proxy/CHANGELOG.md`.
 
 #### Stack
 

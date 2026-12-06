@@ -508,6 +508,26 @@ describe('MapConfigurationService', () => {
       expect(wmtsLayer?.format).toBe('image/jpeg');
     });
 
+    it('sends the default style once per layer name on a WMS background', () => {
+      const cfg: AppCfg = {
+        ...mockAppCfg,
+        layers: mockAppCfg.layers.map((layer) =>
+          layer.id === 'layer-1'
+            ? { ...layer, layers: ['a', 'b'], style: 'default' }
+            : layer.id === 'layer-3'
+            ? { ...layer, style: 'default' }
+            : layer
+        )
+      };
+      configLookup.initialize(cfg);
+
+      const result = service.toBaseLayers(cfg);
+      expect(result.find((l) => l.title === 'Base Layer 1')?.params).toEqual({
+        STYLES: 'default,default'
+      });
+      expect(result.find((l) => l.title === 'Base Layer 3')).not.toHaveProperty('params');
+    });
+
     it('copies service format onto a WMS background and ignores layer parameters and VERSION', () => {
       const cfg: AppCfg = {
         ...mockAppCfg,

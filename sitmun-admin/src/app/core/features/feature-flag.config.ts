@@ -19,8 +19,12 @@ export const FEATURE_FLAGS = {
   SERVICES_CRS_LIST: 'services-crs-list',
   /** Service-level HTTP/query parameters (viewer + proxy); admin UI tab on the service form. */
   SERVICES_PARAMETERS_FEATURE: 'services-parameters-feature',
-  /** Layers form: OGC style names grid and use-all-styles (not in SITNA client profile yet). */
+  /** Layers form: OGC styles grid. The profile publishes the default style name. */
   LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE: 'layers-cartography-styles-tab',
+  /** Layers form: use-all-styles switch, one layer per style (no client reads it yet). */
+  LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE: 'layers-cartography-styles-use-all',
+  /** Layers form: legend URL, format and size of each style (no client uses them yet). */
+  LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE: 'layers-cartography-styles-legend',
   /** Layers form: territorial filters and apply-filter toggles (not in viewer client profile yet). */
   LAYERS_FILTERS_TAB_FEATURE: 'layers-filters-tab',
   /** Layers form: queryable layer subset. The feature-information field list is always shown. */
@@ -65,9 +69,22 @@ export const PROD_FEATURE_FLAGS: Record<FeatureFlagKeys, FeatureFlagConfig> = {
   },
   LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE: {
     key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE,
+    enabled: true,
+    description: 'featureFlags.layersCartographyStylesTab.description',
+    category: 'Layers'
+  },
+  LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE: {
+    key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE,
     enabled: false,
     experimental: true,
-    description: 'featureFlags.layersCartographyStylesTab.description',
+    description: 'featureFlags.layersCartographyStylesLegend.description',
+    category: 'Layers'
+  },
+  LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE: {
+    key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE,
+    enabled: false,
+    experimental: true,
+    description: 'featureFlags.layersCartographyStylesUseAll.description',
     category: 'Layers'
   },
   LAYERS_FILTERS_TAB_FEATURE: {
@@ -141,8 +158,22 @@ export const DEV_FEATURE_FLAGS: Record<FeatureFlagKeys, FeatureFlagConfig> = {
   LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE: {
     key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_TAB_FEATURE,
     enabled: true,
-    experimental: true,
+    experimental: false,
     description: 'featureFlags.layersCartographyStylesTab.description',
+    category: 'Layers'
+  },
+  LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE: {
+    key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_LEGEND_FEATURE,
+    enabled: true,
+    experimental: true,
+    description: 'featureFlags.layersCartographyStylesLegend.description',
+    category: 'Layers'
+  },
+  LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE: {
+    key: FEATURE_FLAGS.LAYERS_CARTOGRAPHY_STYLES_USE_ALL_FEATURE,
+    enabled: true,
+    experimental: true,
+    description: 'featureFlags.layersCartographyStylesUseAll.description',
     category: 'Layers'
   },
   LAYERS_FILTERS_TAB_FEATURE: {

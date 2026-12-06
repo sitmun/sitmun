@@ -13,8 +13,16 @@ WORKFLOW_LITERAL = re.compile(
     r"^\s*(java-version|node-version)\s*:\s*['\"]?\d",
     re.M,
 )
-ARG_DEFAULT = re.compile(r"^ARG\s+(JDK_VERSION|NODE_VERSION)=(\S+)", re.M)
-RUNTIME_CORRETTO = re.compile(r"^FROM amazoncorretto:(\d+)\.\d+\.\d+@sha256:[0-9a-f]{64}\s*$", re.M)
+DIGEST = r"@sha256:[0-9a-f]{64}"
+BUILD_NODE = re.compile(rf"^FROM --platform=\$BUILDPLATFORM node:(\S+){DIGEST} AS \S+\s*$", re.M)
+BUILD_CORRETTO = re.compile(rf"^FROM --platform=\$BUILDPLATFORM amazoncorretto:(\d+)\.\d+\.\d+{DIGEST} AS \S+\s*$", re.M)
+RUNTIME_CORRETTO = re.compile(rf"^FROM amazoncorretto:(\d+)\.\d+\.\d+{DIGEST}\s*$", re.M)
+FROM_LINE = re.compile(r"^FROM\s.*$", re.M)
+USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+)(.*)$", re.M)
+PINNED_USES = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+EXACT_COMMENT = re.compile(r"^\s*#\s*v\d+\.\d+\.\d+\s*$")
+COMPOSE_IMAGE = re.compile(r"^\s*image:\s*(\S+)", re.M)
+DB_IMAGE = re.compile(r"\b(?:postgres|gvenzl/oracle-(?:free|xe)):[\w.-]+(@sha256:[0-9a-f]{64})?")
 PNPM_VERSION_ENV = re.compile(r"\bPNPM_VERSION=(\S+)")
 COORDINATE = re.compile(r"['\"][a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+:\d")
 QUOTED_MODULE = re.compile(r"""['"][\w.-]+:[\w.-]+['"]""")
@@ -72,19 +80,18 @@ def _failures_docker_args(_root: Path) -> list[str]:
         return ["docker ARG checks need root .nvmrc and .java-version"]
     front = ROOT / "docker/front/Dockerfile"
     front_text = _read(front)
-    node_args = dict(ARG_DEFAULT.findall(front_text))
-    if node_args.get("NODE_VERSION") != node:
-        failures.append(f"docker/front/Dockerfile NODE_VERSION is {node_args.get('NODE_VERSION')}, .nvmrc is {node}")
+    nodes = BUILD_NODE.findall(front_text)
+    if nodes != [node]:
+        failures.append(f"docker/front/Dockerfile build-stage Node is {nodes or 'missing'}, .nvmrc is {node}")
     for path in (ROOT / "docker").rglob("Dockerfile"):
         text = _read(path)
-        jdk = dict(ARG_DEFAULT.findall(text)).get("JDK_VERSION")
-        if jdk is not None and jdk != java:
-            failures.append(f"{path.relative_to(ROOT)} JDK_VERSION is {jdk}, .java-version major is {java}")
-        majors = RUNTIME_CORRETTO.findall(text)
-        if jdk is not None and majors != [java]:
-            failures.append(
-                f"{path.relative_to(ROOT)} runtime Corretto major is {majors or 'missing'}, .java-version major is {java}"
-            )
+        if "amazoncorretto" not in text:
+            continue
+        rel = path.relative_to(ROOT)
+        for label, pattern in (("build-stage", BUILD_CORRETTO), ("runtime", RUNTIME_CORRETTO)):
+            majors = pattern.findall(text)
+            if majors != [java]:
+                failures.append(f"{rel} {label} Corretto major is {majors or 'missing'}, .java-version major is {java}")
     pnpm_in_docker = PNPM_VERSION_ENV.findall(front_text)
     docker_pnpm = pnpm_in_docker[0] if len(pnpm_in_docker) == 1 else ""
     pinned = _package_manager_pnpm("package.json")
@@ -92,6 +99,37 @@ def _failures_docker_args(_root: Path) -> list[str]:
         failures.append(
             f"docker/front/Dockerfile PNPM_VERSION is {docker_pnpm or 'missing'}, package.json packageManager is {pinned or 'missing'}"
         )
+    return failures
+
+
+def _failures_digests(_root: Path) -> list[str]:
+    failures = []
+    for path in (ROOT / "docker").rglob("Dockerfile"):
+        for line in FROM_LINE.findall(_read(path)):
+            if not re.search(DIGEST, line):
+                failures.append(f"{path.relative_to(ROOT)} has an unpinned {line!r}")
+    actions = list((ROOT / ".github/workflows").glob("*.yml")) + list((ROOT / ".github/actions").rglob("action.yml"))
+    for path in actions:
+        for ref, rest in USES.findall(_read(path)):
+            if ref.startswith("./"):
+                continue
+            if not PINNED_USES.match(ref) or not EXACT_COMMENT.match(rest):
+                failures.append(f"{path.relative_to(ROOT)} uses {ref}{rest}, expected owner/repo@<sha> # vX.Y.Z")
+    composes = [ROOT / "compose.yaml", *(ROOT / "sitmun-backend/docker").rglob("*.yml")]
+    for path in composes:
+        for image in COMPOSE_IMAGE.findall(_read(path)):
+            if not image.startswith("ghcr.io/sitmun/") and not re.search(DIGEST, image):
+                failures.append(f"{path.relative_to(ROOT)} image {image} has no digest")
+    for path in list((ROOT / "tools").rglob("*.sh")) + list((ROOT / ".github/workflows").glob("*.yml")):
+        for line in _read(path).splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            for match in DB_IMAGE.finditer(line):
+                if not match.group(1):
+                    failures.append(f"{path.relative_to(ROOT)} uses {match.group(0)} without a digest")
+    wrapper = _read(ROOT / "gradle/wrapper/gradle-wrapper.properties")
+    if not re.search(r"^distributionSha256Sum=[0-9a-f]{64}$", wrapper, re.M):
+        failures.append("gradle-wrapper.properties has no distributionSha256Sum")
     return failures
 
 
@@ -307,8 +345,20 @@ def _failures_dependabot(_root: Path) -> list[str]:
     failures = []
     if "package-ecosystem: github-actions" not in text:
         failures.append("dependabot has no github-actions ecosystem")
-    if "package-ecosystem: docker" not in text:
+    if "package-ecosystem: docker\n" not in text:
         failures.append("dependabot has no docker ecosystem")
+    if "package-ecosystem: docker-compose\n" not in text:
+        failures.append("dependabot has no docker-compose ecosystem")
+    docker = text.split("package-ecosystem: docker\n", 1)[-1].split("- package-ecosystem:", 1)[0]
+    for name in ("amazoncorretto", "node"):
+        if not re.search(
+            rf"^\s*- dependency-name: {name}\n\s*update-types: \[\"version-update:semver-major\"\]", docker, re.M
+        ):
+            failures.append(f"dependabot docker does not ignore {name} majors")
+    if "groups:" not in docker:
+        failures.append("dependabot docker has no group")
+    if '"/.github/actions/*"' not in text:
+        failures.append("dependabot github-actions does not cover .github/actions")
     for name in ("api-sitna", *API_SITNA_HELD):
         if not re.search(rf"^\s*- dependency-name: {re.escape(name)}\n(?!\s*update-types)", text, re.M):
             failures.append(f"dependabot does not ignore every {name} update")
@@ -632,6 +682,7 @@ CHECKS = (
     ("bump-paths", lambda _root: True, _failures_bump_paths),
     ("dependabot", lambda _root: True, _failures_dependabot),
     ("pnpm-installer", lambda _root: True, _failures_pnpm_installer),
+    ("digests", lambda _root: True, _failures_digests),
     ("mise", lambda _root: True, _failures_mise),
     (
         "one-catalog",

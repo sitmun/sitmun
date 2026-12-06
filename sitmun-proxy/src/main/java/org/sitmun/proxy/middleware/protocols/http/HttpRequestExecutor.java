@@ -134,7 +134,10 @@ public class HttpRequestExecutor implements RequestExecutor {
       ResponseBody responseBody = r.body();
       byte[] bytes = responseBody == null ? null : responseBody.bytes();
       publish(httpRequest, r.code(), contentType, bytes, null, started);
-      return new RequestExecutorResponseImpl<>(baseUrl, r.code(), contentType, bytes);
+      RequestExecutorResponseImpl<byte[]> result =
+          new RequestExecutorResponseImpl<>(baseUrl, r.code(), contentType, bytes);
+      result.setUpstreamUrl(r.request().url().toString());
+      return result;
     } catch (IOException e) {
       publish(httpRequest, null, null, null, e, started);
       log.error("Upstream request failed with exception type {}", e.getClass().getSimpleName());

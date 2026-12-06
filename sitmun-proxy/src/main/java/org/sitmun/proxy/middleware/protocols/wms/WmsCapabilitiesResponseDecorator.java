@@ -54,6 +54,15 @@ public class WmsCapabilitiesResponseDecorator implements ResponseDecorator {
       String servicePath = baseUri.replaceAll("/(?:" + servicePathSuffixes + ")/?$", "");
       s = replace(s, servicePath, servicePathSuffixes, baseUrl, "primary");
 
+      String upstreamUrl = requestExecutionResponseImpl1.getUpstreamUrl();
+      if (upstreamUrl != null) {
+        String redirectedPath =
+            upstreamUrl.split("\\?")[0].replaceAll("/(?:" + servicePathSuffixes + ")/?$", "");
+        if (!redirectedPath.equalsIgnoreCase(servicePath)) {
+          s = replace(s, redirectedPath, servicePathSuffixes, baseUrl, "redirect");
+        }
+      }
+
       for (String extraSource : properties.getExtraSources()) {
         String normalizedSource = extraSource.replaceAll("/(?:" + servicePathSuffixes + ")/?$", "");
         s = replace(s, normalizedSource, servicePathSuffixes, baseUrl, "extra");

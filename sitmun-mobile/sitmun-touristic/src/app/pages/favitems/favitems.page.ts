@@ -94,7 +94,7 @@ export class FavitemsPage implements OnInit {
 
   async toggleVisited(boton: any, fav: any) {
     const btn = boton.target;
-    let visitChange = false;
+    let visitChange: boolean;
     if (btn.classList.contains("active")) {
       btn.classList.remove("active");
       visitChange = false;

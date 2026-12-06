@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -131,8 +132,8 @@ class PublishedImagesTest(unittest.TestCase):
     def test_build_stages_use_the_builder_platform(self) -> None:
         for name, path in DOCKERFILES.items():
             text = path.read_text(encoding="utf-8")
-            build = text.split("\nFROM ", 2)[1]
-            self.assertIn("--platform=$BUILDPLATFORM", build.split("\n", 1)[0], name)
+            build = re.findall(r"^FROM (.*)$", text, re.M)[0]
+            self.assertIn("--platform=$BUILDPLATFORM", build, name)
 
     def test_runtime_bases_are_digest_pinned(self) -> None:
         digest = r"@sha256:[0-9a-f]{64}"

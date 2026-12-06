@@ -131,6 +131,8 @@ export interface AppLayer {
   legendType?: string;
   /** Image address used when legendType is LINK. */
   legendURL?: string;
+  /** WMS only: default style, sent as `STYLES` once per name in `layers`. Omitted when unset. */
+  style?: string;
   /**
    * When false, merged WMS GetCapabilities set `queryable` false for this profile layer.
    * Omitted or undefined: legacy profiles behave as queryable (true).

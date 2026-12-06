@@ -72,6 +72,7 @@ class HttpRequestExecutorTest {
     when(response.body()).thenReturn(responseBody);
     when(responseBody.bytes()).thenReturn(responseBytes);
     when(response.code()).thenReturn(200);
+    when(response.request()).thenReturn(new Request.Builder().url(TEST_URL).build());
     when(response.header("content-type")).thenReturn("application/json");
     when(httpClient.executeRequest(any(Request.class))).thenReturn(response);
 
@@ -83,6 +84,7 @@ class HttpRequestExecutorTest {
     assertThat(result.asResponseEntity().getStatusCode().value()).isEqualTo(200);
     assertThat(UpstreamContentType.current()).isEqualTo("application/json");
     assertThat(result.asResponseEntity().getBody()).isEqualTo(responseBytes);
+    assertThat(((RequestExecutorResponseImpl<?>) result).getUpstreamUrl()).isEqualTo(TEST_URL);
   }
 
   @Test
@@ -96,6 +98,7 @@ class HttpRequestExecutorTest {
     when(response.body()).thenReturn(responseBody);
     when(responseBody.bytes()).thenReturn(responseBytes);
     when(response.code()).thenReturn(200);
+    when(response.request()).thenReturn(new Request.Builder().url(TEST_URL).build());
     when(response.header("content-type")).thenReturn("application/json");
     when(httpClient.executeRequest(any(Request.class))).thenReturn(response);
 
@@ -132,6 +135,7 @@ class HttpRequestExecutorTest {
     when(response.body()).thenReturn(responseBody);
     when(responseBody.bytes()).thenReturn(new byte[0]);
     when(response.code()).thenReturn(200);
+    when(response.request()).thenReturn(new Request.Builder().url(TEST_URL).build());
     when(httpClient.executeRequest(any(Request.class))).thenReturn(response);
 
     httpRequestExecutor.execute();
@@ -157,6 +161,7 @@ class HttpRequestExecutorTest {
     httpRequestExecutor.setUrl(TEST_URL);
     when(response.body()).thenReturn(null);
     when(response.code()).thenReturn(204);
+    when(response.request()).thenReturn(new Request.Builder().url(TEST_URL).build());
     when(response.header("content-type")).thenReturn("text/plain");
     when(httpClient.executeRequest(any(Request.class))).thenReturn(response);
 
