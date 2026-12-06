@@ -31,25 +31,19 @@ async function createNodeWithStyle(request: APIRequestContext, createdResources:
   createdResources.push({ collection: 'cartographies', id: cartographyId });
   const cartography = `${API}/cartographies/${cartographyId}`;
   await post(request, 'cartography-styles', { name: 'default', title: 'default', defaultStyle: true, cartography });
-  const altStyleId = await post(request, 'cartography-styles', {
-    name: 'alt',
-    title: 'alt',
-    defaultStyle: false,
-    cartography,
-  });
+  await post(request, 'cartography-styles', { name: 'alt', title: 'alt', defaultStyle: false, cartography });
 
   const treeId = await post(request, 'trees', { name: uniqueValue('e2e-node-style-tree'), type: 'cartography' });
   createdResources.push({ collection: 'trees', id: treeId });
-  const nodeName = uniqueValue('e2e-node-style-leaf');
   const nodeId = await post(request, 'tree-nodes', {
-    name: nodeName,
+    name: uniqueValue('e2e-node-style-leaf'),
     type: 'cartography',
     order: 0,
     tree: `${API}/trees/${treeId}`,
     cartography,
     style: 'alt',
   });
-  return { cartographyId, altStyleId, treeId, nodeId, nodeName };
+  return { treeId, nodeId };
 }
 
 async function openTree(page: Page, treeId: number): Promise<void> {
@@ -80,20 +74,11 @@ test('the tree node Style field lists the layer styles and shows the stored one'
   await expect(page.getByRole('option')).toHaveText(['default', 'alt']);
 });
 
-test('the tree form warns about a node whose style its layer no longer has', async ({
-  page,
-  request,
-  createdResources,
-}) => {
-  const { cartographyId, altStyleId, treeId, nodeName } = await createNodeWithStyle(request, createdResources);
-  // Unlinking a style from its layer skips the in-use check that DELETE /cartography-styles/{id} runs.
-  const unlink = await request.delete(`/backend/api/cartographies/${cartographyId}/styles/${altStyleId}`, {
-    headers: JSON_HEADERS,
-  });
-  expect(unlink.ok(), `unlink style: ${unlink.status()} ${await unlink.text()}`).toBeTruthy();
-
-  await openTree(page, treeId);
+// Fixture e2e/fixtures/30_tree_node_removed_style_e2e.yaml: the API no longer creates this state.
+test('the tree form warns about a node whose style its layer no longer has', async ({ page }) => {
+  test.skip(!!process.env.SITMUN_E2E_DATASOURCE_URL, 'an external database does not load the E2E fixtures');
+  await openTree(page, 19900);
   const alerts = page.locator('app-entity-form-alerts');
-  await expect(alerts).toContainText(nodeName);
+  await expect(alerts).toContainText('E2E node with a removed style');
   await expect(alerts).toContainText('no longer has');
 });

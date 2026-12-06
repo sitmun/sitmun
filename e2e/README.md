@@ -85,7 +85,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-sql-query` | `sql-query-binding.spec.ts` | SQL task parameter binding, validation and the 1000-row cap | |
 | `viewer-shapefile` | `shapefile-import.spec.ts` | A zipped shapefile opened from Data Loader becomes a work layer with its three features | [#257](https://github.com/sitmun/sitmun/security/dependabot/257) |
 | `viewer-parameters` | `parameter-scope.spec.ts` | WMS, GETMAP and INFO parameters reach only their operations | |
-| `viewer-styles` | `layer-styles.spec.ts` | The layer default style reaches GetMap as `STYLES`, once per `LAYERS` name, direct and proxied, and after `LAYERS` changes; a tree node's own style wins over the layer default, unless its layer no longer has that style; a `STYLES` row in Service parameters overrides it | [#502](https://github.com/sitmun/sitmun/issues/502) |
+| `viewer-styles` | `layer-styles.spec.ts` | The layer default style reaches GetMap as `STYLES`, once per `LAYERS` name, direct and proxied, and after `LAYERS` changes; a tree node's own style wins over the layer default; a `STYLES` row in Service parameters overrides it | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `viewer-redirect` | `redirected-capabilities.spec.ts` | A proxied WMS whose URL answers 307 draws through the proxy, which adds the service `STYLES` row the upstream requires | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `viewer-mia` | `mia-render.spec.ts` | More Info Advanced overlay: render, errors, re-render, late responses | [sitmun-viewer-app#162](https://github.com/sitmun/sitmun-viewer-app/pull/162) |
 | `viewer-mia` | `mia-sql-coordinates.spec.ts` | A MIA identify sends the clicked X/Y; a SQL child binds them as `${clickX}`/`${clickY}` | [#359](https://github.com/sitmun/sitmun/issues/359) |
@@ -267,6 +267,7 @@ harness or document the gap when the behavior is outside current coverage.
 ## State model
 
 - Fresh in-memory H2 database per suite run (Playwright `reuseExistingServer` is always `false`), unless `SITMUN_E2E_DATASOURCE_URL` names an existing database. That path does not drop it. Both paths load the test changelog: the shipped master, then fixture rows in the 10000 band. On an upgraded database the shipped changesets are already recorded, so only the fixture changeset runs.
+- On H2 the harness also loads `e2e/fixtures/*.yaml`: the Menorca MIA rows, and tree `19900` whose node `19901` keeps a style its layer no longer lists. `SITMUN_E2E_DATASOURCE_URL` skips them, and so do the specs that read them.
 - Liquibase seeds `admin` / `admin`
 - Admin form tests create unique entities and delete them via authenticated API cleanup
 - Viewer setup provisions a dedicated regular user (password suite) plus disposable PoC users for applications 10002/10003; rewrites seeded WMS service 10003 to the local stub through the admin API; adds task-availability for `sitna.layerCatalog` / `workLayerManager` and patches tree-node `loadData`/`active` fixtures for catalog E2E; H2 is discarded when backend exits

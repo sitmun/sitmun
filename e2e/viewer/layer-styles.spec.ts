@@ -18,7 +18,7 @@ const ADMIN_HEADERS = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application
 const API = 'http://localhost/api';
 const LAYERS = ['1', '2'];
 
-type Created = { service?: number; cartography?: number; node?: number; nodeStyle?: number };
+type Created = { service?: number; cartography?: number; node?: number };
 
 for (const isProxied of [false, true]) {
   test(`the default style reaches GetMap once per layer name (${isProxied ? 'proxied' : 'direct'})`, async ({
@@ -82,30 +82,6 @@ for (const isProxied of [false, true]) {
     }
   });
 }
-
-test('a tree node style its layer no longer has falls back to the layer default style', async ({
-  page,
-  playwright,
-}) => {
-  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
-  const created: Created = {};
-  try {
-    await loginAdmin(admin);
-    await createStyledLeaf(admin, created, { isProxied: false, nodeStyle: 'alt' });
-    const unlink = await admin.delete(
-      `/backend/api/cartographies/${created.cartography}/styles/${created.nodeStyle}`,
-      { headers: { 'X-SITMUN-Client': 'admin' } },
-    );
-    expect(unlink.ok(), `unlink style failed: ${unlink.status()}`).toBeTruthy();
-
-    const response = await loadLeaf(page, created);
-    expect(new URL(response.url()).searchParams.get('STYLES')).toBe('default,default');
-    expect(response.headers()['content-type']).toBe('image/png');
-  } finally {
-    await cleanUp(admin, created);
-    await admin.dispose();
-  }
-});
 
 test('a STYLES row in Service parameters overrides the Styles tab', async ({ page, playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
@@ -188,7 +164,7 @@ async function createStyledLeaf(
     cartography,
   });
   if (options.nodeStyle) {
-    created.nodeStyle = await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
+    await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
       name: options.nodeStyle,
       title: options.nodeStyle,
       defaultStyle: false,

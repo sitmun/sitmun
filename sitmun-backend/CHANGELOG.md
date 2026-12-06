@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Profile**: A WMS layer publishes `style`, the name of the style marked **Default style** on its **Styles** tab. The viewer sends it as `STYLES` in GetMap ([#502](https://github.com/sitmun/sitmun/issues/502)). WMTS and WFS layers, and layers with no default style, publish none.
 - **Profile**: A tree node on a WMS layer publishes `style`, the style picked in its **Style** field. Blank or non-WMS nodes, and nodes whose style their layer no longer lists, publish none ([#502](https://github.com/sitmun/sitmun/issues/502)).
-- **Trees**: The `view` projection of a tree node has `warnings` for administrators. `entity.tree.warning.node-style-not-in-layer` marks a node whose style its layer no longer lists, which `DELETE /api/cartographies/{id}/styles/{styleId}` allows ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Trees**: The `view` projection of a tree node has `warnings` for administrators. `entity.tree.warning.node-style-not-in-layer` marks a node whose style its layer no longer lists, as data saved before the API refused that can hold ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Translations**: A layer style's title and description take translations, like other translatable fields ([#502](https://github.com/sitmun/sitmun/issues/502)).
 
 - **Database**: A database installed at 1.1.1, 1.2.0, or 1.2.1 upgrades to the current version, on PostgreSQL and Oracle 23ai. `releases/1.2.2.yaml` converts it to the 1.2.2 layout first: column rules, keys, task-type names, and changelog rows. It stops before changing anything, naming the columns, when a column that becomes required is empty. Tested on installs of those versions' demo data only.
