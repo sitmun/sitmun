@@ -50,7 +50,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/template-default-language.spec.ts` | Plantilla `<t>` enrollment and preview follow `language.default` | |
 | `forms/language-default.spec.ts` | Cancelling **Set as Default** leaves `language.default` unchanged | |
 | `forms/language-order.spec.ts` | A disabled or reordered language changes the login menu | |
-| `forms/literal-translation-form.spec.ts` | Literal translations grid: create and reload | |
+| `forms/literal-translation-form.spec.ts` | Literal translations grid: create and reload; rows select only through the checkbox column, with no header select-all; loading overlay while a search loads, then the no-data overlay | [#159](https://github.com/sitmun/sitmun/issues/159) |
 
 ### Viewer (`pnpm run e2e:viewer`)
 
