@@ -33,7 +33,8 @@ export interface ProfileLayerRef {
 }
 
 export function encodeMapState(snapshot: MapViewSnapshot): string {
-  const binary = unescape(encodeURIComponent(JSON.stringify(snapshot)));
+  const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
@@ -42,7 +43,8 @@ export function decodeMapState(token: string): MapViewSnapshot | null {
     const padded = token.replace(/-/g, '+').replace(/_/g, '/');
     const pad =
       padded.length % 4 === 0 ? '' : '='.repeat(4 - (padded.length % 4));
-    const json = decodeURIComponent(escape(atob(padded + pad)));
+    const bytes = Uint8Array.from(atob(padded + pad), (char) => char.charCodeAt(0));
+    const json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     const value = JSON.parse(json) as MapViewSnapshot;
     if (!isExtent(value?.ext)) {
       return null;

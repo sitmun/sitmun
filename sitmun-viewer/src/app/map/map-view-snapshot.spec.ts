@@ -5,6 +5,7 @@ import {
   buildMapStateUrl,
   decodeMapState,
   encodeMapState,
+  MapViewSnapshot,
   layerDeltas,
   layerOrder,
   profileLayerIdForBase,
@@ -67,6 +68,18 @@ describe('map view snapshot', () => {
       vw3: { cp: [0, 0, 1] }
     });
     expect(decodeMapState(encodeMapState(snapshot))).toEqual(snapshot);
+  });
+
+  it('writes non-ASCII text as URL-safe base64 of its UTF-8 bytes', () => {
+    const snapshot = { ext: [1, 2, 3, 4], feature: { label: 'Plaça Major ñ 名 🗺' } };
+    const token =
+      'eyJleHQiOlsxLDIsMyw0XSwiZmVhdHVyZSI6eyJsYWJlbCI6IlBsYcOnYSBNYWpvciDDsSDlkI0g8J-XuiJ9fQ';
+    expect(encodeMapState(snapshot as MapViewSnapshot)).toBe(token);
+    expect(decodeMapState(token)).toEqual(snapshot);
+  });
+
+  it('rejects a token that is not UTF-8', () => {
+    expect(decodeMapState('__4')).toBeNull();
   });
 
   it('rejects a token without an extent', () => {
