@@ -1,4 +1,5 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -49,8 +50,10 @@ describe('QueryExecutionCardComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [QueryExecutionCardComponent],
-      imports: [HttpClientTestingModule, ReactiveFormsModule, MatCardModule, MatButtonModule, MatIconModule, TranslatePipe],
+      imports: [ReactiveFormsModule, MatCardModule, MatButtonModule, MatIconModule, TranslatePipe],
       providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
       provideTranslateService(),{ provide: TaskTemplatePreviewService, useValue: previewService }],
     }).compileComponents();
 

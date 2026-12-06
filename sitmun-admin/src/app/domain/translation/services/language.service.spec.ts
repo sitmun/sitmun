@@ -1,4 +1,5 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { ResourceService } from '@app/core/hal/resource/resource.service';
@@ -18,8 +19,9 @@ describe('LanguageService', () => {
     mockResourceService.getResourceUrl.mockReturnValue('http://localhost:8080/api');
 
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         LanguageService,
         { provide: ResourceService, useValue: mockResourceService }
       ]

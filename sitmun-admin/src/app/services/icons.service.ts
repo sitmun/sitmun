@@ -138,7 +138,7 @@ export class IconsService {
 }
 
 /**
- * Factory function for APP_INITIALIZER to load icons before app starts
+ * Factory function for `provideAppInitializer` to load icons before app starts
  */
 export function initializeIcons(
   iconsService: IconsService

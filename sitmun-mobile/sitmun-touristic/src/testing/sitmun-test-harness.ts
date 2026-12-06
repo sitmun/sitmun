@@ -16,8 +16,7 @@ import {
   BrowserTestingModule,
   platformBrowserTesting,
 } from '@angular/platform-browser/testing';
-import { ActivatedRoute, Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 
 import { IonicModule } from '@ionic/angular';
 
@@ -108,9 +107,9 @@ const OVERLAY_SCHEMAS = [CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA];
   imports: [
     IonicModule.forRoot(),
     TranslatePipe,
-    RouterTestingModule.withRoutes([]),
   ],
   providers: [
+      provideRouter([]),
       provideTranslateService({
       fallbackLang: 'ca',
       loader: provideTranslateLoader(TranslateNoOpLoader),
