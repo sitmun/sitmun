@@ -44,7 +44,15 @@ env:
 
 jobs:
   e2e:
-    name: E2E ${{ inputs.title }}
+    name: E2E ${{ matrix.title }}
+    # setup-gradle keys the Gradle User Home cache by job id and matrix. A
+    # one-entry matrix gives each suite its own entry, so mobile_web keeps the
+    # sitmun-mbtiles jars instead of restoring another suite's dependencies.
+    strategy:
+      matrix:
+        include:
+          - suite: ${{ inputs.suite }}
+            title: ${{ inputs.title }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.suite == 'mobile_android' && 120 || (inputs.suite == 'mia' || inputs.suite == 'mobile_web') && 60 || 45 }}
     steps:
