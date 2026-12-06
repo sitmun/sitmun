@@ -57,6 +57,8 @@ module.exports = tseslint.config(
             { pattern: "@angular/**", group: "external", position: "before" },
             { pattern: "@ionic/**", group: "external", position: "before" },
             { pattern: "@capacitor/**", group: "external", position: "before" },
+            { pattern: "@app/**", group: "internal" },
+            { pattern: "@environments/**", group: "internal" },
           ],
           pathGroupsExcludedImportTypes: ["builtin"],
           "newlines-between": "always",

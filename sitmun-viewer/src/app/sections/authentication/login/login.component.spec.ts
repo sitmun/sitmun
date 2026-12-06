@@ -12,7 +12,8 @@ import { PrimaryButtonComponent } from '@ui/components/primary-button/primary-bu
 import { SecondaryButtonComponent } from '@ui/components/secondary-button/secondary-button.component';
 import { of, throwError } from 'rxjs';
 
-import { NotificationService } from '../../../notifications/services/NotificationService';
+import { NotificationService } from '@app/notifications/services/NotificationService';
+
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent', () => {

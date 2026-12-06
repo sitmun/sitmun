@@ -20,7 +20,8 @@ import { DashboardSearchboxComponent } from '@ui/components/dashboard/dashboard-
 import { OpenModalService } from '@ui/modal/service/open-modal.service';
 import { of } from 'rxjs';
 
-import { AppConfigService } from '../../../services/app-config.service';
+import { AppConfigService } from '@app/services/app-config.service';
+
 import { DashboardComponent } from './dashboard.component';
 
 describe('DashboardComponent', () => {

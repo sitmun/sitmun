@@ -19,12 +19,13 @@ import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 
-import { environment } from '../../../../environments/environment';
-import { ErrorTrackingService } from '../../../services/error-tracking.service';
 import {
   LanguageDTO,
   LanguageService
-} from '../../../services/language.service';
+} from '@app/services/language.service';
+
+import { environment } from '../../../../environments/environment';
+import { ErrorTrackingService } from '../../../services/error-tracking.service';
 import { SidebarManagerService } from '../../../services/sidebar-manager.service';
 import {
   AboutDialogComponent,

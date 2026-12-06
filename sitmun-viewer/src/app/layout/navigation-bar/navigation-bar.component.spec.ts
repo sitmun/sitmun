@@ -19,9 +19,10 @@ import { TranslateNoOpLoader, TranslatePipe, provideTranslateLoader, provideTran
 import { MenuComponent } from '@ui/components/menu/menu.component';
 import { BehaviorSubject, of } from 'rxjs';
 
+import { ErrorTrackingService } from '@app/services/error-tracking.service';
+import { LanguageService } from '@app/services/language.service';
+
 import { MessageBoxService } from '../../../util/message-box-service';
-import { ErrorTrackingService } from '../../services/error-tracking.service';
-import { LanguageService } from '../../services/language.service';
 import { NavigationBarComponent } from './navigation-bar.component';
 
 describe('NavigationBarComponent', () => {

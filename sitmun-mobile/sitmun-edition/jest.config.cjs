@@ -5,6 +5,10 @@ module.exports = {
   restoreMocks: true,
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
+  moduleNameMapper: {
+    '^@app/(.*)$': '<rootDir>/src/app/$1',
+    '^@environments/(.*)$': '<rootDir>/src/environments/$1',
+  },
   transformIgnorePatterns: [
     'node_modules/(?!.*\\.mjs$|@angular|@ionic|@stencil|ionicons|@capacitor|rxjs)',
   ],

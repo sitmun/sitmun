@@ -6,8 +6,8 @@ import { AnimationController, IonicModule } from "@ionic/angular";
 
 import { TranslatePipe } from "@ngx-translate/core";
 
-import { DatabaseService } from "../../services/database.service";
-import { LanguageService } from "../../services/language.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
 
 @Component({
   selector: "app-profile-modal",

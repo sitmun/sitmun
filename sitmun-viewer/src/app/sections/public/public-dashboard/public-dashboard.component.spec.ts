@@ -11,7 +11,8 @@ import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { OpenModalService } from '@ui/modal/service/open-modal.service';
 import { of } from 'rxjs';
 
-import { AppConfigService } from '../../../services/app-config.service';
+import { AppConfigService } from '@app/services/app-config.service';
+
 import { PublicDashboardComponent } from './public-dashboard.component';
 
 describe('PublicDashboardComponent', () => {

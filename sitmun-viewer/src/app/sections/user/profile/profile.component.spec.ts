@@ -15,7 +15,8 @@ import { ProfileInformationComponent } from '@ui/components/profile-information/
 import { ReturnButtonComponent } from '@ui/components/return-button/return-button.component';
 import { of } from 'rxjs';
 
-import { NotificationService } from '../../../notifications/services/NotificationService';
+import { NotificationService } from '@app/notifications/services/NotificationService';
+
 import { ProfileComponent } from './profile.component';
 
 const en = JSON.parse(

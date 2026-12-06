@@ -15,7 +15,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { Subject, forkJoin } from 'rxjs';
 import { finalize, switchMap, takeUntil } from 'rxjs/operators';
 
-import { filterDashboardItemsByKeyword } from '../../../../utils/dashboard-filter.util';
+import { filterDashboardItemsByKeyword } from '@app/utils/dashboard-filter.util';
 
 @Component({
   standalone: false,

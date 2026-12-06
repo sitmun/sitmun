@@ -33,13 +33,14 @@ import { MenuComponent } from '@ui/components/menu/menu.component';
 import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { MessageBoxService } from '../../../util/message-box-service';
-import { toLanguageIsoCode } from '../../services/language-iso';
+import { toLanguageIsoCode } from '@app/services/language-iso';
 import {
   LanguageDTO,
   LanguageService
-} from '../../services/language.service';
-import { resolveUiLanguage } from '../../services/ui-language.resolver';
+} from '@app/services/language.service';
+import { resolveUiLanguage } from '@app/services/ui-language.resolver';
+
+import { MessageBoxService } from '../../../util/message-box-service';
 
 
 @Component({

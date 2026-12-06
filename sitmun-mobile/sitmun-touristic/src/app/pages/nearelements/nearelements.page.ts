@@ -6,11 +6,11 @@ import { LoadingController } from "@ionic/angular";
 import {
   AuthorizationService,
   Node,
-} from "../../services/authorization.service";
-import { DatabaseService } from "../../services/database.service";
-import { LanguageService } from "../../services/language.service";
-import { RequestService } from "../../services/request.service";
-import { RoutingService } from "../../services/routing.service";
+} from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { RequestService } from "@app/services/request.service";
+import { RoutingService } from "@app/services/routing.service";
 
 @Component({
   selector: "app-nearelements",

@@ -9,7 +9,8 @@ import { create } from 'xmlbuilder2';
 import { XMLBuilder } from 'xmlbuilder2/lib/interfaces';
 import * as xpath from 'xpath';
 
-import { environment } from '../../environments/environment';
+import { environment } from '@environments/environment';
+
 import { DatabaseService } from './database.service';
 import { LanguageService } from './language.service';
 import { MapaService } from './mapa.service';

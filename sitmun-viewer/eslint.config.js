@@ -42,6 +42,15 @@ module.exports = tseslint.config(
         "error",
         { type: "element", prefix: "app", style: "kebab-case" },
       ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: ["api", "auth", "config", "sections", "ui"].map((dir) => ({
+            group: [`@app/${dir}`, `@app/${dir}/**`],
+            message: `Import from @${dir}/ instead.`,
+          })),
+        },
+      ],
       "sort-imports": "off",
       "import/order": [
         "error",

@@ -4,7 +4,8 @@ import { ToastController } from '@ionic/angular';
 
 import { Geolocation } from '@capacitor/geolocation';
 
-import { constants } from '../../environments/constants';
+import { constants } from '@environments/constants';
+
 import { DatabaseService } from './database.service';
 import { FeatureInfoService } from './feature-info.service';
 import { LanguageService } from './language.service';

@@ -28,19 +28,20 @@ import {
   tap
 } from 'rxjs/operators';
 
-import { LayerCatalogControlHandler } from '../../../../controls/handlers/layer-catalog-control.handler';
-import { ShareControlHandler } from '../../../../controls/handlers/share-control.handler';
-import { AppConfigService } from '../../../../services/app-config.service';
-import { ConfigLookupService } from '../../../../services/config-lookup.service';
-import { ControlRegistryService } from '../../../../services/control-registry.service';
-import { LanguageService } from '../../../../services/language.service';
-import { MapConfigurationService } from '../../../../services/map-configuration.service';
-import { MapInterfaceService } from '../../../../services/map-interface.service';
-import { MapServiceWorkerService } from '../../../../services/map-service-worker.service';
-import { MoreInfoAdvancedService } from '../../../../services/more-info-advanced.service';
-import { SitnaApiService } from '../../../../services/sitna-api.service';
-import { SitnaBaseLayerGuard } from '../../../../services/sitna-base-layer-guard.service';
-import { ToolsPanelSplitterService } from '../../../../services/tools-panel-splitter.service';
+import { LayerCatalogControlHandler } from '@app/controls/handlers/layer-catalog-control.handler';
+import { ShareControlHandler } from '@app/controls/handlers/share-control.handler';
+import { AppConfigService } from '@app/services/app-config.service';
+import { ConfigLookupService } from '@app/services/config-lookup.service';
+import { ControlRegistryService } from '@app/services/control-registry.service';
+import { LanguageService } from '@app/services/language.service';
+import { MapConfigurationService } from '@app/services/map-configuration.service';
+import { MapInterfaceService } from '@app/services/map-interface.service';
+import { MapServiceWorkerService } from '@app/services/map-service-worker.service';
+import { MoreInfoAdvancedService } from '@app/services/more-info-advanced.service';
+import { SitnaApiService } from '@app/services/sitna-api.service';
+import { SitnaBaseLayerGuard } from '@app/services/sitna-base-layer-guard.service';
+import { ToolsPanelSplitterService } from '@app/services/tools-panel-splitter.service';
+
 import { mapConfigurationErrorKey } from './map-configuration-error';
 
 const MAP_LOAD_TIMEOUT_MS = 30_000;

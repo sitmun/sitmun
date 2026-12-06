@@ -13,7 +13,8 @@ import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { DashboardItemComponent } from '@ui/components/dashboard/dashboard-item/dashboard-item.component';
 import { DashboardTerritorySelectionDialogComponent } from '@ui/components/dashboard/dashboard-territory-selection-dialog/dashboard-territory-selection-dialog.component';
 
-import { AppConfigService } from '../../../../services/app-config.service';
+import { AppConfigService } from '@app/services/app-config.service';
+
 import { DashboardItemsComponent } from './dashboard-items.component';
 
 // Mock IntersectionObserver for tests
