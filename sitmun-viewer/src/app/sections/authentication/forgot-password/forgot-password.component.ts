@@ -8,7 +8,8 @@ import {
 import { ResetPasswordService } from '@auth/services/resetPassword.service';
 import { NavigationPath } from '@config/app.config';
 import { TranslateService } from '@ngx-translate/core';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
+
+import { NotificationService } from '@app/notifications/services/NotificationService';
 
 import { AuthenticationService } from './../../../auth/services/authentication.service';
 

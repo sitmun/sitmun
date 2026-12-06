@@ -16,11 +16,12 @@ import {
   IOSSettings,
 } from "capacitor-native-settings";
 import { firstValueFrom } from "rxjs";
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { InstancesService } from "src/app/services/instances.service";
-import { LanguageService } from "src/app/services/language.service";
-import { RoutingService } from "src/app/services/routing.service";
+
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { InstancesService } from "@app/services/instances.service";
+import { LanguageService } from "@app/services/language.service";
+import { RoutingService } from "@app/services/routing.service";
 
 const LABELS: Record<string, string> = {
   title: "exit.title",

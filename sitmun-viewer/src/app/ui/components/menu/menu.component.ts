@@ -17,10 +17,12 @@ import { CustomDetails } from '@api/services/user.service';
 import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+
+
 import {
   LanguageDTO,
   LanguageService
-} from 'src/app/services/language.service';
+} from '@app/services/language.service';
 
 import { environment } from '../../../../environments/environment';
 import { ErrorTrackingService } from '../../../services/error-tracking.service';

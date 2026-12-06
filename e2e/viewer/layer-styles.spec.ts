@@ -62,6 +62,27 @@ for (const isProxied of [false, true]) {
   });
 }
 
+for (const isProxied of [false, true]) {
+  test(`a tree node style overrides the layer default style (${isProxied ? 'proxied' : 'direct'})`, async ({
+    page,
+    playwright,
+  }) => {
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const created: Created = {};
+    try {
+      await loginAdmin(admin);
+      await createStyledLeaf(admin, created, { isProxied, nodeStyle: 'alt' });
+
+      const response = await loadLeaf(page, created);
+      expect(new URL(response.url()).searchParams.get('STYLES')).toBe('alt,alt');
+      expect(response.headers()['content-type']).toBe('image/png');
+    } finally {
+      await cleanUp(admin, created);
+      await admin.dispose();
+    }
+  });
+}
+
 test('a STYLES row in Service parameters overrides the Styles tab', async ({ page, playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
   const created: Created = {};
@@ -115,7 +136,7 @@ async function loginAdmin(admin: APIRequestContext): Promise<void> {
 async function createStyledLeaf(
   admin: APIRequestContext,
   created: Created,
-  options: { isProxied: boolean; stylesRow?: string },
+  options: { isProxied: boolean; stylesRow?: string; nodeStyle?: string },
 ): Promise<void> {
   const title = `E2E styled WMS ${Date.now()}`;
   created.service = await create(admin, '/backend/api/services', 'services', {
@@ -142,6 +163,14 @@ async function createStyledLeaf(
     defaultStyle: true,
     cartography,
   });
+  if (options.nodeStyle) {
+    await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
+      name: options.nodeStyle,
+      title: options.nodeStyle,
+      defaultStyle: false,
+      cartography,
+    });
+  }
   if (options.stylesRow) {
     await create(
       admin,
@@ -160,6 +189,7 @@ async function createStyledLeaf(
     tree: `${API}/trees/${APP_ID}`,
     parent: `${API}/tree-nodes/${CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID}`,
     cartography,
+    style: options.nodeStyle,
   });
 }
 

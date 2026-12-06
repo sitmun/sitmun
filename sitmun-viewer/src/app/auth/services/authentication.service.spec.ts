@@ -17,7 +17,8 @@ import { AUTH_CONFIG_DI } from '@auth/authentication.options';
 import { CustomAuthConfig, NavigationPath } from '@config/app.config';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { NEVER } from 'rxjs';
-import { environment } from 'src/environments/environment';
+
+import { environment } from '@environments/environment';
 
 import { NotificationService } from '../../notifications/services/NotificationService';
 import { SUPPRESS_AUTH_REDIRECT_ON_401 } from './auth-http-context';

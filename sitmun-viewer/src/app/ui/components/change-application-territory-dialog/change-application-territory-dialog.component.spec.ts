@@ -14,8 +14,9 @@ import { Router } from '@angular/router';
 import { CommonService } from '@api/services/common.service';
 import { TranslateNoOpLoader, TranslatePipe, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
-import { AppConfigService } from 'src/app/services/app-config.service';
+
+import { NotificationService } from '@app/notifications/services/NotificationService';
+import { AppConfigService } from '@app/services/app-config.service';
 
 import { SelectableListComponent } from '../selectable-list/selectable-list.component';
 import { ChangeApplicationTerritoryDialogComponent } from './change-application-territory-dialog.component';

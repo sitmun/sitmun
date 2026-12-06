@@ -106,6 +106,8 @@ export class TreeNodeProjection extends Resource {
   filterable: boolean;
   mapping: Map<string, any>;
   loadData: boolean;
+  /** Admin-only warning i18n keys computed by the backend. */
+  warnings?: string[];
 
   /**
    * Creates a new TreeNodeProjection instance copying only the properties declared in TreeNodeProjection and Resource classes
@@ -122,7 +124,7 @@ export class TreeNodeProjection extends Resource {
       'filterGetFeatureInfo', 'queryableActive', 'filterSelectable', 'isFolder',
       'cartographyName', 'cartographyId', 'taskName', 'taskId', 'treeId',
       'treeName', 'style', 'image', 'imageName', 'viewMode', 'filterable', 'mapping',
-      'loadData'
+      'loadData', 'warnings'
     ];
     propertiesToCopy.forEach(prop => {
       if (source[prop] !== undefined) {

@@ -11,8 +11,8 @@ export function writeH2Changelog(stackRoot, options = {}) {
     stackRoot,
     'sitmun-backend/src/test/resources/db/changelog-test',
   );
-  const menorca = join(stackRoot, 'e2e/fixtures/20_menorca_solrustic_mia_e2e.yaml');
-  for (const file of [testDir, menorca]) {
+  const fixtures = ['20_menorca_solrustic_mia_e2e.yaml', '30_tree_node_removed_style_e2e.yaml'];
+  for (const file of [testDir, ...fixtures.map((name) => join(stackRoot, 'e2e/fixtures', name))]) {
     if (!existsSync(file)) {
       throw new Error(`Liquibase changelog missing at ${file}`);
     }
@@ -21,7 +21,7 @@ export function writeH2Changelog(stackRoot, options = {}) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   cpSync(testDir, join(dir, 'changelog-test'), { recursive: true });
-  cpSync(menorca, join(dir, '20_menorca_solrustic_mia_e2e.yaml'));
+  for (const name of fixtures) cpSync(join(stackRoot, 'e2e/fixtures', name), join(dir, name));
   const wrapper = join(dir, 'db.changelog-e2e.yaml');
   const lines = [
     'databaseChangeLog:',
@@ -42,12 +42,10 @@ export function writeH2Changelog(stackRoot, options = {}) {
       "            sql: \"UPDATE stm_user SET use_pwd = NULL WHERE use_user = 'admin'\"",
     );
   }
-  lines.push(
-    '  - include:',
-    '      file: 20_menorca_solrustic_mia_e2e.yaml',
-    '      relativeToChangelogFile: true',
-    '',
-  );
+  for (const name of fixtures) {
+    lines.push('  - include:', `      file: ${name}`, '      relativeToChangelogFile: true');
+  }
+  lines.push('');
   writeFileSync(wrapper, lines.join('\n'));
   return wrapper;
 }

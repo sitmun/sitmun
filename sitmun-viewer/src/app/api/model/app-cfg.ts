@@ -206,6 +206,8 @@ export interface AppNodeInfo {
    * {@code queryableFeatureEnabled}.
    */
   queryableActive?: boolean;
+  /** WMS leaf only: the node's style among its layer's styles; wins over `AppLayer.style`. */
+  style?: string;
   isRadio: boolean;
   children: string[];
   order: number;

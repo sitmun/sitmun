@@ -279,6 +279,10 @@ describe('MessagesInterceptor', () => {
         'entity.tree-node.plural': 'Tree nodes',
         'backend.error.data-integrity-violation.constraint.full':
           'Cannot {{operation}} {{entityType}} "{{entityName}}" because it is being used by {{referencingEntityName}}',
+        'backend.error.data-integrity-violation.constraint.named':
+          'Cannot {{operation}} "{{entityName}}" because it is being used by {{referencingEntityName}}',
+        'backend.error.data-integrity-violation.constraint.minimal':
+          'Cannot complete this {{operation}} because of database constraints',
         'backend.error.data-integrity-violation.conflict':
           'A resource with this value already exists',
       });
@@ -314,6 +318,31 @@ describe('MessagesInterceptor', () => {
 
       const req = httpMock.expectOne(url);
       req.flush(errorBody, { status: 422, statusText: 'Unprocessable Entity' });
+    });
+
+    it('should name the entity and its referencing entity when the entity type is unknown', () => {
+      const showErrorSpy = jest.spyOn(notificationService, 'showError');
+      const url = '/api/cartography-styles/7';
+      const context = new HttpContext().set(ENTITY_NAME_KEY, 'e2e-style');
+      const errorBody = {
+        type: 'https://sitmun.org/problems/data-integrity-violation',
+        status: 422,
+        title: 'Unprocessable Entity',
+        detail: 'Cartography Style in use',
+        instance: url,
+        properties: {
+          referencingEntityTranslationKey: 'entity.tree-node.plural',
+        },
+      };
+
+      httpClient.delete(url, { context }).subscribe({ error: () => undefined });
+      httpMock.expectOne(url).flush(errorBody, { status: 422, statusText: 'Unprocessable Entity' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith(
+        'common.error.validationError',
+        'Cannot delete "e2e-style" because it is being used by Tree nodes',
+        true,
+      );
     });
 
     it('should toast 409 conflict for data-integrity-violation duplicates', (done) => {

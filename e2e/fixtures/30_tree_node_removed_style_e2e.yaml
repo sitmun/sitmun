@@ -1,0 +1,32 @@
+databaseChangeLog:
+  # A tree node whose style its layer no longer lists, as data from before the API refused it (#502).
+  # Layer 10001 lists `Style A` and `Style B`. The tree is in no application.
+  - changeSet:
+      id: 30_tree_node_removed_style
+      author: sitmun
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM STM_TREE WHERE TRE_ID = 19900
+      changes:
+        - insert:
+            tableName: STM_TREE
+            columns:
+              - column: { name: TRE_ID, valueNumeric: 19900 }
+              - column: { name: TRE_NAME, value: "E2E removed node style" }
+              - column: { name: TRE_TYPE, value: cartography }
+        - insert:
+            tableName: STM_TREE_NOD
+            columns:
+              - column: { name: TNO_ID, valueNumeric: 19901 }
+              - column: { name: TNO_NAME, value: "E2E node with a removed style" }
+              - column: { name: TNO_DEFAULT, valueBoolean: false }
+              - column: { name: TNO_ORDER, valueNumeric: 1 }
+              - column: { name: TNO_TREEID, valueNumeric: 19900 }
+              - column: { name: TNO_GIID, valueNumeric: 10001 }
+              - column: { name: TNO_STYLE, value: "Removed style" }
+              - column: { name: TNO_RADIO, valueBoolean: false }
+              - column: { name: TNO_ACTIVE, valueBoolean: false }
+              - column: { name: TNO_LOAD_DATA, valueBoolean: false }
+              - column: { name: TNO_TYPE, value: cartography }

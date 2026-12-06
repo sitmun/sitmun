@@ -10,16 +10,16 @@ import { AnimationController, ToastController } from "@ionic/angular";
 
 import { Filesystem, Directory } from "@capacitor/filesystem";
 
-import { applicationListLabel } from "src/app/application-list-label";
-import { ProfileModalComponent } from "src/app/components/profile-modal/profile-modal.component";
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
+import { applicationListLabel } from "@app/application-list-label";
+import { ProfileModalComponent } from "@app/components/profile-modal/profile-modal.component";
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
 import {
   LoginService,
   SessionExpiredError,
-} from "src/app/services/login.service";
-import { NetworkService } from "src/app/services/network.service";
+} from "@app/services/login.service";
+import { NetworkService } from "@app/services/network.service";
 
 
 @Component({

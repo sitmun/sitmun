@@ -1,3 +1,4 @@
+import { Location } from "@angular/common";
 import {
   Component,
   OnInit,
@@ -5,25 +6,28 @@ import {
   ViewChild,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { Location } from "@angular/common";
-import { LanguageService } from "src/app/services/language.service";
-import { MapService } from "src/app/services/map.service";
-import { ActivatedRoute, NavigationExtras, Router } from "@angular/router";
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { TreeNode, TreeviewService } from "src/app/services/treeview.service";
-import { NetworkService } from "src/app/services/network.service";
-import { FeatureChange, WfsService } from "src/app/services/wfs.service";
-import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { ActivatedRoute, NavigationExtras, Router } from "@angular/router";
+
+import { AlertController, LoadingController } from "@ionic/angular";
+
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
+
 import { firstValueFrom, forkJoin } from "rxjs";
-import { DatabaseService } from "src/app/services/database.service";
-import { ProfileModalComponent } from "src/app/components/profile-modal/profile-modal.component";
-import { SessionExpiredError } from "src/app/services/login.service";
+
+import { ProfileModalComponent } from "@app/components/profile-modal/profile-modal.component";
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { LanguageService } from "@app/services/language.service";
+import { SessionExpiredError } from "@app/services/login.service";
+import { MapService } from "@app/services/map.service";
+import { NetworkService } from "@app/services/network.service";
+import { TreeNode, TreeviewService } from "@app/services/treeview.service";
 import {
   classifyUploadFailure,
   UploadFailure,
-} from "src/app/services/upload-failure";
-import { AlertController, LoadingController } from "@ionic/angular";
+} from "@app/services/upload-failure";
+import { FeatureChange, WfsService } from "@app/services/wfs.service";
 
 declare let M: any;
 

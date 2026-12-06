@@ -14,19 +14,20 @@ import { Filesystem, Directory } from "@capacitor/filesystem";
 
 import { CommunityDevice } from "@capacitor-community/device";
 import { firstValueFrom } from "rxjs";
-import { applicationListLabel } from "src/app/application-list-label";
-import { ProfileModalComponent } from "src/app/components/profile-modal/profile-modal.component";
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { InstancesService } from "src/app/services/instances.service";
-import { LanguageService } from "src/app/services/language.service";
-import { SessionExpiredError } from "src/app/services/login.service";
-import { MapService } from "src/app/services/map.service";
-import { NetworkService } from "src/app/services/network.service";
-import { ProxyService } from "src/app/services/proxy.service";
-import { TreeNode, TreeviewService } from "src/app/services/treeview.service";
-import { resolveAgainstBase } from "src/app/services/trusted-origin.util";
-import { WfsService } from "src/app/services/wfs.service";
+
+import { applicationListLabel } from "@app/application-list-label";
+import { ProfileModalComponent } from "@app/components/profile-modal/profile-modal.component";
+import { AuthorizationService } from "@app/services/authorization.service";
+import { DatabaseService } from "@app/services/database.service";
+import { InstancesService } from "@app/services/instances.service";
+import { LanguageService } from "@app/services/language.service";
+import { SessionExpiredError } from "@app/services/login.service";
+import { MapService } from "@app/services/map.service";
+import { NetworkService } from "@app/services/network.service";
+import { ProxyService } from "@app/services/proxy.service";
+import { TreeNode, TreeviewService } from "@app/services/treeview.service";
+import { resolveAgainstBase } from "@app/services/trusted-origin.util";
+import { WfsService } from "@app/services/wfs.service";
 
 import { pollMbtilesJob } from "./mbtiles-job-poll";
 import { groupMbtilesServices } from "./mbtiles-service-groups";

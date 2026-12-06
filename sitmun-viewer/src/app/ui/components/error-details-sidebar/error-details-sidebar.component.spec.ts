@@ -3,8 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
-import { ErrorTrackingService } from 'src/app/services/error-tracking.service';
-import { SidebarManagerService } from 'src/app/services/sidebar-manager.service';
+
+import { ErrorTrackingService } from '@app/services/error-tracking.service';
+import { SidebarManagerService } from '@app/services/sidebar-manager.service';
 
 import { ErrorDetailsSidebarComponent } from './error-details-sidebar.component';
 

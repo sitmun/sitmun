@@ -9,9 +9,10 @@ import {
 } from '@angular/core';
 
 import { takeWhile } from 'rxjs';
-import { INotification } from 'src/app/notifications/models/INotification';
-import { NotificationType } from 'src/app/notifications/models/NotificationType';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
+
+import { INotification } from '@app/notifications/models/INotification';
+import { NotificationType } from '@app/notifications/models/NotificationType';
+import { NotificationService } from '@app/notifications/services/NotificationService';
 
 @Component({
   standalone: false,

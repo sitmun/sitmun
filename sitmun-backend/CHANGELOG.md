@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Profile**: A WMS layer publishes `style`, the name of the style marked **Default style** on its **Styles** tab. The viewer sends it as `STYLES` in GetMap ([#502](https://github.com/sitmun/sitmun/issues/502)). WMTS and WFS layers, and layers with no default style, publish none.
+- **Profile**: A tree node on a WMS layer publishes `style`, the style picked in its **Style** field. Blank or non-WMS nodes, and nodes whose style their layer no longer lists, publish none ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Trees**: The `view` projection of a tree node has `warnings` for administrators. `entity.tree.warning.node-style-not-in-layer` marks a node whose style its layer no longer lists, as data saved before the API refused that can hold ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Translations**: A layer style's title and description take translations, like other translatable fields ([#502](https://github.com/sitmun/sitmun/issues/502)).
 
 - **Database**: A database installed at 1.1.1, 1.2.0, or 1.2.1 upgrades to the current version, on PostgreSQL and Oracle 23ai. `releases/1.2.2.yaml` converts it to the 1.2.2 layout first: column rules, keys, task-type names, and changelog rows. It stops before changing anything, naming the columns, when a column that becomes required is empty. Tested on installs of those versions' demo data only.
@@ -21,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Layer styles**: A style a tree node uses can no longer be moved to another layer or unlinked from its own. `PATCH /api/cartography-styles/{id}` with a new `cartography`, and `PUT` or `DELETE` on `/api/cartography-styles/{id}/cartography`, answer 422 and keep the style. A style no node uses still moves, but the link routes now refuse a name the new layer already has, as `PATCH` does ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Layer styles**: `PUT`, `PATCH` and `DELETE` on `/api/cartographies/{id}/styles` answer 400, so they can no longer delete a style a tree node uses. Change styles through `/api/cartography-styles` ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Client configuration**: `GET /api/config/client/territory` returns each territory's `description`, which the viewer's territory page shows ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **Profile**: A WFS layer with several geometry fields and none marked as the layer geometry publishes the first one by parameter order as `geometryName`. It published the last one. Operators: check layers with several geometry fields and no mark, since the map now draws the first ([#138](https://github.com/sitmun/sitmun/issues/138)).
 - **Database**: An Oracle upgrade from 1.2.x no longer stops with `ORA-01440` when a tree node points at a task. The 1.3.0 upgrade narrows `STM_TREE_NOD.TNO_TASKID` to `NUMBER(10, 0)`, which Oracle refuses on a column with values. `1.3.1-tree-node-task-id-oracle` rebuilds the column first.

@@ -10,11 +10,11 @@
     "esModuleInterop": true,
     "emitDecoratorMetadata": true,
     "paths": {
-      "@app/*": ["src/app/*"],
-      "@app/domain": ["src/app/domain"],
-      "@app/domain/*": ["src/app/domain/*"],
-      "@config": ["src/config.ts"],
-      "@environments/*": ["src/environments/*"]
+      "@app/*": ["./src/app/*"],
+      "@app/domain": ["./src/app/domain"],
+      "@app/domain/*": ["./src/app/domain/*"],
+      "@config": ["./src/config.ts"],
+      "@environments/*": ["./src/environments/*"]
     }
   },
   "files": [

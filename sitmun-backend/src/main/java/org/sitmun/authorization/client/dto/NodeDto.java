@@ -22,6 +22,10 @@ public class NodeDto {
   Boolean queryableActive;
 
   Boolean loadByDefault;
+
+  /** WMS leaf only: the style the node picks among its layer's styles; overrides the layer's. */
+  String style;
+
   String type;
   String viewMode;
   String image;

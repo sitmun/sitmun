@@ -1,5 +1,6 @@
 package org.sitmun.domain.tree.node;
 
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.rest.core.config.Projection;
@@ -110,4 +111,8 @@ public interface TreeNodeProjection {
   /** Tree node mapping */
   @Value("#{target.mapping}")
   Map<String, Object> getMapping();
+
+  /** Warnings for administrators, as i18n keys. */
+  @Value("#{@treeNodeChecksService.getWarnings(target)}")
+  List<String> getWarnings();
 }

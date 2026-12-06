@@ -11,7 +11,8 @@ import { FormFieldInputComponent } from '@ui/components/form-field-input/form-fi
 import { PrimaryButtonComponent } from '@ui/components/primary-button/primary-button.component';
 import { SecondaryButtonComponent } from '@ui/components/secondary-button/secondary-button.component';
 import { of, throwError } from 'rxjs';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
+
+import { NotificationService } from '@app/notifications/services/NotificationService';
 
 import { LoginComponent } from './login.component';
 

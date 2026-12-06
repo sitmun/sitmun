@@ -13,8 +13,9 @@ import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.style.CartographyStyle;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.territory.Territory;
+import org.sitmun.domain.tree.node.TreeNode;
 
-@DisplayName("ProfileMapper layer style")
+@DisplayName("ProfileMapper layer and tree node style")
 class ProfileMapperStyleTest {
 
   private final ProfileMapper mapper =
@@ -47,6 +48,37 @@ class ProfileMapperStyleTest {
   void nonWmsLayersPublishNoStyle() {
     assertThat(mapper.map(cartography("WMTS", style(1, "default", true))).getStyle()).isNull();
     assertThat(mapper.map(cartography("WFS", style(1, "default", true))).getStyle()).isNull();
+  }
+
+  @Test
+  @DisplayName("A tree node on a WMS layer publishes its own style")
+  void wmsNodePublishesItsStyle() {
+    Cartography cartography = cartography("WMS", style(1, "alt", false), style(2, "default", true));
+
+    assertThat(ProfileMapper.publishedStyle(node(cartography, "alt"))).isEqualTo("alt");
+    assertThat(ProfileMapper.publishedStyle(node(cartography, " "))).isNull();
+    assertThat(ProfileMapper.publishedStyle(node(cartography, null))).isNull();
+  }
+
+  @Test
+  @DisplayName("A tree node on a non-WMS layer or with no layer publishes no style")
+  void nonWmsNodePublishesNoStyle() {
+    assertThat(
+            ProfileMapper.publishedStyle(node(cartography("WMTS", style(1, "alt", false)), "alt")))
+        .isNull();
+    assertThat(ProfileMapper.publishedStyle(node(null, "alt"))).isNull();
+  }
+
+  @Test
+  @DisplayName("A tree node style its layer no longer has is not published")
+  void nodeStyleMissingFromLayerIsNotPublished() {
+    Cartography cartography = cartography("WMS", style(2, "default", true));
+
+    assertThat(ProfileMapper.publishedStyle(node(cartography, "alt"))).isNull();
+  }
+
+  private static TreeNode node(Cartography cartography, String style) {
+    return TreeNode.builder().id(3).name("Node").cartography(cartography).style(style).build();
   }
 
   private static CartographyStyle style(int id, String name, boolean defaultStyle) {

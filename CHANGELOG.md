@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 #### Stack
 
 - **Map**: A layer's **Styles** tab reaches the map. The default style goes to GetMap as WMS `STYLES`, once per layer name, so an AMB layer draws without a hand-written `STYLES` row ([#502](https://github.com/sitmun/sitmun/issues/502)). `e2e/viewer/layer-styles.spec.ts` checks it direct and proxied against a stub that refuses `STYLES=`.
+- **Map**: A layer in the tree with its own **Style** draws in that style, and the admin tree node **Style** field lists the layer's styles. GetMap asked for the layer's default style, and the field was always disabled ([#502](https://github.com/sitmun/sitmun/issues/502)). A node whose style its layer no longer has draws with the layer's default style, and the tree form names it in a warning.
 - **Upgrade**: A layer registered from a service's **Capas** tab has its first style marked as default, so it now asks for that style by name. List them with `SELECT g.geo_id, g.geo_name, g.geo_layers, s.sgi_name FROM stm_geoinfo g JOIN stm_sty_gi s ON s.sgi_giid = g.geo_id WHERE s.sgi_default = true` (Oracle: `= 1`).
 
 - **E2E**: `gfi-shared-service-parameters.spec.ts` checks that one identify over two layers of one service, one with its own `CQL_FILTER`, asks each layer on its own proxy address, gets both answers, and sends the filter only with its layer ([#202](https://github.com/sitmun/sitmun/issues/202)). Since 1.3.0 the viewer no longer joins them on the shared service address, which the proxy refused with 403.
@@ -68,10 +69,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **E2E**: The MIA PDF export specs use the download bar of their own Plantilla. A second MIA on the layer adds a bar in a hidden tab, and the check failed on two bars ([#309](https://github.com/sitmun/sitmun/issues/309)).
 - **E2E**: The secured WMS stub answers GetMap at the requested size, and the overview-through-proxy spec checks that the overview paints. OpenLayers drew the old 1×1 answer about one pixel wide, off the canvas ([#421](https://github.com/sitmun/sitmun/issues/421)).
 - **E2E**: The `Map chrome responsive (#135)` tests no longer fail when another suite runs at the same time. They caught the missing Tools tab fixed under Viewer Application. A new spec holds the print templates until the map loads, so the tab check fails without the fix.
+- **CI**: Each E2E suite has its own Gradle cache, so E2E Mobile Web keeps the `sitmun-mbtiles` jars instead of fetching them from Maven Central.
 - **Upgrade**: An Oracle database installed at 1.2.2 or 1.2.3 upgrades with no manual step. The 1.2.9 release stopped on it with `ORA-00001` on `STM_TRANSLATION` ([#152](https://github.com/sitmun/sitmun/issues/152)) because it loaded the translation seed again; the upgrade no longer loads it. The pre-step scripts in `docs/upgrade/sql/` and `generate_translation_id_prestep.py`, added for that case, are removed.
 
 #### Backend Core
 
+- **Layer styles**: A style a tree node uses can no longer be moved to another layer. See `sitmun-backend/CHANGELOG.md`.
+- **Layer styles**: The layer `styles` link no longer deletes a style a tree node uses. See `sitmun-backend/CHANGELOG.md`.
 - **Client configuration**: The client territory list returns the territory description ([#497](https://github.com/sitmun/sitmun/issues/497)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: An upgrade from a 1.2.x database, whatever file name its Liquibase recorded, or from an Oracle database that took the `26_*` fix for changeset 22c, no longer stops with `upgrade to 1.2.8 first` ([#403](https://github.com/sitmun/sitmun/issues/403)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: A database upgraded to 1.3.x no longer runs 23 changesets again when the shipped changelog is loaded without the profile master ([#404](https://github.com/sitmun/sitmun/issues/404)). See `sitmun-backend/CHANGELOG.md`.
