@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Build**: `ng build` and `ng serve` use the Angular application builder instead of the deprecated browser builder. The build still writes to `dist/admin-app` with no `browser/` subfolder ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: The unused `ng test` target is removed, with `@angular-builders/jest` and `@angular-devkit/build-angular`. `pnpm test` still runs Jest directly ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: The unused Babel setup is removed: `.babelrc`, `@babel/core`, `@babel/preset-env` and `babel-jest`. `jest-preset-angular` compiles the tests without Babel ([#159](https://github.com/sitmun/sitmun/issues/159)).
+- **Build**: Lint fails on any use of an API marked `@deprecated` (`@typescript-eslint/no-deprecated`, with type information for every file under `src/`). The deprecated uses are replaced: the literal translations grid uses the AG Grid `rowSelection` object and the `loading` option, the response field tree in tree node mapping uses `mat-tree` with `levelAccessor`, and charts use `grid.outerBounds` instead of `grid.containLabel`. Charts keep every axis label inside the chart; the plot area moves by 3 to 6 px ([#159](https://github.com/sitmun/sitmun/issues/159)).
 
 ### Fixed
 

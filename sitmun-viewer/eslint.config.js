@@ -82,6 +82,13 @@ module.exports = tseslint.config(
     },
   },
   {
+    files: ["src/**/*.ts"],
+    languageOptions: {
+      parserOptions: { project: "./tsconfig.spec.json", tsconfigRootDir: __dirname },
+    },
+    rules: { "@typescript-eslint/no-deprecated": "error" },
+  },
+  {
     files: ["**/*.html"],
     extends: [
       ...angular.configs.templateRecommended,
