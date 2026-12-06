@@ -72,6 +72,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Backend Core
 
+- **Layer styles**: A style a tree node uses can no longer be moved to another layer. See `sitmun-backend/CHANGELOG.md`.
 - **Layer styles**: The layer `styles` link no longer deletes a style a tree node uses. See `sitmun-backend/CHANGELOG.md`.
 - **Client configuration**: The client territory list returns the territory description ([#497](https://github.com/sitmun/sitmun/issues/497)). See `sitmun-backend/CHANGELOG.md`.
 - **Database**: An upgrade from a 1.2.x database, whatever file name its Liquibase recorded, or from an Oracle database that took the `26_*` fix for changeset 22c, no longer stops with `upgrade to 1.2.8 first` ([#403](https://github.com/sitmun/sitmun/issues/403)). See `sitmun-backend/CHANGELOG.md`.

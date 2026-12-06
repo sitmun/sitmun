@@ -13,6 +13,8 @@ import org.sitmun.infrastructure.persistence.exception.BusinessRuleException;
 import org.sitmun.infrastructure.web.dto.ProblemTypes;
 import org.springframework.data.rest.core.annotation.HandleBeforeCreate;
 import org.springframework.data.rest.core.annotation.HandleBeforeDelete;
+import org.springframework.data.rest.core.annotation.HandleBeforeLinkDelete;
+import org.springframework.data.rest.core.annotation.HandleBeforeLinkSave;
 import org.springframework.data.rest.core.annotation.HandleBeforeSave;
 import org.springframework.data.rest.core.annotation.RepositoryEventHandler;
 import org.springframework.stereotype.Component;
@@ -48,17 +50,23 @@ public class CartographyStyleEventHandler {
     if (cartography == null || cartography.getId() == null) {
       return;
     }
-    String name = cartographyStyle.getName();
-    Integer cartographyId = cartography.getId();
+    rejectInUse(cartography.getId(), cartographyStyle.getName());
+  }
 
-    boolean inUse = treeNodeRepository.existsByCartographyIdAndStyle(cartographyId, name);
-
-    if (inUse) {
-      throw new BusinessRuleException(
-          ProblemTypes.DATA_INTEGRITY_VIOLATION,
-          "Cartography Style in use in a the tree node",
-          "entity.tree-node.plural");
-    }
+  /**
+   * A style a tree node uses must stay on that node's layer, so the style's cartography link cannot
+   * be changed or removed while the style is in use.
+   */
+  @HandleBeforeLinkSave
+  @HandleBeforeLinkDelete
+  @Transactional(rollbackFor = BusinessRuleException.class)
+  public void handleCartographyLinkChange(
+      @NotNull CartographyStyle cartographyStyle, Object linked) {
+    // The request already set the new link on this instance; detach it to read the stored one.
+    entityManager.detach(cartographyStyle);
+    cartographyStyleRepository
+        .findById(cartographyStyle.getId())
+        .ifPresent(stored -> rejectMoveInUse(cartographyStyle, stored));
   }
 
   /**
@@ -77,6 +85,7 @@ public class CartographyStyleEventHandler {
     Optional<CartographyStyle> oldStyle =
         cartographyStyleRepository.findById(cartographyStyle.getId());
     rejectDuplicateName(cartographyStyle, oldStyle.orElse(null));
+    oldStyle.ifPresent(stored -> rejectMoveInUse(cartographyStyle, stored));
 
     if (oldStyle.isPresent()) {
       Cartography cartography = oldStyle.get().getCartography();
@@ -92,6 +101,27 @@ public class CartographyStyleEventHandler {
     }
 
     entityManager.merge(cartographyStyle);
+  }
+
+  private void rejectMoveInUse(CartographyStyle style, CartographyStyle stored) {
+    Cartography storedCartography = stored.getCartography();
+    if (storedCartography == null) {
+      return;
+    }
+    Cartography cartography = style.getCartography();
+    if (cartography != null && Objects.equals(cartography.getId(), storedCartography.getId())) {
+      return;
+    }
+    rejectInUse(storedCartography.getId(), stored.getName());
+  }
+
+  private void rejectInUse(Integer cartographyId, String name) {
+    if (treeNodeRepository.existsByCartographyIdAndStyle(cartographyId, name)) {
+      throw new BusinessRuleException(
+          ProblemTypes.DATA_INTEGRITY_VIOLATION,
+          "Cartography Style in use in a the tree node",
+          "entity.tree-node.plural");
+    }
   }
 
   private void rejectDuplicateName(CartographyStyle style, CartographyStyle previous) {
