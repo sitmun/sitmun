@@ -81,6 +81,7 @@
   "backend.error.data-integrity-violation.conflict": "Ja existeix un recurs amb aquest valor",
   "backend.error.data-integrity-violation.constraint.full": "No es pot {{operation}} {{entityType}} \"{{entityName}}\" perquè està sent utilitzat per {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.minimal": "No es pot completar aquesta operació de {{operation}} a causa de restriccions de base de dades",
+  "backend.error.data-integrity-violation.constraint.named": "No es pot {{operation}} \"{{entityName}}\" perquè està sent utilitzat per {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.partial": "No es pot {{operation}} {{entityType}} \"{{entityName}}\" a causa de restriccions de base de dades",
   "backend.error.database-connection-error": "No s'ha pogut connectar amb la base de dades",
   "backend.error.database-error": "S'ha produït un error a la base de dades",

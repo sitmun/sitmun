@@ -237,6 +237,7 @@ export class MessagesInterceptor implements HttpInterceptor {
   /**
    * Chooses the appropriate translation key based on available params.
    * - full: has operation, entityType, entityName, referencingEntityName
+   * - named: has operation, entityName, referencingEntityName (no entityType)
    * - partial: has operation, entityType, entityName (no referencingEntityName)
    * - minimal: has only operation (or nothing)
    */
@@ -257,6 +258,8 @@ export class MessagesInterceptor implements HttpInterceptor {
     
     if (hasEntityInfo && hasReferencingEntity) {
       return 'backend.error.data-integrity-violation.constraint.full';
+    } else if (params['entityName'] && hasReferencingEntity) {
+      return 'backend.error.data-integrity-violation.constraint.named';
     } else if (hasEntityInfo) {
       return 'backend.error.data-integrity-violation.constraint.partial';
     } else if (params['operation']) {

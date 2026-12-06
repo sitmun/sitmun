@@ -25,6 +25,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/tree-svg-image.spec.ts` | Tree and touristic node SVG images persist without raster scaling | [sitmun-admin-app#330](https://github.com/sitmun/sitmun-admin-app/issues/330) |
 | `forms/layers-form.spec.ts` | Layer **Details**: validation, create, reload. Relation tabs load only when selected | [sitmun-application-stack#41](https://github.com/sitmun/sitmun-application-stack/issues/41) |
 | `forms/layers-list-delete.spec.ts` | Deleting a layer from the grid removes it (204, then 404) | |
+| `forms/layer-style-in-use.spec.ts` | Deleting a style a tree node uses from the layer **Styles** tab answers 422, keeps the style, and the error names the style and **Tree nodes**; attaches a screenshot of it | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `forms/layer-feature-type-schema.spec.ts` | **Load properties from the service** reads a WFS schema without an `xsd:` prefix | [#419](https://github.com/sitmun/sitmun/issues/419) |
 | `forms/cartography-list.spec.ts` | `GET /api/cartographies?size=10000` answers 200 (MIA cartography autocomplete) | |
 | `forms/service-type-options.spec.ts` | The service type list offers only WMS, WFS and WMTS | [sitmun-application-stack#101](https://github.com/sitmun/sitmun-application-stack/issues/101) |

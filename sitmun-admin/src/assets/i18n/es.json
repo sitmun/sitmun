@@ -81,6 +81,7 @@
   "backend.error.data-integrity-violation.conflict": "Ya existe un recurso con este valor",
   "backend.error.data-integrity-violation.constraint.full": "No se puede {{operation}} {{entityType}} \"{{entityName}}\" porque está siendo utilizado por {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.minimal": "No se puede completar esta operación de {{operation}} debido a restricciones de base de datos",
+  "backend.error.data-integrity-violation.constraint.named": "No se puede {{operation}} \"{{entityName}}\" porque está siendo utilizado por {{referencingEntityName}}",
   "backend.error.data-integrity-violation.constraint.partial": "No se puede {{operation}} {{entityType}} \"{{entityName}}\" debido a restricciones de base de datos",
   "backend.error.database-connection-error": "No se pudo conectar a la base de datos",
   "backend.error.database-error": "Ocurrió un error en la base de datos",
