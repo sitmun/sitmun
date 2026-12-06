@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.rest.core.annotation.RepositoryRestResource;
@@ -48,4 +49,10 @@ public interface TranslationRepository extends JpaRepository<Translation, Intege
   where tr.language.shortname = :locale
   """)
   List<TranslationRow> findAllByLocaleRows(@Param("locale") String locale);
+
+  @RestResource(exported = false)
+  @Modifying
+  @Query("delete from Translation tr where tr.element = :element and tr.column like :columns")
+  int deleteByElementAndColumnLike(
+      @Param("element") Integer element, @Param("columns") String columns);
 }

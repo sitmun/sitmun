@@ -1,13 +1,20 @@
 package org.sitmun.infrastructure.persistence.type.i18n;
 
+import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
+import jakarta.persistence.PreRemove;
+import java.util.Arrays;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.springframework.beans.BeansException;
+import org.springframework.beans.PropertyAccessorFactory;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -23,6 +30,36 @@ public class I18nListener implements ApplicationContextAware {
       return;
     }
     applicationContext.getBean(TranslationService.class).updateInternationalization(target);
+  }
+
+  /**
+   * Deletes the translations of an entity being removed, JPA cascades included. The bulk delete
+   * runs before commit, outside Hibernate's remove event, so a rolled back delete keeps them.
+   */
+  @PreRemove
+  public void removeTranslations(Object target) {
+    Class<?> type = Hibernate.getClass(target);
+    Arrays.stream(type.getDeclaredFields())
+        .filter(field -> field.isAnnotationPresent(Id.class))
+        .findFirst()
+        .map(
+            field ->
+                (Integer)
+                    PropertyAccessorFactory.forDirectFieldAccess(target)
+                        .getPropertyValue(field.getName()))
+        .ifPresent(
+            id -> {
+              TranslationRepository translations =
+                  applicationContext.getBean(TranslationRepository.class);
+              String columns = type.getSimpleName() + ".%";
+              TransactionSynchronizationManager.registerSynchronization(
+                  new TransactionSynchronization() {
+                    @Override
+                    public void beforeCommit(boolean readOnly) {
+                      translations.deleteByElementAndColumnLike(id, columns);
+                    }
+                  });
+            });
   }
 
   private boolean shouldApplyTranslation() {

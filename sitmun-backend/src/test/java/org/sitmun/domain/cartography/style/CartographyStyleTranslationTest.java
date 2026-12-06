@@ -42,21 +42,20 @@ class CartographyStyleTranslationTest {
                 .defaultStyle(false)
                 .build());
     var spanish = languageRepository.findByShortname("es").orElseThrow();
-    var translations =
-        translationRepository.saveAllAndFlush(
-            List.of(
-                Translation.builder()
-                    .element(style.getId())
-                    .column("CartographyStyle.title")
-                    .language(spanish)
-                    .translation("Simbología completa")
-                    .build(),
-                Translation.builder()
-                    .element(style.getId())
-                    .column("CartographyStyle.description")
-                    .language(spanish)
-                    .translation("La representación por defecto del servidor")
-                    .build()));
+    translationRepository.saveAllAndFlush(
+        List.of(
+            Translation.builder()
+                .element(style.getId())
+                .column("CartographyStyle.title")
+                .language(spanish)
+                .translation("Simbología completa")
+                .build(),
+            Translation.builder()
+                .element(style.getId())
+                .column("CartographyStyle.description")
+                .language(spanish)
+                .translation("La representación por defecto del servidor")
+                .build()));
     try {
       mvc.perform(get("/api/cartography-styles/{id}", style.getId()).param("lang", "es"))
           .andExpect(status().isOk())
@@ -67,7 +66,6 @@ class CartographyStyleTranslationTest {
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.title").value("Full symbology"));
     } finally {
-      translationRepository.deleteAll(translations);
       cartographyStyleRepository.delete(style);
     }
   }
