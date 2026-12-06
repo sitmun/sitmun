@@ -150,11 +150,17 @@ function componentSmokeProviders(): Provider[] {
       useValue: {
         url: '/',
         events: of(),
-        getCurrentNavigation: () => ({ extras: { state: EMPTY_NAV_STATE } }),
+        currentNavigation: () => ({ extras: { state: EMPTY_NAV_STATE } }),
         navigateByUrl: () => Promise.resolve(true),
         navigate: () => Promise.resolve(true),
       },
     },
+    ...pageServiceProviders(),
+  ];
+}
+
+export function pageServiceProviders(): Provider[] {
+  return [
     {
       provide: MapaService,
       useValue: {

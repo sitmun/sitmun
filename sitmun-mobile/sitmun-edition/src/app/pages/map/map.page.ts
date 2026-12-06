@@ -5,6 +5,7 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ChangeDetectionStrategy,
+  untracked,
 } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, NavigationExtras, Router } from "@angular/router";
@@ -106,7 +107,7 @@ export class MapPage implements OnInit {
     private loadingCtrl: LoadingController,
   ) {
     this.route.queryParams.subscribe((_params) => {
-      const navigation = this.router.getCurrentNavigation();
+      const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
         if (tempState && tempState["app"]) {
