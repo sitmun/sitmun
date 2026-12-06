@@ -61,7 +61,7 @@ export class DashboardItemsComponent
     }
 
     if (changes['items'] || changes['hasMorePages']) {
-      // Dashboard items mount after the first fetch (*ngIf="!loading") and tab
+      // Dashboard items mount after the first fetch (`@if (!loading && !loadError)`) and tab
       // bodies may render later than ngAfterViewInit — rebind sentinels when data arrives.
       this.scheduleObserverSetup();
     }
