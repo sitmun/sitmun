@@ -7,7 +7,7 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
+import { NotificationService } from '../../../notifications/services/NotificationService';
 
 @Component({
   standalone: false,

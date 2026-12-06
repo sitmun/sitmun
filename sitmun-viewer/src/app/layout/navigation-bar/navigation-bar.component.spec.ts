@@ -18,10 +18,10 @@ import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslateNoOpLoader, TranslatePipe, provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import { MenuComponent } from '@ui/components/menu/menu.component';
 import { BehaviorSubject, of } from 'rxjs';
-import { ErrorTrackingService } from 'src/app/services/error-tracking.service';
-import { LanguageService } from 'src/app/services/language.service';
 
 import { MessageBoxService } from '../../../util/message-box-service';
+import { ErrorTrackingService } from '../../services/error-tracking.service';
+import { LanguageService } from '../../services/language.service';
 import { NavigationBarComponent } from './navigation-bar.component';
 
 describe('NavigationBarComponent', () => {

@@ -32,14 +32,15 @@ import { ChangeApplicationTerritoryDialogComponent } from '@ui/components/change
 import { MenuComponent } from '@ui/components/menu/menu.component';
 import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { toLanguageIsoCode } from 'src/app/services/language-iso';
+
+import { MessageBoxService } from '../../../util/message-box-service';
+import { toLanguageIsoCode } from '../../services/language-iso';
 import {
   LanguageDTO,
   LanguageService
-} from 'src/app/services/language.service';
-import { resolveUiLanguage } from 'src/app/services/ui-language.resolver';
+} from '../../services/language.service';
+import { resolveUiLanguage } from '../../services/ui-language.resolver';
 
-import { MessageBoxService } from '../../../util/message-box-service';
 
 @Component({
   standalone: false,

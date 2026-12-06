@@ -2,11 +2,11 @@ import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 
 import { LoadingController } from "@ionic/angular";
 
-import { AuthorizationService } from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
-import { RequestService } from "src/app/services/request.service";
-import { RoutingService } from "src/app/services/routing.service";
+import { AuthorizationService } from "../../services/authorization.service";
+import { DatabaseService } from "../../services/database.service";
+import { LanguageService } from "../../services/language.service";
+import { RequestService } from "../../services/request.service";
+import { RoutingService } from "../../services/routing.service";
 
 @Component({
   selector: "app-gallery",

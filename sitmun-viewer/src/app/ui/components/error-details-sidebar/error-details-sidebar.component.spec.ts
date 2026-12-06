@@ -4,9 +4,9 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
-import { ErrorTrackingService } from 'src/app/services/error-tracking.service';
-import { SidebarManagerService } from 'src/app/services/sidebar-manager.service';
 
+import { ErrorTrackingService } from '../../../services/error-tracking.service';
+import { SidebarManagerService } from '../../../services/sidebar-manager.service';
 import { ErrorDetailsSidebarComponent } from './error-details-sidebar.component';
 
 describe('ErrorDetailsSidebarComponent', () => {

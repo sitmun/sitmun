@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import type { AppCfg, GeneralCfg } from '@api/model/app-cfg';
 import { CommonService } from '@api/services/common.service';
+import { MAP_CONTAINER_ID } from '@config/sitna.constants';
 import { TranslateService } from '@ngx-translate/core';
 import { ErrorModalComponent } from '@sections/common/modals/error-modal/error-modal.component';
 import SitnaMap from 'api-sitna';
@@ -26,21 +27,20 @@ import {
   takeUntil,
   tap
 } from 'rxjs/operators';
-import { MAP_CONTAINER_ID } from 'src/app/config/sitna.constants';
-import { LayerCatalogControlHandler } from 'src/app/controls/handlers/layer-catalog-control.handler';
-import { ShareControlHandler } from 'src/app/controls/handlers/share-control.handler';
-import { AppConfigService } from 'src/app/services/app-config.service';
-import { ConfigLookupService } from 'src/app/services/config-lookup.service';
-import { ControlRegistryService } from 'src/app/services/control-registry.service';
-import { LanguageService } from 'src/app/services/language.service';
-import { MapConfigurationService } from 'src/app/services/map-configuration.service';
-import { MapInterfaceService } from 'src/app/services/map-interface.service';
-import { MapServiceWorkerService } from 'src/app/services/map-service-worker.service';
-import { MoreInfoAdvancedService } from 'src/app/services/more-info-advanced.service';
-import { SitnaApiService } from 'src/app/services/sitna-api.service';
-import { SitnaBaseLayerGuard } from 'src/app/services/sitna-base-layer-guard.service';
-import { ToolsPanelSplitterService } from 'src/app/services/tools-panel-splitter.service';
 
+import { LayerCatalogControlHandler } from '../../../../controls/handlers/layer-catalog-control.handler';
+import { ShareControlHandler } from '../../../../controls/handlers/share-control.handler';
+import { AppConfigService } from '../../../../services/app-config.service';
+import { ConfigLookupService } from '../../../../services/config-lookup.service';
+import { ControlRegistryService } from '../../../../services/control-registry.service';
+import { LanguageService } from '../../../../services/language.service';
+import { MapConfigurationService } from '../../../../services/map-configuration.service';
+import { MapInterfaceService } from '../../../../services/map-interface.service';
+import { MapServiceWorkerService } from '../../../../services/map-service-worker.service';
+import { MoreInfoAdvancedService } from '../../../../services/more-info-advanced.service';
+import { SitnaApiService } from '../../../../services/sitna-api.service';
+import { SitnaBaseLayerGuard } from '../../../../services/sitna-base-layer-guard.service';
+import { ToolsPanelSplitterService } from '../../../../services/tools-panel-splitter.service';
 import { mapConfigurationErrorKey } from './map-configuration-error';
 
 const MAP_LOAD_TIMEOUT_MS = 30_000;

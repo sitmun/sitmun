@@ -15,13 +15,14 @@ import { CommonService } from '@api/services/common.service';
 import { NavigationPath } from '@config/app.config';
 import { TranslateService } from '@ngx-translate/core';
 import { AbstractMapComponent } from '@sections/common/pages/abstract-map/abstract-map.component';
-import { AppConfigService } from 'src/app/services/app-config.service';
-import { ConfigLookupService } from 'src/app/services/config-lookup.service';
-import { ControlRegistryService } from 'src/app/services/control-registry.service';
-import { MapConfigurationService } from 'src/app/services/map-configuration.service';
-import { MapInterfaceService } from 'src/app/services/map-interface.service';
-import { MapServiceWorkerService } from 'src/app/services/map-service-worker.service';
-import { SitnaApiService } from 'src/app/services/sitna-api.service';
+
+import { AppConfigService } from '../../../services/app-config.service';
+import { ConfigLookupService } from '../../../services/config-lookup.service';
+import { ControlRegistryService } from '../../../services/control-registry.service';
+import { MapConfigurationService } from '../../../services/map-configuration.service';
+import { MapInterfaceService } from '../../../services/map-interface.service';
+import { MapServiceWorkerService } from '../../../services/map-service-worker.service';
+import { SitnaApiService } from '../../../services/sitna-api.service';
 
 @Component({
   standalone: false,
