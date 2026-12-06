@@ -1,5 +1,8 @@
 package org.sitmun.authorization.client.mapper;
 
+import static org.sitmun.domain.DomainConstants.Services.TYPE_WFS;
+import static org.sitmun.domain.DomainConstants.Services.TYPE_WMS;
+import static org.sitmun.domain.DomainConstants.Services.TYPE_WMTS;
 import static org.sitmun.domain.DomainConstants.Tasks.PROFILE_GROUP_ID_PREFIX;
 import static org.sitmun.domain.DomainConstants.Tasks.PROFILE_LAYER_ID_PREFIX;
 import static org.sitmun.domain.DomainConstants.Tasks.PROFILE_NODE_ID_PREFIX;
@@ -167,17 +170,15 @@ public abstract class ProfileMapper {
       return null;
     }
     return switch (service.getType().toUpperCase(Locale.ROOT)) {
-      case "WFS" -> "vector";
-      case "WMS", "WMTS" -> "raster";
+      case TYPE_WFS -> "vector";
+      case TYPE_WMS, TYPE_WMTS -> "raster";
       default -> null;
     };
   }
 
   /** Name of the default style; the viewer sends it as WMS {@code STYLES} for every layer name. */
   private static String publishedStyle(Cartography cartography) {
-    if (cartography.getService() == null
-        || !"WMS".equalsIgnoreCase(cartography.getService().getType())
-        || cartography.getStyles() == null) {
+    if (!isWms(cartography) || cartography.getStyles() == null) {
       return null;
     }
     return cartography.getStyles().stream()
@@ -188,15 +189,15 @@ public abstract class ProfileMapper {
         .orElse(null);
   }
 
-  /** The node's own style; the viewer sends it in place of the layer's default style. */
   static String publishedStyle(TreeNode node) {
-    Cartography cartography = node.getCartography();
-    if (cartography == null
-        || cartography.getService() == null
-        || !"WMS".equalsIgnoreCase(cartography.getService().getType())) {
-      return null;
-    }
-    return blankToNull(node.getStyle());
+    return node.getCartography() != null && isWms(node.getCartography())
+        ? blankToNull(node.getStyle())
+        : null;
+  }
+
+  private static boolean isWms(Cartography cartography) {
+    return cartography.getService() != null
+        && TYPE_WMS.equalsIgnoreCase(cartography.getService().getType());
   }
 
   private static String publishedGeometryName(Cartography cartography) {

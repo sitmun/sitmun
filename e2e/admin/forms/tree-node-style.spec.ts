@@ -2,8 +2,6 @@ import { type APIRequestContext } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { uniqueValue, waitForFormReady } from '../helpers/form';
 
-// #502: a tree node picks one of its layer's styles; the viewer sends it as WMS STYLES.
-
 const JSON_HEADERS = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' };
 const API = 'http://localhost/api';
 

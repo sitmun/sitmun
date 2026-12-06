@@ -189,7 +189,7 @@ async function createStyledLeaf(
     tree: `${API}/trees/${APP_ID}`,
     parent: `${API}/tree-nodes/${CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID}`,
     cartography,
-    ...(options.nodeStyle ? { style: options.nodeStyle } : {}),
+    style: options.nodeStyle,
   });
 }
 

@@ -416,7 +416,6 @@ function serveAmb(url, res) {
       res.end(error);
       return;
     }
-    // Red for `default`, blue for any other style, so a screenshot shows which style was asked for.
     const style = new URLSearchParams(url.search.toLowerCase()).get('styles')?.split(',')[0];
     res.writeHead(200, { 'Content-Type': 'image/png', ...cors });
     res.end(getMapPng(url, style === 'default' ? [255, 0, 0, 127] : [0, 64, 255, 127]));
