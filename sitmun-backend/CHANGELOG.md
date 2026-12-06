@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Translations**: Translating an entity outside a `?lang=` request no longer fails when a row of an entity with a longer name, such as `CartographyStyle` for `Cartography`, has the same id.
 - **Layer styles**: A style a tree node uses can no longer be moved to another layer or unlinked from its own. `PATCH /api/cartography-styles/{id}` with a new `cartography`, and `PUT` or `DELETE` on `/api/cartography-styles/{id}/cartography`, answer 422 and keep the style. A style no node uses still moves, but the link routes now refuse a name the new layer already has, as `PATCH` does ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Layer styles**: `PUT`, `PATCH` and `DELETE` on `/api/cartographies/{id}/styles` answer 400, so they can no longer delete a style a tree node uses. Change styles through `/api/cartography-styles` ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Client configuration**: `GET /api/config/client/territory` returns each territory's `description`, which the viewer's territory page shows ([#497](https://github.com/sitmun/sitmun/issues/497)).
