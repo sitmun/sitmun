@@ -46,6 +46,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+#### Proxy Middleware
+
+- **WMS**: A proxied WMS whose URL redirects, with any redirect status, draws through the proxy. `viewer-redirect` covers 307 and `WmsCapabilitiesRedirectTest` covers 300 to 308 ([#502](https://github.com/sitmun/sitmun/issues/502)). See `sitmun-proxy/CHANGELOG.md`.
+
 #### Stack
 
 - **Compose**: A development `front` image (`ENVIRONMENT=development`, the default) works on any `LOCAL_PORT`. Its admin and viewer called `http://localhost:9000/backend`, so on another port the admin stayed on "The server is still starting". The Angular `docker-dev` configuration now compiles `environment.docker-dev.ts`, which takes the backend path from `<base href>`. See `sitmun-admin/CHANGELOG.md` and `sitmun-viewer/CHANGELOG.md`.

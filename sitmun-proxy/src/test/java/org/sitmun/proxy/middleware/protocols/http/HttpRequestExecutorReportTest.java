@@ -45,6 +45,8 @@ class HttpRequestExecutorReportTest {
     when(response.body()).thenReturn(responseBody);
     when(responseBody.bytes()).thenReturn(new byte[] {1, 2, 3});
     when(response.code()).thenReturn(200);
+    when(response.request())
+        .thenReturn(new Request.Builder().url("http://maps.example/wms").build());
     when(response.header("content-type")).thenReturn("image/png");
     when(httpClient.executeRequest(any(Request.class))).thenReturn(response);
 
