@@ -63,7 +63,7 @@ async function seedStyleInUse(
 }
 
 test.describe('Layer style in use by a tree node', () => {
-  test('the Styles tab keeps a style a tree node uses and shows an error', async ({
+  test('the Styles tab keeps a style a tree node uses and says a tree node uses it', async ({
     page,
     request,
     createdResources,
@@ -90,12 +90,13 @@ test.describe('Layer style in use by a tree node', () => {
     await page.getByTestId('form-save').click();
     expect((await deleted).status()).toBe(422);
 
-    const message = page.locator('mat-snack-bar-container');
-    await expect(message.first()).toBeVisible({ timeout: 10_000 });
+    const message = page.locator('mat-snack-bar-container').first();
+    await expect(message).toContainText(`"${styleName}"`, { timeout: 10_000 });
+    await expect(message).toContainText('Tree nodes');
     const shot = testInfo.outputPath('layer-style-in-use.png');
     await page.screenshot({ path: shot, fullPage: true });
     await testInfo.attach('layer-style-in-use', { path: shot, contentType: 'image/png' });
-    testInfo.annotations.push({ type: 'operator message', description: await message.first().innerText() });
+    testInfo.annotations.push({ type: 'operator message', description: await message.innerText() });
 
     const stored = await request.get(`/backend/api/cartography-styles/${styleId}`, {
       headers: { 'X-SITMUN-Client': 'admin' },

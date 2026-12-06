@@ -131,6 +131,24 @@ test.describe('Service form layer registration', () => {
     );
   });
 
+  test('leaves the service form while its save finishes, without the unsaved-changes prompt', async ({
+    page,
+    request,
+    createdResources,
+  }) => {
+    const cartographyId = await registerLayer(page, request, createdResources, 'E2E.LeaveGuard', [
+      { Name: 'default', Title: 'default' },
+    ]);
+
+    await page.evaluate((id) => {
+      window.location.hash = `#/layers/${id}/layersForm`;
+    }, cartographyId);
+
+    await expect(page).toHaveURL(new RegExp(`#/layers/${cartographyId}/layersForm$`));
+    await waitForFormReady(page, 'name');
+    await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+  });
+
   test('imports title and abstract, and picks the style named default when it is not first (#502)', async ({
     page,
     request,
@@ -150,8 +168,6 @@ test.describe('Service form layer registration', () => {
         { name: 'label', title: 'Labels', description: null, defaultStyle: false },
       ]);
 
-    // A fresh load: the service form's leave guard would hold a hash change.
-    await page.goto('about:blank');
     await gotoFormRoute(page, `/#/layers/${cartographyId}/layersForm`, 'name');
     await waitForFormReady(page, 'name');
     const tab = page.getByRole('tab', { name: /^Styles/ }).first();

@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **Build**: `tsconfig.json` drops `baseUrl` and `downlevelIteration`, which TypeScript 7 removes, and no longer needs `ignoreDeprecations`. Imports that resolved from the project root (`src/app/...`) use relative paths ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Language**: The unused `download.scope` label is removed from every language file. `i18n-parity.spec.ts` requires each language file to match the English keys and to contain no empty value.
 - **Database**: The error thrown when the local database cannot open or be set up carries the original error as `cause`.
 - **Android**: Capacitor 8, API 36, and `CapacitorHttp`. SQLite is `@capacitor-community/sqlite` 8.1.1. Port of [edition-mobile-app#27](https://github.com/sitmun/edition-mobile-app/pull/27), which replaces [edition-mobile-app#26](https://github.com/sitmun/edition-mobile-app/pull/26).

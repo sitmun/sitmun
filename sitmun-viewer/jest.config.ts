@@ -34,8 +34,6 @@ const config: Config = {
     '^@shared/(.*)$': '<rootDir>/src/app/shared/$1',
     '^@ui/(.*)$': '<rootDir>/src/app/ui/$1',
     '^@environments/(.*)$': '<rootDir>/src/environments/$1',
-    '^src/environments/(.*)$': '<rootDir>/src/environments/$1',
-    '^src/app/(.*)$': '<rootDir>/src/app/$1',
     '^ol/package.json$': '<rootDir>/node_modules/ol/package.json'
   },
 

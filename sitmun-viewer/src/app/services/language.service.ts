@@ -19,9 +19,10 @@ import {
   of,
   tap
 } from 'rxjs';
-import { AppConfigService } from 'src/app/services/app-config.service';
-import { environment } from 'src/environments/environment';
 
+import { environment } from '@environments/environment';
+
+import { AppConfigService } from './app-config.service';
 import {
   filterEnabledLanguages,
   readBrowserLanguages,

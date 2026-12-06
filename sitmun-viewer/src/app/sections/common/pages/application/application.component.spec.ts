@@ -8,8 +8,8 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { CommonService } from '@api/services/common.service';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { AppConfigService } from 'src/app/services/app-config.service';
 
+import { AppConfigService } from '../../../../services/app-config.service';
 import { ApplicationComponent } from './application.component';
 
 describe('ApplicationComponent', () => {

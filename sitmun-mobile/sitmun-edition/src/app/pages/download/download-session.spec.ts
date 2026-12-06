@@ -1,6 +1,6 @@
 import { of } from 'rxjs';
-import { SessionExpiredError } from 'src/app/services/login.service';
 
+import { SessionExpiredError } from '../../services/login.service';
 import { DownloadPage } from './download.page';
 
 jest.mock('@ionic/angular', () => ({

@@ -2,8 +2,8 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import { of } from 'rxjs';
-import { SessionExpiredError } from 'src/app/services/login.service';
 
+import { SessionExpiredError } from '../../services/login.service';
 import { MapPage } from './map.page';
 
 jest.mock('@ionic/angular', () => ({

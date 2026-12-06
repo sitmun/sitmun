@@ -5,16 +5,17 @@ import { LoadingController } from "@ionic/angular";
 
 import { Subject } from "rxjs";
 import { debounceTime, distinctUntilChanged, filter } from "rxjs/operators";
+
 import {
   AuthorizationService,
   Node,
-} from "src/app/services/authorization.service";
-import { DatabaseService } from "src/app/services/database.service";
-import { LanguageService } from "src/app/services/language.service";
-import { MapaService } from "src/app/services/mapa.service";
-import { RequestService } from "src/app/services/request.service";
-import { RoutingService } from "src/app/services/routing.service";
-import { TreeNode, TreeviewService } from "src/app/services/treeview.service";
+} from "../../services/authorization.service";
+import { DatabaseService } from "../../services/database.service";
+import { LanguageService } from "../../services/language.service";
+import { MapaService } from "../../services/mapa.service";
+import { RequestService } from "../../services/request.service";
+import { RoutingService } from "../../services/routing.service";
+import { TreeNode, TreeviewService } from "../../services/treeview.service";
 
 //import { HttpClient } from '@angular/common/http';
 

@@ -6,7 +6,8 @@ import {
 import { TestBed } from '@angular/core/testing';
 
 import { URL_API_MAP_CONFIG } from '@api/api-config';
-import { environment } from 'src/environments/environment';
+
+import { environment } from '@environments/environment';
 
 import { AppConfigService } from '../../services/app-config.service';
 import { LanguageService } from '../../services/language.service';

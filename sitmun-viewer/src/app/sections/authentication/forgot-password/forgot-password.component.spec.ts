@@ -10,8 +10,8 @@ import { ResetPasswordService } from '@auth/services/resetPassword.service';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { FormFieldInputComponent } from '@ui/components/form-field-input/form-field-input.component';
 import { PrimaryButtonComponent } from '@ui/components/primary-button/primary-button.component';
-import { NotificationService } from 'src/app/notifications/services/NotificationService';
 
+import { NotificationService } from '../../../notifications/services/NotificationService';
 import { ForgotPasswordComponent } from './forgot-password.component';
 
 describe('ForgotPasswordComponent', () => {
