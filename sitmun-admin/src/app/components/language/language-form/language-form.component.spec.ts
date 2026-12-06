@@ -98,7 +98,7 @@ describe('LanguageFormComponent', () => {
       expect.objectContaining({
         params: expect.arrayContaining([
           expect.objectContaining({ key: 'element', value: '3' }),
-          expect.objectContaining({ key: 'column', value: 'Language' }),
+          expect.objectContaining({ key: 'column', value: 'Language.' }),
         ]),
       })
     );

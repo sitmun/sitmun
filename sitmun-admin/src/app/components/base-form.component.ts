@@ -925,7 +925,7 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
       this.translationService.search('byElement', {
         params: [
           { key: 'element', value: entity.id.toString() },
-          { key: 'column', value: this.propertyTranslationsEntity }
+          { key: 'column', value: `${this.propertyTranslationsEntity}.` }
         ]
       })
     );
@@ -998,7 +998,7 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
       this.translationService.search('byElement', {
         params: [
           { key: 'element', value: elementId.toString() },
-          { key: 'column', value: entity }
+          { key: 'column', value: `${entity}.` }
         ]
       })
     );

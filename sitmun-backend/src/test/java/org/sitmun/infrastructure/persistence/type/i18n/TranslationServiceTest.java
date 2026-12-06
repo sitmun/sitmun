@@ -69,7 +69,7 @@ class TranslationServiceTest {
   void sourceTextUnchangedWhenNoTranslations() {
     LocaleContextHolder.setLocale(Locale.forLanguageTag("ca"));
     var entity = new TranslatableEntity(1, "Original Name", "Original Desc");
-    when(translationRepository.findTranslation(1, "TranslatableEntity", "ca"))
+    when(translationRepository.findTranslation(1, "TranslatableEntity.", "ca"))
         .thenReturn(Collections.emptyList());
 
     service.updateInternationalization(entity);
@@ -90,7 +90,7 @@ class TranslationServiceTest {
             .column("TranslatableEntity.name")
             .translation("Nom en catala")
             .build();
-    when(translationRepository.findTranslation(1, "TranslatableEntity", "ca"))
+    when(translationRepository.findTranslation(1, "TranslatableEntity.", "ca"))
         .thenReturn(List.of(nameTr));
 
     service.updateInternationalization(entity);
@@ -123,13 +123,13 @@ class TranslationServiceTest {
             .column("TranslatableEntity.name")
             .translation("Nom en aranés")
             .build();
-    when(translationRepository.findTranslation(1, "TranslatableEntity", "oc-aranes"))
+    when(translationRepository.findTranslation(1, "TranslatableEntity.", "oc-aranes"))
         .thenReturn(List.of(nameTr));
 
     service.updateInternationalization(entity);
 
     assertThat(entity.name).isEqualTo("Nom en aranés");
-    verify(translationRepository).findTranslation(1, "TranslatableEntity", "oc-aranes");
+    verify(translationRepository).findTranslation(1, "TranslatableEntity.", "oc-aranes");
   }
 
   @Test
