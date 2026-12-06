@@ -3,7 +3,6 @@ import { join } from 'path';
 
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslateLoader, TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -51,7 +50,6 @@ describe('DialogGridComponent', () => {
       imports: [
         DialogGridComponent,
         MatDialogModule,
-        NoopAnimationsModule,
         TranslatePipe
       ],
       providers: [

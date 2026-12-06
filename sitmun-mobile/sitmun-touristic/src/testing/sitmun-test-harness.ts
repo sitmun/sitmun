@@ -13,9 +13,9 @@ import {
 } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import {
-  BrowserDynamicTestingModule,
-  platformBrowserDynamicTesting,
-} from '@angular/platform-browser-dynamic/testing';
+  BrowserTestingModule,
+  platformBrowserTesting,
+} from '@angular/platform-browser/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 
@@ -238,8 +238,8 @@ export function installSitmunTestHarness(): void {
   installed = true;
   installFetchStub();
   getTestBed().initTestEnvironment(
-    [BrowserDynamicTestingModule, SitmunTestHarnessModule],
-    platformBrowserDynamicTesting(),
+    [BrowserTestingModule, SitmunTestHarnessModule],
+    platformBrowserTesting(),
     { errorOnUnknownElements: false, errorOnUnknownProperties: false },
   );
   patchTestBed();

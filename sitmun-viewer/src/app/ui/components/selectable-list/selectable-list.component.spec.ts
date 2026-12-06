@@ -7,7 +7,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import {
   TranslatePipe,
@@ -39,7 +38,6 @@ describe('SelectableListComponent', () => {
         MatIconModule,
         MatInputModule,
         MatListModule,
-        NoopAnimationsModule
       ],
       providers: [provideTranslateService()]
     }).compileComponents();

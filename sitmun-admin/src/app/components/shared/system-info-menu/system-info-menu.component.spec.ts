@@ -6,7 +6,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
@@ -93,7 +92,6 @@ describe('SystemInfoMenuComponent', () => {
         MatButtonModule,
         MatDividerModule,
         MatTooltipModule,
-        NoopAnimationsModule,
         TranslatePipe
       ],
       providers: [

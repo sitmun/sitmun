@@ -2,7 +2,6 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@a
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { provideTranslateService } from '@ngx-translate/core';
 import { firstValueFrom, toArray } from 'rxjs';
@@ -145,7 +144,7 @@ describe('CapabilitiesService with MessagesInterceptor', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [NoopAnimationsModule, MatSnackBarModule],
+      imports: [MatSnackBarModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withInterceptorsFromDi()),

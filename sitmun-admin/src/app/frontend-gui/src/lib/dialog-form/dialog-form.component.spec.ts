@@ -4,7 +4,6 @@ import { MatCardModule } from '@angular/material/card';
 import {MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { TranslateLoader, TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -30,7 +29,6 @@ describe('DialogFormComponent', () => {
       imports: [
         MatDialogModule,
         TranslatePipe,
-        NoopAnimationsModule,
         ReactiveFormsModule,
         MatCardModule,
         MatIconModule,

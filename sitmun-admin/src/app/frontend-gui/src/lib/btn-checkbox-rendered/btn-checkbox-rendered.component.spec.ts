@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { By } from '@angular/platform-browser';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { BtnCheckboxRenderedComponent } from './btn-checkbox-rendered.component';
 
@@ -14,7 +13,6 @@ describe('BtnCheckboxRenderedComponent', () => {
       declarations: [ BtnCheckboxRenderedComponent ],
       imports: [
         MatCheckboxModule,
-        NoopAnimationsModule
       ]
     })
     .compileComponents();

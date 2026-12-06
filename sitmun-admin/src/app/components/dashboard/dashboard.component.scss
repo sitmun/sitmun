@@ -224,3 +224,18 @@
 }
 
 
+
+@keyframes dashboard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.dashboard-enter {
+  animation: dashboard-rise 500ms ease-out;
+}
+
+.kpi-enter {
+  animation: dashboard-rise 400ms ease-out both;
+}

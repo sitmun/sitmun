@@ -1,8 +1,12 @@
 import {setupZoneTestEnv} from 'jest-preset-angular/setup-env/zone';
+// Loaded after the line above, which brings in zone.js/testing and the JIT compiler.
+import {MATERIAL_ANIMATIONS} from '@angular/material/core';
 
 if (typeof window !== 'undefined') {
+  // Material animations stay off in every spec, as NoopAnimationsModule did.
   setupZoneTestEnv({
     teardown: {destroyAfterEach: false},
+    extraProviders: [{provide: MATERIAL_ANIMATIONS, useValue: {animationsDisabled: true}}],
   });
 
   const mock = () => {
