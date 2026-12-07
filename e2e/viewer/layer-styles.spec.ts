@@ -131,6 +131,40 @@ for (const isProxied of [false, true]) {
   });
 }
 
+/**
+ * The Loaded Layers legend of a WMS layer is the LegendURL of the style GetMap asks for. The stub
+ * lists `alt` before `default`, so a legend taken from the first style shows the wrong swatch.
+ */
+for (const [name, options, expected] of [
+  ['its default style', {}, 'default'],
+  ['the tree node style', { nodeStyle: 'alt' }, 'alt'],
+] as const) {
+  test(`a WMS layer legend shows ${name}`, async ({ page, playwright }, testInfo) => {
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const created: Created = {};
+    try {
+      await loginAdmin(admin);
+      await createStyledLeaf(admin, created, { isProxied: false, ...options });
+
+      const response = await loadLeaf(page, created);
+      expect(new URL(response.url()).searchParams.get('STYLES')).toBe(`${expected},${expected}`);
+      const row = page.locator('#tc-slot-wlm li.tc-ctl-wlm-elm[data-layer-id]').first();
+      await row.locator('sitna-toggle.tc-ctl-wlm-cb-info').click();
+      const path = testInfo.outputPath(`wms-legend-${expected}.png`);
+      await row.locator('.tc-ctl-wlm-info').screenshot({ path });
+      await testInfo.attach(`wms-legend-${expected}`, { path, contentType: 'image/png' });
+      const swatches = row.locator('.tc-ctl-wlm-legend img');
+      await expect(swatches).toHaveCount(LAYERS.length, { timeout: 30_000 });
+      for (const swatch of await swatches.all()) {
+        expect(await swatch.getAttribute('data-img')).toBe(`${urls.wmsStub}/amb/legend/${expected}.png`);
+      }
+    } finally {
+      await cleanUp(admin, created);
+      await admin.dispose();
+    }
+  });
+}
+
 test('a STYLES row in Service parameters overrides the Styles tab', async ({ page, playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
   const created: Created = {};

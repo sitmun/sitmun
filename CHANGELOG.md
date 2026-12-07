@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **MIA**: A More Info Advanced child task can map `clickX` and `clickY`, the map coordinates of the identify click. `e2e/viewer/mia-sql-coordinates.spec.ts` binds them in a SQL child ([#359](https://github.com/sitmun/sitmun/issues/359)).
 - **E2E**: `viewer-embedded` opens the embedded map without login, in a cross-origin `iframe`, and for a non-public app; the map now uses the address language ([#416](https://github.com/sitmun/sitmun/issues/416)). See `sitmun-viewer/CHANGELOG.md`.
 - **Database**: [docs/database-changelogs.md](docs/database-changelogs.md) sets one policy for Liquibase changes after 1.3.0 in all six trees, enforced by `check_changelog_immutability.py` and `test_changelog_logical_paths.py`. A database that ran the earlier 1.3.1 ids of the #403 fix records the new ids as `MARK_RAN`.
+- **E2E**: The E2E backend issues one-hour admin sessions. The admin suite logs in once and on CI runs past the 15-minute default, so its last tests (`user-positions*.spec.ts`) failed with 401.
 - **E2E**: The root Playwright suites bind ports 29200–29207 instead of 4300, 4400 and 18080–18094. `SITMUN_E2E_PORT_OFFSET` (a multiple of 10, up to 90) shifts them, so two checkouts can run suites at the same time. See `e2e/README.md` § Owned ports.
 - **Tooling**: After a release publishes `front`, `backend`, `proxy`, and `mbtiles`, `scan-images.yml` runs `tools/scripts/scan-images.sh`, which scans each image on `linux/amd64` and `linux/arm64` with Trivy. The reports go to a workflow artifact and to the release as `image-scan-<tag>.zip`. A finding does not fail the run ([#287](https://github.com/sitmun/sitmun/issues/287)).
 
@@ -56,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Map**: A WMTS layer in a tree loads from **Available Layers** with its tree node or default style as GetTile `Style`. It failed with `Layer '<id>' not found` ([#558](https://github.com/sitmun/sitmun/issues/558)). `e2e/viewer/layer-styles.spec.ts` loads it from the catalog. See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: **Loaded Layers** shows a WMTS layer's capabilities legend for the style its tiles use. It showed none. `e2e/viewer/layer-styles.spec.ts` checks the three style cases. See `sitmun-viewer/CHANGELOG.md`.
+- **Map**: **Loaded Layers** shows a WMS layer's legend for the style GetMap asks for, not the first style listed. `e2e/viewer/layer-styles.spec.ts` checks the default and tree node styles. See `sitmun-viewer/CHANGELOG.md`.
 
 #### Proxy Middleware
 
