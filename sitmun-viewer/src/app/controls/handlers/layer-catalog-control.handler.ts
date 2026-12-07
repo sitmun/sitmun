@@ -585,6 +585,15 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
               STYLES: wmsStyles(effectiveLayerNames, profileStyle)
             };
           }
+          // api-sitna finds a WMTS layer by one identifier, as a background does.
+          if (realLayerConfig?.type === constants.codeValue.serviceType.wmts) {
+            layerOptions.layerNames = effectiveLayerNames[0];
+            layerOptions['matrixSet'] = realLayerConfig.matrixSet;
+            layerOptions['format'] = realLayerConfig.format;
+            if (profileStyle) {
+              layerOptions['style'] = profileStyle;
+            }
+          }
 
           const Raster = TC.layer.Raster;
 
@@ -860,7 +869,7 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
               handler.syncRadioCheckedState(self);
               const showProjectionChangeDialog = self.showProjectionChangeDialog;
               if (typeof showProjectionChangeDialog === 'function') {
-                showProjectionChangeDialog.call(self, newLayer);
+                showProjectionChangeDialog.call(self, { layer: newLayer });
               }
               return newLayer;
             } catch (error) {

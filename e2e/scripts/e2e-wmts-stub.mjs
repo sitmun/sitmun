@@ -155,7 +155,7 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <MatrixHeight>2</MatrixHeight>
       </TileMatrix>
     </TileMatrixSet>
-    <!-- Fine enough to cover the whole map of the screenshots in layer-styles.spec.ts. -->
+    <!-- From a whole-territory view down to a street, so a background or a work layer draws. -->
     <TileMatrixSet>
       <ows:Identifier>styled-25831</ows:Identifier>
       <ows:SupportedCRS>EPSG:25831</ows:SupportedCRS>
@@ -212,6 +212,78 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <TileHeight>256</TileHeight>
         <MatrixWidth>62</MatrixWidth>
         <MatrixHeight>62</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>6</ows:Identifier>
+        <ScaleDenominator>114285.7143</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>123</MatrixWidth>
+        <MatrixHeight>123</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>7</ows:Identifier>
+        <ScaleDenominator>57142.8571</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>245</MatrixWidth>
+        <MatrixHeight>245</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>8</ows:Identifier>
+        <ScaleDenominator>28571.4286</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>489</MatrixWidth>
+        <MatrixHeight>489</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>9</ows:Identifier>
+        <ScaleDenominator>14285.7143</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>977</MatrixWidth>
+        <MatrixHeight>977</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>10</ows:Identifier>
+        <ScaleDenominator>7142.8571</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>1954</MatrixWidth>
+        <MatrixHeight>1954</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>11</ows:Identifier>
+        <ScaleDenominator>3571.4286</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>3907</MatrixWidth>
+        <MatrixHeight>3907</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>12</ows:Identifier>
+        <ScaleDenominator>1785.7143</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>7813</MatrixWidth>
+        <MatrixHeight>7813</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>13</ows:Identifier>
+        <ScaleDenominator>892.8571</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>15625</MatrixWidth>
+        <MatrixHeight>15625</MatrixHeight>
       </TileMatrix>
     </TileMatrixSet>
   </Contents>

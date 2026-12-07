@@ -213,12 +213,96 @@ test('a WMTS style the capabilities do not list falls back to their default styl
   }
 });
 
+test('a WMTS layer loads from the catalog with its default style (#558)', async ({
+  page,
+  playwright,
+}, testInfo) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  try {
+    await loginAdmin(admin);
+    await createWmtsLeaf(admin, created, { defaultStyle: 'alt' });
+
+    const tile = await loadWmtsLeaf(page, created);
+    expect(tile.searchParams.get('style')).toBe('alt');
+    await attachMap(page, testInfo, 'wmts-leaf-default-style-alt');
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
+test('a tree node style overrides the WMTS layer default style (#558)', async ({
+  page,
+  playwright,
+}) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  try {
+    await loginAdmin(admin);
+    await createWmtsLeaf(admin, created, { defaultStyle: 'default', nodeStyle: 'alt' });
+
+    const tile = await loadWmtsLeaf(page, created);
+    expect(tile.searchParams.get('style')).toBe('alt');
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
 /** A WMTS layer of the stub in the seed background group; returns its title. */
 async function createWmtsBackground(
   admin: APIRequestContext,
   created: Created,
   defaultStyle?: string,
 ): Promise<string> {
+  const { title, cartography } = await createWmtsLayer(
+    admin,
+    created,
+    defaultStyle ? [defaultStyle] : [],
+  );
+  const linked = await admin.post(`/backend/api/cartography-groups/${BACKGROUND_GROUP_ID}/members`, {
+    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'text/uri-list' },
+    data: cartography,
+  });
+  expect(linked.ok(), `link background group failed: ${linked.status()}`).toBeTruthy();
+  const availability = await admin.post('/backend/api/cartography-availabilities', {
+    headers: ADMIN_HEADERS,
+    data: { cartography, territory: `${API}/territories/${TERRITORY_ID}` },
+  });
+  expect([201, 204, 409]).toContain(availability.status());
+  return title;
+}
+
+/** A WMTS layer of the stub in the seed tree folder `CHECKBOX_LOAD_FOLDER_TITLE`. */
+async function createWmtsLeaf(
+  admin: APIRequestContext,
+  created: Created,
+  options: { defaultStyle?: string; nodeStyle?: string },
+): Promise<void> {
+  const styles = [options.defaultStyle, options.nodeStyle].filter(
+    (style): style is string => !!style,
+  );
+  const { title, cartography } = await createWmtsLayer(admin, created, styles);
+  await shareLikeSeedLayer(admin, cartography);
+  created.node = await create(admin, '/backend/api/tree-nodes', 'tree-nodes', {
+    name: title,
+    order: 99,
+    active: false,
+    type: 'cartography',
+    tree: `${API}/trees/${APP_ID}`,
+    parent: `${API}/tree-nodes/${CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID}`,
+    cartography,
+    style: options.nodeStyle,
+  });
+}
+
+/** A WMTS service and layer `styled` of the stub; the first of `styles` is the default style. */
+async function createWmtsLayer(
+  admin: APIRequestContext,
+  created: Created,
+  styles: string[],
+): Promise<{ title: string; cartography: string }> {
   const title = `E2E styled WMTS ${Date.now()}`;
   created.service = await create(admin, '/backend/api/services', 'services', {
     name: `e2e-wmts-styles-${Date.now()}`,
@@ -250,37 +334,21 @@ async function createWmtsBackground(
     service,
   });
   const cartography = `${API}/cartographies/${created.cartography}`;
-  if (defaultStyle) {
+  for (const [index, name] of styles.entries()) {
     await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
-      name: defaultStyle,
-      title: defaultStyle,
-      defaultStyle: true,
+      name,
+      title: name,
+      defaultStyle: index === 0,
       cartography,
     });
   }
-  const linked = await admin.post(`/backend/api/cartography-groups/${BACKGROUND_GROUP_ID}/members`, {
-    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'text/uri-list' },
-    data: cartography,
-  });
-  expect(linked.ok(), `link background group failed: ${linked.status()}`).toBeTruthy();
-  const availability = await admin.post('/backend/api/cartography-availabilities', {
-    headers: ADMIN_HEADERS,
-    data: { cartography, territory: `${API}/territories/${TERRITORY_ID}` },
-  });
-  expect([201, 204, 409]).toContain(availability.status());
-  return title;
+  return { title, cartography };
 }
 
 /** Opens the map, switches the base layer to `title`, and returns its first GetTile URL. */
 async function showBackground(page: Page, title: string): Promise<URL> {
   await openMap(page);
-  const tile = page.waitForRequest(
-    (request) =>
-      request.url().startsWith(urls.wmtsStub) &&
-      /[?&]request=GetTile(&|$)/i.test(request.url()) &&
-      new URL(request.url()).searchParams.get('layer') === 'styled',
-    { timeout: 60_000 },
-  );
+  const tile = styledTile(page);
   await expect
     .poll(
       () =>
@@ -298,6 +366,16 @@ async function showBackground(page: Page, title: string): Promise<URL> {
     )
     .toBe(true);
   return new URL((await tile).url());
+}
+
+function styledTile(page: Page) {
+  return page.waitForRequest(
+    (request) =>
+      request.url().startsWith(urls.wmtsStub) &&
+      /[?&]request=GetTile(&|$)/i.test(request.url()) &&
+      new URL(request.url()).searchParams.get('layer') === 'styled',
+    { timeout: 60_000 },
+  );
 }
 
 async function attachMap(page: Page, testInfo: TestInfo, name: string): Promise<void> {
@@ -318,6 +396,26 @@ async function loadLeaf(page: Page, created: Created) {
       new URL(response.url()).searchParams.get('LAYERS') === LAYERS.join(','),
     { timeout: 60_000 },
   );
+  await clickLeaf(page, created);
+  return getMap;
+}
+
+/** Loads the WMTS leaf from the catalog and returns its first GetTile URL. */
+async function loadWmtsLeaf(page: Page, created: Created): Promise<URL> {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openMap(page);
+  const tile = styledTile(page).catch(() => null);
+  await clickLeaf(page, created);
+  const request = await tile;
+  expect(request, `no GetTile for the WMTS leaf; console errors: ${errors.join(' | ')}`).not.toBeNull();
+  return new URL(request!.url());
+}
+
+async function clickLeaf(page: Page, created: Created): Promise<void> {
   await page.locator('#tc-slot-wlm').evaluate((el) => el.classList.remove('tc-collapsed'));
   await expandNodeByTitle(page, NON_RADIO_ROOT_FOLDER_TITLE);
   await expandNodeByTitle(page, CHECKBOX_LOAD_FOLDER_TITLE);
@@ -326,7 +424,6 @@ async function loadLeaf(page: Page, created: Created) {
   );
   await expect(leafLoad).toBeVisible({ timeout: 30_000 });
   await leafLoad.click();
-  return getMap;
 }
 
 async function loginAdmin(admin: APIRequestContext): Promise<void> {

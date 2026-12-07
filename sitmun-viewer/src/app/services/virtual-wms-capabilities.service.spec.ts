@@ -727,7 +727,7 @@ describe('VirtualWmsCapabilitiesService', () => {
       expect(config?.url).toBe('http://proxy.example/proxy/1/1/WMS/1/1');
     });
 
-    it('omits format and matrixSet and keeps every layer name for WMTS', () => {
+    it('takes format and matrixSet from the service, not the layer, and keeps every layer name for WMTS (#558)', () => {
       const configWithTileOptions: AppCfg = {
         ...mockAppCfg,
         layers: mockAppCfg.layers.map((layer) =>
@@ -753,8 +753,9 @@ describe('VirtualWmsCapabilitiesService', () => {
       const config = service.findRealLayerConfig('node-3', configWithTileOptions);
       expect(config?.type).toBe('WMTS');
       expect(config?.layerNames).toEqual(['wmts-a', 'wmts-b']);
-      expect(config).not.toHaveProperty('format');
-      expect(config).not.toHaveProperty('matrixSet');
+      expect(config?.format).toBe('image/png');
+      expect(config?.matrixSet).toBe('EPSG:25831');
+      expect(service.findRealLayerConfig('node-3', mockAppCfg)).not.toHaveProperty('matrixSet');
     });
   });
 

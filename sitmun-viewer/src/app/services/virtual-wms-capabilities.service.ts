@@ -8,6 +8,8 @@ import type {
   AppTree
 } from '@api/model/app-cfg';
 
+import { constants } from '@environments/constants';
+
 import {
   WMSCapabilities,
   WMSCapability,
@@ -44,6 +46,10 @@ export interface RealLayerConfig {
   geometryKind?: string;
   /** Preferred geometry id. Absent when DescribeFeatureType already names a specific type. */
   preferredGeometryType?: string;
+  /** WMTS only: the service `matrixSet` parameter. */
+  matrixSet?: string;
+  /** WMTS only: the service `format` parameter. */
+  format?: string;
 }
 
 /**
@@ -251,7 +257,12 @@ export class VirtualWmsCapabilitiesService {
       }
 
       const layerUrl = ensureString(layer.url);
+      const wmts =
+        ensureString(service.type) === constants.codeValue.serviceType.wmts
+          ? { matrixSet: service.parameters?.matrixSet, format: service.parameters?.format }
+          : {};
       return {
+        ...wmts,
         url: layerUrl || ensureString(service.url),
         type: ensureString(service.type),
         layerNames: layer.layers, // Array of WMS layer names from the layer
