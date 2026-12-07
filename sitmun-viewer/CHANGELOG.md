@@ -27,7 +27,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
-- **Security**: Over plain HTTP, where browsers lack `crypto.randomUUID`, the device id is built from `crypto.getRandomValues` instead of `Math.random`.
+- **Security**: The device id comes from the `uuid` package. Over plain HTTP, where browsers lack `crypto.randomUUID`, it is built from `crypto.getRandomValues` instead of `Math.random`. The `crypto.randomUUID` polyfill is removed.
 - **Dashboard**: Each territory in an application page's territory list and in the dashboard's territory dialog has an information button that opens its page. That page shows the territory description above its applications, signed in or not ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **Dashboard**: A territory page no longer opens a territory dialog by itself for an application with several territories; the dialog opens when its button is clicked ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **WFS layers**: A WFS layer without a chosen geometry draws the first geometry property of each feature ([#138](https://github.com/sitmun/sitmun/issues/138)).
