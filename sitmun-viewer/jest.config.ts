@@ -42,7 +42,7 @@ const config: Config = {
 
   // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
   transformIgnorePatterns: [
-    '/node_modules/(?!(\\.pnpm/(url-template@|rxjs@|@angular\\+|api-sitna@|ol@|proj4@)|url-template/|rxjs/|@angular/|api-sitna/|ol/|proj4/|.*\\.mjs$))'
+    '/node_modules/(?!(\\.pnpm/(url-template@|rxjs@|@angular\\+|api-sitna@|ol@|proj4@|uuid@)|url-template/|rxjs/|@angular/|api-sitna/|ol/|proj4/|uuid/|.*\\.mjs$))'
   ],
 
   // The glob patterns Jest uses to detect test files

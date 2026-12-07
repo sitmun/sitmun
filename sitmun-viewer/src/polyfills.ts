@@ -55,22 +55,3 @@ import process from 'process';
 // The `util` polyfill (bundled through wkx) reads `process.env` when it loads.
 // Browsers have no `process` global, so install the browser shim before any chunk runs.
 (globalThis as { process?: object }).process ??= process;
-
-/***************************************************************************************************
- * Polyfill para crypto.randomUUID
- */
-if (
-  globalThis.window &&
-  (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function')
-) {
-  (globalThis.crypto as any).randomUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
-      /[xy]/g,
-      function (c) {
-        const r = Math.trunc(Math.random() * 16);
-        const v = c === 'x' ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-      }
-    );
-  };
-}
