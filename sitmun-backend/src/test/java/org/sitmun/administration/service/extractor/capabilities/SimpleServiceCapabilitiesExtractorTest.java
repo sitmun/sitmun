@@ -66,6 +66,28 @@ class SimpleServiceCapabilitiesExtractorTest {
   }
 
   @Test
+  @DisplayName("Extract from a GetCapabilities request to a WMTS (#553)")
+  void extractWmtsCapabilities() throws IOException {
+    String xml =
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <Capabilities xmlns="http://www.opengis.net/wmts/1.0"
+            xmlns:ows="http://www.opengis.net/ows/1.1" version="1.0.0">
+          <ows:ServiceIdentification><ows:Title>demo</ows:Title></ows:ServiceIdentification>
+          <Contents/>
+        </Capabilities>
+        """;
+    try (MockWebServer server = new MockWebServer()) {
+      server.start();
+      server.enqueue(new MockResponse().setResponseCode(200).setBody(xml));
+      ExtractedMetadata doc = extractor.extract(request(server.url("/wmts").toString()));
+      assertTrue(doc.getSuccess());
+      assertEquals("OGC:WMTS 1.0.0", doc.getType());
+      assertTrue(doc.getAsJson().containsKey("Capabilities"));
+    }
+  }
+
+  @Test
   @DisplayName("Extract from a bad request to a WMS")
   void extractFailedService() throws IOException {
     String xml =
@@ -81,7 +103,8 @@ class SimpleServiceCapabilitiesExtractorTest {
       ExtractedMetadata doc = extractor.extract(request(server.url("/wms").toString()));
       assertNotNull(doc);
       assertFalse(doc.getSuccess());
-      assertEquals("Not a standard OGC:WMS or OGC:WFS Capabilities response", doc.getReason());
+      assertEquals(
+          "Not a standard OGC:WMS, OGC:WFS or OGC:WMTS Capabilities response", doc.getReason());
       assertNotNull(doc.getAsText());
       assertThat(doc.getAsText()).startsWith("<?xml");
       assertNotNull(doc.getAsJson());

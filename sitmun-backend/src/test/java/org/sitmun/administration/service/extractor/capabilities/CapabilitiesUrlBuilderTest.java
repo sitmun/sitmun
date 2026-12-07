@@ -50,11 +50,29 @@ class CapabilitiesUrlBuilderTest {
   }
 
   @Test
-  @DisplayName("Rejects types other than WMS and WFS")
-  void rejectsWmtsType() {
-    assertThatThrownBy(() -> CapabilitiesUrlBuilder.build("https://example.com/wmts", "WMTS"))
+  @DisplayName("Adds request and service=WMTS for a bare WMTS URL (#553)")
+  void addsGetCapabilitiesForBareWmtsUrl() {
+    String result = CapabilitiesUrlBuilder.build("https://example.com/wmts", "WMTS");
+
+    assertThat(result).contains("request=GetCapabilities");
+    assertThat(result).contains("service=WMTS");
+  }
+
+  @Test
+  @DisplayName("Builds the RESTful WMTS capabilities URL without query or fragment (#553)")
+  void buildsRestfulWmtsCapabilitiesUrl() {
+    assertThat(
+            CapabilitiesUrlBuilder.restfulWmtsCapabilities(
+                "https://example.com/wmts?service=WMTS&request=GetCapabilities#top"))
+        .isEqualTo("https://example.com/wmts/1.0.0/WMTSCapabilities.xml");
+  }
+
+  @Test
+  @DisplayName("Rejects types other than WMS, WFS and WMTS")
+  void rejectsOtherTypes() {
+    assertThatThrownBy(() -> CapabilitiesUrlBuilder.build("https://example.com/tc", "TC"))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Unsupported service type for capabilities: WMTS");
+        .hasMessage("Unsupported service type for capabilities: TC");
   }
 
   @Test

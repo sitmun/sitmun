@@ -71,14 +71,14 @@ export function wfsCapabilityNodes(document: unknown): WfsCapabilityNode[] | nul
   }));
 }
 
-function recordOf(value: unknown): Record<string, unknown> | null {
+export function recordOf(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return null;
   }
   return value as Record<string, unknown>;
 }
 
-function child(record: Record<string, unknown> | null, localName: string): unknown {
+export function child(record: Record<string, unknown> | null, localName: string): unknown {
   if (!record) {
     return undefined;
   }
@@ -90,14 +90,14 @@ function child(record: Record<string, unknown> | null, localName: string): unkno
   return key ? record[key] : undefined;
 }
 
-function asList(value: unknown): unknown[] {
+export function asList(value: unknown): unknown[] {
   if (value == null) {
     return [];
   }
   return Array.isArray(value) ? value : [value];
 }
 
-function textOf(value: unknown): string {
+export function textOf(value: unknown): string {
   if (typeof value === 'string') {
     return value.trim();
   }

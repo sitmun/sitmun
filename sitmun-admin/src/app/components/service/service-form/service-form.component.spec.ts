@@ -149,10 +149,10 @@ describe('ServiceFormComponent', () => {
     fixture.detectChanges();
   }
 
-  it('hides the capabilities button when the type is not WMS or WFS', async () => {
+  it('hides the capabilities button when the type is not WMS, WFS or WMTS', async () => {
     component.entityForm.patchValue({
       name: 'test',
-      type: 'WMTS',
+      type: 'TC',
       serviceURL: 'test',
       authenticationMode: 1
     })
@@ -182,6 +182,25 @@ describe('ServiceFormComponent', () => {
     const button = fixture.debugElement.query(By.css('#capabilitiesButton'));
     expect(button).not.toBeNull();
     expect(button.nativeElement.textContent).toContain('entity.service.button.getLayers.wfs');
+  });
+
+  it('shows both capabilities buttons when the type is WMTS (#553)', async () => {
+    component.dataLoaded = true;
+    component.entityForm.patchValue({
+      name: 'test',
+      type: 'WMTS',
+      serviceURL: 'test',
+      authenticationMode: 1
+    });
+
+    fixture.detectChanges();
+
+    expect(fixture.debugElement.query(By.css('.sitmun-service-form-metadata-button'))).not.toBeNull();
+
+    await selectLayersTab();
+
+    const button = fixture.debugElement.query(By.css('#capabilitiesButton'));
+    expect(button.nativeElement.textContent).toContain('entity.service.button.getLayers');
   });
 
   it('keeps the WMS capabilities button text when the type is WMS', async () => {

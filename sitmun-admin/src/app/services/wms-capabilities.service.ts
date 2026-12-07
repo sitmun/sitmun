@@ -5,6 +5,7 @@ import { firstValueFrom } from "rxjs";
 import { CapabilitiesService, Cartography, CartographyStyle, ServiceCapabilitiesProbe } from "@app/domain";
 import {LoggerService} from '@app/services/logger.service';
 import { mapWfsCapabilities, WfsCapabilitiesMapping } from '@app/services/wfs-capabilities';
+import { mapWmtsCapabilities, WmtsCapabilitiesMapping } from '@app/services/wmts-capabilities';
 import { config } from "@config";
 
 /** Parsed WMS field with main text and per-language translations. */
@@ -161,6 +162,35 @@ export class WMSCapabilitiesService {
       result.layers.push(cartography);
     });
     return result;
+  }
+
+  async processWMTSServiceMetadata(probe: ServiceCapabilitiesProbe): Promise<WMSServiceCapabilities> {
+    const { raw, mapped } = await this.readWmtsMapping(probe);
+    return new WMSServiceCapabilities(raw, mapped.title, new Map(), mapped.abstract, new Map(), mapped.supportedSRS);
+  }
+
+  async processWMTSServiceCapabilities(probe: ServiceCapabilitiesProbe): Promise<WMSLayersCapabilities> {
+    const { mapped } = await this.readWmtsMapping(probe);
+    const result = new WMSLayersCapabilities();
+    mapped.layers.forEach(({ styles, ...layer }) => {
+      result.layers.push(Object.assign(new Cartography(), layer));
+      if (styles.length > 0) {
+        result.styles.set(layer.layers[0], styles.map((style) => Object.assign(new CartographyStyle(), style)));
+      }
+    });
+    return result;
+  }
+
+  private async readWmtsMapping(probe: ServiceCapabilitiesProbe): Promise<{ raw: unknown; mapped: WmtsCapabilitiesMapping }> {
+    const result = await this.wmsGetCapabilitiesRequest(probe);
+    if (!result.success) {
+      return Promise.reject("Error retrieving WMTS capabilities");
+    }
+    const mapped = mapWmtsCapabilities(result.asJson?.asJson);
+    if (!mapped) {
+      return Promise.reject("Not a WMTS capabilities document");
+    }
+    return { raw: result.asJson, mapped };
   }
 
   private async readWfsMapping(probe: ServiceCapabilitiesProbe): Promise<{ raw: unknown; mapped: WfsCapabilitiesMapping }> {

@@ -3,6 +3,7 @@ package org.sitmun.administration.service.extractor.capabilities;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -193,13 +194,65 @@ class ServiceCapabilitiesProbeServiceTest {
   @DisplayName("Unsupported type returns failure metadata without calling extractors")
   void unsupportedTypeDoesNotCallExtractor() {
     ServiceCapabilitiesRequest request = new ServiceCapabilitiesRequest();
-    request.setUrl("https://example.com/wmts");
-    request.setType("WMTS");
+    request.setUrl("https://example.com/tc");
+    request.setType("TC");
 
     ExtractedMetadata result = probeService.probe(request);
 
     assertThat(result.getSuccess()).isFalse();
-    assertThat(result.getReason()).isEqualTo("Unsupported service type for capabilities: WMTS");
+    assertThat(result.getReason()).isEqualTo("Unsupported service type for capabilities: TC");
+  }
+
+  @Test
+  @DisplayName("WMTS tries KVP GetCapabilities first (#553)")
+  void wmtsTriesKvpFirst() {
+    when(extractor.extract(any(Request.class))).thenReturn(success());
+    ServiceCapabilitiesRequest request = new ServiceCapabilitiesRequest();
+    request.setUrl("https://example.com/wmts");
+    request.setType("WMTS");
+
+    assertThat(probeService.probe(request).getSuccess()).isTrue();
+
+    Request httpRequest = capturedRequest();
+    assertThat(httpRequest.url().queryParameter("request")).isEqualTo("GetCapabilities");
+    assertThat(httpRequest.url().queryParameter("service")).isEqualTo("WMTS");
+  }
+
+  @Test
+  @DisplayName(
+      "WMTS falls back to the RESTful capabilities document with the same credentials (#553)")
+  void wmtsFallsBackToRestfulCapabilities() {
+    when(extractor.extract(any(Request.class)))
+        .thenReturn(ExtractedMetadata.builder().success(false).reason("HTTP 404").build())
+        .thenReturn(success());
+    ServiceCapabilitiesRequest request = new ServiceCapabilitiesRequest();
+    request.setUrl("https://example.com/wmts");
+    request.setType("WMTS");
+    request.setAuthenticationMode("HTTP Basic authentication");
+    request.setUser("alice");
+    request.setPassword("secret");
+
+    assertThat(probeService.probe(request).getSuccess()).isTrue();
+
+    ArgumentCaptor<Request> captor = ArgumentCaptor.forClass(Request.class);
+    verify(extractor, times(2)).extract(captor.capture());
+    Request fallback = captor.getAllValues().get(1);
+    assertThat(fallback.url()).hasToString("https://example.com/wmts/1.0.0/WMTSCapabilities.xml");
+    assertThat(fallback.header("Authorization")).isEqualTo(Credentials.basic("alice", "secret"));
+  }
+
+  @Test
+  @DisplayName("WMS does not try the WMTS RESTful document")
+  void wmsHasNoFallback() {
+    when(extractor.extract(any(Request.class)))
+        .thenReturn(ExtractedMetadata.builder().success(false).reason("HTTP 404").build());
+    ServiceCapabilitiesRequest request = new ServiceCapabilitiesRequest();
+    request.setUrl("https://example.com/wms");
+    request.setType("WMS");
+
+    assertThat(probeService.probe(request).getReason()).isEqualTo("HTTP 404");
+
+    verify(extractor, times(1)).extract(any(Request.class));
   }
 
   private Request capturedRequest() {

@@ -45,13 +45,13 @@ class ServiceCapabilitiesExtractorIntegrationTest extends BaseTest {
 
   @Test
   @WithMockUser(roles = "ADMIN")
-  @DisplayName("WMTS type fails before origin fetch")
-  void rejectNonWmsType() throws Exception {
+  @DisplayName("A type other than WMS, WFS or WMTS fails before origin fetch")
+  void rejectNonOgcType() throws Exception {
     postCapabilities(
-            new JSONObject().put("url", "https://example.com/wmts").put("type", "WMTS").toString())
+            new JSONObject().put("url", "https://example.com/tc").put("type", "TC").toString())
         .andExpect(MockMvcResultMatchers.status().isBadRequest())
         .andExpect(jsonPath("$.success").value(false))
-        .andExpect(jsonPath("$.reason").value("Unsupported service type for capabilities: WMTS"));
+        .andExpect(jsonPath("$.reason").value("Unsupported service type for capabilities: TC"));
   }
 
   @Test
@@ -110,7 +110,8 @@ class ServiceCapabilitiesExtractorIntegrationTest extends BaseTest {
         .andExpect(MockMvcResultMatchers.status().isBadRequest())
         .andExpect(jsonPath("$.success").value(false))
         .andExpect(
-            jsonPath("$.reason").value("Not a standard OGC:WMS or OGC:WFS Capabilities response"))
+            jsonPath("$.reason")
+                .value("Not a standard OGC:WMS, OGC:WFS or OGC:WMTS Capabilities response"))
         .andExpect(jsonPath("$.asText", startsWith("<!DOCTYPE")));
   }
 
