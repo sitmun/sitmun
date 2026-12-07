@@ -51,6 +51,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+#### Viewer Application
+
+- **Map**: A WMTS layer in a tree loads from **Available Layers** with its tree node or default style as GetTile `Style`. It failed with `Layer '<id>' not found` ([#558](https://github.com/sitmun/sitmun/issues/558)). `e2e/viewer/layer-styles.spec.ts` loads it from the catalog. See `sitmun-viewer/CHANGELOG.md`.
+
 #### Proxy Middleware
 
 - **WMS**: A proxied WMS whose URL redirects, with any redirect status, draws through the proxy. `viewer-redirect` covers 307 and `WmsCapabilitiesRedirectTest` covers 300 to 308 ([#502](https://github.com/sitmun/sitmun/issues/502)). See `sitmun-proxy/CHANGELOG.md`.

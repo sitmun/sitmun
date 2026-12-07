@@ -1071,6 +1071,9 @@ describe('LayerCatalogControlHandler', () => {
 
       expect(map.addLayer).not.toHaveBeenCalled();
       expect(setOpacityMock).not.toHaveBeenCalled();
+      expect(ctxThis.showProjectionChangeDialog).toHaveBeenCalledWith({
+        layer: newLayerInstance
+      });
     });
 
     async function expectZIndexOnAddLayer(
@@ -1124,6 +1127,64 @@ describe('LayerCatalogControlHandler', () => {
 
     it('uses zIndex 0 without realLayerConfig', async () => {
       await expectZIndexOnAddLayer(null, 0);
+    });
+
+    describe('WMTS leaf (#558)', () => {
+      const wmtsRealLayer = {
+        url: 'https://wmts.example/wmts',
+        type: 'WMTS',
+        layerNames: ['styled'],
+        serviceId: 'service/wmts',
+        matrixSet: 'styled-25831',
+        format: 'image/png'
+      };
+
+      async function addWmtsLeaf(nodeStyle?: string): Promise<Record<string, unknown>> {
+        const { TC } = buildMockTC({});
+        mockSitnaApi.getTC.mockReturnValue(TC as any);
+        mockVirtualCapabilities.findRealLayerConfig = jest
+          .fn()
+          .mockReturnValue(wmtsRealLayer);
+        mockConfigLookup.findNode.mockReturnValue({
+          resource: 'layer/wmts',
+          ...(nodeStyle ? { style: nodeStyle } : {})
+        } as any);
+        mockSitnaApi.setGlobal('currentAppCfg', {
+          ...minimalContext,
+          layers: [
+            { id: 'layer/wmts', title: 'W', service: 'service/wmts', layers: ['styled'], style: 'default' }
+          ]
+        });
+        await handler['patchLayerCatalogAddLayerToMap']();
+        const addLayer = jest.fn().mockResolvedValue({});
+        await TC.control.LayerCatalog.prototype.addLayerToMap.call(
+          {
+            map: { crs: 'EPSG:25831', addLayer },
+            getUID: () => 'uid-1',
+            showProjectionChangeDialog: () => undefined
+          },
+          { title: 'W', options: {} },
+          'node/wmts'
+        );
+        expect(addLayer).toHaveBeenCalledTimes(1);
+        return addLayer.mock.calls[0][0];
+      }
+
+      it('adds one layer identifier with the service matrixSet, format and layer style', async () => {
+        const options = await addWmtsLeaf();
+        expect(options).toMatchObject({
+          type: 'WMTS',
+          layerNames: 'styled',
+          matrixSet: 'styled-25831',
+          format: 'image/png',
+          style: 'default'
+        });
+        expect(options).not.toHaveProperty('params');
+      });
+
+      it('sends the tree node style over the layer style', async () => {
+        expect(await addWmtsLeaf('alt')).toMatchObject({ style: 'alt' });
+      });
     });
 
     it('adds a WFS leaf with featureType and resolution bounds and does not construct Raster', async () => {
