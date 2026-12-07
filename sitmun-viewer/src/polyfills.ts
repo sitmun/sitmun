@@ -57,20 +57,23 @@ import process from 'process';
 (globalThis as { process?: object }).process ??= process;
 
 /***************************************************************************************************
- * Polyfill para crypto.randomUUID
+ * crypto.randomUUID exists only in secure contexts (HTTPS or localhost); getRandomValues also
+ * exists over plain HTTP, so the fallback builds an RFC 4122 version 4 UUID from it.
  */
 if (
   globalThis.window &&
-  (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function')
+  globalThis.crypto &&
+  typeof globalThis.crypto.randomUUID !== 'function'
 ) {
-  (globalThis.crypto as any).randomUUID = () => {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
-      /[xy]/g,
-      function (c) {
-        const r = Math.trunc(Math.random() * 16);
-        const v = c === 'x' ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-      }
+  globalThis.crypto.randomUUID = () => {
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(
+      ''
     );
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}` as ReturnType<
+      Crypto['randomUUID']
+    >;
   };
 }
