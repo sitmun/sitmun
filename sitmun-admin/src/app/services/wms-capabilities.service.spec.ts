@@ -204,7 +204,7 @@ describe('WMSCapabilitiesService', () => {
   });
 
   describe('layer styles (#384)', () => {
-    it('marks the first style as default and every other style as not default', async () => {
+    it('marks no style as default: WMS capabilities have no default marker (#502)', async () => {
       capabilitiesService.getInfo.mockReturnValue(
         of({
           asJson: {
@@ -231,12 +231,12 @@ describe('WMSCapabilitiesService', () => {
       const result = await service.processWMSServiceCapabilities({ url: 'https://example.org/wms', type: 'WMS' });
 
       expect(result.styles.get('AU.AdministrativeUnit')?.map((style) => [style.name, style.defaultStyle])).toEqual([
-        ['default', true],
+        ['default', false],
         ['border', false],
         ['label', false],
       ]);
     });
-    it('picks the style named default when it is not listed first, and keeps title and abstract (#502)', async () => {
+    it('keeps title and abstract, and marks no style as default (#502)', async () => {
       capabilitiesService.getInfo.mockReturnValue(
         of({
           asJson: {
@@ -264,7 +264,7 @@ describe('WMSCapabilitiesService', () => {
       expect(result.styles.get('topografia')?.map(({ name, title, description, defaultStyle }) =>
         [name, title, description, defaultStyle])).toEqual([
         ['border', 'Border', 'Outlines only', false],
-        ['Default', 'Full symbology', 'Server default', true],
+        ['Default', 'Full symbology', 'Server default', false],
       ]);
     });
   });
