@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page, Response } from '@playwright/test';
@@ -324,12 +325,12 @@ export async function readViewerCredentials(): Promise<ViewerFixture> {
 }
 
 export function uniqueViewerUsername(): string {
-  return `e2ev${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.slice(
+  return `e2ev${Date.now().toString(36)}${randomBytes(2).toString('hex')}`.slice(
     0,
     50,
   );
 }
 
 export function generateViewerPassword(): string {
-  return `E2eV-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}!`;
+  return `E2eV-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}!`;
 }
