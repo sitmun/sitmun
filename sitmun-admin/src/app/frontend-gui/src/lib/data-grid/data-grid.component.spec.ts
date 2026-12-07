@@ -1,3 +1,4 @@
+import {SimpleChange} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {MatDialog} from '@angular/material/dialog';
 
@@ -9,6 +10,7 @@ import {LoadingOverlayService} from '@app/services/loading-overlay.service';
 import {LoggerService} from '@app/services/logger.service';
 import {UtilsService} from '@app/services/utils.service';
 
+import {ExternalUrlRendererComponent} from '../external-url-renderer/external-url-renderer.component';
 import {DataGridComponent} from './data-grid.component';
 
 describe('DataGridComponent', () => {
@@ -40,6 +42,48 @@ describe('DataGridComponent', () => {
 
   afterEach(() => fixture?.destroy());
   afterAll(() => TestBed.resetTestingModule());
+
+  it('registers the external URL renderer that link columns name', () => {
+    expect(component.components.externalUrlRenderer).toBe(ExternalUrlRendererComponent);
+  });
+
+  it('shows no header checkbox in infinite grids', () => {
+    component.rowModelMode = 'infinite';
+    const columnDefs = [
+      {selectionColumn: true, checkboxes: true, headerCheckbox: true, columnDef: {}},
+      {field: 'name'},
+    ];
+
+    component.ngOnChanges({columnDefs: new SimpleChange(undefined, columnDefs, true)});
+
+    expect((component.rowSelection as {headerCheckbox?: boolean}).headerCheckbox).toBe(false);
+  });
+
+  it('marks a preset server filter before the infinite datasource is set', async () => {
+    component.rowModelMode = 'infinite';
+    component.extraComponents = {healthFilter: class {}};
+    component.columnDefs = [{field: 'name'}, {field: 'status', filter: 'healthFilter'}];
+    component.infiniteBlockFetcher = () => of({rows: [], pageNumber: 0, pageSize: 10, totalElements: 0, totalPages: 0});
+    const calls: string[] = [];
+    const api = {
+      isDestroyed: () => false,
+      updateGridOptions: jest.fn(),
+      addEventListener: jest.fn(),
+      getAllDisplayedColumns: () => [],
+      getFilterInstance: jest.fn(),
+      getColumnFilterInstance: jest.fn(async () => ({isFilterActive: () => true})),
+      onFilterChanged: jest.fn(() => calls.push('filterChanged')),
+      setGridOption: jest.fn((key: string) => calls.push(key)),
+    };
+
+    component.onGridReady({api, columnApi: {}});
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(api.getColumnFilterInstance).toHaveBeenCalledWith('status');
+    expect(api.getFilterInstance).not.toHaveBeenCalled();
+    expect(calls.indexOf('filterChanged')).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf('filterChanged')).toBeLessThan(calls.indexOf('datasource'));
+  });
 
   it('defaults to clientSide row model', () => {
     expect(component.rowModelMode).toBe('clientSide');
@@ -148,7 +192,8 @@ describe('DataGridComponent', () => {
 
     expect(component.columnDefs[1]).toEqual(expect.objectContaining({field: 'typeName', flex: 1}));
     expect(component.gridOptions.autoSizeStrategy).toBeUndefined();
-    expect(component.gridApi.setGridOption).toHaveBeenCalledWith('autoSizeStrategy', undefined);
+    // autoSizeStrategy is initial-only: AG Grid ignores an update and logs a warning.
+    expect((component.gridApi.setGridOption as jest.Mock).mock.calls.map(([key]) => key)).not.toContain('autoSizeStrategy');
   });
 
   it('auto-sizes fixed display columns in flex-layout relation grids', () => {

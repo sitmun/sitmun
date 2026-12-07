@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Services**: The **Service endpoint** column of the service list links to the URL and opens it in a new tab. It showed plain text.
+- **Services**: The service list opened with a health filter, as the dashboard **Services** cards open it, shows the **Status** filter as active.
+- **Forms**: List grids no longer log AG Grid console warnings about `autoSizeStrategy`, `getFilterInstance` or the header checkbox of the template task and literal translation lists.
 - **Forms**: Grids with a date column, such as the user **Positions** tab, no longer log the AG Grid console warning `invalid colDef property 'emptyValueKey'`.
 - **Trees**: The **Load from service** dialog in **Tree structure** lists the WMS and WFS services with their columns. Opened soon after the tree loaded, it showed an empty grid.
 - **Trees**: Opening a tree warns about nodes whose style their layer no longer has and names them. The viewer draws those nodes with the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).

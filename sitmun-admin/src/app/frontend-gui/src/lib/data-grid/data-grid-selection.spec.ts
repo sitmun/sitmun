@@ -29,6 +29,18 @@ describe('splitSelectionColumn', () => {
     });
   });
 
+  it('drops the header checkbox for infinite grids, where AG Grid does not support it', () => {
+    const selection: DataGridSelectionColumn = {
+      selectionColumn: true,
+      checkboxes: true,
+      headerCheckbox: true,
+      columnDef: {},
+    };
+
+    expect((splitSelectionColumn([selection, name], 'infinite').rowSelection as {headerCheckbox?: boolean}).headerCheckbox).toBe(false);
+    expect((splitSelectionColumn([selection, name], 'clientSide').rowSelection as {headerCheckbox?: boolean}).headerCheckbox).toBe(true);
+  });
+
   it('keeps multi-row selection without a checkbox column when none is declared', () => {
     expect(splitSelectionColumn([name])).toEqual({
       columnDefs: [name],

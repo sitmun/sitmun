@@ -71,8 +71,8 @@ export class LiteralTranslationsComponent implements CanComponentDeactivate, OnI
   readonly rowSelection: RowSelectionOptions<LiteralTranslationItem> = {
     mode: 'multiRow',
     checkboxes: (params) => !!params.data,
-    headerCheckbox: true,
-    selectAll: 'filtered',
+    // The infinite row model has no select-all header checkbox.
+    headerCheckbox: false,
     enableClickSelection: false,
   };
   readonly selectionColumnDef: SelectionColumnDef = {
