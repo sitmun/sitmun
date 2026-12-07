@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
-- **Map**: A WMS layer or background with a default style sends `STYLES` in GetMap with that style once per name in `LAYERS`, in the same order, direct or through the proxy. It sent `STYLES=`, which an ArcGIS Server such as AMB refuses ([#502](https://github.com/sitmun/sitmun/issues/502)). `STYLES` keeps one entry per name when `LAYERS` changes later. On a proxied service, a `STYLES` row in **Service parameters** still wins. A layer with no default style still sends `STYLES=`.
+- **Map**: A WMS layer or background sends `STYLES` in GetMap with one entry per name in `LAYERS`, in order, direct or through the proxy: its style, or an empty entry with no style (`STYLES=,,` for three names, the WMS 1.3.0 form for default styles). It sent `STYLES=`, which AMB refuses for several names ([#502](https://github.com/sitmun/sitmun/issues/502)). The count follows later `LAYERS` changes. A proxied `STYLES` row still wins. A one-name AMB layer still needs a style.
 - **Map**: A tree node's `style` wins over its layer's default style in GetMap `STYLES`. It sent the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
 
 - **MIA**: The More Info Advanced render request sends `clickCoordinates`, the map coordinates of the identify click ([#359](https://github.com/sitmun/sitmun/issues/359)).

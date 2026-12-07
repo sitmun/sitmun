@@ -5,6 +5,12 @@ describe('wmsStyles', () => {
     expect(wmsStyles(['1', '2'], 'default')).toBe('default,default');
     expect(wmsStyles('a,b,c', 's')).toBe('s,s,s');
   });
+
+  it('gives one empty entry per layer name with no style', () => {
+    expect(wmsStyles(['1', '2', '3'])).toBe(',,');
+    expect(wmsStyles('1,2', '')).toBe(',');
+    expect(wmsStyles(['1'])).toBe('');
+  });
 });
 
 describe('keepWmsStylesInStep', () => {

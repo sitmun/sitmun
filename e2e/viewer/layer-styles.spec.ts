@@ -83,6 +83,45 @@ for (const isProxied of [false, true]) {
   });
 }
 
+for (const isProxied of [false, true]) {
+  test(`with no style, STYLES has one empty entry per layer name (${isProxied ? 'proxied' : 'direct'})`, async ({
+    page,
+    playwright,
+  }) => {
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const created: Created = {};
+    try {
+      await loginAdmin(admin);
+      await createStyledLeaf(admin, created, { isProxied, noDefaultStyle: true });
+
+      // WMS 1.3.0 7.3.3.4 allows `STYLES=,` for two default styles; AMB refuses a bare `STYLES=`.
+      const response = await loadLeaf(page, created);
+      expect(new URL(response.url()).searchParams.get('STYLES')).toBe(',');
+      expect(response.headers()['content-type']).toBe('image/png');
+
+      const narrowed = page.waitForResponse(
+        (next) =>
+          /REQUEST=GetMap/i.test(next.url()) &&
+          new URL(next.url()).searchParams.get('LAYERS') === '1,2,3',
+        { timeout: 30_000 },
+      );
+      await page.evaluate(async () => {
+        const TC = (window as unknown as { TC?: { Map?: { get: (el: Element) => any } } }).TC;
+        const map = TC?.Map?.get(document.querySelector('.tc-map') as Element);
+        const layer = map?.workLayers?.find(
+          (candidate: { names?: string[] }) => candidate.names?.join(',') === '1,2',
+        );
+        await layer.setLayerNames(['1', '2', '3']);
+      });
+      const afterChange = await narrowed;
+      expect(new URL(afterChange.url()).searchParams.get('STYLES')).toBe(',,');
+    } finally {
+      await cleanUp(admin, created);
+      await admin.dispose();
+    }
+  });
+}
+
 test('a STYLES row in Service parameters overrides the Styles tab', async ({ page, playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
   const created: Created = {};
@@ -136,7 +175,7 @@ async function loginAdmin(admin: APIRequestContext): Promise<void> {
 async function createStyledLeaf(
   admin: APIRequestContext,
   created: Created,
-  options: { isProxied: boolean; stylesRow?: string; nodeStyle?: string },
+  options: { isProxied: boolean; stylesRow?: string; nodeStyle?: string; noDefaultStyle?: boolean },
 ): Promise<void> {
   const title = `E2E styled WMS ${Date.now()}`;
   created.service = await create(admin, '/backend/api/services', 'services', {
@@ -157,12 +196,14 @@ async function createStyledLeaf(
     service: `${API}/services/${created.service}`,
   });
   const cartography = `${API}/cartographies/${created.cartography}`;
-  await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
-    name: 'default',
-    title: 'default',
-    defaultStyle: true,
-    cartography,
-  });
+  if (!options.noDefaultStyle) {
+    await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
+      name: 'default',
+      title: 'default',
+      defaultStyle: true,
+      cartography,
+    });
+  }
   if (options.nodeStyle) {
     await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
       name: options.nodeStyle,

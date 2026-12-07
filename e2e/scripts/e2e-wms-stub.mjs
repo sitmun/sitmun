@@ -336,7 +336,7 @@ ${LAYER_NAMES.map(layerXml).join('\n')}
 /** AMB topografia_1000 (#502): the published URL redirects; capabilities advertise the target. */
 const AMB_PUBLISHED_PATH = '/amb/wms';
 const AMB_TARGET_PATH = '/amb/WMSServer';
-const AMB_LAYER_NAMES = ['1', '2'];
+const AMB_LAYER_NAMES = ['1', '2', '3'];
 
 const AMB_CAPABILITIES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <WMS_Capabilities version="1.3.0" xmlns="http://www.opengis.net/wms" xmlns:xlink="http://www.w3.org/1999/xlink">
