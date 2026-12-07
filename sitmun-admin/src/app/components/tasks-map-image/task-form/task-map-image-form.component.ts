@@ -5,6 +5,7 @@ import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { ColDef } from '@ag-grid-community/core';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, combineLatest, firstValueFrom, map, Observable, of, startWith, Subject } from 'rxjs';
 
@@ -639,7 +640,7 @@ export class TaskMapImageFormComponent extends BaseFormComponent<TaskProjection>
   }
 
   private defineSelectedLayersColumnDefs(): any[] {
-    const dragCol: any = {
+    const dragCol: ColDef = {
       headerName: '',
       field: 'order',
       rowDrag: true,
@@ -650,7 +651,6 @@ export class TaskMapImageFormComponent extends BaseFormComponent<TaskProjection>
       minWidth: 70,
       maxWidth: 70,
       suppressHeaderMenuButton: true,
-      suppressMenu: true,
       cellClass: 'sitmun-centered-cell',
       headerClass: 'sitmun-centered-header',
       valueGetter: () => 'drag_indicator',

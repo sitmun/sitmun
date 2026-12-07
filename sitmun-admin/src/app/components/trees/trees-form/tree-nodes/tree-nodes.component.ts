@@ -261,6 +261,34 @@ export class TreeNodesComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   async ngOnInit(): Promise<void> {
+    // The dialogs read these on click, which can come before the loads below finish.
+    this.columnDefsServices = [
+      this.utils.getSelCheckboxColumnDef(),
+      this.utils.getIdColumnDef(),
+      this.utils.getEditableColumnDef('entity.service.name', 'name'),
+      this.utils.getNonEditableColumnDef('entity.service.type', 'type'),
+      this.utils.getEditableColumnDef('entity.service.serviceURL', 'serviceURL'),
+      this.utils.getEditableColumnDef('entity.service.supportedSRS', 'supportedSRS'),
+      this.utils.getDateColumnDef('entity.service.createdDate', 'createdDate')
+    ];
+
+    this.columnDefsCartographies = [
+      this.utils.getSelCheckboxColumnDef(),
+      this.utils.getIdColumnDef(),
+      this.utils.getNonEditableColumnDef('entity.tree.name', 'name'),
+      this.utils.getNonEditableColumnDef('entity.tree.serviceName', 'serviceName'),
+      this.utils.getNonEditableColumnDef('entity.tree.styles', 'stylesNames')
+    ];
+
+    this.columnDefsTasks = [
+      this.utils.getSelCheckboxColumnDef(),
+      this.utils.getIdColumnDef(),
+      this.utils.getNonEditableColumnDef('entity.tree.name', 'name'),
+      this.utils.getNonEditableColumnDef('entity.tree.groupTask', 'groupName'),
+      this.utils.getNonEditableColumnDef('entity.tree.typeName', 'typeTitle'),
+      this.utils.getStatusColumnDef()
+    ];
+
     if (typeof localStorage !== 'undefined') {
       const savedWidth = localStorage.getItem('treePanelWidth');
       if (savedWidth !== null) {
@@ -301,33 +329,6 @@ export class TreeNodesComponent implements OnInit, OnDestroy, OnChanges {
         this.filteredTasks = [...this.allTasks];
       }
     });
-
-    this.columnDefsServices = [
-      this.utils.getSelCheckboxColumnDef(),
-      this.utils.getIdColumnDef(),
-      this.utils.getEditableColumnDef('entity.service.name', 'name'),
-      this.utils.getNonEditableColumnDef('entity.service.type', 'type'),
-      this.utils.getEditableColumnDef('entity.service.serviceURL', 'serviceURL'),
-      this.utils.getEditableColumnDef('entity.service.supportedSRS', 'supportedSRS'),
-      this.utils.getDateColumnDef('entity.service.createdDate', 'createdDate')
-    ];
-
-    this.columnDefsCartographies = [
-      this.utils.getSelCheckboxColumnDef(),
-      this.utils.getIdColumnDef(),
-      this.utils.getNonEditableColumnDef('entity.tree.name', 'name'),
-      this.utils.getNonEditableColumnDef('entity.tree.serviceName', 'serviceName'),
-      this.utils.getNonEditableColumnDef('entity.tree.styles', 'stylesNames')
-    ];
-
-    this.columnDefsTasks = [
-      this.utils.getSelCheckboxColumnDef(),
-      this.utils.getIdColumnDef(),
-      this.utils.getNonEditableColumnDef('entity.tree.name', 'name'),
-      this.utils.getNonEditableColumnDef('entity.tree.groupTask', 'groupName'),
-      this.utils.getNonEditableColumnDef('entity.tree.typeName', 'typeTitle'),
-      this.utils.getStatusColumnDef()
-    ];
 
     if (this.isEdition() && this.tree) {
       this.translationService.fetchAllItems()
