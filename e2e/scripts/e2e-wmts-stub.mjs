@@ -3,7 +3,8 @@
  * Local WMTS stub for Playwright (Background Map GEO 1/2 layer names topo / orto).
  *
  * Layer `styled` lists style `alt` before the `isDefault` style `default`, with titles unlike
- * their identifiers. GetTile on it paints red for style `default`, blue for `alt`, grey otherwise.
+ * their identifiers. GetTile on it paints red for style `default`, blue for `alt`, grey otherwise;
+ * each style's LegendURL, /legend/<style>.png, is a swatch of the same colour.
  * /last-query → recent GetTile queries.
  */
 import { createServer } from 'node:http';
@@ -86,10 +87,12 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
       <Style>
         <ows:Title>Alternative colours</ows:Title>
         <ows:Identifier>alt</ows:Identifier>
+        <LegendURL format="image/png" xlink:href="${urls.wmtsStub}/legend/alt.png"/>
       </Style>
       <Style isDefault="true">
         <ows:Title>Default colours</ows:Title>
         <ows:Identifier>default</ows:Identifier>
+        <LegendURL format="image/png" xlink:href="${urls.wmtsStub}/legend/default.png"/>
       </Style>
       <Format>image/png</Format>
       <TileMatrixSetLink>
@@ -297,7 +300,7 @@ const PNG = Buffer.from(
 
 const STYLE_COLOURS = { default: [230, 0, 0, 255], alt: [0, 64, 230, 255] };
 
-function tilePng([r, g, b, a]) {
+function tilePng([r, g, b, a], size = 256) {
   const chunk = (type, data) => {
     const typed = Buffer.concat([Buffer.from(type, 'ascii'), data]);
     const out = Buffer.alloc(typed.length + 8);
@@ -306,7 +309,6 @@ function tilePng([r, g, b, a]) {
     out.writeUInt32BE(crc32(typed), typed.length + 4);
     return out;
   };
-  const size = 256;
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
@@ -334,6 +336,12 @@ const server = createServer((req, res) => {
   if (req.method === 'GET' && url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
+    return;
+  }
+  const legend = /^\/legend\/(\w+)\.png$/.exec(url.pathname);
+  if (req.method === 'GET' && legend) {
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    res.end(tilePng(STYLE_COLOURS[legend[1]] ?? [128, 128, 128, 255], 24));
     return;
   }
   if (req.method === 'GET' && url.pathname === '/last-query') {

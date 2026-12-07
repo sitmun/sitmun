@@ -108,6 +108,37 @@ index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc
      var https = 'https:';
  
      if (sourceOptions) {
+@@ -387,6 +392,8 @@ export default class RasterWrapper extends LayerWrapper {
+                     const layer = capabilities.Contents.Layer[i];
+                     if (layer.Identifier === layerName) {
+                         result.abstract = layer.Abstract;
++                        // SITMUN: Loaded Layers shows the WMTS legend as it does a WMS one.
++                        result.legend = self.getLegend(layer).map((l) => ({ src: l.src, title: layer.Title }));
+                         let metadata = layer.Metadata;
+                         if (metadata) {
+                             if (!Array.isArray(metadata)) {
+@@ -506,9 +513,18 @@ export default class RasterWrapper extends LayerWrapper {
+         var result = [];
+         var styles = node.Style;
+         if (styles && styles.length) {
+-            if (styles.length && styles[0].LegendURL && styles[0].LegendURL.length) {
+-                styles[0].LegendURL.forEach(function addLegendItem(legendUrl) {
+-                    _textarea.innerHTML = legendUrl.OnlineResource;
++            // SITMUN: a WMTS layer shows the legend of the style its tiles use, as createWmtsSource
++            // picks it. Its LegendURL keeps the address in href and may be a single object.
++            const isWmts = this.getServiceType() === Consts.layerType.WMTS;
++            const style = isWmts
++                ? styles.find((s) => s.Identifier === this.parent.options.style) ||
++                    styles.find((s) => String(s.isDefault) === 'true') ||
++                    styles[0]
++                : styles[0];
++            const legendUrls = style.LegendURL ? [].concat(style.LegendURL) : [];
++            if (legendUrls.length) {
++                legendUrls.forEach(function addLegendItem(legendUrl) {
++                    _textarea.innerHTML = isWmts ? legendUrl.href : legendUrl.OnlineResource;
+                     const legendElm = {
+                         src: _textarea.textContent
+                     };
 diff --git a/TC/templates/tc-ctl-cbms.mjs b/TC/templates/tc-ctl-cbms.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..7a12af8590fedf2b3f946473eb1d3680d954b0a5

@@ -250,6 +250,40 @@ test('a tree node style overrides the WMTS layer default style (#558)', async ({
   }
 });
 
+/**
+ * The Loaded Layers legend of a WMTS layer is the LegendURL of the style its tiles use. The stub's
+ * first style is `alt`, so a legend taken from the first style shows the wrong swatch.
+ */
+for (const [name, options, expected] of [
+  ['its default style', { defaultStyle: 'default' }, 'default'],
+  ['the tree node style', { defaultStyle: 'default', nodeStyle: 'alt' }, 'alt'],
+  ['the capabilities default style when it has none', {}, 'default'],
+] as const) {
+  test(`a WMTS layer legend shows ${name}`, async ({ page, playwright }, testInfo) => {
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const created: Created = {};
+    try {
+      await loginAdmin(admin);
+      await createWmtsLeaf(admin, created, options);
+
+      const tile = await loadWmtsLeaf(page, created);
+      expect(tile.searchParams.get('style')).toBe(expected);
+      const row = page.locator('#tc-slot-wlm li.tc-ctl-wlm-elm[data-layer-id]').first();
+      const swatch = row.locator('.tc-ctl-wlm-legend img').first();
+      await expect(swatch).toBeAttached({ timeout: 30_000 });
+      expect(await swatch.getAttribute('data-img')).toBe(`${urls.wmtsStub}/legend/${expected}.png`);
+      await row.locator('sitna-toggle.tc-ctl-wlm-cb-info').click();
+      await expect(swatch).toBeVisible();
+      const path = testInfo.outputPath(`wmts-legend-${expected}.png`);
+      await row.locator('.tc-ctl-wlm-info').screenshot({ path });
+      await testInfo.attach(`wmts-legend-${expected}`, { path, contentType: 'image/png' });
+    } finally {
+      await cleanUp(admin, created);
+      await admin.dispose();
+    }
+  });
+}
+
 /** A WMTS layer of the stub in the seed background group; returns its title. */
 async function createWmtsBackground(
   admin: APIRequestContext,
