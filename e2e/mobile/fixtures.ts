@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import path from 'node:path';
 import { urls } from '../ports.mjs';
 
@@ -15,7 +16,7 @@ export const BACKEND = `${GATEWAY}/backend`;
 export const MIDDLEWARE = `${GATEWAY}/middleware`;
 
 export function uniqueEditionUsername(): string {
-  return `e2e-edition-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  return `e2e-edition-${Date.now()}-${randomInt(1000)}`;
 }
 
 export function generateEditionPassword(): string {
