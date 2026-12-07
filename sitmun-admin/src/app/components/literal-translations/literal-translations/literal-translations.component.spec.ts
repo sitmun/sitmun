@@ -122,10 +122,9 @@ describe('LiteralTranslationsComponent', () => {
     const anchor = { click: jest.fn(), download: '', href: '' } as unknown as HTMLAnchorElement;
     const originalCreateObjectURL = window.URL.createObjectURL;
     const originalRevokeObjectURL = window.URL.revokeObjectURL;
-    const originalCreateElement = document.createElement;
     Object.defineProperty(window.URL, 'createObjectURL', { configurable: true, value: jest.fn(() => 'blob:mock') });
     Object.defineProperty(window.URL, 'revokeObjectURL', { configurable: true, value: jest.fn() });
-    Object.defineProperty(document, 'createElement', { configurable: true, value: jest.fn(() => anchor) });
+    const createElement = jest.spyOn(document, 'createElement').mockReturnValue(anchor);
 
     component.exportCsv();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -143,13 +142,13 @@ describe('LiteralTranslationsComponent', () => {
       fileName: 'literal-translations-es-partial.csv',
     });
     expect(window.URL.createObjectURL).toHaveBeenCalled();
-    expect(document.createElement).toHaveBeenCalledWith('a');
+    expect(createElement).toHaveBeenCalledWith('a');
     expect(anchor.click).toHaveBeenCalled();
     expect(anchor.download).toBe('literal-translations-es.csv');
 
     Object.defineProperty(window.URL, 'createObjectURL', { configurable: true, value: originalCreateObjectURL });
     Object.defineProperty(window.URL, 'revokeObjectURL', { configurable: true, value: originalRevokeObjectURL });
-    Object.defineProperty(document, 'createElement', { configurable: true, value: originalCreateElement });
+    createElement.mockRestore();
   });
 
   it('deletes selected rows after confirmation', () => {

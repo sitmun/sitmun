@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy, untracked } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 
 import { LoadingController } from "@ionic/angular";
@@ -41,7 +41,7 @@ export class NearelementsPage implements OnInit {
     private loadingCtrl: LoadingController,
   ) {
     this.route.queryParams.subscribe((params) => {
-      const navigation = this.router.getCurrentNavigation();
+      const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
         if (tempState) {

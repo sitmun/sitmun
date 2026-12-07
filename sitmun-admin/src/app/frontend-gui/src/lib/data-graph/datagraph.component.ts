@@ -1,7 +1,7 @@
 import {Component, Input, OnChanges, OnInit, SimpleChanges, ChangeDetectionStrategy} from '@angular/core';
 
 import * as echarts from 'echarts';
-import {EChartsOption} from 'echarts';
+import {BarSeriesOption, EChartsOption, LineSeriesOption} from 'echarts';
 
 /** `note` replaces the `series: value` tooltip line for that point. */
 export type DataPoint = { index: string; value: number | null; note?: string };
@@ -110,7 +110,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
           ? {trigger: 'axis', formatter: (params: unknown) => this.noteTooltip(params)}
           : {trigger: 'axis'},
       legend: series.length > 1 ? {top: 0, data: series.map(item => item.name)} : undefined,
-      grid: {left: '5%', right: '5%', bottom: '20%', top: '10%', containLabel: true},
+      grid: {left: '5%', right: '5%', bottom: '20%', top: '10%', outerBoundsMode: 'same', outerBoundsContain: 'axisLabel'},
       xAxis,
       yAxis,
       series: series.map((item, index) => {
@@ -239,7 +239,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
         right: '5%',
         bottom: '20%',
         top: '10%',
-        containLabel: true
+        outerBoundsMode: 'same', outerBoundsContain: 'axisLabel'
       },
       xAxis: {
         type: 'time',  // Time-based axis for accurate spacing
@@ -315,7 +315,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
           },
           animationDuration: 1000,
           animationEasing: 'cubicOut'
-        }
+        } satisfies LineSeriesOption
       ]
     };
   }
@@ -345,7 +345,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
         right: '5%',
         bottom: '20%',
         top: '10%',
-        containLabel: true
+        outerBoundsMode: 'same', outerBoundsContain: 'axisLabel'
       },
       xAxis: {
         type: 'category',
@@ -411,7 +411,7 @@ export class DatagraphComponent implements OnInit, OnChanges {
           },
           animationDuration: 1000,
           animationEasing: 'cubicOut'
-        }
+        } satisfies BarSeriesOption
       ]
     };
   }

@@ -14,6 +14,8 @@ import {
   GridApi,
   GridReadyEvent,
   ModuleRegistry,
+  RowSelectionOptions,
+  SelectionColumnDef,
 } from '@ag-grid-community/core';
 import { InfiniteRowModelModule } from '@ag-grid-community/infinite-row-model';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -66,19 +68,17 @@ export class LiteralTranslationsComponent implements CanComponentDeactivate, OnI
     translation: new FormControl('', { nonNullable: true }),
     sourceLanguage: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
-  readonly selectionColumnDef: ColDef<LiteralTranslationItem> = {
-    headerName: '',
-    headerCheckboxSelection: true,
-    headerCheckboxSelectionFilteredOnly: true,
-    checkboxSelection: (params) => !!params.data,
-    filter: false,
-    floatingFilter: false,
-    editable: false,
+  readonly rowSelection: RowSelectionOptions<LiteralTranslationItem> = {
+    mode: 'multiRow',
+    checkboxes: (params) => !!params.data,
+    headerCheckbox: true,
+    selectAll: 'filtered',
+    enableClickSelection: false,
+  };
+  readonly selectionColumnDef: SelectionColumnDef = {
     headerClass: 'sitmun-centered-header',
     cellClass: 'sitmun-centered-cell',
     cellStyle: { padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-    lockPosition: true,
-    suppressMovable: true,
     resizable: false,
     width: 56,
     minWidth: 56,
@@ -93,7 +93,6 @@ export class LiteralTranslationsComponent implements CanComponentDeactivate, OnI
     return config.defaultLang;
   }
   readonly columnDefs: ColDef<LiteralTranslationItem>[] = [
-    this.selectionColumnDef,
     {
       field: 'literal',
       headerValueGetter: () => this.translateService.instant('entity.literalTranslation.literalColumn'),
@@ -357,6 +356,7 @@ export class LiteralTranslationsComponent implements CanComponentDeactivate, OnI
               if (!this.gridApi || request.page !== 0 || currentGeneration !== this.generation) {
                 return;
               }
+              this.gridApi.setGridOption('loading', false);
               if (page.totalElements === 0) {
                 this.gridApi.showNoRowsOverlay();
                 return;
@@ -365,6 +365,7 @@ export class LiteralTranslationsComponent implements CanComponentDeactivate, OnI
             },
             error: () => {
               if (this.gridApi && request.page === 0 && currentGeneration === this.generation) {
+                this.gridApi.setGridOption('loading', false);
                 this.gridApi.hideOverlay();
               }
             },
@@ -396,7 +397,7 @@ export class LiteralTranslationsComponent implements CanComponentDeactivate, OnI
   }
 
   private showGridLoadingOverlay(): void {
-    this.gridApi?.showLoadingOverlay();
+    this.gridApi?.setGridOption('loading', true);
   }
 
   private getCompletionPct() {

@@ -369,14 +369,13 @@ describe('MoreInfoAdvancedControlHandler export dropdown', () => {
       '<div class="sitmun-mia-download-bar">Actions</div><p>Report</p>';
     const button = document.createElement('button');
     button.innerHTML = '<span class="sitmun-mia-download-btn-label">PDF</span>';
-    const click = jest.fn();
-    const createElement = document.createElement.bind(document);
-    jest.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
-      const element = createElement(tagName);
-      if (tagName === 'a') {
-        element.click = click;
-      }
-      return element;
+    const click = jest
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const { createObjectURL, revokeObjectURL } = URL;
+    Object.assign(URL, {
+      createObjectURL: () => 'blob:report',
+      revokeObjectURL: () => undefined
     });
 
     (handler as any).triggerMiaExport(
@@ -389,7 +388,8 @@ describe('MoreInfoAdvancedControlHandler export dropdown', () => {
     pending$.next({ blob: new Blob(['pdf']), filename: 'report.pdf' });
 
     expect(click).not.toHaveBeenCalled();
-    (document.createElement as jest.Mock).mockRestore();
+    click.mockRestore();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
   });
 
   it('does not inject duplicate download menus', () => {

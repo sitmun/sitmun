@@ -27,5 +27,6 @@
     "jest/**/*.ts",
     "jest.config.ts",
     "jest.coverage.config.ts"
-  ]
+  ],
+  "exclude": ["node_modules"]
 }

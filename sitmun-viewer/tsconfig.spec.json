@@ -19,5 +19,6 @@
     "src/**/*.d.ts",
     "jest/**/*.ts",
     "jest.config.ts"
-  ]
+  ],
+  "exclude": ["node_modules"]
 }

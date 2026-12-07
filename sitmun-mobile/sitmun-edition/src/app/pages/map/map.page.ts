@@ -5,6 +5,7 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ChangeDetectionStrategy,
+  untracked,
 } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { ActivatedRoute, NavigationExtras, Router } from "@angular/router";
@@ -106,7 +107,7 @@ export class MapPage implements OnInit {
     private loadingCtrl: LoadingController,
   ) {
     this.route.queryParams.subscribe((_params) => {
-      const navigation = this.router.getCurrentNavigation();
+      const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
         if (tempState && tempState["app"]) {
@@ -1120,11 +1121,14 @@ export class MapPage implements OnInit {
 
   async useCamera(prompt: any) {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- takePhoto/chooseFromGallery return a file URI and need our own source prompt; needs a device check (#549)
       const image = await Camera.getPhoto({
         quality: 80,
         allowEditing: false,
         saveToGallery: true,
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- takePhoto/chooseFromGallery return a file URI and need our own source prompt; needs a device check (#549)
         resultType: CameraResultType.Base64,
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- takePhoto/chooseFromGallery return a file URI and need our own source prompt; needs a device check (#549)
         source: CameraSource.Prompt,
         promptLabelHeader: prompt.header,
         promptLabelPhoto: prompt.gallery,

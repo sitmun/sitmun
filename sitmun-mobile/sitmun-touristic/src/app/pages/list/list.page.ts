@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy, untracked } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 
 import { LoadingController } from "@ionic/angular";
@@ -36,7 +36,7 @@ export class ListPage {
     private loadingCtrl: LoadingController,
   ) {
     this.route.queryParams.subscribe((params) => {
-      const navigation = this.router.getCurrentNavigation();
+      const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
         if (tempState && tempState["rootNode"] && tempState["nodes"]) {

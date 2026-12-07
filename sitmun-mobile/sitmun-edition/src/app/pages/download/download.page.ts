@@ -5,6 +5,7 @@ import {
   OnInit,
   ViewChild,
   ChangeDetectionStrategy,
+  untracked,
 } from "@angular/core";
 import { Router, ActivatedRoute, NavigationExtras } from "@angular/router";
 
@@ -89,7 +90,7 @@ export class DownloadPage implements OnInit {
     private mapService: MapService,
   ) {
     this.route.queryParams.subscribe((_params) => {
-      const navigation = this.router.getCurrentNavigation();
+      const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
         if (tempState) {
