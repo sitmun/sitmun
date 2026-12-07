@@ -476,7 +476,7 @@
   "entity.cartography.styles.useAllStyles": "Use every style in the table",
   "entity.cartography.styles.useAllStyles.wfs": "Use every feature type style in the table",
   "entity.cartography.styles.useAllStylesHint": "When on, a client should show this layer once per style in the table, not only with the default style. No client reads this switch yet, so the viewer ignores it.",
-  "entity.cartography.styles.viewerNotice": "On a WMS layer, the viewer sends the name of the default style as STYLES in GetMap, once per layer name. With no default style, STYLES has one empty entry per layer name (STYLES=,,), so the server uses its own default style. On a proxied service, a STYLES row in Service parameters replaces it. On WMTS and WFS layers, this tab has no effect. The viewer receives no other style, title, description or legend.",
+  "entity.cartography.styles.viewerNotice": "On a WMS layer, the viewer sends the name of the default style as STYLES in GetMap, once per layer name. With no default style, STYLES has one empty entry per layer name (STYLES=,,), so the server uses its own default style. On a proxied service, a STYLES row in Service parameters replaces it. On a WMTS background, the viewer sends the name of the default style as Style in GetTile; it must match a style identifier in the service capabilities. With no default style, or a name the capabilities do not list, the viewer uses the style the service marks as default. On WFS layers, this tab has no effect. The viewer receives no other style, title, description or legend.",
   "entity.cartography.territories.header": "Territories",
   "entity.cartography.territories.parameters.code": "Code",
   "entity.cartography.territories.parameters.name": "Name",

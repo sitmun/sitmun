@@ -6,6 +6,8 @@ export interface SitnaBaseLayer {
   thumbnail?: string;
   matrixSet?: string;
   format?: string;
+  /** WMTS GetTile `Style` identifier; api-sitna keeps the capabilities default if it is unknown. */
+  style?: string;
   title?: string;
   type?: string;
   isBase?: boolean;

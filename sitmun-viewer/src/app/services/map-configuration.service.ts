@@ -150,6 +150,9 @@ export class MapConfigurationService {
             }
             if (service.type === protocol.wmts) {
               a.layerNames = layer.layers[0];
+              if (layer.style) {
+                a.style = layer.style;
+              }
             }
             if (service.type === protocol.wfs) {
               const names = featureTypeNames(layer.layers);

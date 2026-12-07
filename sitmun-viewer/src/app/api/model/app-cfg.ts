@@ -131,7 +131,10 @@ export interface AppLayer {
   legendType?: string;
   /** Image address used when legendType is LINK. */
   legendURL?: string;
-  /** WMS only: default style, sent as `STYLES` once per name in `layers`. Omitted when unset. */
+  /**
+   * Default style, sent as WMS `STYLES` once per name in `layers`, or as the WMTS GetTile `Style`
+   * of a background. Omitted when unset.
+   */
   style?: string;
   /**
    * When false, merged WMS GetCapabilities set `queryable` false for this profile layer.
@@ -206,7 +209,7 @@ export interface AppNodeInfo {
    * {@code queryableFeatureEnabled}.
    */
   queryableActive?: boolean;
-  /** WMS leaf only: the node's style among its layer's styles; wins over `AppLayer.style`. */
+  /** WMS or WMTS leaf: the node's style among its layer's styles; wins over `AppLayer.style`. */
   style?: string;
   isRadio: boolean;
   children: string[];

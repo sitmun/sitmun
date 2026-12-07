@@ -92,6 +92,22 @@ index 174fbe13fa876abf3d19fb54f525ad6fc6ed4375..6b8839b25fdd354c41c4c486ab1cd76d
              TC.control[ctorName] = module.default;
          }
          return new TC.control[ctorName](void (0), options);
+diff --git a/TC/ol/layer/Raster.js b/TC/ol/layer/Raster.js
+index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc5532b58e 100644
+--- a/TC/ol/layer/Raster.js
++++ b/TC/ol/layer/Raster.js
+@@ -112,6 +112,11 @@ const createWmtsSource = function (options) {
+         throw new Error(`Layer '${options.layerNames}' not found`);
+     }
+     /// Fin de parche ///
++    // SITMUN: send the chosen style by its Identifier. optionsFromCapabilities matches a `style`
++    // option against Style/Title; with none it keeps the isDefault style.
++    if (options.style && layerNode.Style?.some((style) => style.Identifier === options.style)) {
++        sourceOptions.style = options.style;
++    }
+     var https = 'https:';
+ 
+     if (sourceOptions) {
 diff --git a/TC/templates/tc-ctl-cbms.mjs b/TC/templates/tc-ctl-cbms.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..7a12af8590fedf2b3f946473eb1d3680d954b0a5

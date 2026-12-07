@@ -690,6 +690,23 @@ describe('OverviewMapControlHandler', () => {
 
         expect(handler.buildConfiguration(task, context)?.['layer']).toEqual(expectedLayer);
       });
+
+      it('passes the default style as the GetTile style', () => {
+        const styled = { ...wmtsLayer, style: 'alt' };
+        mockConfigLookup.findLayer.mockReturnValue(styled);
+        const context: AppCfg = {
+          ...mockAppCfg,
+          backgrounds: [{ id: 'group/ortho', title: 'Ortofoto', thumbnail: '' }],
+          groups: [group],
+          layers: [styled],
+          services: [wmtsService]
+        };
+
+        expect(handler.buildConfiguration(task, context)?.['layer']).toEqual({
+          ...expectedLayer,
+          style: 'alt'
+        });
+      });
     });
 
     it('should build correct SitnaBaseLayer structure', () => {

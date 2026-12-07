@@ -177,9 +177,12 @@ public abstract class ProfileMapper {
     };
   }
 
-  /** Name of the default style; the viewer sends it as WMS {@code STYLES} for every layer name. */
+  /**
+   * Name of the default style; the viewer sends it as WMS {@code STYLES} for every layer name, or
+   * as WMTS GetTile {@code Style}.
+   */
   private static String publishedStyle(Cartography cartography) {
-    if (!isWms(cartography) || cartography.getStyles() == null) {
+    if (!hasStyles(cartography) || cartography.getStyles() == null) {
       return null;
     }
     return cartography.getStyles().stream()
@@ -192,15 +195,18 @@ public abstract class ProfileMapper {
 
   static String publishedStyle(TreeNode node) {
     return node.getCartography() != null
-            && isWms(node.getCartography())
+            && hasStyles(node.getCartography())
             && !TreeNodeChecksService.hasStyleNotInLayer(node)
         ? blankToNull(node.getStyle())
         : null;
   }
 
-  private static boolean isWms(Cartography cartography) {
-    return cartography.getService() != null
-        && TYPE_WMS.equalsIgnoreCase(cartography.getService().getType());
+  private static boolean hasStyles(Cartography cartography) {
+    if (cartography.getService() == null || cartography.getService().getType() == null) {
+      return false;
+    }
+    String type = cartography.getService().getType();
+    return TYPE_WMS.equalsIgnoreCase(type) || TYPE_WMTS.equalsIgnoreCase(type);
   }
 
   private static String publishedGeometryName(Cartography cartography) {
