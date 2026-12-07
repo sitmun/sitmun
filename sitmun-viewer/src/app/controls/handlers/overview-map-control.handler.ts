@@ -176,7 +176,7 @@ export class OverviewMapControlHandler extends ControlHandlerBase {
 
   /**
    * Same layer fields as the main map (MapConfigurationService): WMTS needs matrixSet,
-   * format, and a single layer identifier.
+   * format, and a single layer identifier, and takes the default style as its GetTile style.
    */
   private toBaseLayer(layer: AppLayer, service: AppService): SitnaBaseLayer {
     const isWmts = service.type === constants.codeValue.serviceType.wmts;
@@ -187,7 +187,8 @@ export class OverviewMapControlHandler extends ControlHandlerBase {
       type: service.type,
       layerNames: isWmts ? layer.layers[0] : layer.layers,
       matrixSet: service.parameters?.matrixSet,
-      format: service.parameters?.format
+      format: service.parameters?.format,
+      ...(isWmts && layer.style ? { style: layer.style } : {})
     };
   }
 }

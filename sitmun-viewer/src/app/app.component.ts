@@ -1,5 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
+import { v4 as uuidv4 } from 'uuid';
+
 import { AuthenticationService } from './auth/services/authentication.service';
 import { LanguageService } from './services/language.service';
 
@@ -37,7 +39,7 @@ export class AppComponent implements OnInit {
   generateDeviceID() {
     const savedId = localStorage.getItem('deviceId');
     if (!savedId) {
-      const deviceId = crypto.randomUUID();
+      const deviceId = uuidv4();
       localStorage.setItem('deviceId', deviceId);
     }
   }

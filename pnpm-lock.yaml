@@ -524,6 +524,9 @@ catalogs:
     util:
       specifier: 0.12.5
       version: 0.12.5
+    uuid:
+      specifier: 14.0.3
+      version: 14.0.3
     xml2js:
       specifier: 0.6.2
       version: 0.6.2
@@ -555,7 +558,7 @@ overrides:
 
 patchedDependencies:
   '@sitna/shpjs@3.4.9': ffbb09cafd009d7a15dbdb081ed84ce15a5d53f0970e991995cf27f041734872
-  api-sitna@4.10.0: f430dd7dec4964fa447d9c8185d3998efe5a9f8f038feaae6340a3917c9342f5
+  api-sitna@4.10.0: c3acf2a524363ec076333a0fbeaddbe69b73e1cc70abd0dd344bbce16bd607c9
 
 importers:
 
@@ -1187,7 +1190,7 @@ importers:
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(@ngx-translate/core@18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))
       api-sitna:
         specifier: 'catalog:'
-        version: 4.10.0(patch_hash=f430dd7dec4964fa447d9c8185d3998efe5a9f8f038feaae6340a3917c9342f5)(@types/node@24.19.2)
+        version: 4.10.0(patch_hash=c3acf2a524363ec076333a0fbeaddbe69b73e1cc70abd0dd344bbce16bd607c9)(@types/node@24.19.2)
       cesium:
         specifier: 'catalog:'
         version: 1.142.0
@@ -1227,6 +1230,9 @@ importers:
       url-template:
         specifier: 'catalog:'
         version: 3.1.1
+      uuid:
+        specifier: 'catalog:'
+        version: 14.0.3
       zone.js:
         specifier: 'catalog:'
         version: 0.15.1
@@ -7532,6 +7538,10 @@ packages:
   util@0.12.5:
     resolution: {integrity: sha512-kZf/K6hEIrWHI6XqOFUiiMa+79wE/D8Q+NCNAWclkyg3b4d2k7s0QGepNjiABc+aR3N1PAyHL7p6UcLY6LmrnA==}
 
+  uuid@14.0.3:
+    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
+    hasBin: true
+
   v8-compile-cache-lib@3.0.1:
     resolution: {integrity: sha512-wa7YjyUGfNZngI/vtK0UHAN+lgDCxBPCylVXGp0zu59Fz5aiGtNXaq3DhIov063MorB+VfufLh3JlF2KdTK3xg==}
 
@@ -11060,7 +11070,7 @@ snapshots:
 
   anynum@1.0.1: {}
 
-  api-sitna@4.10.0(patch_hash=f430dd7dec4964fa447d9c8185d3998efe5a9f8f038feaae6340a3917c9342f5)(@types/node@24.19.2):
+  api-sitna@4.10.0(patch_hash=c3acf2a524363ec076333a0fbeaddbe69b73e1cc70abd0dd344bbce16bd607c9)(@types/node@24.19.2):
     dependencies:
       '@cesium/engine': 18.3.0
       '@cesium/widgets': 12.3.0
@@ -14908,6 +14918,8 @@ snapshots:
       is-generator-function: 1.1.2
       is-typed-array: 1.1.15
       which-typed-array: 1.1.24
+
+  uuid@14.0.3: {}
 
   v8-compile-cache-lib@3.0.1: {}
 

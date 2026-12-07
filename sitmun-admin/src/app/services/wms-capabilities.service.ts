@@ -39,14 +39,6 @@ export class WMSServiceCapabilities {
 }
 
 /**
- * WMS capabilities have no default-style marker. ArcGIS Server and MapServer name it `default`,
- * GeoServer lists it first, so a style named `default` wins and the first style is the fallback.
- */
-export function defaultCapabilitiesStyle(styles: CartographyStyle[]): CartographyStyle {
-  return styles.find((style) => style.name?.toLowerCase() === 'default') ?? styles[0];
-}
-
-/**
  * Class representing WMS layers and their associated styles.
  * Used to store and manage layer information from GetCapabilities.
  */
@@ -454,9 +446,9 @@ export class WMSCapabilitiesService {
           .map(item => this.createStyle(item))
           .filter(style => style !== null);
         if (newStyles.length > 0) {
-          const chosen = defaultCapabilitiesStyle(newStyles);
-          chosen.defaultStyle = true;
-          cartography.legendURL = chosen.legendURL?.onlineResource;
+          // WMS capabilities have no default-style marker (capabilities_1_3_0.xsd `Style`), so none is
+          // marked; the viewer then sends an empty STYLES entry, the server's own default.
+          cartography.legendURL = newStyles[0].legendURL?.onlineResource;
           registry.styles.set(String(layer.Name), newStyles);
         }
       }
@@ -514,7 +506,7 @@ export class WMSCapabilitiesService {
       name: style.Name,
       description: style.Abstract,
       title: style.Title,
-      // The backend requires defaultStyle; extractCartography marks the chosen default.
+      // The backend requires defaultStyle.
       defaultStyle: false
     });
 

@@ -6,8 +6,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
-- **Map**: A WMS layer or background with a default style sends `STYLES` in GetMap with that style once per name in `LAYERS`, in the same order, direct or through the proxy. It sent `STYLES=`, which an ArcGIS Server such as AMB refuses ([#502](https://github.com/sitmun/sitmun/issues/502)). `STYLES` keeps one entry per name when `LAYERS` changes later. On a proxied service, a `STYLES` row in **Service parameters** still wins. A layer with no default style still sends `STYLES=`.
+- **Map**: A WMS layer or background sends `STYLES` in GetMap with one entry per name in `LAYERS`, in order, direct or through the proxy: its style, or an empty entry with no style (`STYLES=,,` for three names, the WMS 1.3.0 form for default styles). It sent `STYLES=`, which AMB refuses for several names ([#502](https://github.com/sitmun/sitmun/issues/502)). The count follows later `LAYERS` changes. A proxied `STYLES` row still wins. A one-name AMB layer still needs a style.
 - **Map**: A tree node's `style` wins over its layer's default style in GetMap `STYLES`. It sent the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Map**: A WMTS background, and the overview map, send the layer's default style as `Style` in GetTile. They sent the style the capabilities mark `isDefault` whatever the **Styles** tab said. With no default style, or a name the capabilities do not list, the capabilities default is still sent. The SITNA map engine is patched to send a style by its identifier.
 
 - **MIA**: The More Info Advanced render request sends `clickCoordinates`, the map coordinates of the identify click ([#359](https://github.com/sitmun/sitmun/issues/359)).
 
@@ -27,6 +28,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Security**: The device id comes from the `uuid` package. Over plain HTTP, where browsers lack `crypto.randomUUID`, it is built from `crypto.getRandomValues` instead of `Math.random`. The `crypto.randomUUID` polyfill is removed.
 - **Dashboard**: Each territory in an application page's territory list and in the dashboard's territory dialog has an information button that opens its page. That page shows the territory description above its applications, signed in or not ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **Dashboard**: A territory page no longer opens a territory dialog by itself for an application with several territories; the dialog opens when its button is clicked ([#497](https://github.com/sitmun/sitmun/issues/497)).
 - **WFS layers**: A WFS layer without a chosen geometry draws the first geometry property of each feature ([#138](https://github.com/sitmun/sitmun/issues/138)).

@@ -44,9 +44,17 @@ class ProfileMapperStyleTest {
   }
 
   @Test
-  @DisplayName("WMTS and WFS layers publish no style")
-  void nonWmsLayersPublishNoStyle() {
-    assertThat(mapper.map(cartography("WMTS", style(1, "default", true))).getStyle()).isNull();
+  @DisplayName("A WMTS layer publishes the name of its default style")
+  void wmtsLayerPublishesDefaultStyle() {
+    Cartography cartography =
+        cartography("WMTS", style(1, "other", false), style(2, "default", true));
+
+    assertThat(mapper.map(cartography).getStyle()).isEqualTo("default");
+  }
+
+  @Test
+  @DisplayName("A WFS layer publishes no style")
+  void wfsLayerPublishesNoStyle() {
     assertThat(mapper.map(cartography("WFS", style(1, "default", true))).getStyle()).isNull();
   }
 
@@ -61,10 +69,18 @@ class ProfileMapperStyleTest {
   }
 
   @Test
-  @DisplayName("A tree node on a non-WMS layer or with no layer publishes no style")
-  void nonWmsNodePublishesNoStyle() {
+  @DisplayName("A tree node on a WMTS layer publishes its own style")
+  void wmtsNodePublishesItsStyle() {
     assertThat(
             ProfileMapper.publishedStyle(node(cartography("WMTS", style(1, "alt", false)), "alt")))
+        .isEqualTo("alt");
+  }
+
+  @Test
+  @DisplayName("A tree node on a WFS layer or with no layer publishes no style")
+  void wfsNodePublishesNoStyle() {
+    assertThat(
+            ProfileMapper.publishedStyle(node(cartography("WFS", style(1, "alt", false)), "alt")))
         .isNull();
     assertThat(ProfileMapper.publishedStyle(node(null, "alt"))).isNull();
   }

@@ -149,7 +149,7 @@ test.describe('Service form layer registration', () => {
     await expect(page.getByText('Unsaved changes')).toHaveCount(0);
   });
 
-  test('imports title and abstract, and picks the style named default when it is not first (#502)', async ({
+  test('imports title and abstract, and marks no style as default (#502)', async ({
     page,
     request,
     createdResources,
@@ -164,7 +164,7 @@ test.describe('Service form layer registration', () => {
     expect(styles.map(({ name, title, description, defaultStyle }) => ({ name, title, description: description ?? null, defaultStyle })))
       .toEqual([
         { name: 'border', title: 'Border only', description: 'Outlines without fill', defaultStyle: false },
-        { name: 'default', title: 'Full symbology', description: 'The server default rendering', defaultStyle: true },
+        { name: 'default', title: 'Full symbology', description: 'The server default rendering', defaultStyle: false },
         { name: 'label', title: 'Labels', description: null, defaultStyle: false },
       ]);
 
