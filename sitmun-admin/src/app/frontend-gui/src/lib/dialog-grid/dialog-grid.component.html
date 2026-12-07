@@ -29,7 +29,6 @@
                   [hideExportButton]=true
                   [hideReplaceButton]=true
                   [nonEditable]='nonEditable'
-                  [singleSelection]="singleSelectionTable[i]"
                   [title]="titlesTable[i]"
                   >
                 </app-data-grid>
@@ -51,7 +50,6 @@
                     [defaultHeight]='heightByDefault'
                     [getAll]='getAll'
                     [globalSearch]=true
-                    [singleSelection]="singleSelectionTable[i]"
                     [title]="titlesTable[i]"
                     [defaultColumnSorting]='getOrderTable(i) ? [getOrderTable(i)] : null'
                     [nonEditable]='nonEditable'

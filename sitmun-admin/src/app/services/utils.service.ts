@@ -6,6 +6,7 @@ import {ICellRendererAngularComp} from '@ag-grid-community/angular';
 import {
   ColDefField,
   EditableCallback,
+  SelectionColumnDef,
   ValueGetterFunc,
   ValueGetterParams,
   ValueSetterFunc,
@@ -18,11 +19,21 @@ import {map} from 'rxjs/operators';
 import {HalOptions, HalParam} from '@app/core/hal/rest/rest.service';
 import {CodeList, CodeListService, Language, LanguageService, Translation, TranslationService} from '@app/domain';
 import {BtnCheckboxFilterComponent} from '@app/frontend-gui/src/lib/btn-checkbox-filter/btn-checkbox-filter.component';
+import {DataGridSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import {DialogMessageComponent, DialogTranslationComponent} from '@app/frontend-gui/src/lib/public_api';
 import {LoggerService} from '@app/services/logger.service';
 import {filterEnabledLanguages} from '@app/services/ui-language.resolver';
 import {config} from '@config';
 
+const SELECTION_COLUMN_LAYOUT = {
+  headerClass: 'sitmun-selection-header',
+  cellStyle: {padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center'},
+  resizable: false,
+  width: 56,
+  minWidth: 56,
+  maxWidth: 56,
+  flex: 0,
+} satisfies SelectionColumnDef;
 
 /**
  * A utility service that provides common functionality across the application.
@@ -267,53 +278,34 @@ export class UtilsService {
 
 
   /**
-   * Gets the column definition for a checkbox selection column in AG Grid.
-   * @returns Column definition object for checkbox selection.
+   * Checkbox selection column with a select-all header checkbox (filtered rows only).
    */
-  getSelCheckboxColumnDef() {
+  getSelCheckboxColumnDef<TData = any>(): DataGridSelectionColumn<TData> {
     return {
-      headerName: '',
-      headerCheckboxSelection: true,
-      headerCheckboxSelectionFilteredOnly: true,
-      checkboxSelection: true,
-      filter: false,
-      floatingFilter: false,
-      editable: false,
-      headerClass: 'sitmun-selection-header',
-      cellClass: 'sitmun-centered-cell',
-      cellStyle: {padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center'},
-      lockPosition: true,
-      suppressMovable: true,
-      resizable: false,
-      width: 56,
-      minWidth: 56,
-      maxWidth: 56,
-      flex: 0,
+      selectionColumn: true,
+      checkboxes: true,
+      headerCheckbox: true,
+      selectAll: 'filtered',
+      columnDef: {
+        ...SELECTION_COLUMN_LAYOUT,
+        cellClass: 'sitmun-centered-cell',
+      },
     };
   }
 
   /**
-   * Gets a row-only checkbox selection column for AG Grid row models
-   * that do not support header checkbox selection.
-   * @returns Column definition object for row checkbox selection.
+   * Row-only checkbox selection column for row models without header selection.
+   * Rows still loading show a spinner instead of a checkbox.
    */
-  getRowCheckboxColumnDef() {
+  getRowCheckboxColumnDef<TData = any>(): DataGridSelectionColumn<TData> {
     return {
-      headerName: '',
-      field: '__loadingSelection',
-      valueGetter: () => '',
-      checkboxSelection: (params) => !!params.data,
-      headerClass: 'sitmun-selection-header',
-      cellClass: (params) => params.data ? 'sitmun-centered-cell' : 'sitmun-centered-cell sitmun-loading-checkbox-cell',
-      filter: false,
-      floatingFilter: false,
-      editable: false,
-      lockPosition: true,
-      suppressMovable: true,
-      resizable: false,
-      width: 56,
-      maxWidth: 56,
-      flex: 0,
+      selectionColumn: true,
+      checkboxes: (params) => !!params.data,
+      headerCheckbox: false,
+      columnDef: {
+        ...SELECTION_COLUMN_LAYOUT,
+        cellClass: (params) => params.data ? 'sitmun-centered-cell' : 'sitmun-centered-cell sitmun-loading-checkbox-cell',
+      },
     };
   }
 

@@ -11,6 +11,7 @@ import {Configuration} from '@app/core/config/configuration';
 import {createPagedInfiniteFetcher} from '@app/core/hal';
 import {INFINITE_PAGE_SIZE_DEFAULT} from '@app/core/hal/infinite-page-size';
 import {CodeListService, TranslationService, User, UserService,} from '@app/domain';
+import {DataGridSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import {ErrorHandlerService} from '@app/services/error-handler.service';
 import {LoadingOverlayService} from '@app/services/loading-overlay.service';
 import {LoggerService} from '@app/services/logger.service';
@@ -102,9 +103,10 @@ export class UserComponent extends BaseListComponent<User> {
     emailCol.flex = 3;
     emailCol.tooltipField = 'email';
 
-    const selectionCol: any = this.utils.getRowCheckboxColumnDef();
-    selectionCol.checkboxSelection = (params) =>
-      !!params.data && !UserComponent.isBuiltInListUser(params.data as User);
+    const selectionCol: DataGridSelectionColumn<User> = {
+      ...this.utils.getRowCheckboxColumnDef<User>(),
+      checkboxes: (params) => !!params.data && !UserComponent.isBuiltInListUser(params.data),
+    };
 
     this.entityListConfig.columnDefs = [
       selectionCol,

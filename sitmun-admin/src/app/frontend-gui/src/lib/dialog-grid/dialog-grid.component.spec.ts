@@ -31,6 +31,11 @@ describe('calculateDialogWidth', () => {
     expect(width).toBeGreaterThan(640);
   });
 
+  it('sizes a selection column from its column definition', () => {
+    const selection = { selectionColumn: true, checkboxes: true, headerCheckbox: true, columnDef: { width: 56 } };
+    expect(calculateDialogWidth([[selection, { width: 200 }, { width: 400 }]])).toBe(724);
+  });
+
   it('does not max out width for a small flex table', () => {
     const maxWidth = Math.min(900, window.innerWidth * 0.9);
     const width = calculateDialogWidth([[{ width: 56 }, { flex: 1, minWidth: 80 }]]);
@@ -74,7 +79,6 @@ describe('DialogGridComponent', () => {
     component = fixture.componentInstance;
     component.getAllsTable = [];
     component.columnDefsTable = [];
-    component.singleSelectionTable = [];
     component.titlesTable = ['Test Title'];
     component.title = 'Test Dialog';
     fixture.detectChanges();

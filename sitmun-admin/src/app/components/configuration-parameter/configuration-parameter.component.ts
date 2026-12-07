@@ -11,6 +11,7 @@ import {Configuration} from '@app/core/config/configuration';
 import {createPagedInfiniteFetcher} from '@app/core/hal';
 import {INFINITE_PAGE_SIZE_DEFAULT} from '@app/core/hal/infinite-page-size';
 import {CodeListService, ConfigurationParameter, ConfigurationParametersService, TranslationService} from '@app/domain';
+import {DataGridSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import {ErrorHandlerService} from '@app/services/error-handler.service';
 import {LoadingOverlayService} from '@app/services/loading-overlay.service';
 import {LoggerService} from '@app/services/logger.service';
@@ -78,10 +79,10 @@ export class ConfigurationParameterComponent extends BaseListComponent<Configura
   override async postFetchData(): Promise<void> {
     const isProtectedParam = (params: any) => params.data?.name === 'language.default';
 
-    // Checkbox column with protection
-    const checkboxCol: any = this.utils.getRowCheckboxColumnDef();
-    checkboxCol.checkboxSelection = (params: any) => !isProtectedParam(params);
-    checkboxCol.headerCheckboxSelection = true;
+    const checkboxCol: DataGridSelectionColumn<ConfigurationParameter> = {
+      ...this.utils.getRowCheckboxColumnDef<ConfigurationParameter>(),
+      checkboxes: (params) => !isProtectedParam(params),
+    };
 
     const nameCol: any = {
       ...this.utils.getRouterLinkColumnDef('common.form.name', 'name', 'configurationParameter/:id/configurationParameterForm', {id: 'id'}, 200),

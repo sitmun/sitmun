@@ -13,7 +13,7 @@ export class AgGridAngular {
   @Input() pagination: unknown;
   @Input() undoRedoCellEditing: unknown;
   @Input() undoRedoCellEditingLimit: unknown;
-  @Input() suppressRowClickSelection: unknown;
+  @Input() selectionColumnDef: unknown;
   @Input() rowDragManaged: unknown;
   @Input() components: unknown;
   @Input() rowSelection: unknown;

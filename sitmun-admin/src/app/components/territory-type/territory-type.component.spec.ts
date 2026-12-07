@@ -12,6 +12,7 @@ import { Configuration } from '@app/core/config/configuration';
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import { ExternalService, ResourceService } from '@app/core/hal';
 import { CodeListService, TerritoryType, TerritoryTypeService, TranslationService } from '@app/domain';
+import {isSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
 import { UtilsService } from '@app/services/utils.service';
@@ -90,7 +91,7 @@ describe('TerritoryTypeComponent', () => {
     await component.postFetchData();
 
     expect(component.entityListConfig.columnDefs).toHaveLength(5);
-    expect(component.entityListConfig.columnDefs[0].field).toBe('__loadingSelection');
+    expect(isSelectionColumn(component.entityListConfig.columnDefs[0])).toBe(true);
     expect(component.entityListConfig.columnDefs[1].field).toBe('name');
     expect(component.entityListConfig.columnDefs[2].field).toBe('official');
     expect(component.entityListConfig.columnDefs[3].field).toBe('topType');

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Build**: The unused `ng test` target is removed, with `@angular-builders/jest` and `@angular-devkit/build-angular`. `pnpm test` still runs Jest directly ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: The unused Babel setup is removed: `.babelrc`, `@babel/core`, `@babel/preset-env` and `babel-jest`. `jest-preset-angular` compiles the tests without Babel ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: Lint fails on any API marked `@deprecated`. Charts keep every axis label inside the chart; the plot area moves by up to 6 px ([#159](https://github.com/sitmun/sitmun/issues/159)).
+- **Build**: Data grids select rows through the AG Grid `rowSelection` object instead of the deprecated `checkboxSelection` column options. Selection works as before. Refs [#159](https://github.com/sitmun/sitmun/issues/159).
 
 ### Fixed
 

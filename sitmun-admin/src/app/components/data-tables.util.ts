@@ -297,7 +297,6 @@ export class DataTableDefinition<RELATION, TARGET> implements RelationGridTable<
           data: {
             orderTable: this.defaultTargetsSorting(),
             getAllsTable: [this.composeFilter(this.targetsFetchFn, this.targetIncludeFn, relations)],
-            singleSelectionTable: [false],
             columnDefsTable: [this.targetsColumnsDefs],
             title: this.targetsTitle,
             titlesTable: [''],
@@ -596,7 +595,6 @@ export class DataTable2Definition<RELATION, TARGET_LEFT, TARGET_RIGHT> implement
               this.composeFilter(this.targetsLeftFetchFn, this.targetLeftIncludeFn, relations),
               this.composeFilter(this.targetsRightFetchFn, this.targetRightIncludeFn, relations)
             ],
-            singleSelectionTable: [false, false],
             columnDefsTable: [this.targetsLeftColumnsDefs, this.targetsRightColumnsDefs],
             title: this.targetsTitle,
             titlesTable: [this.targetsLeftTitle, this.targetsRightTitle],

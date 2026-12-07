@@ -1975,7 +1975,6 @@ export class TreeNodesComponent implements OnInit, OnDestroy, OnChanges {
         data: {
           orderTable: ['name'],
           getAllsTable: [this.getAllServices],
-          singleSelectionTable: [true],
           columnDefsTable: [this.columnDefsServices],
           title: this.utils.getTranslate('entity.tree.services'),
           titlesTable: [''],

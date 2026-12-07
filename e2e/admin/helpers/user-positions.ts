@@ -114,7 +114,7 @@ export async function openPositions(page: Page, userId: number): Promise<void> {
   await gotoFormRoute(page, `/#/user/${userId}/userForm`, 'username');
   await waitForFormReady(page, 'username');
   await page.getByRole('tab', { name: POSITIONS_TAB }).click();
-  await expect(page.locator('app-relation-grid .ag-header-cell-text').first()).toBeVisible({
+  await expect(page.locator('app-relation-grid .ag-header-cell-text').filter({ hasText: /\S/ }).first()).toBeVisible({
     timeout: 15_000,
   });
 }

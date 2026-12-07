@@ -11,20 +11,6 @@ const CELL_CHROME_PX = 56;
 const DEFAULT_DATA_WIDTH_CAP_PX = 480;
 const DATA_WIDTH_VIEWPORT_FRACTION = 0.45;
 
-function narrowCheckboxColumn(col: DataGridColumnDef): DataGridColumnDef {
-  return {
-    ...col,
-    flex: 0,
-    width: 56,
-    minWidth: 56,
-    maxWidth: 56,
-    filter: false,
-    autoHeight: false,
-    wrapText: false,
-    cellStyle: {padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center'},
-  };
-}
-
 function withoutWrapAutoHeight(col: DataGridColumnDef): DataGridColumnDef {
   return {
     ...col,
@@ -42,10 +28,6 @@ export function prepareInfiniteColumnDefs(
   serverFilters: ReadonlySet<string> = new Set(),
 ): DataGridColumnDef[] {
   return columnDefs.map((col) => {
-    if (col.checkboxSelection) {
-      return narrowCheckboxColumn(col);
-    }
-
     const flex = resolveInfiniteFlex(col);
     const processed: DataGridColumnDef = {
       ...withoutWrapAutoHeight(col),
@@ -101,15 +83,11 @@ function applyHeaderMinWidth(source: DataGridColumnDef, processed: DataGridColum
  */
 export function prepareClientSideColumnDefs(columnDefs: DataGridColumnDef[]): DataGridColumnDef[] {
   const hasFlexGrow = columnDefs.some(
-    (col) => !col.checkboxSelection && typeof col.flex === 'number' && col.flex > 0
+    (col) => typeof col.flex === 'number' && col.flex > 0
   );
   const fallbackFlexIndex = hasFlexGrow ? -1 : findFallbackFlexColumnIndex(columnDefs);
 
   return columnDefs.map((col, index) => {
-    if (col.checkboxSelection) {
-      return narrowCheckboxColumn(col);
-    }
-
     const processed: DataGridColumnDef = {
       ...withoutWrapAutoHeight(col),
       resizable: col.resizable !== false,
@@ -167,7 +145,7 @@ export function prepareClientSideColumnDefs(columnDefs: DataGridColumnDef[]): Da
 function findFallbackFlexColumnIndex(columnDefs: DataGridColumnDef[]): number {
   for (let index = columnDefs.length - 1; index >= 0; index -= 1) {
     const col = columnDefs[index];
-    if (!col.checkboxSelection && col.field !== 'status' && col.flex !== 0) {
+    if (col.field !== 'status' && col.flex !== 0) {
       return index;
     }
   }
@@ -229,7 +207,7 @@ export function applyDataBasedColumnWidths<T>(
 }
 
 function isDataSizedFixedColumn(colDef: DataGridColumnDef): boolean {
-  if (colDef.checkboxSelection || colDef.field === 'status') {
+  if (colDef.field === 'status') {
     return false;
   }
   if (colDef.flex !== 0) {

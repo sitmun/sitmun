@@ -43,6 +43,7 @@ import {
   TreeNodeService
 , CartographyGroupProjection } from '@app/domain';
 import { CartographyParameter, persistedCartographyParameter } from '@app/domain/cartography/models/cartography-parameter.model';
+import {isSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
 import {LoggerService} from '@app/services/logger.service';
@@ -666,7 +667,7 @@ describe('LayersFormComponent', () => {
       expect(table.hasStatusColumn()).toBe(false);
       expect(table.hasTemplateDialogs()).toBe(false);
       expect(table.supportsDuplicate()).toBe(false);
-      expect(table.relationsColumnsDefs.some((col: { checkboxSelection?: boolean }) => col.checkboxSelection))
+      expect(table.relationsColumnsDefs.some(isSelectionColumn))
         .toBe(true);
     });
 

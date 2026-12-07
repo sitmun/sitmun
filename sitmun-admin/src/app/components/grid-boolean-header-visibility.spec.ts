@@ -10,12 +10,9 @@ describe('Grid boolean header visibility', () => {
   });
 
   it('uses selection header class on checkbox columns and left-aligned headers on boolean columns', () => {
-    expect(utilsSource).toMatch(
-      /getSelCheckboxColumnDef\(\)\s*\{[\s\S]*?headerClass:\s*'sitmun-selection-header'/
-    );
-    expect(utilsSource).toMatch(
-      /getRowCheckboxColumnDef\(\)\s*\{[\s\S]*?headerClass:\s*'sitmun-selection-header'/
-    );
+    expect(utilsSource).toMatch(/SELECTION_COLUMN_LAYOUT = \{[\s\S]*?headerClass:\s*'sitmun-selection-header'/);
+    expect(utilsSource).toMatch(/getSelCheckboxColumnDef<[^>]*>\(\)[^{]*\{[\s\S]*?\.\.\.SELECTION_COLUMN_LAYOUT/);
+    expect(utilsSource).toMatch(/getRowCheckboxColumnDef<[^>]*>\(\)[^{]*\{[\s\S]*?\.\.\.SELECTION_COLUMN_LAYOUT/);
 
     const booleanDef = utilsSource.match(/getBooleanColumnDef[(][\s\S]*?\n {2}[}]/)?.[0] ?? '';
     expect(booleanDef).toContain("cellClass: 'sitmun-centered-cell'");

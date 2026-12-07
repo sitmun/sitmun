@@ -136,10 +136,10 @@
         [pagination]="false"
         [undoRedoCellEditing]="true"
         [undoRedoCellEditingLimit]=200
-        [suppressRowClickSelection]=true
         [rowDragManaged]="rowDragManaged"
         [components]="components"
-        rowSelection="multiple"
+        [rowSelection]="rowSelection"
+        [selectionColumnDef]="selectionColumnDef"
         multiSortKey="ctrl"
         (filterModified)="onFilterModified()"
         (cellEditingStopped)="onCellEditingStopped($event)"
@@ -165,9 +165,9 @@
         [blockLoadDebounceMillis]="100"
         [maxBlocksInCache]="5"
         [getRowId]="getInfiniteRowId.bind(this)"
-        [suppressRowClickSelection]=true
         [components]="components"
-        rowSelection="multiple"
+        [rowSelection]="rowSelection"
+        [selectionColumnDef]="selectionColumnDef"
         multiSortKey="ctrl"
         (sortChanged)="onInfiniteSortChanged()"
         (filterChanged)="onInfiniteFilterChanged()"
