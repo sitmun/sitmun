@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
  * Local WMTS stub for Playwright (Background Map GEO 1/2 layer names topo / orto).
+ *
+ * Layer `styled` lists style `alt` before the `isDefault` style `default`, with titles unlike
+ * their identifiers. GetTile on it paints red for style `default`, blue for `alt`, grey otherwise.
+ * /last-query → recent GetTile queries.
  */
 import { createServer } from 'node:http';
+import { crc32, deflateSync } from 'node:zlib';
 import { urls } from '../ports.mjs';
 
 const { hostname: HOST, port: PORT } = new URL(urls.wmtsStub);
@@ -75,6 +80,22 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
       <ResourceURL format="image/png" resourceType="tile"
         template="${urls.wmtsStub}/wmts/tile/e2e-layer/{TileMatrix}/{TileCol}/{TileRow}.png"/>
     </Layer>
+    <Layer>
+      <ows:Title>styled</ows:Title>
+      <ows:Identifier>styled</ows:Identifier>
+      <Style>
+        <ows:Title>Alternative colours</ows:Title>
+        <ows:Identifier>alt</ows:Identifier>
+      </Style>
+      <Style isDefault="true">
+        <ows:Title>Default colours</ows:Title>
+        <ows:Identifier>default</ows:Identifier>
+      </Style>
+      <Format>image/png</Format>
+      <TileMatrixSetLink>
+        <TileMatrixSet>styled-25831</TileMatrixSet>
+      </TileMatrixSetLink>
+    </Layer>
     <!-- Web Mercator only: a WMTS background whose grid differs from the map CRS (#380). -->
     <Layer>
       <ows:Title>merc</ows:Title>
@@ -134,6 +155,65 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         <MatrixHeight>2</MatrixHeight>
       </TileMatrix>
     </TileMatrixSet>
+    <!-- Fine enough to cover the whole map of the screenshots in layer-styles.spec.ts. -->
+    <TileMatrixSet>
+      <ows:Identifier>styled-25831</ows:Identifier>
+      <ows:SupportedCRS>EPSG:25831</ows:SupportedCRS>
+      <TileMatrix>
+        <ows:Identifier>0</ows:Identifier>
+        <ScaleDenominator>7314285.7143</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>2</MatrixWidth>
+        <MatrixHeight>2</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>1</ows:Identifier>
+        <ScaleDenominator>3657142.8571</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>4</MatrixWidth>
+        <MatrixHeight>4</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>2</ows:Identifier>
+        <ScaleDenominator>1828571.4286</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>8</MatrixWidth>
+        <MatrixHeight>8</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>3</ows:Identifier>
+        <ScaleDenominator>914285.7143</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>16</MatrixWidth>
+        <MatrixHeight>16</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>4</ows:Identifier>
+        <ScaleDenominator>457142.8571</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>31</MatrixWidth>
+        <MatrixHeight>31</MatrixHeight>
+      </TileMatrix>
+      <TileMatrix>
+        <ows:Identifier>5</ows:Identifier>
+        <ScaleDenominator>228571.4286</ScaleDenominator>
+        <TopLeftCorner>0 5000000</TopLeftCorner>
+        <TileWidth>256</TileWidth>
+        <TileHeight>256</TileHeight>
+        <MatrixWidth>62</MatrixWidth>
+        <MatrixHeight>62</MatrixHeight>
+      </TileMatrix>
+    </TileMatrixSet>
   </Contents>
 </Capabilities>
 `;
@@ -142,6 +222,33 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
+
+const STYLE_COLOURS = { default: [230, 0, 0, 255], alt: [0, 64, 230, 255] };
+
+function tilePng([r, g, b, a]) {
+  const chunk = (type, data) => {
+    const typed = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const out = Buffer.alloc(typed.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    typed.copy(out, 4);
+    out.writeUInt32BE(crc32(typed), typed.length + 4);
+    return out;
+  };
+  const size = 256;
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array(size).fill([r, g, b, a]).flat())]);
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array(size).fill(row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const recentTiles = [];
 
 function fail(message) {
   console.error(`[e2e-wmts-stub] ${message}`);
@@ -157,18 +264,30 @@ const server = createServer((req, res) => {
     res.end('ok');
     return;
   }
+  if (req.method === 'GET' && url.pathname === '/last-query') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ recent: recentTiles }));
+    return;
+  }
   if (req.method === 'GET' && (url.pathname === '/wmts' || url.pathname.startsWith('/wmts/'))) {
-    const request = (
-      url.searchParams.get('REQUEST') ||
-      url.searchParams.get('request') ||
-      ''
-    ).toLowerCase();
+    // OpenLayers sends KVP keys in mixed case (`Request=GetTile`).
+    const query = Object.fromEntries(
+      [...url.searchParams].map(([name, value]) => [name.toLowerCase(), value]),
+    );
+    const request = (query.request ?? '').toLowerCase();
     if (
       request === 'getcapabilities' ||
       (request === '' && !url.pathname.includes('/tile/'))
     ) {
       res.writeHead(200, { 'Content-Type': 'application/xml' });
       res.end(CAPABILITIES);
+      return;
+    }
+    if (query.layer === 'styled') {
+      recentTiles.push(query);
+      if (recentTiles.length > 50) recentTiles.shift();
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.end(tilePng(STYLE_COLOURS[query.style] ?? [128, 128, 128, 255]));
       return;
     }
     res.writeHead(200, { 'Content-Type': 'image/png' });

@@ -1,4 +1,10 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import {
   APP_ID,
   CHECKBOX_LOAD_FOLDER_TITLE,
@@ -19,6 +25,9 @@ const API = 'http://localhost/api';
 const LAYERS = ['1', '2'];
 
 type Created = { service?: number; cartography?: number; node?: number };
+
+/** Seed cartography group `Background Map` (type F), the background of APP_ID. */
+const BACKGROUND_GROUP_ID = 10002;
 
 for (const isProxied of [false, true]) {
   test(`the default style reaches GetMap once per layer name (${isProxied ? 'proxied' : 'direct'})`, async ({
@@ -145,6 +154,161 @@ test('a STYLES row in Service parameters overrides the Styles tab', async ({ pag
     await admin.dispose();
   }
 });
+
+/**
+ * The Styles tab reaches WMTS GetTile `Style`. The stub layer `styled` lists `alt` before the
+ * `isDefault` style `default`, with titles unlike their identifiers, and paints red for
+ * `default` and blue for `alt`.
+ */
+test('a WMTS layer sends its default style as GetTile Style', async ({ page, playwright }, testInfo) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  try {
+    await loginAdmin(admin);
+    const title = await createWmtsBackground(admin, created, 'alt');
+
+    const tile = await showBackground(page, title);
+    expect(tile.searchParams.get('style')).toBe('alt');
+    await attachMap(page, testInfo, 'wmts-style-alt');
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
+test('a WMTS layer with no style sends the capabilities default style', async ({
+  page,
+  playwright,
+}, testInfo) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  try {
+    await loginAdmin(admin);
+    const title = await createWmtsBackground(admin, created);
+
+    const tile = await showBackground(page, title);
+    expect(tile.searchParams.get('style')).toBe('default');
+    await attachMap(page, testInfo, 'wmts-style-default');
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
+test('a WMTS style the capabilities do not list falls back to their default style', async ({
+  page,
+  playwright,
+}) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  try {
+    await loginAdmin(admin);
+    const title = await createWmtsBackground(admin, created, 'missing');
+
+    const tile = await showBackground(page, title);
+    expect(tile.searchParams.get('style')).toBe('default');
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
+/** A WMTS layer of the stub in the seed background group; returns its title. */
+async function createWmtsBackground(
+  admin: APIRequestContext,
+  created: Created,
+  defaultStyle?: string,
+): Promise<string> {
+  const title = `E2E styled WMTS ${Date.now()}`;
+  created.service = await create(admin, '/backend/api/services', 'services', {
+    name: `e2e-wmts-styles-${Date.now()}`,
+    type: 'WMTS',
+    serviceURL: `${urls.wmtsStub}/wmts`,
+    isProxied: false,
+    blocked: false,
+    supportedSRS: ['EPSG:25831'],
+  });
+  const service = `${API}/services/${created.service}`;
+  for (const [name, value] of [
+    ['matrixSet', 'styled-25831'],
+    ['format', 'image/png'],
+  ]) {
+    await create(admin, '/backend/api/service-parameters', 'service-parameters', {
+      name,
+      value,
+      type: 'WMTS',
+      service,
+    });
+  }
+  created.cartography = await create(admin, '/backend/api/cartographies', 'cartographies', {
+    name: title,
+    layers: ['styled'],
+    queryableFeatureAvailable: false,
+    queryableFeatureEnabled: false,
+    useAllStyles: false,
+    blocked: false,
+    service,
+  });
+  const cartography = `${API}/cartographies/${created.cartography}`;
+  if (defaultStyle) {
+    await create(admin, '/backend/api/cartography-styles', 'cartography-styles', {
+      name: defaultStyle,
+      title: defaultStyle,
+      defaultStyle: true,
+      cartography,
+    });
+  }
+  const linked = await admin.post(`/backend/api/cartography-groups/${BACKGROUND_GROUP_ID}/members`, {
+    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'text/uri-list' },
+    data: cartography,
+  });
+  expect(linked.ok(), `link background group failed: ${linked.status()}`).toBeTruthy();
+  const availability = await admin.post('/backend/api/cartography-availabilities', {
+    headers: ADMIN_HEADERS,
+    data: { cartography, territory: `${API}/territories/${TERRITORY_ID}` },
+  });
+  expect([201, 204, 409]).toContain(availability.status());
+  return title;
+}
+
+/** Opens the map, switches the base layer to `title`, and returns its first GetTile URL. */
+async function showBackground(page: Page, title: string): Promise<URL> {
+  await openMap(page);
+  const tile = page.waitForRequest(
+    (request) =>
+      request.url().startsWith(urls.wmtsStub) &&
+      /[?&]request=GetTile(&|$)/i.test(request.url()) &&
+      new URL(request.url()).searchParams.get('layer') === 'styled',
+    { timeout: 60_000 },
+  );
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async (wanted) => {
+          const TC = (window as unknown as { TC?: { Map?: { get: (el: Element) => any } } }).TC;
+          const map = TC?.Map?.get(document.querySelector('.tc-map') as Element);
+          const layer = map?.baseLayers?.find(
+            (candidate: { title?: string }) => candidate.title === wanted,
+          );
+          if (!layer) return false;
+          await map.setBaseLayer(layer);
+          return true;
+        }, title),
+      { message: `base layer ${title} is published`, timeout: 60_000 },
+    )
+    .toBe(true);
+  return new URL((await tile).url());
+}
+
+async function attachMap(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  // Let the tiles paint before the screenshot; the map keeps polling, so idle may never come.
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+  // OpenLayers fades new tiles in.
+  await page.waitForTimeout(1_000);
+  const path = testInfo.outputPath(`${name}.png`);
+  await page.locator('.tc-map').screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
 
 async function loadLeaf(page: Page, created: Created) {
   await openMap(page);

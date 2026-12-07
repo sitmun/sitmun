@@ -528,6 +528,25 @@ describe('MapConfigurationService', () => {
       expect(result.find((l) => l.title === 'Base Layer 3')).not.toHaveProperty('params');
     });
 
+    it('sends the default style as the GetTile style of a WMTS background', () => {
+      const cfg: AppCfg = {
+        ...mockAppCfg,
+        layers: mockAppCfg.layers.map((layer) =>
+          layer.id === 'layer-3' ? { ...layer, style: 'alt' } : layer
+        )
+      };
+      configLookup.initialize(cfg);
+
+      const result = service.toBaseLayers(cfg);
+      expect(result.find((l) => l.title === 'Base Layer 3')?.style).toBe('alt');
+      expect(result.find((l) => l.title === 'Base Layer 1')).not.toHaveProperty('style');
+    });
+
+    it('leaves the style of a WMTS background without one to the capabilities default', () => {
+      const result = service.toBaseLayers(mockAppCfg);
+      expect(result.find((l) => l.title === 'Base Layer 3')).not.toHaveProperty('style');
+    });
+
     it('copies service format onto a WMS background and ignores layer parameters and VERSION', () => {
       const cfg: AppCfg = {
         ...mockAppCfg,
