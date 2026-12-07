@@ -72,6 +72,9 @@ const springArgs = [
   ...datasourceArgs,
   '--server.forward-headers-strategy=framework',
   `--sitmun.proxy-middleware.url=${urls.viewer}/middleware`,
+  // The admin suite logs in once (auth.setup.ts) and runs past the 15-minute default session on CI.
+  '--sitmun.user.token-validity-in-milliseconds=3600000',
+  '--sitmun.user.cookie-max-age-in-seconds=3600',
 ].join(' ');
 
 const child = spawnDetached(gradlew, [':sitmun-backend:bootRun', '--no-daemon', `--args=${springArgs}`], {
