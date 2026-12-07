@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { expect, type Page, type Locator } from '@playwright/test';
 
 export function control(page: Page, name: string): Locator {
@@ -5,7 +7,7 @@ export function control(page: Page, name: string): Locator {
 }
 
 export function uniqueValue(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  return `${prefix}-${randomUUID().slice(0, 8)}`;
 }
 
 export async function waitForFormReady(page: Page, primaryFieldName: string): Promise<Locator> {
