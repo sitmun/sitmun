@@ -25,9 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Build**: The unused Babel setup is removed: `.babelrc`, `@babel/core`, `@babel/preset-env` and `babel-jest`. `jest-preset-angular` compiles the tests without Babel ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: Lint fails on any API marked `@deprecated`. Charts keep every axis label inside the chart; the plot area moves by up to 6 px ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: Data grids select rows through the AG Grid `rowSelection` object instead of the deprecated `checkboxSelection` column options. Selection works as before. Refs [#159](https://github.com/sitmun/sitmun/issues/159).
+- **Build**: Grid column helpers are typed, so lint catches deprecated AG Grid options in them. Boolean columns and the map image layer drag column no longer set the deprecated `suppressMenu` and `suppressFilterButton` ([#159](https://github.com/sitmun/sitmun/issues/159)).
 
 ### Fixed
 
+- **Trees**: The **Load from service** dialog in **Tree structure** lists the WMS and WFS services with their columns. Opened soon after the tree loaded, it showed an empty grid.
 - **Trees**: Opening a tree warns about nodes whose style their layer no longer has and names them. The viewer draws those nodes with the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Trees**: A layer node's **Style** field lists the layer's styles and shows the stored one. It was always disabled at **Default** ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Layers**: Deleting a style that a tree node uses, from the **Styles** tab, names the style and says tree nodes use it: `Cannot delete "<style>" because it is being used by Tree nodes`. A delete from any relation tab without an entity type gets the same message when the backend names the referencing entity, through the new key `backend.error.data-integrity-violation.constraint.named` ([#502](https://github.com/sitmun/sitmun/issues/502)).

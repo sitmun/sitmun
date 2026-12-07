@@ -4,6 +4,7 @@ import {MatDialog} from '@angular/material/dialog';
 
 import {ICellRendererAngularComp} from '@ag-grid-community/angular';
 import {
+  ColDef,
   ColDefField,
   EditableCallback,
   SelectionColumnDef,
@@ -24,6 +25,9 @@ import {DialogMessageComponent, DialogTranslationComponent} from '@app/frontend-
 import {LoggerService} from '@app/services/logger.service';
 import {filterEnabledLanguages} from '@app/services/ui-language.resolver';
 import {config} from '@config';
+
+// emptyValueKey is read by the date cell renderer, not by AG Grid.
+type DateColumnDef = ColDef & {emptyValueKey?: string};
 
 const SELECTION_COLUMN_LAYOUT = {
   headerClass: 'sitmun-selection-header',
@@ -331,7 +335,7 @@ export class UtilsService {
    * Gets the column definition for an edit button column in AG Grid.
    * @returns Column definition object for edit button.
    */
-  getEditBtnColumnDef() {
+  getEditBtnColumnDef(): ColDef {
     return {
       headerName: '',
       field: 'id',
@@ -352,7 +356,7 @@ export class UtilsService {
    * @param customId - Optional custom ID field name.
    * @returns Column definition object for ID column.
    */
-  getIdColumnDef(customId?) {
+  getIdColumnDef(customId?): ColDef {
     return {
       headerName: 'Id',
       field: customId ?? 'id',
@@ -368,7 +372,7 @@ export class UtilsService {
    * Gets the column definition for a status column in AG Grid.
    * @returns Column definition object for status column.
    */
-  getStatusColumnDef(statusLabelKey?: (status: string) => string) {
+  getStatusColumnDef(statusLabelKey?: (status: string) => string): ColDef {
     const statusHeader = this.getTranslate('common.form.status');
     const statusColors = {
       pendingModify: '#ff9300',
@@ -419,7 +423,7 @@ export class UtilsService {
       emptyValueKey?: string;
       headerTooltipKey?: string;
     }
-  ) {
+  ): DateColumnDef {
     return {
       headerName: this.getTranslate(alias),
       field: field,
@@ -446,7 +450,7 @@ export class UtilsService {
     };
   }
 
-  getNonEditableDateColumnDef(alias, field) {
+  getNonEditableDateColumnDef(alias, field): ColDef {
     return this.getDateColumnDef(alias, field, false)
   }
 
@@ -472,8 +476,8 @@ export class UtilsService {
     formattedList?: () => TData[],
     valuesKeyField?: string,
     valuesField?: string,
-  ) {
-    let columnDef;
+  ): ColDef {
+    let columnDef: ColDef;
     const cellEditorParamsProvider = (_params) => {
       return {
         values: elements()
@@ -536,8 +540,8 @@ export class UtilsService {
    * @param maxWidth
    * @returns An object representing the column definition.
    */
-  getEditableColumnDef(alias, field, minWidth: number = null, maxWidth: number = null) {
-    const options = {
+  getEditableColumnDef(alias, field, minWidth: number = null, maxWidth: number = null): ColDef {
+    const options: ColDef = {
       headerName: this.getTranslate(alias),
       field: field,
       editable: true,
@@ -578,9 +582,9 @@ export class UtilsService {
    * @param maxWidth - Optional maximum width for the column.
    * @returns An object representing the column definition.
    */
-  getEditableColumnWithLinkDef(alias, field, minWidth: number = null, maxWidth: number = null) {
+  getEditableColumnWithLinkDef(alias, field, minWidth: number = null, maxWidth: number = null): ColDef {
 
-    const options = {
+    const options: ColDef = {
       headerName: this.getTranslate(alias),
       field: field,
       editable: true,
@@ -612,7 +616,7 @@ export class UtilsService {
    * @param codeList - The list of code-value pairs used to format the column values.
    * @returns An object representing the column definition.
    */
-  getNonEditableColumnWithCodeListDef(alias, field, codeList: any) {
+  getNonEditableColumnWithCodeListDef(alias, field, codeList: any): ColDef {
     const getDescription = (value: string) => {
       let item: CodeList;
       if (Array.isArray(codeList)) {
@@ -646,7 +650,7 @@ export class UtilsService {
    * @param descriptionProvider
    * @returns An object representing the column definition.
    */
-  getNonEditableColumnWithProviderDef(alias, field, descriptionProvider: (any) => string ) {
+  getNonEditableColumnWithProviderDef(alias, field, descriptionProvider: (any) => string ): ColDef {
     return {
       headerName: this.getTranslate(alias),
       field: field,
@@ -675,8 +679,8 @@ export class UtilsService {
    * @param maxWidth
    * @returns An object representing the column definition.
    */
-  getNonEditableColumnDef(alias, field, minWidth: number = null, maxWidth: number = null) {
-    const options = {
+  getNonEditableColumnDef(alias, field, minWidth: number = null, maxWidth: number = null): ColDef {
+    const options: ColDef = {
       headerName: this.getTranslate(alias),
       field: field,
       editable: false,
@@ -706,9 +710,9 @@ export class UtilsService {
    * @param maxWidth - Optional maximum width for the column.
    * @returns An object representing the column definition.
    */
-  getNonEditableColumnWithLinkDef(alias, field, minWidth: number = null, maxWidth: number = null) {
+  getNonEditableColumnWithLinkDef(alias, field, minWidth: number = null, maxWidth: number = null): ColDef {
 
-    const options = {
+    const options: ColDef = {
       headerName: this.getTranslate(alias),
       field: field,
       editable: false,
@@ -730,8 +734,8 @@ export class UtilsService {
     return options;
   }
 
-  getBooleanColumnDef(alias, field, editable, minWidth: number = null, maxWidth: number = null, autoUnsetOthers = false) {
-    const options = {
+  getBooleanColumnDef(alias, field, editable, minWidth: number = null, maxWidth: number = null, autoUnsetOthers = false): ColDef {
+    const options: ColDef = {
       headerName: this.getTranslate(alias),
       field: field,
       editable: editable,
@@ -740,12 +744,12 @@ export class UtilsService {
       filter: 'agTextColumnFilter',
       filterParams: {
         filterOptions: ['equals'],
-        suppressAndOrCondition: true,
+        maxNumConditions: 1,
       },
       floatingFilterComponent: BtnCheckboxFilterComponent,
       suppressHeaderFilterButton: true,
       suppressHeaderMenuButton: true,
-      suppressMenu: true,
+      suppressFloatingFilterButton: true,
       filterValueGetter: (params) => {
         const value = this.getValueFromPropertyPath(params.data, field);
         return value ? 'true' : 'false';
@@ -754,7 +758,6 @@ export class UtilsService {
         params.data[field] = params.newValue;
         return true;
       },
-      floatingFilterComponentParams: {suppressFilterButton: true},
       onCellValueChanged: autoUnsetOthers ? (params) => {
         if (params.newValue) {
           // If setting to true, set all other rows to false
@@ -778,7 +781,7 @@ export class UtilsService {
     return options;
   }
 
-  addConditionToColumnDef(options: any, condition: (params: any) => boolean) {
+  addConditionToColumnDef(options: ColDef, condition: (params: any) => boolean): ColDef {
     const originalCellRenderer = options.cellRenderer;
     options.cellRendererSelector = (params) => {
       if (condition(params)) {
@@ -795,7 +798,7 @@ export class UtilsService {
     keyField: string,
     valuesKeyField?: string,
     valuesField?: string
-  ) {
+  ): ColDef {
     const valueGetterFn: ValueGetterFunc<TData, TValue> = (params: ValueGetterParams<TData, TValue>) => {
       if (!params.data) {
         return undefined;
@@ -844,8 +847,8 @@ export class UtilsService {
     paramFields: { [key: string]: string },
     minWidth?: number,
     maxWidth?: number
-  ) {
-    const options = {
+  ): ColDef {
+    const options: ColDef = {
       headerName: this.getTranslate(alias),
       field: field,
       editable: false,
