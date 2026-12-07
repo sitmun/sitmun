@@ -89,11 +89,12 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-styles` | `layer-styles.spec.ts` | The layer default style reaches GetMap as `STYLES`, once per `LAYERS` name, direct and proxied, and after `LAYERS` changes; a tree node's own style wins over the layer default; a `STYLES` row in Service parameters overrides it | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `viewer-styles` | `layer-styles.spec.ts` | A WMTS background in the seed background group sends its layer default style as GetTile `Style`; with none, or a name the capabilities do not list, it sends the style marked `isDefault`, not the first one listed. Screenshots of the stub's red (`default`) and blue (`alt`) tiles are attached to the report | |
 | `viewer-styles` | `layer-styles.spec.ts` | A WMTS layer in a tree folder loads from **Available Layers** and sends its layer default style as GetTile `Style`; a tree node style wins over it | [#558](https://github.com/sitmun/sitmun/issues/558) |
+| `viewer-styles` | `layer-styles.spec.ts` | The **Loaded Layers** legend of a WMTS layer is the `LegendURL` of the style its tiles use: the tree node style, the layer default style, or the capabilities `isDefault` style | |
 | `viewer-redirect` | `redirected-capabilities.spec.ts` | A proxied WMS whose URL answers 307 draws through the proxy, which adds the service `STYLES` row the upstream requires | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `viewer-mia` | `mia-render.spec.ts` | More Info Advanced overlay: render, errors, re-render, late responses | [sitmun-viewer-app#162](https://github.com/sitmun/sitmun-viewer-app/pull/162) |
 | `viewer-mia` | `mia-sql-coordinates.spec.ts` | A MIA identify sends the clicked X/Y; a SQL child binds them as `${clickX}`/`${clickY}` | [#359](https://github.com/sitmun/sitmun/issues/359) |
 
-- The WMS stub uses Basic auth, serves an open `/legend` PNG, and answers GetFeatureInfo for `34_TOPO_TX` as JSON. The WMTS stub (`e2e:wmts-stub`) also runs; its layer `styled` paints each GetTile style in its own colour and records it at `/last-query`. Production Liquibase is not modified.
+- The WMS stub uses Basic auth, serves an open `/legend` PNG, and answers GetFeatureInfo for `34_TOPO_TX` as JSON. The WMTS stub (`e2e:wmts-stub`) also runs; its layer `styled` paints each GetTile style in its own colour, serves a legend swatch per style at `/legend/<style>.png`, and records the last request at `/last-query`. Production Liquibase is not modified.
 - Capas trash-then-clear is covered in viewer Jest (`layer-catalog-control.handler`), not here.
 - MIA helpers: `e2e/viewer/helpers/mia.ts`.
 
