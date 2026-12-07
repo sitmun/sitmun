@@ -117,21 +117,26 @@ index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc
                          let metadata = layer.Metadata;
                          if (metadata) {
                              if (!Array.isArray(metadata)) {
-@@ -506,9 +513,18 @@ export default class RasterWrapper extends LayerWrapper {
+@@ -506,9 +513,23 @@ export default class RasterWrapper extends LayerWrapper {
          var result = [];
          var styles = node.Style;
          if (styles && styles.length) {
 -            if (styles.length && styles[0].LegendURL && styles[0].LegendURL.length) {
 -                styles[0].LegendURL.forEach(function addLegendItem(legendUrl) {
 -                    _textarea.innerHTML = legendUrl.OnlineResource;
-+            // SITMUN: a WMTS layer shows the legend of the style its tiles use, as createWmtsSource
-+            // picks it. Its LegendURL keeps the address in href and may be a single object.
++            // SITMUN: a layer shows the legend of the style its requests use: the GetTile `Style`
++            // createWmtsSource picks, or this name's GetMap `STYLES` entry. With no style the first
++            // one listed stands in for the server default. A WMTS LegendURL keeps the address in
++            // href and may be a single object.
 +            const isWmts = this.getServiceType() === Consts.layerType.WMTS;
-+            const style = isWmts
++            const params = (!isWmts && (this.layer ? this.getParams() : this.parent.options.params)) || {};
++            const entries = (key) => String(params[Object.keys(params).find((k) => k.toUpperCase() === key)] ?? '').split(',');
++            const requested = entries('STYLES')[entries('LAYERS').indexOf(String(node.Name))] ?? entries('STYLES')[0];
++            const style = (isWmts
 +                ? styles.find((s) => s.Identifier === this.parent.options.style) ||
-+                    styles.find((s) => String(s.isDefault) === 'true') ||
-+                    styles[0]
-+                : styles[0];
++                    styles.find((s) => String(s.isDefault) === 'true')
++                : styles.find((s) => requested && String(s.Name) === requested)) ||
++                styles[0];
 +            const legendUrls = style.LegendURL ? [].concat(style.LegendURL) : [];
 +            if (legendUrls.length) {
 +                legendUrls.forEach(function addLegendItem(legendUrl) {

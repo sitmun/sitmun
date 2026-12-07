@@ -558,7 +558,7 @@ overrides:
 
 patchedDependencies:
   '@sitna/shpjs@3.4.9': ffbb09cafd009d7a15dbdb081ed84ce15a5d53f0970e991995cf27f041734872
-  api-sitna@4.10.0: 1656fbc98eed46fcca3d80de3c53b03e32f9df957ef1fac9cd1c20dbf7ad40a0
+  api-sitna@4.10.0: e1baa89cbf7b14c7081cba95a9383db7008031512e6ef50f60b45cde3efe8d7b
 
 importers:
 
@@ -1196,7 +1196,7 @@ importers:
         version: 18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(@ngx-translate/core@18.1.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)(zone.js@0.15.1))(rxjs@7.8.2))
       api-sitna:
         specifier: 'catalog:'
-        version: 4.10.0(patch_hash=1656fbc98eed46fcca3d80de3c53b03e32f9df957ef1fac9cd1c20dbf7ad40a0)(@types/node@24.19.2)
+        version: 4.10.0(patch_hash=e1baa89cbf7b14c7081cba95a9383db7008031512e6ef50f60b45cde3efe8d7b)(@types/node@24.19.2)
       cesium:
         specifier: 'catalog:'
         version: 1.142.0
@@ -11076,7 +11076,7 @@ snapshots:
 
   anynum@1.0.1: {}
 
-  api-sitna@4.10.0(patch_hash=1656fbc98eed46fcca3d80de3c53b03e32f9df957ef1fac9cd1c20dbf7ad40a0)(@types/node@24.19.2):
+  api-sitna@4.10.0(patch_hash=e1baa89cbf7b14c7081cba95a9383db7008031512e6ef50f60b45cde3efe8d7b)(@types/node@24.19.2):
     dependencies:
       '@cesium/engine': 18.3.0
       '@cesium/widgets': 12.3.0

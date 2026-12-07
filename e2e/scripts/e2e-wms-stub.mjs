@@ -14,7 +14,8 @@
  * - /last-query → names and values of recent upstream queries
  * - /amb/wms → 307 to /amb/WMSServer, like AMB topografia_1000 (#502): no CORS on the redirect,
  *   capabilities advertise the target, GetMap refuses `STYLES=` and unequal STYLES/LAYERS counts,
- *   and paints red for STYLES `default`, blue for any other style
+ *   and paints red for STYLES `default`, blue for any other style. Each layer lists style `alt`
+ *   before `default`; each style's LegendURL, /amb/legend/<style>.png, is a swatch of its colour
  *
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
@@ -372,7 +373,15 @@ ${AMB_LAYER_NAMES.map(
   (name) => `        <Layer queryable="0">
           <Name>${name}</Name>
           <Title>AMB ${name}</Title>
-          <Style><Name>default</Name><Title>default</Title></Style>
+${['alt', 'default']
+  .map(
+    (style) => `          <Style><Name>${style}</Name><Title>${style}</Title>
+            <LegendURL width="24" height="24"><Format>image/png</Format>
+              <OnlineResource xlink:type="simple" xlink:href="${urls.wmsStub}/amb/legend/${style}.png"/>
+            </LegendURL>
+          </Style>`,
+  )
+  .join('\n')}
         </Layer>`,
 ).join('\n')}
       </Layer>
@@ -466,6 +475,14 @@ const server = createServer((req, res) => {
   if (method === 'GET' && url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
+    return;
+  }
+
+  const ambLegend = /^\/amb\/legend\/(\w+)\.png$/.exec(url.pathname);
+  if (method === 'GET' && ambLegend) {
+    const swatch = new URL('/?width=24&height=24', urls.wmsStub);
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Access-Control-Allow-Origin': '*' });
+    res.end(getMapPng(swatch, ambLegend[1] === 'default' ? [255, 0, 0, 255] : [0, 64, 255, 255]));
     return;
   }
 
