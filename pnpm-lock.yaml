@@ -570,6 +570,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      uuid:
+        specifier: 'catalog:'
+        version: 14.0.3
 
   sitmun-admin:
     dependencies:
@@ -714,6 +717,9 @@ importers:
       uri-templates:
         specifier: 'catalog:'
         version: 0.2.0
+      uuid:
+        specifier: 'catalog:'
+        version: 14.0.3
       zone.js:
         specifier: 'catalog:'
         version: 0.15.1

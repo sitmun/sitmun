@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import { test, expect } from '../fixtures';
 import {
   control,
@@ -44,7 +45,7 @@ test.describe('User form', () => {
     createdResources,
   }) => {
     const username = uniqueValue('e2epw').replace(/-/g, '').slice(0, 50);
-    const password = `Pw-${crypto.randomUUID().slice(0, 12)}`;
+    const password = `Pw-${uuidv4().slice(0, 12)}`;
 
     await gotoCreateForm(page, '/#/user/-1/userForm', 'username');
     await control(page, 'username').fill(username);

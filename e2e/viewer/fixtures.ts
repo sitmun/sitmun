@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page, Response } from '@playwright/test';
+import { v4 as uuidv4 } from 'uuid';
 import { urls } from '../ports.mjs';
 
 export const APP_ID = 10001;
@@ -325,12 +325,12 @@ export async function readViewerCredentials(): Promise<ViewerFixture> {
 }
 
 export function uniqueViewerUsername(): string {
-  return `e2ev${Date.now().toString(36)}${randomBytes(2).toString('hex')}`.slice(
+  return `e2ev${Date.now().toString(36)}${uuidv4().slice(0, 4)}`.slice(
     0,
     50,
   );
 }
 
 export function generateViewerPassword(): string {
-  return `E2eV-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}!`;
+  return `E2eV-${Date.now().toString(36)}-${uuidv4().slice(0, 8)}!`;
 }

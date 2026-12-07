@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Build**: Error-panel entry ids are `uuid` v4 instead of a timestamp plus `Math.random`.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and no longer uses the deprecated `@angular/animations`. The dashboard fade-in and the staggered KPI cards use CSS ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `tsconfig.json` drops `baseUrl` and `downlevelIteration`, which TypeScript 7 removes, and no longer needs `ignoreDeprecations`. `paths` entries start with `./src/` ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Layers**: The **Styles** tab is on in production and follows **Service parameters**. Its notice says what reaches the viewer: the name of the default style, sent as WMS `STYLES` once per layer name ([#502](https://github.com/sitmun/sitmun/issues/502)). The other columns and the use-all-styles switch still do not.

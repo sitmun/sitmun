@@ -2,23 +2,22 @@ import { firstValueFrom } from 'rxjs';
 
 import { ErrorTrackingService } from './error-tracking.service';
 
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 describe('ErrorTrackingService', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  async function idFor(random: number): Promise<string> {
-    jest.spyOn(Date, 'now').mockReturnValue(1767225600000);
-    jest.spyOn(Math, 'random').mockReturnValue(random);
+  it('gives each error a distinct v4 UUID without Math.random', async () => {
+    const mathRandom = jest.spyOn(Math, 'random');
     const service = new ErrorTrackingService();
-    service.addError('boom', 'logger');
-    const [entry] = await firstValueFrom(service.errors$);
-    return entry.id;
-  }
+    service.addError('first', 'logger');
+    service.addError('second', 'logger');
 
-  it('builds the id from the time and nine base-36 random characters', async () => {
-    expect(await idFor(0.123456789)).toBe('1767225600000-4fzzzxjyl');
-  });
+    const ids = (await firstValueFrom(service.errors$)).map(entry => entry.id);
 
-  it('keeps a short random part as it is', async () => {
-    expect(await idFor(0.5)).toBe('1767225600000-i');
+    expect(ids).toHaveLength(2);
+    ids.forEach(id => expect(id).toMatch(UUID_V4));
+    expect(new Set(ids).size).toBe(2);
+    expect(mathRandom).not.toHaveBeenCalled();
   });
 });

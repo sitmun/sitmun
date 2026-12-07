@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { BehaviorSubject, Observable } from 'rxjs';
+import { v4 as uuidv4 } from 'uuid';
 
 export interface ErrorEntry {
   id: string;
@@ -112,7 +113,7 @@ export class ErrorTrackingService {
    * Generate unique ID for error entry
    */
   private generateId(): string {
-    return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+    return uuidv4();
   }
 }
 

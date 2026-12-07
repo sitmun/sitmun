@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext } from '@playwright/test';
+import { v4 as uuidv4 } from 'uuid';
 
 import { ROLE_ID, TERRITORY_ID } from '../fixtures';
 
@@ -16,7 +17,7 @@ export async function createSqlTask(
   const created = await admin.post('/backend/api/tasks', {
     headers: ADMIN_HEADERS,
     data: {
-      name: `e2e-sql-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name: `e2e-sql-${Date.now()}-${uuidv4().slice(0, 8)}`,
       properties: {
         scope: 'sql-query',
         command,
