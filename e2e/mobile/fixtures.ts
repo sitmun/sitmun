@@ -1,5 +1,7 @@
-import { randomInt } from 'node:crypto';
 import path from 'node:path';
+
+import { v4 as uuidv4 } from 'uuid';
+
 import { urls } from '../ports.mjs';
 
 export const MOBILE_FIXTURE_FILE = path.join(process.cwd(), 'e2e', '.auth', 'mobile.json');
@@ -16,7 +18,7 @@ export const BACKEND = `${GATEWAY}/backend`;
 export const MIDDLEWARE = `${GATEWAY}/middleware`;
 
 export function uniqueEditionUsername(): string {
-  return `e2e-edition-${Date.now()}-${randomInt(1000)}`;
+  return `e2e-edition-${Date.now()}-${uuidv4().slice(0, 8)}`;
 }
 
 export function generateEditionPassword(): string {

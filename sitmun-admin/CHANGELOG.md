@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Build**: Error-panel entry ids are `uuid` v4 instead of a timestamp plus `Math.random`.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and no longer uses the deprecated `@angular/animations`. The dashboard fade-in and the staggered KPI cards use CSS ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `tsconfig.json` drops `baseUrl` and `downlevelIteration`, which TypeScript 7 removes, and no longer needs `ignoreDeprecations`. `paths` entries start with `./src/` ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Layers**: The **Styles** tab is on in production and follows **Service parameters**. Its notice says what reaches the viewer: the name of the default style, sent as WMS `STYLES` once per layer name ([#502](https://github.com/sitmun/sitmun/issues/502)). The other columns and the use-all-styles switch still do not.
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Build**: The unused `ng test` target is removed, with `@angular-builders/jest` and `@angular-devkit/build-angular`. `pnpm test` still runs Jest directly ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: The unused Babel setup is removed: `.babelrc`, `@babel/core`, `@babel/preset-env` and `babel-jest`. `jest-preset-angular` compiles the tests without Babel ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: Lint fails on any API marked `@deprecated`. Charts keep every axis label inside the chart; the plot area moves by up to 6 px ([#159](https://github.com/sitmun/sitmun/issues/159)).
+- **Build**: Data grids select rows through the AG Grid `rowSelection` object instead of the deprecated `checkboxSelection` column options. Selection works as before. Refs [#159](https://github.com/sitmun/sitmun/issues/159).
 
 ### Fixed
 

@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- **Build**: Error-panel entry ids are `uuid` v4 instead of a timestamp plus `Math.random`.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and no longer uses the deprecated `@angular/animations`. On a map, hiding and showing the toolbar uses a CSS transition ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `tsconfig.json` drops `baseUrl` and `downlevelIteration`, which TypeScript 7 removes, and no longer needs `ignoreDeprecations`. Imports that resolved from the project root (`src/app/...`) use the `@app/*` alias, new in `tsconfig.json`, or the existing `@environments/*`-style aliases ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: ESLint rejects `@app/api/…`, `@app/auth/…`, `@app/config/…`, `@app/sections/…` and `@app/ui/…`; those folders keep their own aliases. The unused `@shared/*` alias is removed ([#159](https://github.com/sitmun/sitmun/issues/159)).

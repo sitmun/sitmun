@@ -1,7 +1,15 @@
 import { test as base, expect, APIRequestContext } from '@playwright/test';
 
 export type CreatedResource = {
-  collection: 'roles' | 'users' | 'territories' | 'tasks' | 'cartographies' | 'trees' | 'services';
+  collection:
+    | 'roles'
+    | 'users'
+    | 'territories'
+    | 'tasks'
+    | 'cartographies'
+    | 'trees'
+    | 'services'
+    | 'configuration-parameters';
   id: number;
 };
 

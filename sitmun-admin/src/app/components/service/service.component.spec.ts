@@ -12,6 +12,7 @@ import {EntityListComponent} from '@app/components/shared/entity-list/entity-lis
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import {ExternalService, ResourceService} from '@app/core/hal';
 import {CodeListService, ServiceService, TranslationService} from '@app/domain';
+import {isSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
 import { LoggerService } from '@app/services/logger.service';
@@ -162,8 +163,8 @@ describe('ServiceComponent', () => {
     const endpointCol = columns.find((column) => column.field === 'serviceURL');
     const statusCol = columns.find((column) => column.field === 'accessStatus');
 
-    expect(columns.map((column) => column.field ?? column.colId)).toEqual([
-      '__loadingSelection',
+    expect(columns.map((column) => (isSelectionColumn(column) ? 'selection' : column.field ?? column.colId))).toEqual([
+      'selection',
       'name',
       'type',
       'serviceURL',

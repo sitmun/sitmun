@@ -65,6 +65,7 @@
     "stacktrace-js": "catalog:",
     "tslib": "catalog:",
     "uri-templates": "catalog:",
+    "uuid": "catalog:",
     "zone.js": "catalog:"
   },
   "devDependencies": {

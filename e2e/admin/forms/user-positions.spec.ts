@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import { test, expect } from '../fixtures';
 import {
   ADMIN_HEADERS,
@@ -200,7 +201,7 @@ test.describe('User Positions tab', () => {
     playwright,
   }) => {
     const username = uniqueValue('e2evw').replace(/-/g, '').slice(0, 50);
-    const password = `Pw${crypto.randomUUID().slice(0, 10)}`;
+    const password = `Pw${uuidv4().slice(0, 10)}`;
     const createdUser = await request.post('/backend/api/users', {
       headers: ADMIN_HEADERS,
       data: {

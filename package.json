@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "uuid": "catalog:"
   }
 }

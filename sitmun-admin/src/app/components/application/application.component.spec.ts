@@ -11,6 +11,7 @@ import {EntityListComponent} from '@app/components/shared/entity-list/entity-lis
 import {ExternalConfigurationService} from '@app/core/config/external-configuration.service';
 import {ExternalService, ResourceService} from '@app/core/hal';
 import { Application, ApplicationService, CodeListService, TranslationService } from '@app/domain';
+import {isSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
 
@@ -88,7 +89,7 @@ describe('ApplicationComponent', () => {
       expect(warningsCol.filter).toBe(false);
       expect(warningsCol.editable).toBe(false);
       const checkboxIndex = component.entityListConfig.columnDefs.findIndex(
-        (c: any) => c.field === '__loadingSelection' || c.checkboxSelection
+        isSelectionColumn
       );
       const warningsIndex = component.entityListConfig.columnDefs.findIndex(
         (c: any) => c.field === 'warnings'

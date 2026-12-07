@@ -10,6 +10,7 @@ import { of } from 'rxjs';
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import {ExternalService, ResourceService} from '@app/core/hal';
 import {CodeListService, DashboardService, ServiceService, TranslationService} from '@app/domain';
+import {isSelectionColumn} from '@app/frontend-gui/src/lib/data-grid/data-grid-selection';
 import { DataGridComponent } from '@app/frontend-gui/src/lib/data-grid/data-grid.component';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
@@ -168,7 +169,7 @@ describe('DashboardComponent', () => {
     const usage = columns.find((col) => col.field === 'usage30');
     expect(usage.cellRenderer).toEqual(expect.any(Function));
     expect(usage.filter).toBe(true);
-    expect(columns.some((col) => col.checkboxSelection)).toBe(false);
+    expect(columns.some(isSelectionColumn)).toBe(false);
     expect(component.dashboardGrid).toEqual({
       readOnly: true,
       hideExportButton: true,
@@ -221,7 +222,7 @@ describe('DashboardComponent', () => {
       route: 'application/:id/applicationForm',
       paramFields: {id: 'applicationId'},
     });
-    expect(component.affectedColumnDefs.some((col) => col.checkboxSelection)).toBe(false);
+    expect(component.affectedColumnDefs.some(isSelectionColumn)).toBe(false);
     const services = component.affectedColumnDefs.find((col) => col.field === 'failingServices');
     const servicesCell = services.cellRenderer({data: loaded[0]}) as HTMLElement;
     expect(servicesCell.textContent).toContain('1');

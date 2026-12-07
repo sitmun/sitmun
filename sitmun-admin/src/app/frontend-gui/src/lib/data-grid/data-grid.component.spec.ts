@@ -132,7 +132,6 @@ describe('DataGridComponent', () => {
   it('clears autoSizeStrategy after preparing relation-grid column defs on grid ready', () => {
     component.rowModelMode = 'clientSide';
     component.columnDefs = [
-      {headerName: '', checkboxSelection: true, headerCheckboxSelection: true},
       {headerName: 'Name', field: 'name'},
       {headerName: 'Task type', field: 'typeName'},
     ];
@@ -147,7 +146,7 @@ describe('DataGridComponent', () => {
 
     component.onGridReady({api: component.gridApi, columnApi: {}});
 
-    expect(component.columnDefs[2]).toEqual(expect.objectContaining({field: 'typeName', flex: 1}));
+    expect(component.columnDefs[1]).toEqual(expect.objectContaining({field: 'typeName', flex: 1}));
     expect(component.gridOptions.autoSizeStrategy).toBeUndefined();
     expect(component.gridApi.setGridOption).toHaveBeenCalledWith('autoSizeStrategy', undefined);
   });
@@ -155,7 +154,6 @@ describe('DataGridComponent', () => {
   it('auto-sizes fixed display columns in flex-layout relation grids', () => {
     component.rowModelMode = 'clientSide';
     component.columnDefs = [
-      {headerName: '', checkboxSelection: true, flex: 0, width: 56},
       {headerName: 'Name', field: 'name', flex: 0, width: 150, minWidth: 116},
       {headerName: 'Task type', field: 'typeName', flex: 1, minWidth: 100},
     ];

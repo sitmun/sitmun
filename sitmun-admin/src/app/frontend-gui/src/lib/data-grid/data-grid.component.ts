@@ -27,7 +27,14 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 
 import {AgGridModule} from '@ag-grid-community/angular';
 import {ClientSideRowModelModule} from '@ag-grid-community/client-side-row-model';
-import {CommunityFeaturesModule, GridOptions, ModuleRegistry} from '@ag-grid-community/core';
+import {
+  CommunityFeaturesModule,
+  GridOptions,
+  isColumnControlsCol,
+  ModuleRegistry,
+  RowSelectionOptions,
+  SelectionColumnDef,
+} from '@ag-grid-community/core';
 import {CsvExportModule} from '@ag-grid-community/csv-export';
 import {InfiniteRowModelModule} from '@ag-grid-community/infinite-row-model';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -60,6 +67,7 @@ import {
   usesContentBasedColumnSizing,
   usesFlexColumnLayout,
 } from './data-grid-column-layout';
+import {DataGridColumn, splitSelectionColumn} from './data-grid-selection';
 
 // AG Grid 32 moved editors/filters into CommunityFeaturesModule; without it,
 // inline editors never mount. Date columns still use the grid's datePicker
@@ -387,8 +395,11 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
   /** Components merged onto the shared grid registry (column filters, cell renderers) */
   @Input() extraComponents: Record<string, unknown>;
 
-  /** Column definitions */
+  /** Column definitions; a {@link DataGridColumn} selection column becomes the grid's checkbox column. */
   @Input() columnDefs: any[];
+
+  rowSelection: RowSelectionOptions;
+  selectionColumnDef?: SelectionColumnDef;
 
   /** Function to fetch all data */
   @Input() getAll: () => Observable<any>;
@@ -461,9 +472,6 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
 
   /** Default height configuration */
   @Input() defaultHeight: any;
-
-  /** Flag for single selection mode */
-  @Input() singleSelection: boolean;
 
   /** Flag for non-editable mode */
   @Input() nonEditable: boolean;
@@ -612,7 +620,6 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
           }
         },
       },
-      rowSelection: 'multiple',
       rowDragManaged: this.rowDragManaged,
       suppressHorizontalScroll: true,
       // Add alternating row background
@@ -834,7 +841,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
   private expandTruncatedCellColumn(params): void {
     const cell = this.getEventCell(params);
     const colId = params.column?.getColId?.() ?? params.column?.getId?.() ?? params.colDef?.colId ?? params.colDef?.field;
-    if (!cell || !colId || params.colDef?.checkboxSelection || !this.isElementTruncated(cell)) {
+    if (!cell || !colId || this.isSelectionColumnCell(params) || !this.isElementTruncated(cell)) {
       return;
     }
 
@@ -857,8 +864,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     const column = this.gridApi.getColumn(colId);
-    const colDef = column?.getColDef?.();
-    if (!column || colDef?.checkboxSelection) {
+    if (!column || isColumnControlsCol(column)) {
       return;
     }
 
@@ -1037,7 +1043,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
 
   private markTruncatedCell(params): void {
     const cell = this.getEventCell(params);
-    if (cell && !params.colDef?.checkboxSelection && this.isElementTruncated(cell)) {
+    if (cell && !this.isSelectionColumnCell(params) && this.isElementTruncated(cell)) {
       cell.classList.add('sitmun-truncated-cell');
     }
   }
@@ -1255,7 +1261,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     const fixedFieldIds = (this.columnDefs ?? [])
-      .filter((col) => !col.checkboxSelection && col.flex === 0 && typeof col.field === 'string' && col.field)
+      .filter((col) => col.flex === 0 && typeof col.field === 'string' && col.field)
       .map((col) => col.field as string);
     if (fixedFieldIds.length > 0 && typeof this.gridApi.autoSizeColumns === 'function') {
       this.gridApi.autoSizeColumns(fixedFieldIds);
@@ -1321,10 +1327,6 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     this.params = params;
     this.gridApi = params.api;
     this.gridColumnApi = params.columnApi;
-
-    if (this.singleSelection) {
-      this.gridOptions.rowSelection = 'single'
-    }
 
     this.gridOptions.rowDragManaged = this.rowDragManaged;
     this.statusColumn = false;
@@ -1396,7 +1398,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     this.statusColumn = columnDefs.some((col) => col.field === 'status');
     const defaultColumnsAreEditable = !this.nonEditable && !this.readOnly;
     this.someColumnIsEditable = columnDefs.some((col) => {
-      if (col.field === 'status' || col.checkboxSelection) {
+      if (col.field === 'status') {
         return false;
       }
       if (col.editable === true) {
@@ -1682,7 +1684,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     const allColumnKeys = this.gridApi.getAllDisplayedColumns()
 
     allColumnKeys.forEach(element => {
-      if (element.userProvidedColDef.headerName !== '') {
+      if (!isColumnControlsCol(element) && element.userProvidedColDef.headerName !== '') {
         columnkeys.push(element.userProvidedColDef.field);
         header.push(element.userProvidedColDef.headerName);
       }
@@ -2428,6 +2430,9 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
    * @param changes - SimpleChanges object containing changed properties
    */
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes.columnDefs) {
+      this.applySelectionColumn(changes.columnDefs.currentValue ?? []);
+    }
     if (changes.rowModelMode) {
       this.configureAutoSizeStrategy();
     }
@@ -2438,6 +2443,17 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
       this.gridApi.autoSizeAllColumns();
       // this.gridApi.sizeColumnsToFit();
     }
+  }
+
+  private isSelectionColumnCell(params): boolean {
+    return !!params.column && isColumnControlsCol(params.column);
+  }
+
+  private applySelectionColumn(columnDefs: DataGridColumn[]): void {
+    const selection = splitSelectionColumn(columnDefs);
+    this.columnDefs = selection.columnDefs;
+    this.rowSelection = selection.rowSelection;
+    this.selectionColumnDef = selection.selectionColumnDef;
   }
 
   /**

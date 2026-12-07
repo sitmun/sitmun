@@ -23,13 +23,13 @@ import { Observable, Subject, forkJoin, of, firstValueFrom } from 'rxjs';
 
 import { LoadingOverlayService } from '@app/services/loading-overlay.service';
 
+import {isSelectionColumn} from '../data-grid/data-grid-selection';
 import {DataGridComponent} from '../data-grid/data-grid.component';
 
 export interface DialogGridData {
   title: string;
   getAllsTable: (() => Observable<any>)[];
   columnDefsTable: any[][];
-  singleSelectionTable: boolean[];
   titlesTable: string[];
   orderTable: string[];
   nonEditable: boolean;
@@ -79,7 +79,8 @@ export function calculateDialogWidth(columnDefsTable: any[][]): number {
     let flexMinWidth = 0;
     let flexColumnCount = 0;
 
-    for (const col of columnDefs || []) {
+    for (const def of columnDefs || []) {
+      const col = isSelectionColumn(def) ? def.columnDef : def;
       const isFlex = (col.flex ?? 0) > 0;
       const columnWidth = resolveColumnWidth(col, DEFAULT_COLUMN_WIDTH, ACTION_COLUMN_WIDTH);
 
@@ -263,7 +264,6 @@ export class DialogGridComponent implements OnInit {
   //Inputs
   getAllsTable: (() => Observable<any>)[];
   columnDefsTable: any[][];
-  singleSelectionTable: boolean[];
   titlesTable: string[];
   orderTable: string[] = [];
   nonEditable: boolean;

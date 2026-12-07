@@ -83,9 +83,9 @@ describe('UserComponent', () => {
   it('hides selection checkbox for built-in users', async () => {
     await component.postFetchData();
     const selectionCol = component.entityListConfig.columnDefs[0] as any;
-    expect(selectionCol.checkboxSelection({ data: { username: 'admin' } })).toBe(false);
-    expect(selectionCol.checkboxSelection({ data: { username: 'public' } })).toBe(false);
-    expect(selectionCol.checkboxSelection({ data: { username: 'bob' } })).toBe(true);
-    expect(selectionCol.checkboxSelection({ data: null })).toBe(false);
+    expect(selectionCol.checkboxes({ data: { username: 'admin' } })).toBe(false);
+    expect(selectionCol.checkboxes({ data: { username: 'public' } })).toBe(false);
+    expect(selectionCol.checkboxes({ data: { username: 'bob' } })).toBe(true);
+    expect(selectionCol.checkboxes({ data: null })).toBe(false);
   });
 });

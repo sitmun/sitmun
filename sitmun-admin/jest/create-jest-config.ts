@@ -50,7 +50,7 @@ export function createJestConfig(mode: JestRunMode): Config {
     },
     setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
     transformIgnorePatterns: [
-      '/node_modules/(?!(\\.pnpm/(@angular\\+|rxjs@)|@angular/|rxjs/|.*\\.mjs$))'
+      '/node_modules/(?!(\\.pnpm/(@angular\\+|rxjs@|uuid@)|@angular/|rxjs/|uuid/|.*\\.mjs$))'
     ],
     testMatch: ['**/*.spec.ts'],
     testPathIgnorePatterns: ['/node_modules/', '<rootDir>/dist/']

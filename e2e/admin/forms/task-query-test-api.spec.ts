@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import { expect, test, type APIRequestContext, type CreatedResource } from '../fixtures';
 import { urls } from '../../ports.mjs';
 
@@ -166,7 +167,7 @@ async function savedTask(
 ): Promise<number> {
   const created = await request.post('/backend/api/tasks', {
     headers: ADMIN_JSON,
-    data: { name: `e2e-sql-test-${Date.now()}-${Math.floor(Math.random() * 1000)}` },
+    data: { name: `e2e-sql-test-${Date.now()}-${uuidv4().slice(0, 8)}` },
   });
   expect(created.status(), await created.text()).toBe(201);
   const id = ((await created.json()) as { id?: number }).id as number;

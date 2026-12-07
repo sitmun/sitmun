@@ -82,14 +82,13 @@ describe('LayersComponent', () => {
 
     const checkboxColumn = component.entityListConfig.columnDefs[0] as any;
 
-    expect(checkboxColumn).not.toHaveProperty('headerCheckboxSelection');
-    expect(checkboxColumn.valueGetter()).toBe('');
-    expect(checkboxColumn.checkboxSelection({data: undefined})).toBe(false);
-    expect(checkboxColumn.checkboxSelection({data: {id: 1}})).toBe(true);
-    expect(checkboxColumn.cellClass({data: undefined})).toBe(
+    expect(checkboxColumn.headerCheckbox).toBe(false);
+    expect(checkboxColumn.checkboxes({data: undefined})).toBe(false);
+    expect(checkboxColumn.checkboxes({data: {id: 1}})).toBe(true);
+    expect(checkboxColumn.columnDef.cellClass({data: undefined})).toBe(
       'sitmun-centered-cell sitmun-loading-checkbox-cell'
     );
-    expect(checkboxColumn.cellClass({data: {id: 1}})).toBe('sitmun-centered-cell');
+    expect(checkboxColumn.columnDef.cellClass({data: {id: 1}})).toBe('sitmun-centered-cell');
   });
 
   it('uses backend search and disables progressive local filtering', () => {
