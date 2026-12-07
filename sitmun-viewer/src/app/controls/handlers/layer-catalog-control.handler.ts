@@ -577,11 +577,9 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
             ? [String(layerOptions.layerNames)]
             : [];
 
-          const profileStyle =
-            realLayerConfig && realLayerConfig.type !== constants.codeValue.serviceType.wfs
-              ? catalogNode?.style ?? appLayer?.style
-              : undefined;
-          if (profileStyle) {
+          const isWms = realLayerConfig?.type === constants.codeValue.serviceType.wms;
+          const profileStyle = catalogNode?.style ?? appLayer?.style ?? '';
+          if (isWms) {
             layerOptions['params'] = {
               ...(layerOptions['params'] as Record<string, unknown> | undefined),
               STYLES: wmsStyles(effectiveLayerNames, profileStyle)
@@ -790,7 +788,7 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
                   () => self.map.addLayer(layerOptions)
                 );
 
-                if (profileStyle) {
+                if (isWms) {
                   keepWmsStylesInStep(addedLayer, profileStyle);
                 }
 

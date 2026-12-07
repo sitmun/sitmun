@@ -145,7 +145,7 @@ export class MapConfigurationService {
                 thumbnail || MapConfigurationService.DEFAULT_THUMBNAIL_URL
             };
             const protocol = constants.codeValue.serviceType;
-            if (service.type === protocol.wms && layer.style) {
+            if (service.type === protocol.wms) {
               a.params = { STYLES: wmsStyles(layer.layers, layer.style) };
             }
             if (service.type === protocol.wmts) {

@@ -5,8 +5,11 @@ declare function require(module: string): any;
 // meld is a CommonJS module, so we use require with proper typing
 const meld = require('meld') as Meld;
 
-/** WMS `STYLES` with the profile layer's default style once per name in `LAYERS`, in order. */
-export function wmsStyles(layers: string | string[], style: string): string {
+/**
+ * WMS `STYLES` with one entry per name in `LAYERS`, in order. With no style each entry is empty
+ * (`STYLES=,,` for three names), the WMS 1.3.0 7.3.3.4 form for default styles.
+ */
+export function wmsStyles(layers: string | string[], style = ''): string {
   const names = Array.isArray(layers) ? layers : layers.split(',');
   return names.map(() => style).join(',');
 }
@@ -21,7 +24,7 @@ interface ParamsWrap {
  */
 export function keepWmsStylesInStep(
   layer: { wrap?: ParamsWrap } | null | undefined,
-  style: string
+  style = ''
 ): void {
   if (!layer?.wrap || typeof layer.wrap.setParams !== 'function') {
     return;
