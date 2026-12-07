@@ -48,8 +48,8 @@ public final class AccessProbePlanner {
   }
 
   private static URI wmtsFallback(String endpoint) {
-    HttpUrl base = withoutSecrets(endpoint).newBuilder().query(null).fragment(null).build();
-    return base.newBuilder().addPathSegments("1.0.0/WMTSCapabilities.xml").build().uri();
+    return URI.create(
+        CapabilitiesUrlBuilder.restfulWmtsCapabilities(withoutSecrets(endpoint).toString()));
   }
 
   private static Authorization authorization(Service service) {

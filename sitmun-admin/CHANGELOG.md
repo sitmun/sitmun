@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Services**: A WMTS service reads its capabilities like a WMS one ([#553](https://github.com/sitmun/sitmun/issues/553)). **Fetch details from Service Capabilities** fills the name and description from `ows:ServiceIdentification` and the projections from the tile matrix sets. **Get layers** lists `Contents/Layer` with `ows:Identifier` as the layer name, and a registered layer gets every `Style`, with `isDefault="true"` as its default style and `LegendURL` as its legend. Both buttons were hidden for WMTS.
+
 ### Changed
 
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and no longer uses the deprecated `@angular/animations`. The dashboard fade-in and the staggered KPI cards use CSS ([#159](https://github.com/sitmun/sitmun/issues/159)).

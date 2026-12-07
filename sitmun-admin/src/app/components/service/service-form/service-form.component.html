@@ -78,7 +78,7 @@
               <mat-hint align="start">{{ 'entity.service.hint.serviceURL' | translate }}</mat-hint>
               <mat-hint align="end">{{ entityForm.get('serviceURL') | characterCount }}</mat-hint>
             </mat-form-field>
-            @if (isWMS() || isWFS()) {
+            @if (importsCapabilities()) {
               <button
                 mat-raised-button
                 color="primary"
@@ -179,7 +179,7 @@
   <mat-tab label="{{ cartographyTabLabelKey() | translate }}">
     <mat-card appearance="outlined" class="sitmun-mat-card-margin">
       <mat-card-content>
-        @if (isWMS() || isWFS()) {
+        @if (importsCapabilities()) {
           <button
             mat-raised-button
             color="primary"

@@ -35,13 +35,30 @@ public class ServiceCapabilitiesProbeService {
     } catch (IllegalArgumentException exception) {
       return ExtractedMetadata.builder().success(false).reason(exception.getMessage()).build();
     }
-    Request.Builder httpRequest =
-        new Request.Builder().url(capabilitiesUrl).header("Accept", "*/*");
+    ExtractedMetadata capabilities = extract(httpRequest(capabilitiesUrl, target));
+    // A WMTS server may publish only the RESTful document, as the access check also allows.
+    if (!Boolean.TRUE.equals(capabilities.getSuccess())
+        && CapabilitiesUrlBuilder.TYPE_WMTS.equals(target.type())) {
+      ExtractedMetadata restful =
+          extract(
+              httpRequest(CapabilitiesUrlBuilder.restfulWmtsCapabilities(target.url()), target));
+      if (Boolean.TRUE.equals(restful.getSuccess())) {
+        return restful;
+      }
+    }
+    return capabilities;
+  }
+
+  private static Request httpRequest(String url, ProbeTarget target) {
+    Request.Builder httpRequest = new Request.Builder().url(url).header("Accept", "*/*");
     if (useHttpBasic(target.authenticationMode(), target.password())) {
       String username = target.user() == null ? "" : target.user();
       httpRequest.header("Authorization", Credentials.basic(username, target.password()));
     }
-    Request built = httpRequest.build();
+    return httpRequest.build();
+  }
+
+  private ExtractedMetadata extract(Request built) {
     ExtractedMetadata capabilities =
         ExtractedMetadata.builder().success(false).reason("No available extractor").build();
     for (ServiceCapabilitiesExtractor extractor : extractors) {

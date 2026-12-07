@@ -5,7 +5,8 @@
  * Layer `styled` lists style `alt` before the `isDefault` style `default`, with titles unlike
  * their identifiers. GetTile on it paints red for style `default`, blue for `alt`, grey otherwise;
  * each style's LegendURL, /legend/<style>.png, is a swatch of the same colour.
- * /last-query → recent GetTile queries.
+ * /last-query → recent GetTile queries. /rest/1.0.0/WMTSCapabilities.xml serves the capabilities
+ * RESTful-style; /rest answers no KVP request.
  */
 import { createServer } from 'node:http';
 import { crc32, deflateSync } from 'node:zlib';
@@ -21,6 +22,7 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
   version="1.0.0">
   <ows:ServiceIdentification>
     <ows:Title>E2E WMTS Stub</ows:Title>
+    <ows:Abstract>E2E WMTS capabilities stub</ows:Abstract>
     <ows:ServiceType>OGC WMTS</ows:ServiceType>
     <ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion>
   </ows:ServiceIdentification>
@@ -82,10 +84,12 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
         template="${urls.wmtsStub}/wmts/tile/e2e-layer/{TileMatrix}/{TileCol}/{TileRow}.png"/>
     </Layer>
     <Layer>
-      <ows:Title>styled</ows:Title>
+      <ows:Title>E2E styled layer</ows:Title>
+      <ows:Abstract>Red tiles by default, blue with alt</ows:Abstract>
       <ows:Identifier>styled</ows:Identifier>
       <Style>
         <ows:Title>Alternative colours</ows:Title>
+        <ows:Abstract>Blue tiles</ows:Abstract>
         <ows:Identifier>alt</ows:Identifier>
         <LegendURL format="image/png" xlink:href="${urls.wmtsStub}/legend/alt.png"/>
       </Style>
@@ -342,6 +346,11 @@ const server = createServer((req, res) => {
   if (req.method === 'GET' && legend) {
     res.writeHead(200, { 'Content-Type': 'image/png' });
     res.end(tilePng(STYLE_COLOURS[legend[1]] ?? [128, 128, 128, 255], 24));
+    return;
+  }
+  if (req.method === 'GET' && url.pathname === '/rest/1.0.0/WMTSCapabilities.xml') {
+    res.writeHead(200, { 'Content-Type': 'application/xml' });
+    res.end(CAPABILITIES);
     return;
   }
   if (req.method === 'GET' && url.pathname === '/last-query') {

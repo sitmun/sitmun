@@ -6,6 +6,7 @@ final class CapabilitiesUrlBuilder {
 
   static final String TYPE_WMS = "WMS";
   static final String TYPE_WFS = "WFS";
+  static final String TYPE_WMTS = "WMTS";
 
   private CapabilitiesUrlBuilder() {}
 
@@ -16,7 +17,7 @@ final class CapabilitiesUrlBuilder {
     if (type == null || type.isBlank()) {
       throw new IllegalArgumentException("type is required");
     }
-    if (!TYPE_WMS.equals(type) && !TYPE_WFS.equals(type)) {
+    if (!TYPE_WMS.equals(type) && !TYPE_WFS.equals(type) && !TYPE_WMTS.equals(type)) {
       throw new IllegalArgumentException("Unsupported service type for capabilities: " + type);
     }
     HttpUrl parsed = HttpUrl.parse(endpoint);
@@ -30,6 +31,21 @@ final class CapabilitiesUrlBuilder {
         .newBuilder()
         .setQueryParameter("request", "GetCapabilities")
         .setQueryParameter("service", type)
+        .build()
+        .toString();
+  }
+
+  /** WMTS 1.0.0 RESTful capabilities document under the service URL, without query or fragment. */
+  static String restfulWmtsCapabilities(String endpoint) {
+    HttpUrl parsed = HttpUrl.parse(endpoint);
+    if (parsed == null) {
+      throw new IllegalArgumentException("Invalid url");
+    }
+    return parsed
+        .newBuilder()
+        .query(null)
+        .fragment(null)
+        .addPathSegments("1.0.0/WMTSCapabilities.xml")
         .build()
         .toString();
   }

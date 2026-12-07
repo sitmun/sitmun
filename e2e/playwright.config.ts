@@ -43,6 +43,14 @@ export default defineConfig({
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
     },
     {
+      command: 'pnpm run e2e:wmts-stub',
+      cwd: repoRoot,
+      url: `${urls.wmtsStub}/health`,
+      timeout: 30_000,
+      reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
+    },
+    {
       command: 'pnpm run e2e:admin',
       cwd: repoRoot,
       url: urls.admin,

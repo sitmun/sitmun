@@ -532,9 +532,15 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
     return this.isWFS() ? 'entity.service.featureTypes' : 'entity.cartography.plural';
   }
 
+  /** Whether the form offers the capabilities buttons for the selected service type. */
+  importsCapabilities(): boolean {
+    return this.acceptsCapabilitiesImport(this.entityForm?.value.type);
+  }
+
   private acceptsCapabilitiesImport(type: string): boolean {
     return type === config.capabilitiesRequest.WMSIdentificator
-      || type === config.capabilitiesRequest.WFSIdentificator;
+      || type === config.capabilitiesRequest.WFSIdentificator
+      || type === config.capabilitiesRequest.WMTSIdentificator;
   }
 
   testAccess(): void {
@@ -990,10 +996,7 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
       if (next?.event === 'Accept') {
         const type = this.entityForm.get('type').value;
         if (this.acceptsCapabilitiesImport(type)) {
-          const metadata = type === config.capabilitiesRequest.WFSIdentificator
-            ? this.wmsCapabilitiesService.processWFSServiceMetadata(this.capabilitiesProbe())
-            : this.wmsCapabilitiesService.processWMSServiceMetadata(this.capabilitiesProbe());
-          metadata
+          this.capabilitiesMetadata(type)
             .then((capabilities) => {
               this.entityForm.patchValue({
                 name: capabilities.title?.substring(0, 60),
@@ -1042,6 +1045,28 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
     }
   }
 
+  private capabilitiesMetadata(type: string) {
+    switch (type) {
+      case config.capabilitiesRequest.WFSIdentificator:
+        return this.wmsCapabilitiesService.processWFSServiceMetadata(this.capabilitiesProbe());
+      case config.capabilitiesRequest.WMTSIdentificator:
+        return this.wmsCapabilitiesService.processWMTSServiceMetadata(this.capabilitiesProbe());
+      default:
+        return this.wmsCapabilitiesService.processWMSServiceMetadata(this.capabilitiesProbe());
+    }
+  }
+
+  private capabilitiesLayers(type: string) {
+    switch (type) {
+      case config.capabilitiesRequest.WFSIdentificator:
+        return this.wmsCapabilitiesService.processWFSServiceCapabilities(this.capabilitiesProbe());
+      case config.capabilitiesRequest.WMTSIdentificator:
+        return this.wmsCapabilitiesService.processWMTSServiceCapabilities(this.capabilitiesProbe());
+      default:
+        return this.wmsCapabilitiesService.processWMSServiceCapabilities(this.capabilitiesProbe());
+    }
+  }
+
   /**
    * Updates the service layers from WMS capabilities.
    * Opens a confirmation dialog before retrieving layer information.
@@ -1055,10 +1080,7 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
       if (next?.event === 'Accept') {
         const type = this.entityForm.get('type').value;
         if (this.acceptsCapabilitiesImport(type)) {
-          const layers = type === config.capabilitiesRequest.WFSIdentificator
-            ? this.wmsCapabilitiesService.processWFSServiceCapabilities(this.capabilitiesProbe())
-            : this.wmsCapabilitiesService.processWMSServiceCapabilities(this.capabilitiesProbe());
-          layers
+          this.capabilitiesLayers(type)
             .then((response: WMSLayersCapabilities) => {
               this.wmsLayersCapabilities = response
               this.layersTable.saveCommandEvent$.next("save")

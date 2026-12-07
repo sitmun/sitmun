@@ -10,7 +10,7 @@ One row per behavior. The spec holds the assertions; this table says what each s
 
 ### Admin (`pnpm run e2e`)
 
-Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `admin-forms` runs everything under `forms/`.
+Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `admin-forms` runs everything under `forms/`. Starts backend, admin, the WMS stub and the WMTS stub.
 
 | Spec | Covers | Issues |
 |---|---|---|
@@ -32,6 +32,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/service-access-check.spec.ts` | The service access check shows each status with its observer and time | |
 | `forms/service-capabilities-mapserver.spec.ts` | **Get Metadata** on a MapServer URL with `?map=` | [#391](https://github.com/sitmun/sitmun/issues/391) |
 | `forms/service-capabilities-wfs.spec.ts` | **Get Metadata** and **Feature types** for a WFS service | [#382](https://github.com/sitmun/sitmun/issues/382) |
+| `forms/service-capabilities-wmts.spec.ts` | **Get Metadata** for a WMTS service by KVP and by the RESTful `1.0.0/WMTSCapabilities.xml`; registering a WMTS layer stores its styles, with the `isDefault` one as default. Attaches screenshots of the form, the **Layers** tab and the layer **Styles** tab | [#553](https://github.com/sitmun/sitmun/issues/553) |
 | `forms/service-layer-styles.spec.ts` | A layer registered from the Layers tab keeps all its styles | [#384](https://github.com/sitmun/sitmun/issues/384) |
 | `forms/tree-node-style.spec.ts` | A tree node's **Style** field lists its layer's styles and shows the stored one; the tree form names a node whose style its layer no longer has | [#502](https://github.com/sitmun/sitmun/issues/502) |
 | `forms/service-layer-styles.spec.ts` | Leaving the service form while its save finishes opens the next page with no unsaved-changes prompt | |

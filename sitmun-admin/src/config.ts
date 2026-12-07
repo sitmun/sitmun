@@ -104,6 +104,7 @@ export const config = {
   capabilitiesRequest: {
     WFSIdentificator: 'WFS',
     WMSIdentificator: 'WMS',
+    WMTSIdentificator: 'WMTS',
   },
   /** Material icon per node view mode code (keys = nodeViewModeCodes). Fallback for unknown codes. */
   nodeViewModes: {
