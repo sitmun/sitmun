@@ -409,12 +409,12 @@ describe('UserFormComponent', () => {
         (col: { field?: string }) => col.field === 'expirationDate'
       );
       expect(createdDate.editable).toBe(true);
-      expect(createdDate.emptyValueKey).toBe('entity.user.position.createdDate.placeholder');
+      expect(createdDate).not.toHaveProperty('emptyValueKey');
       expect(createdDate.headerTooltip).toBe('entity.user.position.createdDate.tooltip');
       expect(expirationDate.headerTooltip).toBe('entity.user.position.expirationDate.tooltip');
       expect(createdDate.filterParams.minValidYear).toBeUndefined();
       expect(createdDate.cellRenderer({ value: null })).toBe('entity.user.position.createdDate.placeholder');
-      expect(expirationDate.emptyValueKey).toBe('entity.user.position.expirationDate.placeholder');
+      expect(expirationDate).not.toHaveProperty('emptyValueKey');
       expect(expirationDate.filterParams.minValidYear).toBeUndefined();
       expect(expirationDate.cellRenderer({ value: null })).toBe('entity.user.position.expirationDate.placeholder');
     });

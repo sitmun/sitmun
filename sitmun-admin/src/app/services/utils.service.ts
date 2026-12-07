@@ -26,9 +26,6 @@ import {LoggerService} from '@app/services/logger.service';
 import {filterEnabledLanguages} from '@app/services/ui-language.resolver';
 import {config} from '@config';
 
-// emptyValueKey is read by the date cell renderer, not by AG Grid.
-type DateColumnDef = ColDef & {emptyValueKey?: string};
-
 const SELECTION_COLUMN_LAYOUT = {
   headerClass: 'sitmun-selection-header',
   cellStyle: {padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center'},
@@ -423,7 +420,7 @@ export class UtilsService {
       emptyValueKey?: string;
       headerTooltipKey?: string;
     }
-  ): DateColumnDef {
+  ): ColDef {
     return {
       headerName: this.getTranslate(alias),
       field: field,
@@ -434,7 +431,6 @@ export class UtilsService {
       // cellDataType on lets DataTypeModule infer "text", then
       // agDateStringCellEditor crashes: getDateParserFunction is not a function.
       cellDataType: false,
-      emptyValueKey: options?.emptyValueKey,
       headerTooltip: options?.headerTooltipKey
         ? this.getTranslate(options.headerTooltipKey)
         : undefined,
