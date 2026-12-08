@@ -181,6 +181,7 @@ See [seed-data/README.md](seed-data/README.md) for the full workflow.
 | **check_changelog_integrity.py** | Git-ancestry report (development changelog by default). Prints violations. Does not exit 1. | — |
 | **report_schema_drift.py** | Compare schema dumps; emit PROBLEM/INFO report + draft Liquibase YAML. | `--out-dir`; `--fail-on`; `--dbms` |
 | **extract_jpa_column_hints.py** | Scan domain entities for java defaults / validation / auditing → JSON hints. | `--out` |
+| **check_template_deprecations.mjs** | List template uses of APIs marked `@deprecated`, which ESLint `no-deprecated` cannot see: bound inputs and outputs, matched components and directives, members read in expressions. Run with `node` from an app folder. Exits 1 on any use, or when it checks no template. Not run in CI. | `[tsconfig]` (default `tsconfig.app.json`) |
 
 ```bash
 python3 tools/bin/generate_baseline_seed.py
@@ -190,6 +191,9 @@ python3 tools/bin/check_translations.py
 # Check changelog immutability (also run by .github/workflows/liquibase-immutability.yml)
 python3 tools/bin/check_changelog_immutability.py
 python3 tools/bin/check_changelog_integrity.py
+
+# Template uses of deprecated APIs, per Angular app; node --test tools/tests/test_template_deprecations.mjs checks it still finds them
+(cd sitmun-admin && node ../tools/bin/check_template_deprecations.mjs .)
 ```
 
 ---
