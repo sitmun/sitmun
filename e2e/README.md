@@ -24,6 +24,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/field-limits.spec.ts` | Application name and user email follow the dictionary column lengths | |
 | `forms/tree-svg-image.spec.ts` | Tree and touristic node SVG images persist without raster scaling | [sitmun-admin-app#330](https://github.com/sitmun/sitmun-admin-app/issues/330) |
 | `forms/layers-form.spec.ts` | Layer **Details**: validation, create, reload. Relation tabs load only when selected | [sitmun-application-stack#41](https://github.com/sitmun/sitmun-application-stack/issues/41) |
+| `forms/layer-names-capabilities.spec.ts` | Layer **Details** warns about layer names the WMS capabilities do not publish, and the warning clears when they are fixed | [#569](https://github.com/sitmun/sitmun/issues/569) |
 | `forms/layers-list-delete.spec.ts` | Deleting a layer from the grid removes it (204, then 404) | |
 | `forms/data-grid-selection.spec.ts` | Shared data grid selection: first-column checkboxes, row click does not select, delete follows the selection, no checkbox for built-in users or `language.default`, header select-all in relation dialogs, relation-grid CSV export headers | [#159](https://github.com/sitmun/sitmun/issues/159) |
 | `forms/layer-style-in-use.spec.ts` | Deleting a style a tree node uses from the layer **Styles** tab answers 422, keeps the style, and the error names the style and **Tree nodes**; attaches a screenshot of it | [#502](https://github.com/sitmun/sitmun/issues/502) |

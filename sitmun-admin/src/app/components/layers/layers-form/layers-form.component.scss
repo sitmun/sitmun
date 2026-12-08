@@ -104,3 +104,25 @@
   display: block;
   margin: 0.75rem 0;
 }
+
+.unpublished-layers-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.5rem 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #fdba74;
+  border-radius: 4px;
+  background: #ffedd5;
+  color: #7c2d12;
+  font-size: 12px;
+  line-height: 1.4;
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: #ea580c;
+  }
+}

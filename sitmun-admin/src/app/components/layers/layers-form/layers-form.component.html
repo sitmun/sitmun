@@ -115,6 +115,12 @@
                 </mat-error>
               }
             </mat-form-field>
+            @if (unpublishedLayers.length > 0) {
+              <div class="unpublished-layers-warning" role="status" data-testid="unpublished-layers-warning">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                <span>{{ 'entity.cartography.warning.layersNotInCapabilities' | translate: { names: unpublishedLayers.join(', ') } }}</span>
+              </div>
+            }
             <mat-slide-toggle color="primary" formControlName="queryableFeatureEnabled">
               {{ cartographyCopyKey('entity.cartography.featureInformation.queryable') | translate }}
             </mat-slide-toggle>

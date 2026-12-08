@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Stack
 
+- **Layers**: The admin warns about WMS layer names the service does not publish; see `sitmun-admin/CHANGELOG.md` ([#569](https://github.com/sitmun/sitmun/issues/569)).
 - **Map**: A layer's **Styles** tab reaches the map. GetMap gets WMS `STYLES` with one entry per layer name: the default style, or empty with none (`STYLES=,,`), so an AMB layer with several names draws without a hand-written `STYLES` row ([#502](https://github.com/sitmun/sitmun/issues/502)). `e2e/viewer/layer-styles.spec.ts` checks it direct and proxied against a stub that refuses `STYLES=`.
 - **Map**: A layer in the tree with its own **Style** draws in that style, and the admin tree node **Style** field lists the layer's styles. GetMap asked for the layer's default style, and the field was always disabled ([#502](https://github.com/sitmun/sitmun/issues/502)). A node whose style its layer no longer has draws with the layer's default style, and the tree form names it in a warning.
 - **Map**: A WMTS background sends its layer's default style from the **Styles** tab as `Style` in GetTile; with none, or one the capabilities do not list, it sends the capabilities default. `e2e/viewer/layer-styles.spec.ts` checks the three cases against a stub that paints each style in its own colour.

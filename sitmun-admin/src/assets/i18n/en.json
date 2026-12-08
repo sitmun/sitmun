@@ -398,6 +398,7 @@
   "entity.cartography.hint.layerSet": "Identifiers published by the service, comma-separated, in request order (meaning depends on service type; e.g. WMS layer names).",
   "entity.cartography.hint.layerSet.wfs": "One feature type name. The map uses one feature type on each feature layer.",
   "entity.cartography.error.oneFeatureType": "A feature layer allows one type name.",
+  "entity.cartography.warning.layersNotInCapabilities": "The service does not publish these layer names: {{names}}. The viewer will not draw them.",
   "entity.cartography.hint.maximumScale": "The layer is hidden when the map is at a coarser scale than this denominator; use 0 or leave the field empty for no upper limit.",
   "entity.cartography.hint.maximumScale.wfs": "The feature type is hidden when the map is at a coarser scale than this denominator; use 0 or leave the field empty for no upper limit.",
   "entity.cartography.hint.metadataURL": "Used in the layer information popup.",
