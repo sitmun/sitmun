@@ -125,6 +125,7 @@
   "layerCatalog.loadFailed.wfs": "O tipo de entidade não pôde ser carregado",
   "layerCatalog.loading": "Carregando camada…",
   "layerCatalog.loading.wfs": "Carregando tipo de entidade…",
+  "layerCatalog.unpublishedNames": "Camada «{{title}}»: o serviço não publica {{names}}. É mostrado o resto.",
   "layerCatalog.featureTypeInformation": "Informação do tipo de entidade",
   "layerCatalog.loadFeatureType": "Carregar tipo de entidade {{nodeId}}",
   "loginPage.DNIE": "Aceder com certificado eletrónico ou sistema de identificação nacional",

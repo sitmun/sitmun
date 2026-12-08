@@ -125,6 +125,7 @@
   "layerCatalog.loadFailed.wfs": "Feature type failed to load",
   "layerCatalog.loading": "Loading layer…",
   "layerCatalog.loading.wfs": "Loading feature type…",
+  "layerCatalog.unpublishedNames": "Layer “{{title}}”: the service does not publish {{names}}. Showing the rest.",
   "layerCatalog.featureTypeInformation": "Feature type information",
   "layerCatalog.loadFeatureType": "Load feature type {{nodeId}}",
   "loginPage.DNIE": "Access with electronic certificate or national identification system",

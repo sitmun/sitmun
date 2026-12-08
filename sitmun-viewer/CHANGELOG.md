@@ -29,6 +29,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Map**: A WMS layer with a name the service does not publish draws its other names, and the map shows a warning listing the missing ones. It drew nothing ([#568](https://github.com/sitmun/sitmun/issues/568)).
 - **Map**: A WMTS layer in a tree loads from **Available Layers**. It failed with `Layer '<id>' not found`, because the catalog passed no `matrixSet` or `format` and several layer names where WMTS takes one ([#558](https://github.com/sitmun/sitmun/issues/558)). The layer takes the service's `matrixSet` and `format`, and sends the tree node's style, or else the layer's default style, as `Style` in GetTile.
 - **Map**: A catalog layer that does not fit the map projection opens the projection change dialog. The dialog failed with `Cannot read properties of undefined (reading 'isRaster')` ([#558](https://github.com/sitmun/sitmun/issues/558)).
 - **Map**: **Loaded Layers** shows the legend of a WMTS layer from its capabilities `LegendURL`, for the style its tiles use: the tree node style, else the layer's default style, else the style marked `isDefault`. It showed no WMTS legend. The SITNA map engine is patched to read the WMTS `LegendURL` and to pick that style instead of the first one listed.

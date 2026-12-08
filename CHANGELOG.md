@@ -55,6 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Viewer Application
 
+- **Map**: A WMS layer with a name the service does not publish draws its other names; see `sitmun-viewer/CHANGELOG.md` ([#568](https://github.com/sitmun/sitmun/issues/568)).
 - **Map**: A WMTS layer in a tree loads from **Available Layers** with its tree node or default style as GetTile `Style`. It failed with `Layer '<id>' not found` ([#558](https://github.com/sitmun/sitmun/issues/558)). `e2e/viewer/layer-styles.spec.ts` loads it from the catalog. See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: **Loaded Layers** shows a WMTS layer's capabilities legend for the style its tiles use. It showed none. `e2e/viewer/layer-styles.spec.ts` checks the three style cases. See `sitmun-viewer/CHANGELOG.md`.
 - **Map**: **Loaded Layers** shows a WMS layer's legend for the style GetMap asks for, not the first style listed. `e2e/viewer/layer-styles.spec.ts` checks the default and tree node styles. See `sitmun-viewer/CHANGELOG.md`.
