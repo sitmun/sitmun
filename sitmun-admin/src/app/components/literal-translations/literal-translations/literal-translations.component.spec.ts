@@ -72,6 +72,10 @@ describe('LiteralTranslationsComponent', () => {
     fixture.detectChanges();
   });
 
+  it('shows no header checkbox, which the infinite grid does not support', () => {
+    expect((component.rowSelection as {headerCheckbox?: boolean}).headerCheckbox).toBe(false);
+  });
+
   it('loads languages preserving administrator order', () => {
     expect(component).toBeTruthy();
     expect(languageService.fetchAllItems).toHaveBeenCalled();

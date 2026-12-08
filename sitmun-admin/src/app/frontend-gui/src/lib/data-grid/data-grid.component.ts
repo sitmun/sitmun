@@ -58,6 +58,7 @@ import {
 import {BtnEditRenderedComponent} from '../btn-edit-rendered/btn-edit-rendered.component';
 import {DialogMessageComponent} from '../dialog-message/dialog-message.component';
 import {EditableLinkRendererComponent} from '../editable-link-renderer/editable-link-renderer.component';
+import {ExternalUrlRendererComponent} from '../external-url-renderer/external-url-renderer.component';
 import {RouterLinkRendererComponent} from '../router-link-renderer/router-link-renderer.component';
 import {
   applyDataBasedColumnWidths,
@@ -645,7 +646,8 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
       btnCheckboxRendererComponent: BtnCheckboxRenderedComponent,
       btnCheckboxFilterComponent: BtnCheckboxFilterComponent,
       routerLinkRenderer: RouterLinkRendererComponent,
-      editableLinkRenderer: EditableLinkRendererComponent
+      editableLinkRenderer: EditableLinkRendererComponent,
+      externalUrlRenderer: ExternalUrlRendererComponent
     };
   }
 
@@ -1111,13 +1113,6 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
-  private syncAutoSizeStrategyToGrid(): void {
-    if (!this.gridApi || this.gridApi.isDestroyed()) {
-      return;
-    }
-    this.gridApi.setGridOption('autoSizeStrategy', this.gridOptions.autoSizeStrategy);
-  }
-
   /**
    * Loads data into the grid with anti-flicker loading overlay
    */
@@ -1342,7 +1337,6 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     this.gridApi.updateGridOptions({columnDefs: this.columnDefs});
 
     this.configureAutoSizeStrategy(this.columnDefs);
-    this.syncAutoSizeStrategyToGrid();
 
     this.applyDefaultColumnSorting();
 
@@ -1358,8 +1352,16 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     if (this.rowModelMode === 'infinite') {
-      this.primeServerFilters();
-      this.setupInfiniteGrid();
+      const serverFilterColumns = this.serverFilterColumns();
+      if (serverFilterColumns.length === 0) {
+        this.setupInfiniteGrid();
+      } else {
+        void this.primeServerFilters(serverFilterColumns).then(() => {
+          if (!this.gridApi.isDestroyed()) {
+            this.setupInfiniteGrid();
+          }
+        });
+      }
       return;
     }
 
@@ -1371,11 +1373,14 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
    * AG Grid creates filters lazily, so a server filter preset outside the grid (a query param)
    * would not mark its header until opened. Build those filters before the datasource is set.
    */
-  private primeServerFilters(): void {
+  private serverFilterColumns(): any[] {
     const serverFilters = new Set(Object.keys(this.extraComponents ?? {}));
-    const columns = this.columnDefs.filter((col) => typeof col.filter === 'string' && serverFilters.has(col.filter));
-    const active = columns.some((col) => this.gridApi.getFilterInstance(col.colId ?? col.field)?.isFilterActive());
-    if (active) {
+    return this.columnDefs.filter((col) => typeof col.filter === 'string' && serverFilters.has(col.filter));
+  }
+
+  private async primeServerFilters(columns: any[]): Promise<void> {
+    const filters = await Promise.all(columns.map((col) => this.gridApi.getColumnFilterInstance(col.colId ?? col.field)));
+    if (!this.gridApi.isDestroyed() && filters.some((filter) => filter?.isFilterActive())) {
       this.gridApi.onFilterChanged();
     }
   }
@@ -2450,7 +2455,7 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   private applySelectionColumn(columnDefs: DataGridColumn[]): void {
-    const selection = splitSelectionColumn(columnDefs);
+    const selection = splitSelectionColumn(columnDefs, this.rowModelMode);
     this.columnDefs = selection.columnDefs;
     this.rowSelection = selection.rowSelection;
     this.selectionColumnDef = selection.selectionColumnDef;

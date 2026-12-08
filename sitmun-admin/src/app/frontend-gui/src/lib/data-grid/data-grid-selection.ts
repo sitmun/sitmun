@@ -34,7 +34,10 @@ export interface DataGridSelection<TData = any> {
  * Rows are selected only through the checkbox column, never by clicking the row.
  * A row whose `checkboxes` callback returns false shows no checkbox, as `checkboxSelection` did.
  */
-export function splitSelectionColumn<TData>(columnDefs: DataGridColumn<TData>[]): DataGridSelection<TData> {
+export function splitSelectionColumn<TData>(
+  columnDefs: DataGridColumn<TData>[],
+  rowModelMode: 'clientSide' | 'infinite' = 'clientSide',
+): DataGridSelection<TData> {
   const selection = columnDefs.find(isSelectionColumn);
   const rest = columnDefs.filter((col): col is ColDef<TData> => !isSelectionColumn(col));
   return {
@@ -42,7 +45,8 @@ export function splitSelectionColumn<TData>(columnDefs: DataGridColumn<TData>[])
     rowSelection: {
       mode: 'multiRow',
       checkboxes: selection?.checkboxes ?? false,
-      headerCheckbox: selection?.headerCheckbox ?? false,
+      // AG Grid has no select-all header checkbox in the infinite row model.
+      headerCheckbox: rowModelMode !== 'infinite' && (selection?.headerCheckbox ?? false),
       ...(selection?.selectAll ? {selectAll: selection.selectAll} : {}),
       hideDisabledCheckboxes: true,
       enableClickSelection: false,
