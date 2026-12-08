@@ -125,6 +125,7 @@
   "layerCatalog.loadFailed.wfs": "El tipo de entidad no se pudo cargar",
   "layerCatalog.loading": "Cargando capa…",
   "layerCatalog.loading.wfs": "Cargando tipo de entidad…",
+  "layerCatalog.unpublishedNames": "Capa «{{title}}»: el servicio no publica {{names}}. Se muestra el resto.",
   "layerCatalog.featureTypeInformation": "Información del tipo de entidad",
   "layerCatalog.loadFeatureType": "Cargar tipo de entidad {{nodeId}}",
   "loginPage.DNIE": "Acceso mediante certificado digital o DNIE",

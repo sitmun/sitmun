@@ -125,6 +125,7 @@
   "layerCatalog.loadFailed.wfs": "Échec du chargement du type d'entité",
   "layerCatalog.loading": "Chargement de la couche…",
   "layerCatalog.loading.wfs": "Chargement du type d'entité…",
+  "layerCatalog.unpublishedNames": "Couche « {{title}} » : le service ne publie pas {{names}}. Le reste est affiché.",
   "layerCatalog.featureTypeInformation": "Information sur le type d'entité",
   "layerCatalog.loadFeatureType": "Charger le type d'entité {{nodeId}}",
   "loginPage.DNIE": "Accès avec certificat électronique ou carte d'identité électronique ",

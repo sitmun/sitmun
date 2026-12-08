@@ -125,6 +125,7 @@
   "layerCatalog.loadFailed.wfs": "Non s'a pogut cargar eth tipe d'entitat",
   "layerCatalog.loading": "Se carga era capa…",
   "layerCatalog.loading.wfs": "Se carga eth tipe d'entitat…",
+  "layerCatalog.unpublishedNames": "Capa «{{title}}»: eth servici non publique {{names}}. Se mòstre era rèsta.",
   "layerCatalog.featureTypeInformation": "Informacion deth tipe d'entitat",
   "layerCatalog.loadFeatureType": "Cargar tipe d'entitat {{nodeId}}",
   "loginPage.DNIE": "Accés amb certificat digital o DNIE",
