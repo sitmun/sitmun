@@ -2,15 +2,11 @@ import { expect, test } from '@playwright/test';
 import { cleanUp, createLeaf, loadLeaf, loginAdmin, openMap, type Created } from './helpers/leaf';
 import { urls } from '../ports.mjs';
 
-/**
- * #568: a layer name the WMS does not publish (an ArcGIS group ID in AMB topografia_1000)
- * must not stop the names the WMS does publish from drawing, and the map says which it dropped.
- */
 const PUBLISHED = 'DTE50_MUN';
 const UNPUBLISHED = 'E2E_NOT_IN_CAPABILITIES';
 const TITLE = 'E2E layer with an unpublished name';
 
-test('a layer name missing from the capabilities does not stop the other names drawing', async ({
+test('a layer name missing from the capabilities does not stop the other names drawing (#568)', async ({
   page,
   playwright,
 }) => {
