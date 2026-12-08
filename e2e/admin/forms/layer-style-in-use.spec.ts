@@ -91,7 +91,7 @@ test.describe('Layer style in use by a tree node', () => {
     expect((await deleted).status()).toBe(422);
 
     const message = page.locator('mat-snack-bar-container').first();
-    await expect(message).toContainText(`"${styleName}"`, { timeout: 10_000 });
+    await expect(message).toContainText(`“${styleName}”`, { timeout: 10_000 });
     await expect(message).toContainText('Tree nodes');
     const shot = testInfo.outputPath('layer-style-in-use.png');
     await page.screenshot({ path: shot, fullPage: true });

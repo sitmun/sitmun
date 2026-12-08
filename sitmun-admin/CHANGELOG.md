@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **i18n**: Messages quote names with each language's marks: “…” in English, «…» in Catalan, Spanish, Aranese and Portuguese, and « … » in French. Some used straight quotes. The Portuguese `language.default` notice named the parameter `idioma.default`.
 - **Build**: Error-panel entry ids are `uuid` v4 instead of a timestamp plus `Math.random`.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and no longer uses the deprecated `@angular/animations`. The dashboard fade-in and the staggered KPI cards use CSS ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `tsconfig.json` drops `baseUrl` and `downlevelIteration`, which TypeScript 7 removes, and no longer needs `ignoreDeprecations`. `paths` entries start with `./src/` ([#159](https://github.com/sitmun/sitmun/issues/159)).
