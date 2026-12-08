@@ -9,8 +9,7 @@ test.describe('SQL query task test', () => {
     createdResources,
   }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT ${p} AS echo');
+    await typeSql(page, 'SELECT ${p} AS echo');
     await expect(page.getByTestId('sql-test')).toBeDisabled();
     await expect(page.getByTestId('sql-test-block')).toContainText('p');
     await expect(page.getByTestId('sql-test-block')).not.toContainText('UNDECLARED');
@@ -31,7 +30,7 @@ test.describe('SQL query task test', () => {
     await expect(page.getByTestId('sql-run-Run 2 one page')).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
+    await focusSqlEditor(page);
     await page.keyboard.type(' ');
     await expect(page.getByTestId('sql-test')).toBeDisabled();
     await expect(page.getByTestId('sql-test-save-first')).toBeVisible();
@@ -40,8 +39,7 @@ test.describe('SQL query task test', () => {
 
   test('invalid placeholders are underlined and named', async ({ page }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type("SELECT parcels_${x}, 'a${p}' FROM t");
+    await typeSql(page, "SELECT parcels_${x}, 'a${p}' FROM t");
     await expect(page.locator('.cm-sql-invalid')).toHaveCount(2);
     const problems = page.getByTestId('sql-test-block');
     await expect(problems).toContainText('x');
@@ -73,8 +71,7 @@ test.describe('SQL query task test', () => {
     const sql = process.env.SITMUN_E2E_DATASOURCE_URL
       ? 'SELECT g AS id FROM generate_series(1, 1001) AS g'
       : 'SELECT X AS id FROM SYSTEM_RANGE(1, 1001)';
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type(sql);
+    await typeSql(page, sql);
     await saveSqlTask(page, createdResources);
     const testDialog = await openSqlTest(page);
     await testDialog.getByTestId('sql-test-run').click();
@@ -83,8 +80,7 @@ test.describe('SQL query task test', () => {
 
   test('a query that already pages fails the second run', async ({ page, createdResources }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT 1 AS n FETCH FIRST 5 ROWS ONLY');
+    await typeSql(page, 'SELECT 1 AS n FETCH FIRST 5 ROWS ONLY');
     await saveSqlTask(page, createdResources);
     const testDialog = await openSqlTest(page);
     await testDialog.getByTestId('sql-test-run').click();
@@ -95,8 +91,7 @@ test.describe('SQL query task test', () => {
 
   test('format inserts line breaks and keeps a system placeholder', async ({ page }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT #{USER_NAME} AS name FROM t WHERE #{USER_NAME} IS NOT NULL');
+    await typeSql(page, 'SELECT #{USER_NAME} AS name FROM t WHERE #{USER_NAME} IS NOT NULL');
     await page.getByTestId('sql-format').click();
     const editor = page.locator('[data-testid=sql-editor]');
     await expect(editor.locator('.cm-line')).not.toHaveCount(1);
@@ -105,8 +100,7 @@ test.describe('SQL query task test', () => {
 
   test('an empty result shows no rows in both runs', async ({ page, createdResources }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT 1 AS n WHERE 1 = 0');
+    await typeSql(page, 'SELECT 1 AS n WHERE 1 = 0');
     await saveSqlTask(page, createdResources);
     const testDialog = await openSqlTest(page);
     await testDialog.getByTestId('sql-test-run').click();
@@ -119,8 +113,7 @@ test.describe('SQL query task test', () => {
 
   test('a provided parameter shows its stored value and binds it', async ({ page, createdResources }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT ${secret} AS echo');
+    await typeSql(page, 'SELECT ${secret} AS echo');
     await addProvidedParameter(page, 'secret', 'Secret', 'kept');
     await openDetails(page);
     await saveSqlTask(page, createdResources);
@@ -134,8 +127,7 @@ test.describe('SQL query task test', () => {
 
   test('the requested page is appended only to the second run', async ({ page, createdResources }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT 1 AS n');
+    await typeSql(page, 'SELECT 1 AS n');
     await saveSqlTask(page, createdResources);
     const testDialog = await openSqlTest(page);
     await testDialog.getByTestId('sql-limit').fill('2');
@@ -148,8 +140,7 @@ test.describe('SQL query task test', () => {
 
   test('an unused parameter keeps Test disabled', async ({ page }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT 1 AS n');
+    await typeSql(page, 'SELECT 1 AS n');
     await addParameter(page, 'extra', 'Extra');
     await openDetails(page);
     await expect(page.getByTestId('sql-test')).toBeDisabled();
@@ -157,8 +148,7 @@ test.describe('SQL query task test', () => {
 
   test('an unknown table fails both runs', async ({ page, createdResources }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT * FROM table_that_does_not_exist');
+    await typeSql(page, 'SELECT * FROM table_that_does_not_exist');
     await saveSqlTask(page, createdResources);
     const testDialog = await openSqlTest(page);
     await testDialog.getByTestId('sql-test-run').click();
@@ -171,8 +161,7 @@ test.describe('SQL query task test', () => {
 
   test('the test dialog has no raw translation keys in any locale', async ({ page, createdResources }) => {
     await openSqlQuery(page);
-    await page.locator('[data-testid=sql-editor] .cm-content').click();
-    await page.keyboard.type('SELECT 1 AS n');
+    await typeSql(page, 'SELECT 1 AS n');
     const id = await saveSqlTask(page, createdResources);
     for (const locale of LOCALES) {
       await page.evaluate((lang) => localStorage.setItem('lang', lang), locale);
@@ -210,6 +199,19 @@ async function openSqlQuery(page: Page): Promise<void> {
   await selectOption(page, 'taskGroupId', /.+/);
   await selectOption(page, 'connectionId', new RegExp(escapeRegExp(connectionName), 'i'));
   await expect(page.getByTestId('sql-editor')).toBeVisible();
+}
+
+async function focusSqlEditor(page: Page): Promise<void> {
+  const editor = page.locator('[data-testid=sql-editor] .cm-content');
+  await editor.click();
+  await expect(editor).toBeFocused();
+}
+
+// Back-to-back keys sometimes leave the CodeMirror caret one key behind and scramble the SQL (#573).
+async function typeSql(page: Page, sql: string): Promise<void> {
+  await focusSqlEditor(page);
+  await page.keyboard.type(sql, { delay: 30 });
+  await expect(page.locator('[data-testid=sql-editor] .cm-content')).toHaveText(sql);
 }
 
 async function ensureConnection(page: Page): Promise<string> {
