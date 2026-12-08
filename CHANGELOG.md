@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Stack
 
+- **Tooling**: `tools/tests/test_i18n_quotes.py`, run by `ci-gate.yml`, checks that the frontend i18n files quote with each language's marks: “…” in `en`, «…» in `ca`, `es`, `oc-aranes` and `pt-PT`, and « … » with no-break spaces in `fr`.
 - **Release**: Each published `front`, `backend`, `proxy`, and `mbtiles` image carries an SBOM and a provenance attestation for `linux/amd64` and `linux/arm64` ([#287](https://github.com/sitmun/sitmun/issues/287)). See `RELEASE.md` § Images.
 - **Build**: Every GitHub Action is pinned to a commit SHA with its exact version in a comment, every Dockerfile build stage and Compose database image to a `sha256` digest, and the Gradle wrapper to the distribution checksum. `test_version_pins.py` fails on a new tag-only reference.
 - **Build**: The Dockerfile build stages name `node:24.22.0` and `amazoncorretto:17.0.21` literally; `ARG NODE_VERSION` and `ARG JDK_VERSION` are gone. Dependabot covers `.github/actions/*` and the Compose files in `/` and `sitmun-backend/docker/*`.

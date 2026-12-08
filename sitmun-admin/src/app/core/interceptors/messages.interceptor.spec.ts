@@ -278,9 +278,9 @@ describe('MessagesInterceptor', () => {
         'entity.cartography.plural': 'Layers',
         'entity.tree-node.plural': 'Tree nodes',
         'backend.error.data-integrity-violation.constraint.full':
-          'Cannot {{operation}} {{entityType}} "{{entityName}}" because it is being used by {{referencingEntityName}}',
+          'Cannot {{operation}} {{entityType}} “{{entityName}}” because it is being used by {{referencingEntityName}}',
         'backend.error.data-integrity-violation.constraint.named':
-          'Cannot {{operation}} "{{entityName}}" because it is being used by {{referencingEntityName}}',
+          'Cannot {{operation}} “{{entityName}}” because it is being used by {{referencingEntityName}}',
         'backend.error.data-integrity-violation.constraint.minimal':
           'Cannot complete this {{operation}} because of database constraints',
         'backend.error.data-integrity-violation.conflict':
@@ -310,7 +310,7 @@ describe('MessagesInterceptor', () => {
         error: () => {
           expect(showErrorSpy).toHaveBeenCalled();
           const message = showErrorSpy.mock.calls[0][1] as string;
-          expect(message).toContain('Cannot delete Layers "e2e-layer"');
+          expect(message).toContain('Cannot delete Layers “e2e-layer”');
           expect(message).toContain('Tree nodes');
           done();
         },
@@ -340,7 +340,7 @@ describe('MessagesInterceptor', () => {
 
       expect(showErrorSpy).toHaveBeenCalledWith(
         'common.error.validationError',
-        'Cannot delete "e2e-style" because it is being used by Tree nodes',
+        'Cannot delete “e2e-style” because it is being used by Tree nodes',
         true,
       );
     });
