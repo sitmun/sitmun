@@ -125,6 +125,7 @@
   "layerCatalog.loadFailed.wfs": "No s'ha pogut carregar el tipus d'entitat",
   "layerCatalog.loading": "S'està carregant la capa…",
   "layerCatalog.loading.wfs": "S'està carregant el tipus d'entitat…",
+  "layerCatalog.unpublishedNames": "Capa «{{title}}»: el servei no publica {{names}}. Es mostra la resta.",
   "layerCatalog.featureTypeInformation": "Informació del tipus d'entitat",
   "layerCatalog.loadFeatureType": "Carrega el tipus d'entitat {{nodeId}}",
   "loginPage.DNIE": "Accés amb certificat digital o DNIE",

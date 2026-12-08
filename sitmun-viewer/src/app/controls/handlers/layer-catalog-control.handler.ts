@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 
 import { constants } from '@environments/constants';
 
+import { splitPublishedWmsNames } from '../../map/wms-published-names';
 import { keepWmsStylesInStep, wmsStyles } from '../../map/wms-styles';
 import {
   CatalogInfoKind,
@@ -34,6 +35,7 @@ import {
 } from '../../services/wfs-layer-geometry';
 import type { Meld, MeldJoinPoint } from '../../types/meld.types';
 import { WMSLayer } from '../../types/wms-capabilities';
+import { escapeHtml } from '../../utils/escape-html';
 import { resolutionFromScaleDenominator } from '../../utils/scale-resolution';
 import { ControlHandlerBase } from '../control-handler-base';
 import {
@@ -48,6 +50,7 @@ const LCAT_LOADING_WFS_I18N = 'layerCatalog.loading.wfs';
 const LCAT_LOAD_FAILED_I18N = 'layerCatalog.loadFailed';
 const LCAT_LOAD_FAILED_WFS_I18N = 'layerCatalog.loadFailed.wfs';
 const LCAT_FEATURE_TYPE_INFO_I18N = 'layerCatalog.featureTypeInformation';
+const LCAT_UNPUBLISHED_NAMES_I18N = 'layerCatalog.unpublishedNames';
 const LCAT_LOAD_FEATURE_TYPE_I18N = 'layerCatalog.loadFeatureType';
 const WMS_CAPABILITIES_QUERY = 'service=wms&request=getcapabilities';
 const WFS_CAPABILITIES_QUERY = 'service=WFS&request=GetCapabilities';
@@ -744,7 +747,7 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
                 return addedWfs;
               }
 
-              const newLayer = new Raster(layerOptions);
+              let newLayer = new Raster(layerOptions);
               await newLayer.getCapabilitiesPromise();
 
               if (!appCfgAdd) {
@@ -756,6 +759,33 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
               }
 
               const capabilityRoot = newLayer.capabilities?.Capability?.Layer;
+              if (isWms && capabilityRoot) {
+                // #568: api-sitna finds no CRS for a name the WMS does not publish and draws nothing.
+                const { published, missing } = splitPublishedWmsNames(
+                  capabilityRoot,
+                  effectiveLayerNames
+                );
+                if (missing.length > 0 && published.length > 0) {
+                  console.warn(
+                    `[LayerCatalog] ${layerName}: the WMS does not publish ${missing.join(', ')}`
+                  );
+                  self.map.toast(
+                    handler.translate.instant(LCAT_UNPUBLISHED_NAMES_I18N, {
+                      title: escapeHtml(treeNodeTitle || layerName),
+                      names: escapeHtml(missing.join(', '))
+                    }),
+                    { type: TC.Consts.msgType.WARNING }
+                  );
+                  effectiveLayerNames.splice(0, effectiveLayerNames.length, ...published);
+                  layerOptions.layerNames = published;
+                  layerOptions['params'] = {
+                    ...(layerOptions['params'] as Record<string, unknown> | undefined),
+                    STYLES: wmsStyles(published, profileStyle)
+                  };
+                  newLayer = new Raster(layerOptions);
+                  await newLayer.getCapabilitiesPromise();
+                }
+              }
               if (treeNodeTitle && capabilityRoot) {
                 handler.updateLayerTitleInCapabilities(
                   capabilityRoot,
