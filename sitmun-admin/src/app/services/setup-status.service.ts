@@ -52,6 +52,10 @@ export class SetupStatusService {
     return this.statusRequest$;
   }
 
+  isLoading(): boolean {
+    return this.inFlight;
+  }
+
   clearCache(): void {
     this.statusRequest$ = null;
   }
