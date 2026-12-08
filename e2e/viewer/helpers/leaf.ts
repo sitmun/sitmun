@@ -9,7 +9,6 @@ import {
   readViewerCredentials,
 } from '../fixtures';
 
-/** Creates a WMS service, layer and tree leaf over the REST API for one viewer test. */
 const ADMIN_HEADERS = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' };
 const API = 'http://localhost/api';
 
@@ -70,7 +69,6 @@ export async function createLeaf(
   });
 }
 
-/** Opens the map, expands the checkbox-load folder and loads the created leaf. */
 export async function loadLeaf(page: Page, created: Created): Promise<void> {
   await page.locator('#tc-slot-wlm').evaluate((el) => el.classList.remove('tc-collapsed'));
   await expandNodeByTitle(page, NON_RADIO_ROOT_FOLDER_TITLE);
