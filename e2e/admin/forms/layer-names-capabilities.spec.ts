@@ -1,4 +1,4 @@
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect, type CreatedResource } from '../fixtures';
 import { control, waitForFormReady } from '../helpers/form';
 
@@ -35,11 +35,14 @@ async function create(
   return id;
 }
 
-test('warns about layer names the WMS capabilities do not publish (#569)', async ({
-  page,
-  request,
-  createdResources,
-}) => {
+/** A WMS layer named `1,4`, and a capabilities helper that answers `status` with `body`. */
+async function openLayer(
+  page: Page,
+  request: APIRequestContext,
+  createdResources: CreatedResource[],
+  status: number,
+  body: unknown,
+): Promise<void> {
   const serviceId = await create(request, createdResources, 'services', {
     name: `e2e-layer-names-${Date.now()}`,
     type: 'WMS',
@@ -57,12 +60,21 @@ test('warns about layer names the WMS capabilities do not publish (#569)', async
   });
   await page.route('**/helpers/capabilities**', (route) =>
     route.request().method() === 'POST'
-      ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CAPABILITIES) })
+      ? route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
       : route.continue(),
   );
-
+  const capabilities = page.waitForResponse((response) => response.url().includes('/helpers/capabilities'));
   await page.goto(`/#/layers/${layerId}/layersForm`);
   await waitForFormReady(page, 'name');
+  await capabilities;
+}
+
+test('warns about layer names the WMS capabilities do not publish (#569)', async ({
+  page,
+  request,
+  createdResources,
+}) => {
+  await openLayer(page, request, createdResources, 200, CAPABILITIES);
 
   const warning = page.getByTestId('unpublished-layers-warning');
   await expect(warning).toBeVisible({ timeout: 15_000 });
@@ -71,4 +83,17 @@ test('warns about layer names the WMS capabilities do not publish (#569)', async
 
   await control(page, 'joinedLayers').fill('1,2');
   await expect(warning).toBeHidden();
+});
+
+test('an unreachable WMS gives no warning and no error message', async ({
+  page,
+  request,
+  createdResources,
+}) => {
+  await openLayer(page, request, createdResources, 400, { asJson: null, asText: 'not a WMS' });
+
+  // NotificationService groups errors over 500 ms before it shows them.
+  await page.waitForTimeout(1_500);
+  await expect(page.locator('mat-snack-bar-container')).toHaveCount(0);
+  await expect(page.getByTestId('unpublished-layers-warning')).toHaveCount(0);
 });

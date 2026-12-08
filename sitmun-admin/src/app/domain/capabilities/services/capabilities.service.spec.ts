@@ -187,4 +187,17 @@ describe('CapabilitiesService with MessagesInterceptor', () => {
 
     expect(error).toHaveBeenCalledTimes(1);
   });
+
+  it('reports nothing when a silent read fails', () => {
+    const error = jest.spyOn(notifications, 'showError');
+
+    service
+      .getInfo({ url: 'https://example.com/wms', type: 'WMS' }, { silent: true })
+      .subscribe({ error: () => undefined });
+    httpMock
+      .expectOne((request) => request.url.includes('helpers/capabilities'))
+      .flush({ asJson: null }, { status: 400, statusText: 'Bad Request' });
+
+    expect(error).not.toHaveBeenCalled();
+  });
 });
