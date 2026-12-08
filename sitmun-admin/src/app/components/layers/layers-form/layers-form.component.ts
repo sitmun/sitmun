@@ -154,7 +154,6 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   private readonly getInfoService = inject(GetInfoService);
   private readonly wmsCapabilitiesService = inject(WMSCapabilitiesService);
 
-  /** WMS layer names the selected service does not publish (#569). A warning: save stays allowed. */
   unpublishedLayers: string[] = [];
   private readonly publishedNames = new Map<number, Promise<Set<string> | null>>();
   private unpublishedCheck = 0;
@@ -424,10 +423,6 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     void this.checkPublishedLayers();
   }
 
-  /**
-   * Compares the layer names with the selected WMS service's capabilities. An unreachable
-   * service gives no warning, so a layer can still be saved while its service is down.
-   */
   private async checkPublishedLayers(): Promise<void> {
     const check = ++this.unpublishedCheck;
     const service = this.services.find((item) => item.id === this.entityForm?.get('serviceId')?.value);
@@ -448,6 +443,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
       names = this.wmsCapabilitiesService
         .processWMSServiceCapabilities({ id: service.id, url: service.serviceURL ?? '', type: service.type })
         .then((capabilities) => new Set(capabilities.layers.flatMap((layer) => layer.layers ?? [])))
+        // An unreachable service gives no warning rather than flagging every name.
         .catch(() => null);
       this.publishedNames.set(service.id, names);
     }
