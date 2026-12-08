@@ -398,6 +398,7 @@
   "entity.cartography.hint.layerSet": "Identificadors publicats pel servei, separats per comes, en l’ordre de la petició (el sentit depèn del tipus de servei; p. ex. noms de capa WMS).",
   "entity.cartography.hint.layerSet.wfs": "Un sol nom de tipus d'entitat. El mapa fa servir un tipus d'entitat a cada capa.",
   "entity.cartography.error.oneFeatureType": "Una capa d'entitats admet un sol nom de tipus.",
+  "entity.cartography.warning.layersNotInCapabilities": "El servei no publica aquests noms de capa: {{names}}. El visor no els dibuixarà.",
   "entity.cartography.hint.maximumScale": "La capa s'amaga quan l'escala del mapa és més grossera que aquest denominador; 0 o camp buit vol dir sense límit superior.",
   "entity.cartography.hint.maximumScale.wfs": "El tipus d'entitat s'amaga quan l'escala del mapa és més grossera que aquest denominador; 0 o camp buit vol dir sense límit superior.",
   "entity.cartography.hint.metadataURL": "S'utilitza a la finestra emergent d'informació de la capa.",

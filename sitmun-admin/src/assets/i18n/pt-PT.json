@@ -416,6 +416,7 @@
   "entity.cartography.hint.layerSet": "Identificadores publicados pelo serviço, separados por vírgulas, na ordem da solicitação (o significado depende do tipo de serviço; por exemplo, nomes de camada WMS).",
   "entity.cartography.hint.layerSet.wfs": "Um único nome de tipo de entidade. O mapa usa um tipo de entidade em cada camada.",
   "entity.cartography.error.oneFeatureType": "Uma camada de entidades admite um único nome de tipo.",
+  "entity.cartography.warning.layersNotInCapabilities": "O serviço não publica estes nomes de camada: {{names}}. O visualizador não os desenhará.",
   "entity.cartography.hint.maximumScale": "A camada é ocultada quando a escala do mapa é mais grossa que este denominador; com 0 ou campo vazio não há limite superior.",
   "entity.cartography.hint.maximumScale.wfs": "O tipo de entidade é ocultado quando a escala do mapa é mais grossa que este denominador; com 0 ou campo vazio não há limite superior.",
   "entity.cartography.hint.metadataURL": "Usado na janela emergente de informação da camada.",

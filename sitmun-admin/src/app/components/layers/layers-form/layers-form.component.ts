@@ -60,6 +60,7 @@ import {ErrorHandlerService} from "@app/services/error-handler.service";
 import {LoadingOverlayService} from "@app/services/loading-overlay.service";
 import {LoggerService} from '@app/services/logger.service';
 import {UtilsService} from '@app/services/utils.service';
+import {WMSCapabilitiesService} from '@app/services/wms-capabilities.service';
 import { compareNullableString } from '@app/utils/compare-nullable-string';
 import {constants} from '@environments/constants';
 
@@ -151,6 +152,12 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   ];
 
   private readonly getInfoService = inject(GetInfoService);
+  private readonly wmsCapabilitiesService = inject(WMSCapabilitiesService);
+
+  /** WMS layer names the selected service does not publish (#569). A warning: save stays allowed. */
+  unpublishedLayers: string[] = [];
+  private readonly publishedNames = new Map<number, Promise<Set<string> | null>>();
+  private unpublishedCheck = 0;
 
   @ViewChild('parametersGrid')
   private parametersGrid?: RelationGridComponent;
@@ -401,17 +408,50 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     this.joinedLayersValidationSub?.unsubscribe();
     this.joinedLayersValidationSub = this.entityForm.get('joinedLayers')?.valueChanges.subscribe(() => {
       this.entityForm.get('joinedQueryableLayers')?.updateValueAndValidity({ emitEvent: false });
+      void this.checkPublishedLayers();
     });
     this.legendChoiceSub?.unsubscribe();
     this.legendChoiceSub = new Subscription();
     this.legendChoiceSub.add(this.entityForm.get('serviceId')?.valueChanges.subscribe(() => {
       this.syncLegendChoice();
       this.entityForm.get('joinedLayers')?.updateValueAndValidity({ emitEvent: false });
+      void this.checkPublishedLayers();
     }));
     this.legendChoiceSub.add(this.entityForm.get('legendType')?.valueChanges.subscribe(() => {
       this.syncLegendAddress();
     }));
     this.syncLegendChoice();
+    void this.checkPublishedLayers();
+  }
+
+  /**
+   * Compares the layer names with the selected WMS service's capabilities. An unreachable
+   * service gives no warning, so a layer can still be saved while its service is down.
+   */
+  private async checkPublishedLayers(): Promise<void> {
+    const check = ++this.unpublishedCheck;
+    const service = this.services.find((item) => item.id === this.entityForm?.get('serviceId')?.value);
+    const names = this.parseLayerList(this.entityForm?.get('joinedLayers')?.value);
+    let unpublished: string[] = [];
+    if (service?.type === this.codeValues.serviceType.wms && names.length > 0) {
+      const published = await this.publishedLayerNames(service);
+      unpublished = published ? names.filter((name) => !published.has(name)) : [];
+    }
+    if (check === this.unpublishedCheck) {
+      this.unpublishedLayers = unpublished;
+    }
+  }
+
+  private publishedLayerNames(service: { id: number; serviceURL?: string; type: string }): Promise<Set<string> | null> {
+    let names = this.publishedNames.get(service.id);
+    if (!names) {
+      names = this.wmsCapabilitiesService
+        .processWMSServiceCapabilities({ id: service.id, url: service.serviceURL ?? '', type: service.type })
+        .then((capabilities) => new Set(capabilities.layers.flatMap((layer) => layer.layers ?? [])))
+        .catch(() => null);
+      this.publishedNames.set(service.id, names);
+    }
+    return names;
   }
 
   /**
