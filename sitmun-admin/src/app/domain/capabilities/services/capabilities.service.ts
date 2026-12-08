@@ -4,7 +4,7 @@ import {Injectable, Injector} from '@angular/core';
 import {Observable, of} from 'rxjs';
 
 import {RestService} from '@app/core/hal/rest/rest.service';
-import {SUPPRESS_SUCCESS_NOTIFICATION} from '@app/core/interceptors/messages.interceptor';
+import {SKIP_MESSAGES_INTERCEPTOR, SUPPRESS_SUCCESS_NOTIFICATION} from '@app/core/interceptors/messages.interceptor';
 
 import {Capabilities} from '../models/capabilities.model';
 
@@ -37,9 +37,10 @@ export class CapabilitiesService extends RestService<Capabilities> {
   /**
    * Retrieves capabilities information from a specified URL.
    * @param probe - Form overlay for the origin GetCapabilities request
+   * @param options.silent - Show no error message when the request fails
    * @returns Observable that emits the capabilities information or an empty observable if url/type are missing
    */
-  getInfo(probe: ServiceCapabilitiesProbe | null | undefined): Observable<any> {
+  getInfo(probe: ServiceCapabilitiesProbe | null | undefined, { silent = false } = {}): Observable<any> {
     if (!probe?.url || !probe?.type) {
       return of(null);
     }
@@ -64,7 +65,9 @@ export class CapabilitiesService extends RestService<Capabilities> {
       body,
       {
         headers: new HttpHeaders({ Charset: 'UTF-8' }),
-        context: new HttpContext().set(SUPPRESS_SUCCESS_NOTIFICATION, true),
+        context: new HttpContext()
+          .set(SUPPRESS_SUCCESS_NOTIFICATION, true)
+          .set(SKIP_MESSAGES_INTERCEPTOR, silent),
       }
     );
   }

@@ -282,11 +282,25 @@ describe('WMSCapabilitiesService', () => {
         authenticationMode: 'None',
       });
 
-      expect(capabilitiesService.getInfo).toHaveBeenCalledWith({
-        url: 'https://example.org/wms?map=/maps/demo.map',
-        type: 'WMS',
-        authenticationMode: 'None',
-      });
+      expect(capabilitiesService.getInfo).toHaveBeenCalledWith(
+        {
+          url: 'https://example.org/wms?map=/maps/demo.map',
+          type: 'WMS',
+          authenticationMode: 'None',
+        },
+        {},
+      );
+    });
+
+    it('passes silent through to the capabilities helper', async () => {
+      mockCapabilitiesResponse({ Title: 'Plain title' });
+
+      await service.processWMSServiceCapabilities({ url: 'https://example.org/wms', type: 'WMS' }, { silent: true });
+
+      expect(capabilitiesService.getInfo).toHaveBeenCalledWith(
+        { url: 'https://example.org/wms', type: 'WMS' },
+        { silent: true },
+      );
     });
   });
 });

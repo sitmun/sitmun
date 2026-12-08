@@ -118,11 +118,12 @@ export class WMSCapabilitiesService {
    * Retrieves and processes layer metadata including names, titles, and styles.
    *
    * @param probe - Form overlay posted to the capabilities helper
+   * @param options.silent - Show no error message when the request fails
    * @returns Promise resolving to WMSLayersCapabilities object with layers and styles
    * @throws Error if the service is not a valid WMS 1.1.1 or 1.3.0 service
    */
-  async processWMSServiceCapabilities(probe: ServiceCapabilitiesProbe): Promise<WMSLayersCapabilities> {
-    const result = await this.wmsGetCapabilitiesRequest(probe);
+  async processWMSServiceCapabilities(probe: ServiceCapabilitiesProbe, options: { silent?: boolean } = {}): Promise<WMSLayersCapabilities> {
+    const result = await this.wmsGetCapabilitiesRequest(probe, options);
     if (result.success) {
       const body = result.asJson.asJson;
       const wms_1_1_1 = body.WMT_MS_Capabilities;
@@ -210,11 +211,12 @@ export class WMSCapabilitiesService {
    * The backend builds GetCapabilities and applies origin credentials.
    *
    * @param probe - Form overlay posted to the capabilities helper
+   * @param options.silent - Show no error message when the request fails
    * @returns Promise resolving to an object with success status and response data
    */
-  private async wmsGetCapabilitiesRequest(probe: ServiceCapabilitiesProbe): Promise<{success: boolean, asJson: any}> {
+  private async wmsGetCapabilitiesRequest(probe: ServiceCapabilitiesProbe, options: { silent?: boolean } = {}): Promise<{success: boolean, asJson: any}> {
     try {
-      const response = await firstValueFrom(this.capabilitiesService.getInfo(probe));
+      const response = await firstValueFrom(this.capabilitiesService.getInfo(probe, options));
       return { success: true, asJson: response };
     } catch (_) {
       return { success: false, asJson: null };

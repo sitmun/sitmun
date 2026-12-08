@@ -441,7 +441,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     let names = this.publishedNames.get(service.id);
     if (!names) {
       names = this.wmsCapabilitiesService
-        .processWMSServiceCapabilities({ id: service.id, url: service.serviceURL ?? '', type: service.type })
+        .processWMSServiceCapabilities({ id: service.id, url: service.serviceURL ?? '', type: service.type }, { silent: true })
         .then((capabilities) => new Set(capabilities.layers.flatMap((layer) => layer.layers ?? [])))
         // An unreachable service gives no warning rather than flagging every name.
         .catch(() => null);
