@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Startup**: When the server answers setup status after the waiting page shows, the app opens the requested page. It opened the login page ([#575](https://github.com/sitmun/sitmun/issues/575)).
 - **Services**: The **Service endpoint** column of the service list links to the URL and opens it in a new tab. It showed plain text.
 - **Services**: The service list opened with a health filter, as the dashboard **Services** cards open it, shows the **Status** filter as active.
 - **Forms**: List grids no longer log AG Grid console warnings about `autoSizeStrategy`, `getFilterInstance` or the header checkbox of the template task and literal translation lists.

@@ -1,11 +1,14 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Injector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { TranslateService } from '@ngx-translate/core';
 import { Observable, of, Subject, throwError } from 'rxjs';
 
 import { MessagesInterceptorStateService } from '@app/core';
+import { ResourceService } from '@app/core/hal/services';
 import { LanguageService } from '@app/domain';
 import { config } from '@config';
 
@@ -239,6 +242,45 @@ describe('app startup', () => {
     expect(navigate).toHaveBeenCalledWith(['/login']);
   });
 
+  it('keeps the requested route when the slow startup request answers during a retry', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        SetupStatusService,
+        { provide: ResourceService, useValue: { getResourceUrl: () => 'http://localhost:8080/api/' } },
+      ],
+    });
+    const setupStatus = TestBed.inject(SetupStatusService);
+    const httpMock = TestBed.inject(HttpTestingController);
+    const navigate = jest.fn(async () => true);
+    const calls = { status: 0, languages: 0 };
+    const { injector, state } = recoveryInjector(of(), navigate, calls, setupStatus);
+    state.clearWaitingForBackend();
+
+    await initializeFromSetupStatus(
+      setupStatus,
+      languageService(calls),
+      { setFallbackLang: jest.fn(), use: () => of(null) } as never,
+      logger as never,
+      state,
+      { enable: jest.fn(), disable: jest.fn() } as never,
+      { getDefaultLanguageFallback: () => 'en' } as never,
+    )();
+    expect(state.isWaitingForBackend()).toBe(true);
+
+    const retry = retryAppStartup(injector);
+    httpMock
+      .expectOne('http://localhost:8080/api/setup/status')
+      .flush({ firstRun: false, defaultLanguage: 'en', languages: enabledLanguages() });
+    await retry;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(state.isWaitingForBackend()).toBe(false);
+    httpMock.verify();
+  });
+
   it('stays on the waiting page when setup status is still unreachable', async () => {
     const navigate = jest.fn(async () => true);
     const calls = { status: 0, languages: 0 };
@@ -312,6 +354,7 @@ function statusService(
       calls.status += 1;
       return result;
     },
+    isLoading: () => false,
   } as never;
 }
 
@@ -330,6 +373,7 @@ function recoveryInjector(
   statusResult: Observable<unknown>,
   navigate: jest.Mock,
   calls: { status: number; languages: number },
+  setupStatus: SetupStatusService = statusService(statusResult, calls),
 ): { injector: Injector; state: AppStateService } {
   const state = new AppStateService(logger as never);
   state.setWaitingForBackend();
@@ -341,7 +385,7 @@ function recoveryInjector(
       { provide: MessagesInterceptorStateService, useValue: { enable: jest.fn(), disable: jest.fn() } },
       { provide: LanguageService, useValue: languageService(calls) },
       { provide: AppConfigService, useValue: { getDefaultLanguageFallback: () => 'en' } },
-      { provide: SetupStatusService, useValue: statusService(statusResult, calls) },
+      { provide: SetupStatusService, useValue: setupStatus },
       { provide: Router, useValue: { navigate } },
     ],
   });

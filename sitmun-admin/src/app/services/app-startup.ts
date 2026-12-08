@@ -56,9 +56,14 @@ export async function retryAppStartup(injector: Injector): Promise<void> {
   if (!appStateService.isWaitingForBackend() || startupRetrying) {
     return;
   }
+  const setupStatus = injector.get(SetupStatusService);
+  // A slow startup request still settles the waiting page itself. Sharing it here would
+  // navigate to /login and cancel the route the user asked for.
+  if (setupStatus.isLoading()) {
+    return;
+  }
   startupRetrying = true;
   try {
-    const setupStatus = injector.get(SetupStatusService);
     const logger = injector.get(LoggerService);
     let status: SetupStatus;
     try {
