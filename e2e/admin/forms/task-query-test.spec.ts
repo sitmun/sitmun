@@ -207,10 +207,10 @@ async function focusSqlEditor(page: Page): Promise<void> {
   await expect(editor).toBeFocused();
 }
 
-// Back-to-back keys sometimes leave the CodeMirror caret one key behind and scramble the SQL (#573).
+// Types at full speed: @codemirror/view before 6.44 could drop the caret on the first key after focus (#573).
 async function typeSql(page: Page, sql: string): Promise<void> {
   await focusSqlEditor(page);
-  await page.keyboard.type(sql, { delay: 30 });
+  await page.keyboard.type(sql);
   await expect(page.locator('[data-testid=sql-editor] .cm-content')).toHaveText(sql);
 }
 
