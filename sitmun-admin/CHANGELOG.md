@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Layers**: The use-all-styles switch sits behind a new experimental flag, `layers-cartography-styles-use-all`, off in production. Its hint now gives the meaning from [sitmun-backend-core#121](https://github.com/sitmun/sitmun-backend-core/issues/121): one layer per style in the table. No client reads it yet. The **Styles** notice adds that the tab has no effect on WMTS and WFS layers ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Layers**: The **Styles** notice says that a WMTS background sends the default style as `Style` in GetTile, and that the name must match a style identifier in the service capabilities. Only WFS layers ignore the tab now.
 - **Services**: A layer registered from WMS capabilities has no default style: WMS capabilities have no default marker, and with none the viewer asks for the server's own default. Its legend link comes from the first style listed. The first style was marked default ([#502](https://github.com/sitmun/sitmun/issues/502)).
+- **Dependencies**: `@codemirror/view` 6.44.2 (was 6.38.1) and `@codemirror/state` 6.7.6 (was 6.5.2) ([#573](https://github.com/sitmun/sitmun/issues/573)).
 - **Dependencies**: `fast-xml-parser` 5.12.1 (was 5.8.0), a security update.
 - **Dependencies**: `echarts` 6.1.0 (was 5.6.0), which fixes an XSS advisory ([GHSA-fgmj-fm8m-jvvx](https://github.com/advisories/GHSA-fgmj-fm8m-jvvx)).
 - **Services**: The service **Usage** chart keeps its legend above the bars. echarts 6 places it at the bottom by default, over the date labels.
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Tasks**: The SQL editor of a query task keeps the caret after the first key typed right after focusing it. That key could end up after everything typed next, so `SELECT` became `ELECT …S` ([#573](https://github.com/sitmun/sitmun/issues/573)).
 - **Startup**: When the server answers setup status after the waiting page shows, the app opens the requested page. It opened the login page ([#575](https://github.com/sitmun/sitmun/issues/575)).
 - **Services**: The **Service endpoint** column of the service list links to the URL and opens it in a new tab. It showed plain text.
 - **Services**: The service list opened with a health filter, as the dashboard **Services** cards open it, shows the **Status** filter as active.
