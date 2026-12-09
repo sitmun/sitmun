@@ -17,17 +17,17 @@ catalog:
   '@angular-eslint/schematics': 22.8.0
   '@angular-eslint/template-parser': 22.8.0
   '@angular/build': 22.3.0
-  '@angular/cdk': 22.3.0
+  '@angular/cdk': 22.3.2
   '@angular/cli': 22.3.0
-  '@angular/common': 22.3.0
-  '@angular/compiler': 22.3.0
-  '@angular/compiler-cli': 22.3.0
-  '@angular/core': 22.3.0
-  '@angular/forms': 22.3.0
-  '@angular/language-service': 22.3.0
-  '@angular/material': 22.3.0
-  '@angular/platform-browser': 22.3.0
-  '@angular/router': 22.3.0
+  '@angular/common': 22.3.2
+  '@angular/compiler': 22.3.2
+  '@angular/compiler-cli': 22.3.2
+  '@angular/core': 22.3.2
+  '@angular/forms': 22.3.2
+  '@angular/language-service': 22.3.2
+  '@angular/material': 22.3.2
+  '@angular/platform-browser': 22.3.2
+  '@angular/router': 22.3.2
   '@capacitor-community/device': 8.0.0
   '@capacitor-community/sqlite': 8.1.1
   '@capacitor/android': 8.6.0
