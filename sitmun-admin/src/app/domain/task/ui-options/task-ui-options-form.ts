@@ -106,7 +106,7 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       const current = (value as Record<string, unknown> | undefined) ?? {};
       const controls: Record<string, AbstractControl> = {};
       for (const sub of field.fields) {
-        controls[sub.name] = sub.kind === 'enum'
+        controls[sub.name] = sub.kind === 'enum' || sub.kind === 'boolean'
           ? new FormControl(startValue(sub.option, current[sub.name]), { nonNullable: true })
           : new FormControl((current[sub.name] as string) ?? '', { nonNullable: true, validators: patternValidators(sub.option) });
       }

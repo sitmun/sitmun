@@ -92,6 +92,34 @@ describe('buildOptionsForm', () => {
     expect(editor.rows()).toEqual([]);
   });
 
+  describe('selection modes: an object of booleans', () => {
+    const multi = read('sitna.multiFeatureInfo');
+
+    it('starts each mode on Not set and stores only the modes set', () => {
+      const editor = new UiOptionsEditor(multi, []);
+      const form = buildOptionsForm(editor);
+      expect(form.get(['modes', 'polyline'])?.value).toBe('');
+      form.get(['modes', 'polyline'])?.setValue(false);
+      expect(editor.rows()).toEqual([{ name: 'modes', type: 'object', value: '{"polyline":false}' }]);
+      expect(editor.valid).toBe(true);
+    });
+
+    it('stores no row when every mode is back to Not set', () => {
+      const stored = [{ name: 'modes', type: 'object', value: '{"point":true}' }];
+      const editor = new UiOptionsEditor(multi, stored);
+      const form = buildOptionsForm(editor);
+      expect(form.get(['modes', 'point'])?.value).toBe(true);
+      form.get(['modes', 'point'])?.setValue('');
+      expect(editor.rows()).toEqual([]);
+    });
+
+    it('lists a mode stored as an options object as not sent', () => {
+      const stored = [{ name: 'modes', type: 'object', value: '{"polygon":{"active":true}}' }];
+      const editor = new UiOptionsEditor(multi, stored);
+      expect(editor.notSent.map((entry) => entry.name)).toEqual(['modes']);
+    });
+  });
+
   describe('elevation: a choice of off, on or custom settings', () => {
     const elevation = (control: string, stored: unknown[] = []) => {
       const editor = new UiOptionsEditor(read(control), stored);

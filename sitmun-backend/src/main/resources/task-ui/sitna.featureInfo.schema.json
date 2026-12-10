@@ -1,0 +1,69 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["active", "persistentHighlights", "share", "displayElevation"] },
+  "properties": {
+    "active": {
+      "title": "entity.task.option.active",
+      "description": "entity.task.option.active.hint",
+      "x-sitmun-types": ["boolean"],
+      "type": "boolean"
+    },
+    "persistentHighlights": {
+      "title": "entity.task.option.persistentHighlights",
+      "description": "entity.task.option.persistentHighlights.hint",
+      "x-sitmun-types": ["boolean"],
+      "type": "boolean",
+      "default": false
+    },
+    "share": {
+      "title": "entity.task.option.share",
+      "description": "entity.task.option.share.hint",
+      "x-sitmun-types": ["boolean"],
+      "type": "boolean"
+    },
+    "displayElevation": {
+      "title": "entity.task.option.infoElevation",
+      "description": "entity.task.option.infoElevation.hint",
+      "x-sitmun-types": ["boolean", "object"],
+      "default": {
+        "resolution": 100
+      },
+      "oneOf": [
+        {
+          "title": "entity.task.option.infoElevation.off",
+          "description": "entity.task.option.infoElevation.off.hint",
+          "type": "boolean",
+          "enum": [false]
+        },
+        {
+          "title": "entity.task.option.infoElevation.on",
+          "description": "entity.task.option.infoElevation.on.hint",
+          "type": "boolean",
+          "enum": [true]
+        },
+        {
+          "title": "entity.task.option.infoElevation.custom",
+          "description": "entity.task.option.infoElevation.custom.hint",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "resolution": {
+              "title": "entity.task.option.elevation.resolution",
+              "description": "entity.task.option.elevation.resolution.hint",
+              "type": "number",
+              "minimum": 1
+            },
+            "sampleNumber": {
+              "title": "entity.task.option.elevation.sampleNumber",
+              "description": "entity.task.option.elevation.sampleNumber.hint",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}
