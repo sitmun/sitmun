@@ -454,6 +454,7 @@
   "entity.cartography.parameters.layerGeometry": "Geometria de la capa",
   "entity.cartography.parameters.translate": "Tradueix l'etiqueta",
   "entity.cartography.parameters.show": "Mostrar",
+  "entity.cartography.parameters.showNote": "Mostrar només amaga un camp al visor. No l'elimina: un usuari que pot llegir la capa en pot obtenir el valor del servei.",
   "entity.cartography.parameters.edit": "Editar",
   "entity.cartography.parameters.required": "Obligatori",
   "entity.cartography.parameters.default": "Valor per defecte",

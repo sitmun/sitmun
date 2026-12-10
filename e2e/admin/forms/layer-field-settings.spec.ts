@@ -114,6 +114,11 @@ test.describe('Layer field settings', () => {
     // The feature type's namespace, for display only.
     await expect(panel.getByText(NAMESPACE, { exact: true })).toBeVisible({ timeout: 15_000 });
 
+    // Show hides a field in the viewer; the note says it is not removed from the service.
+    await expect(panel.locator('.sitmun-field-settings-note')).toHaveText(
+      'Show only hides a field in the viewer. It does not remove it: a user who can read the layer can still get its value from the service.',
+    );
+
     // DescribeFeatureType requires `code`: Required is on and locked.
     const codeRequired = row('code').locator('[col-id="required"] input[type="checkbox"]');
     await expect(codeRequired).toBeChecked();

@@ -460,6 +460,7 @@
   "entity.cartography.parameters.title": "Adicionar parâmetros de informação da feição",
   "entity.cartography.parameters.translate": "Traduzir rótulo",
   "entity.cartography.parameters.show": "Mostrar",
+  "entity.cartography.parameters.showNote": "Mostrar apenas oculta um campo no visualizador. Não o remove: um utilizador que pode ler a camada pode obter o seu valor a partir do serviço.",
   "entity.cartography.parameters.edit": "Editar",
   "entity.cartography.parameters.required": "Obrigatório",
   "entity.cartography.parameters.default": "Valor por omissão",

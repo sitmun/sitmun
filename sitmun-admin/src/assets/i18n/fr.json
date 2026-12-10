@@ -454,6 +454,7 @@
   "entity.cartography.parameters.layerGeometry": "Géométrie de la couche",
   "entity.cartography.parameters.translate": "Traduire le libellé",
   "entity.cartography.parameters.show": "Afficher",
+  "entity.cartography.parameters.showNote": "Afficher masque seulement un champ dans la visionneuse. Il ne le supprime pas : un utilisateur qui peut lire la couche peut obtenir sa valeur auprès du service.",
   "entity.cartography.parameters.edit": "Modifier",
   "entity.cartography.parameters.required": "Obligatoire",
   "entity.cartography.parameters.default": "Valeur par défaut",

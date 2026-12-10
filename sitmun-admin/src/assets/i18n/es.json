@@ -454,6 +454,7 @@
   "entity.cartography.parameters.layerGeometry": "Geometría de la capa",
   "entity.cartography.parameters.translate": "Traducir etiqueta",
   "entity.cartography.parameters.show": "Mostrar",
+  "entity.cartography.parameters.showNote": "Mostrar solo oculta un campo en el visor. No lo elimina: un usuario que puede leer la capa puede obtener su valor del servicio.",
   "entity.cartography.parameters.edit": "Editar",
   "entity.cartography.parameters.required": "Obligatorio",
   "entity.cartography.parameters.default": "Valor por defecto",

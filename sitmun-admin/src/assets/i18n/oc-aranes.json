@@ -454,6 +454,7 @@
   "entity.cartography.parameters.layerGeometry": "Geometria dera capa",
   "entity.cartography.parameters.translate": "Traduïr era etiqueta",
   "entity.cartography.parameters.show": "Mostrar",
+  "entity.cartography.parameters.showNote": "Mostrar sonque amague un camp ena visionadora. Non l'elimine: un usatgèr que pòt liéger era capa ne pòt obtier era valor deth servici.",
   "entity.cartography.parameters.edit": "Editar",
   "entity.cartography.parameters.required": "Obligatòri",
   "entity.cartography.parameters.default": "Valor per defècte",

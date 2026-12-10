@@ -454,6 +454,7 @@
   "entity.cartography.parameters.layerGeometry": "Layer geometry",
   "entity.cartography.parameters.translate": "Translate label",
   "entity.cartography.parameters.show": "Show",
+  "entity.cartography.parameters.showNote": "Show only hides a field in the viewer. It does not remove it: a user who can read the layer can still get its value from the service.",
   "entity.cartography.parameters.edit": "Edit",
   "entity.cartography.parameters.required": "Required",
   "entity.cartography.parameters.default": "Default",
