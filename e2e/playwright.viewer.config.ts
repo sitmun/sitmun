@@ -206,6 +206,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      name: 'viewer-data-loader',
+      testMatch: /data-loader-suggestions\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'viewer-styles',
       testMatch: /layer-styles\.spec\.ts/,
       dependencies: ['viewer-setup'],

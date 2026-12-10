@@ -146,8 +146,62 @@ class TaskBasicServiceTest {
             List.of(row("layer", "sitmun", "{\"sitmunRef\":\"cartography\",\"id\":42}")));
     Application application = Application.builder().id(1).build();
 
-    assertThat(service.map(task, application, null, Set.of(42)).getParameters())
+    assertThat(service.map(task, application, null, layers(42)).getParameters())
         .isEqualTo(Map.of("layer", "layer/42"));
-    assertThat(service.map(task, application, null, Set.of(7)).getParameters()).isNull();
+    assertThat(service.map(task, application, null, layers(7)).getParameters()).isNull();
+  }
+
+  private static ProfileReferences layers(Integer... ids) {
+    return new ProfileReferences(Set.of(ids), Set.of());
+  }
+
+  private static ProfileReferences services(Integer... ids) {
+    return new ProfileReferences(Set.of(), Set.of(ids));
+  }
+
+  private static final String SUGGESTIONS =
+      "[{\"group\":\"Nacional\",\"items\":["
+          + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},"
+          + "{\"name\":\"Ortofotos\",\"url\":{\"sitmunRef\":\"service\",\"id\":8}}]},"
+          + "{\"items\":[{\"name\":\"Catastro\",\"url\":{\"sitmunRef\":\"service\",\"id\":9}}]}]";
+
+  @Test
+  @DisplayName("Resolves suggested services to profile ids and drops those not in the profile")
+  void resolvesSuggestedServices() throws IOException {
+    Task task =
+        task(
+            schema("sitna.dataLoader"),
+            List.of(
+                row("wmsSuggestions", "array", SUGGESTIONS),
+                row("enableDragAndDrop", "boolean", "false")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, services(7, 9)).getParameters())
+        .isEqualTo(
+            Map.of(
+                "enableDragAndDrop",
+                false,
+                "wmsSuggestions",
+                List.of(
+                    Map.of(
+                        "group",
+                        "Nacional",
+                        "items",
+                        List.of(Map.of("name", "Mapa base", "url", "service/7"))),
+                    Map.of("items", List.of(Map.of("name", "Catastro", "url", "service/9"))))));
+  }
+
+  @Test
+  @DisplayName("A layer id is not a service id")
+  void serviceReferenceNeedsService() throws IOException {
+    Task task =
+        task(schema("sitna.dataLoader"), List.of(row("wmsSuggestions", "array", SUGGESTIONS)));
+    Application application = Application.builder().id(1).build();
+
+    Object suggestions =
+        service.map(task, application, null, layers(7, 8, 9)).getParameters().get("wmsSuggestions");
+    assertThat(suggestions)
+        .isEqualTo(
+            List.of(Map.of("group", "Nacional", "items", List.of()), Map.of("items", List.of())));
   }
 }

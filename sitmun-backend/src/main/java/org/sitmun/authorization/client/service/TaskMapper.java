@@ -1,6 +1,5 @@
 package org.sitmun.authorization.client.service;
 
-import java.util.Set;
 import org.sitmun.authorization.client.dto.TaskDto;
 import org.sitmun.domain.application.Application;
 import org.sitmun.domain.task.Task;
@@ -13,11 +12,11 @@ public interface TaskMapper {
   TaskDto map(Task task, Application application, Territory territory);
 
   /**
-   * Maps a task for a profile whose layers are {@code profileLayerIds}. A mapper that resolves
-   * layer references leaves out the ones not in that set.
+   * Maps a task for a profile that publishes the layers and services in {@code profile}. A mapper
+   * that resolves layer or service references leaves out the ones the profile does not publish.
    */
   default TaskDto map(
-      Task task, Application application, Territory territory, Set<Integer> profileLayerIds) {
+      Task task, Application application, Territory territory, ProfileReferences profile) {
     return map(task, application, territory);
   }
 }

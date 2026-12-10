@@ -36,6 +36,9 @@ final class ShippedTaskUiSchemas {
   static final List<String> ELEVATION =
       List.of("sitna.measure", "sitna.drawMeasureModify", "sitna.WFSEdit");
 
+  /** Controls whose options refer to SITMUN services. */
+  static final List<String> SERVICE_REFERENCES = List.of("sitna.dataLoader");
+
   private ShippedTaskUiSchemas() {}
 
   static Stream<String> divOnly() {
@@ -44,7 +47,11 @@ final class ShippedTaskUiSchemas {
 
   static Stream<String> all() {
     return Stream.of(
-            Stream.of(PRINT_MAP), DIV_ONLY.stream(), BOOLEAN_NUMBER.stream(), ELEVATION.stream())
+            Stream.of(PRINT_MAP),
+            DIV_ONLY.stream(),
+            BOOLEAN_NUMBER.stream(),
+            ELEVATION.stream(),
+            SERVICE_REFERENCES.stream())
         .flatMap(s -> s);
   }
 }

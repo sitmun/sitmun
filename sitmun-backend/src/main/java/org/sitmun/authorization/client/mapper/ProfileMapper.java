@@ -18,6 +18,7 @@ import org.sitmun.authorization.client.dto.*;
 import org.sitmun.authorization.client.service.ApplicationBackgroundView;
 import org.sitmun.authorization.client.service.ApplicationTreeView;
 import org.sitmun.authorization.client.service.Profile;
+import org.sitmun.authorization.client.service.ProfileReferences;
 import org.sitmun.authorization.client.service.TaskMapper;
 import org.sitmun.authorization.proxy.parameter.ParameterScopes;
 import org.sitmun.domain.application.Application;
@@ -341,13 +342,12 @@ public abstract class ProfileMapper {
    * @param task the Task entity to map
    * @return the mapped TaskDto
    */
-  TaskDto map(
-      Task task, Application application, Territory territory, Set<Integer> profileLayerIds) {
+  TaskDto map(Task task, Application application, Territory territory, ProfileReferences profile) {
     Optional<TaskDto> taskDto =
         taskMappers.stream()
             .filter(taskMapper -> taskMapper.accept(task))
             .findFirst()
-            .map(taskMapper -> taskMapper.map(task, application, territory, profileLayerIds));
+            .map(taskMapper -> taskMapper.map(task, application, territory, profile));
     if (taskDto.isPresent()) {
       return taskDto.get();
     } else {
@@ -616,7 +616,7 @@ public abstract class ProfileMapper {
     layers.stream().filter(it -> editable.contains(it.getId())).forEach(it -> it.setEditable(true));
   }
 
-  /** Tasks, with layer references resolved against the layers left in the profile. */
+  /** Tasks, with layer and service references resolved against those left in the profile. */
   final void completeTasks(
       Profile profile,
       ProfileDto.ProfileDtoBuilder builder,
@@ -625,13 +625,10 @@ public abstract class ProfileMapper {
     if (profile.getTasks() == null) {
       return;
     }
-    Set<Integer> layerIds =
-        profile.getLayers() == null
-            ? Set.of()
-            : profile.getLayers().stream().map(Cartography::getId).collect(Collectors.toSet());
+    ProfileReferences references = ProfileReferences.of(profile.getLayers(), profile.getServices());
     builder.tasks(
         profile.getTasks().stream()
-            .map(task -> map(task, application, territory, layerIds))
+            .map(task -> map(task, application, territory, references))
             .collect(Collectors.toList()));
   }
 
