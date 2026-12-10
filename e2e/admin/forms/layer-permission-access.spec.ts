@@ -23,6 +23,26 @@ async function roleName(request: APIRequestContext): Promise<string> {
   return ((await response.json()) as { name: string }).name;
 }
 
+/** Links another role with read access, so the grid shows both levels. */
+async function linkReadRole(request: APIRequestContext, permission: number): Promise<string> {
+  const roles = await request.get('/backend/api/roles?size=50', { headers: ADMIN });
+  expect(roles.ok()).toBeTruthy();
+  const other = ((await roles.json()) as { _embedded: { roles: Array<{ id: number; name: string }> } })._embedded.roles.find(
+    (role) => role.id !== ROLE_ID,
+  );
+  expect(other).toBeDefined();
+  const linked = await request.post('/backend/api/cartography-group-roles', {
+    headers: ADMIN_JSON,
+    data: {
+      permission: `/api/cartography-groups/${permission}`,
+      role: `/api/roles/${other!.id}`,
+      access: 'read',
+    },
+  });
+  expect(linked.ok(), await linked.text()).toBeTruthy();
+  return other!.name;
+}
+
 async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   const path = testInfo.outputPath(`${name}.png`);
   await page.locator('.mat-mdc-tab-body-active app-relation-grid').screenshot({ path });
@@ -37,6 +57,7 @@ test.describe('Layer permission access level', () => {
     test.setTimeout(90_000);
     const permission = await createPermission(request);
     const name = await roleName(request);
+    const reader = await linkReadRole(request, permission);
     try {
       await gotoFormRoute(page, `/#/layersPermits/${permission}/layersPermitsForm`, 'name');
       await waitForFormReady(page, 'name');
@@ -70,6 +91,7 @@ test.describe('Layer permission access level', () => {
         await page.keyboard.press('Enter');
       }
       await expect(access).toHaveText('Read and write');
+      await expect(grid.locator('.ag-row', { hasText: reader }).locator('[col-id="access"]')).toHaveText('Read');
       await shot(page, testInfo, 'permission-access-after');
 
       await page.getByTestId('form-save').click();
@@ -89,9 +111,33 @@ test.describe('Layer permission access level', () => {
       await page.reload();
       await waitForFormReady(page, 'name');
       await page.getByRole('tab', { name: ROLES_TAB }).click();
-      await expect(
-        page.locator('.mat-mdc-tab-body-active app-relation-grid .ag-row', { hasText: name }).locator('[col-id="access"]'),
-      ).toHaveText('Read and write');
+      const saved = page
+        .locator('.mat-mdc-tab-body-active app-relation-grid .ag-row', { hasText: name })
+        .locator('[col-id="access"]');
+      await expect(saved).toHaveText('Read and write');
+
+      // A saved link changes with a PATCH, which a browser sends with an Origin header.
+      await saved.dblclick();
+      await saved.locator('.ag-picker-field-wrapper').click();
+      await page.locator('.ag-select-list .ag-list-item').filter({ hasText: /^Read$/ }).click();
+      if ((await saved.locator('.ag-cell-editor').count()) > 0) {
+        await page.keyboard.press('Enter');
+      }
+      await expect(saved).toHaveText('Read');
+      const patched = page.waitForResponse(
+        (response) => response.request().method() === 'PATCH' && response.url().endsWith(linkUrl.split('/backend')[1]),
+      );
+      await page.getByTestId('form-save').click();
+      expect((await patched).status()).toBe(200);
+      await expect
+        .poll(
+          async () => {
+            const link = await request.get(linkUrl, { headers: ADMIN });
+            return link.ok() ? ((await link.json()) as { access: string }).access : link.status();
+          },
+          { timeout: 15_000 },
+        )
+        .toBe('read');
     } finally {
       await request.delete(`/backend/api/cartography-groups/${permission}`, { headers: ADMIN });
     }
