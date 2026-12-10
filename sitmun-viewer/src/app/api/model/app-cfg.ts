@@ -132,6 +132,11 @@ export interface AppLayer {
   /** Image address used when legendType is LINK. */
   legendURL?: string;
   /**
+   * True when a role of the user reaches the layer through a read/write permission. Omitted
+   * otherwise. The proxy refuses a WFS Transaction without it.
+   */
+  editable?: boolean;
+  /**
    * Default style, sent as WMS `STYLES` once per name in `layers`, or as the WMTS GetTile `Style`
    * of a background. Omitted when unset.
    */

@@ -48,6 +48,7 @@ public abstract class ProfileMapper {
 
   @Autowired private List<TaskMapper> taskMappers;
 
+  @Mapping(target = "tasks", ignore = true)
   public abstract ProfileDto map(
       Profile profile, @Context Application application, @Context Territory territory);
 
@@ -340,12 +341,13 @@ public abstract class ProfileMapper {
    * @param task the Task entity to map
    * @return the mapped TaskDto
    */
-  TaskDto map(Task task, @Context Application application, @Context Territory territory) {
+  TaskDto map(
+      Task task, Application application, Territory territory, Set<Integer> profileLayerIds) {
     Optional<TaskDto> taskDto =
         taskMappers.stream()
             .filter(taskMapper -> taskMapper.accept(task))
             .findFirst()
-            .map(taskMapper -> taskMapper.map(task, application, territory));
+            .map(taskMapper -> taskMapper.map(task, application, territory, profileLayerIds));
     if (taskDto.isPresent()) {
       return taskDto.get();
     } else {
@@ -590,9 +592,47 @@ public abstract class ProfileMapper {
   }
 
   @AfterMapping
-  void completeProfile(Profile profile, @MappingTarget ProfileDto.ProfileDtoBuilder builder) {
+  void completeProfile(
+      Profile profile,
+      @MappingTarget ProfileDto.ProfileDtoBuilder builder,
+      @Context Application application,
+      @Context Territory territory) {
     completeApplicationDto(profile, builder);
     completeTreeDto(profile, builder);
+    completeLayers(profile, builder);
+    completeTasks(profile, builder, application, territory);
+  }
+
+  /** Marks the layers the user may edit; the proxy checks the same grant on a Transaction. */
+  final void completeLayers(Profile profile, ProfileDto.ProfileDtoBuilder builder) {
+    List<CartographyDto> layers = builder.build().getLayers();
+    if (layers == null) {
+      return;
+    }
+    Set<String> editable =
+        profile.getEditableLayerIds().stream()
+            .map(id -> PROFILE_LAYER_ID_PREFIX + id)
+            .collect(Collectors.toSet());
+    layers.stream().filter(it -> editable.contains(it.getId())).forEach(it -> it.setEditable(true));
+  }
+
+  /** Tasks, with layer references resolved against the layers left in the profile. */
+  final void completeTasks(
+      Profile profile,
+      ProfileDto.ProfileDtoBuilder builder,
+      Application application,
+      Territory territory) {
+    if (profile.getTasks() == null) {
+      return;
+    }
+    Set<Integer> layerIds =
+        profile.getLayers() == null
+            ? Set.of()
+            : profile.getLayers().stream().map(Cartography::getId).collect(Collectors.toSet());
+    builder.tasks(
+        profile.getTasks().stream()
+            .map(task -> map(task, application, territory, layerIds))
+            .collect(Collectors.toList()));
   }
 
   String mapCartographyPermissionToString(CartographyPermission value) {

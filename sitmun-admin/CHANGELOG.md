@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Layer permissions**: The **Roles** tab of a layer permission has an **Access** column, **Read** or **Read and write**. A role added from the picker starts with **Read**.
+- **Basic tasks**: WFS Edit tasks have a **Layer** option: **None**, or a layer chosen from those whose service, or spatial selection service, is a WFS.
 - **Basic tasks**: When the task's UI control declares its options, such as `sitna.printMap`, a tab named after the control replaces **Parameters**. Its fields come from the control's schema: for print, **Element id**, **Logo** (viewer default, application logo, image URL or no logo) and the legend page **Orientation**. Values the schema refuses are marked on their field.
 - **Basic tasks**: Stored rows the options tab cannot show are listed under **Not sent to the viewer**, and Save stays off until they are fixed or removed. Rows are still stored as `{name, type, value}`, and rows left untouched keep their order and text.
 - **Basic tasks**: A task on a control whose only option is `div`, such as Scale Bar or Legend, shows a tab with **Element id** alone.

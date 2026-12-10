@@ -55,6 +55,9 @@ public class TaskUiOptionsChecker {
   private static final String REFS = "x-sitmun-refs";
   private static final String SITMUN_REF = "sitmunRef";
 
+  /** {@code sitmunRef} of a layer; the value's {@code id} is the cartography id. */
+  public static final String REF_CARTOGRAPHY = "cartography";
+
   private final ObjectMapper mapper = new ObjectMapper();
   private final SchemaRegistry registry =
       SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);

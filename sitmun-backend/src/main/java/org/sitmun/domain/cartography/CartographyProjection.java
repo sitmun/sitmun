@@ -135,6 +135,10 @@ public interface CartographyProjection {
   @Value("#{target.spatialSelectionService?.name}")
   String getSpatialSelectionServiceName();
 
+  /** Selection service type. */
+  @Value("#{target.spatialSelectionService?.type}")
+  String getSpatialSelectionServiceType();
+
   /**
    * <code>true</code> if the cartography must be treated as a set of cartographies, each defined by
    * a style.

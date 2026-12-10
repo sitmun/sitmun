@@ -6,7 +6,11 @@ import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
-import { WFSEditControlHandler } from './wfs-edit-control.handler';
+import {
+  WFSEditAccess,
+  WFSEditControlHandler,
+  supportsTransaction
+} from './wfs-edit-control.handler';
 
 describe('WFSEditControlHandler', () => {
   let handler: WFSEditControlHandler;
@@ -306,6 +310,180 @@ describe('WFSEditControlHandler', () => {
       const config = handler.buildConfiguration(task, context);
       expect(config).toBeDefined();
       expect(config?.['custom']).toBe('value');
+    });
+  });
+
+  describe('layer option', () => {
+    it('is not passed to SITNA', () => {
+      const task = {
+        'ui-control': 'sitna.WFSEdit',
+        parameters: { layer: 'layer/42', snapping: false }
+      } as any;
+
+      expect(handler.buildConfiguration(task, {} as any)).toEqual({
+        snapping: false
+      });
+    });
+  });
+
+  describe('WFSEditAccess', () => {
+    const context = {
+      layers: [
+        { id: 'layer/42', editable: true },
+        { id: 'layer/7' }
+      ],
+      tasks: [{ 'ui-control': 'sitna.WFSEdit', parameters: { layer: 'layer/42' } }]
+    } as any;
+    const layer = (id: string) => ({ options: { profileLayerId: id } });
+
+    it('allows profile layers marked editable and layers outside the profile', () => {
+      const access = WFSEditAccess.from(context);
+
+      expect(access.allows(layer('layer/42'))).toBe(true);
+      expect(access.allows(layer('layer/7'))).toBe(false);
+      expect(access.allows({ options: {} })).toBe(true);
+      expect(
+        access.allows({ options: {}, wmsLayer: layer('layer/7') })
+      ).toBe(false);
+    });
+
+    it('names the task layer only when the profile marks it editable', () => {
+      expect(WFSEditAccess.from(context).isTaskLayer(layer('layer/42'))).toBe(true);
+      expect(WFSEditAccess.from(context).isTaskLayer(layer('layer/7'))).toBe(false);
+      const readOnly = {
+        ...context,
+        layers: [{ id: 'layer/42' }]
+      };
+      expect(WFSEditAccess.from(readOnly).isTaskLayer(layer('layer/42'))).toBe(false);
+    });
+  });
+
+  describe('supportsTransaction', () => {
+    it('reads the WFS capabilities of a WMS layer and of a WFS layer', async () => {
+      const wms = {
+        type: 'WMS',
+        getWFSCapabilities: jest
+          .fn()
+          .mockResolvedValue({ Operations: { Transaction: {} } })
+      };
+      const wfs = {
+        type: 'WFS',
+        getCapabilitiesPromise: jest
+          .fn()
+          .mockResolvedValue({ Operations: { GetFeature: {} } })
+      };
+      const broken = {
+        type: 'WMS',
+        getWFSCapabilities: jest.fn().mockRejectedValue(new Error('no WFS'))
+      };
+
+      await expect(supportsTransaction(wms)).resolves.toBe(true);
+      await expect(supportsTransaction(wfs)).resolves.toBe(false);
+      await expect(supportsTransaction(broken)).resolves.toBe(false);
+    });
+  });
+
+  describe('patches', () => {
+    function fakeTC() {
+      class WFSEdit {
+        map: any;
+        layer: any = 'unset';
+        async register(map: any) {
+          this.map = map;
+          return this;
+        }
+        setLayer(layer: any) {
+          this.layer = layer;
+          return Promise.resolve();
+        }
+      }
+      class WorkLayerManager {
+        map: any;
+        tools: any[] = [];
+        addItemTool(tool: any) {
+          this.tools.push(tool);
+        }
+      }
+      return {
+        Consts: { event: { LAYERADD: 'sitna:layeradd' } },
+        control: { WFSEdit, WorkLayerManager }
+      };
+    }
+
+    function fakeMap(layers: any[]) {
+      const listeners: Record<string, Array<(e: any) => void>> = {};
+      return {
+        on: (event: string, fn: (e: any) => void) => {
+          (listeners[event] ??= []).push(fn);
+        },
+        emit: (event: string, e: any) => listeners[event]?.forEach((fn) => fn(e)),
+        getLayer: (id: any) => layers.find((l) => l.id === id || l === id)
+      };
+    }
+
+    const context = {
+      layers: [{ id: 'layer/42', editable: true }, { id: 'layer/7' }],
+      tasks: [{ 'ui-control': 'sitna.WFSEdit', parameters: { layer: 'layer/42' } }]
+    } as any;
+    const transactional = (id: string, profileLayerId: string) => ({
+      id,
+      type: 'WFS',
+      options: { profileLayerId },
+      getCapabilitiesPromise: () =>
+        Promise.resolve({ Operations: { Transaction: {} } })
+    });
+
+    afterEach(() => handler.cleanup());
+
+    it('selects the task layer when the user adds it', async () => {
+      const TC = fakeTC();
+      mockSitnaApi.getTC.mockReturnValue(TC as any);
+      await handler.loadPatches(context);
+      const task = transactional('a', 'layer/42');
+      const other = transactional('b', 'layer/99');
+      const map = fakeMap([task, other]);
+      const control = new (TC.control.WFSEdit as any)();
+      await control.register(map);
+
+      map.emit('sitna:layeradd', { layer: other });
+      await new Promise((r) => setTimeout(r));
+      expect(control.layer).toBe('unset');
+
+      map.emit('sitna:layeradd', { layer: task });
+      await new Promise((r) => setTimeout(r));
+      expect(control.layer).toBe(task);
+    });
+
+    it('does not edit a profile layer the profile does not mark editable', async () => {
+      const TC = fakeTC();
+      mockSitnaApi.getTC.mockReturnValue(TC as any);
+      await handler.loadPatches(context);
+      const readOnly = transactional('c', 'layer/7');
+      const control = new (TC.control.WFSEdit as any)();
+      control.map = fakeMap([readOnly]);
+
+      await control.setLayer('c');
+      expect(control.layer).toBeNull();
+    });
+
+    it('hides the edit toggle of a profile layer the profile does not mark editable', async () => {
+      const TC = fakeTC();
+      mockSitnaApi.getTC.mockReturnValue(TC as any);
+      await handler.loadPatches(context);
+      const wlm = new (TC.control.WorkLayerManager as any)();
+      wlm.map = fakeMap([
+        transactional('a', 'layer/42'),
+        transactional('c', 'layer/7')
+      ]);
+      const toggle = () => {
+        const el = document.createElement('div');
+        el.classList.add('tc-ctl-wfsedit-btn-edit');
+        return el;
+      };
+      wlm.addItemTool({ renderFn: toggle });
+
+      expect(wlm.tools[0].renderFn(null, 'a').classList).not.toContain('tc-hidden');
+      expect(wlm.tools[0].renderFn(null, 'c').classList).toContain('tc-hidden');
     });
   });
 });

@@ -5,6 +5,7 @@ import static org.sitmun.domain.DomainConstants.Tasks.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
@@ -55,6 +56,16 @@ public class TaskBasicService implements TaskMapper {
    * @return TaskDto with mapped properties
    */
   public TaskDto map(Task task, Application application, Territory territory) {
+    return map(task, application, territory, Set.of());
+  }
+
+  /**
+   * Maps a Task to its DTO representation; a layer reference resolves to its profile layer id when
+   * the layer is in {@code profileLayerIds}, and is left out otherwise.
+   */
+  @Override
+  public TaskDto map(
+      Task task, Application application, Territory territory, Set<Integer> profileLayerIds) {
     String control = null;
     if (task.getUi() != null) {
       control = task.getUi().getName();
@@ -63,7 +74,7 @@ public class TaskBasicService implements TaskMapper {
     Map<String, Object> parameters = new HashMap<>();
     Map<String, Object> properties = task.getProperties();
     if (properties != null && task.getUi() != null && task.getUi().getSchema() != null) {
-      parameters = declaredParameters(task, application);
+      parameters = declaredParameters(task, application, profileLayerIds);
     } else if (properties != null) {
       List<TaskParameter> taskParameters = taskParameterProcessor.parse(task);
       ParameterValidator.validateNoProvidedVariables(taskParameters, "Basic");
@@ -82,7 +93,8 @@ public class TaskBasicService implements TaskMapper {
    * {@code sitmun} references resolved. Rejected rows and unresolved references are left out.
    */
   @Nullable
-  private Map<String, Object> declaredParameters(Task task, Application application) {
+  private Map<String, Object> declaredParameters(
+      Task task, Application application, Set<Integer> profileLayerIds) {
     Object rows = task.getProperties().get(PROPERTY_PARAMETERS);
     if (!(rows instanceof List<?> list)) {
       return null;
@@ -95,7 +107,7 @@ public class TaskBasicService implements TaskMapper {
       } else if (row.reference() == null) {
         parameters.put(row.name(), row.value());
       } else {
-        Object resolved = resolve(row.reference(), application);
+        Object resolved = resolve(row.reference(), row.value(), application, profileLayerIds);
         if (resolved == null) {
           log.info(
               "Task {}: {} left out, {} is not set", task.getId(), row.name(), row.reference());
@@ -108,7 +120,14 @@ public class TaskBasicService implements TaskMapper {
   }
 
   @Nullable
-  private static Object resolve(String reference, Application application) {
+  private static Object resolve(
+      String reference, Object value, Application application, Set<Integer> profileLayerIds) {
+    if (TaskUiOptionsChecker.REF_CARTOGRAPHY.equals(reference)
+        && value instanceof Map<?, ?> ref
+        && ref.get("id") instanceof Number id
+        && profileLayerIds.contains(id.intValue())) {
+      return PROFILE_LAYER_ID_PREFIX + id.intValue();
+    }
     if (APPLICATION_LOGO.equals(reference) && application != null) {
       String logo = application.getLogo();
       return logo == null || logo.isBlank() ? null : logo;

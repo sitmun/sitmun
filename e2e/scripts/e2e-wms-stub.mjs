@@ -20,6 +20,8 @@
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
  * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
+ * /wfs-t: the /wfs feature type with Transaction advertised; a POST Transaction answers a
+ *   TransactionResponse and is counted in /wfs-t/transactions (WFS Edit write access).
  * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
 import { createServer } from 'node:http';
@@ -129,6 +131,25 @@ const WFS_CAPABILITIES_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </FeatureTypeList>
 </wfs:WFS_Capabilities>
 `;
+
+const STUB_WFS_T_URL = `${urls.wmsStub}/wfs-t`;
+const WFS_T_CAPABILITIES_XML = WFS_CAPABILITIES_XML.replaceAll(STUB_WFS_URL, STUB_WFS_T_URL).replace(
+  '  </ows:OperationsMetadata>',
+  `    <ows:Operation name="Transaction">
+      <ows:DCP>
+        <ows:HTTP>
+          <ows:Post xlink:href="${STUB_WFS_T_URL}"/>
+        </ows:HTTP>
+      </ows:DCP>
+    </ows:Operation>
+  </ows:OperationsMetadata>`,
+);
+const WFS_TRANSACTION_RESPONSE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<wfs:TransactionResponse version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0">
+  <wfs:TransactionSummary><wfs:totalInserted>1</wfs:totalInserted></wfs:TransactionSummary>
+</wfs:TransactionResponse>
+`;
+let wfsTransactions = 0;
 
 /** INSPIRE-style DescribeFeatureType: XSD in the default namespace, no `xsd:` prefix (#419). */
 const INSPIRE_TYPE_NAME = 'e2e_inspire_point';
@@ -734,6 +755,45 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-inspire-schema' });
     res.end(INSPIRE_SCHEMA_XML);
+    return;
+  }
+
+  if (url.pathname === '/wfs-t/transactions') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ count: wfsTransactions }));
+    return;
+  }
+
+  if (method === 'POST' && url.pathname === '/wfs-t') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      const transaction = /Transaction/.test(body);
+      console.error(`[e2e-wms-stub] POST /wfs-t transaction=${transaction}`);
+      if (transaction) wfsTransactions += 1;
+      res.writeHead(transaction ? 200 : 400, {
+        'Content-Type': 'text/xml',
+        'X-E2E-Upstream': 'wfs-t-transaction',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(transaction ? WFS_TRANSACTION_RESPONSE_XML : 'only Transaction');
+    });
+    return;
+  }
+
+  if (method === 'GET' && url.pathname === '/wfs-t') {
+    const requestName = requestNameOf(url);
+    console.error(`[e2e-wms-stub] GET /wfs-t request=${requestName || 'capabilities'}`);
+    rememberQuery(url);
+    const body = requestName === 'getfeature' ? WFS_GML : WFS_T_CAPABILITIES_XML;
+    res.writeHead(200, {
+      'Content-Type': 'text/xml',
+      'X-E2E-Upstream': requestName === 'getfeature' ? 'wfs-t-feature' : 'wfs-t-capabilities',
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
     return;
   }
 

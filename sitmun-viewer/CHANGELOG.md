@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **WFS Edit**: The control is no longer in `disabledControls` of `app-config.json`, so a WFS Edit task in the profile shows it.
+- **WFS Edit**: When the user adds the WFS Edit task's layer from the catalog, WFS Edit selects it, if the profile marks it `editable` and its WFS capabilities list `Transaction`. The edit toggle in **Loaded layers** is hidden, and no layer is selected, for a profile layer that is not `editable`. The proxy still refuses the edit.
 - **Map**: A WMS layer or background sends `STYLES` in GetMap with one entry per name in `LAYERS`, in order, direct or through the proxy: its style, or an empty entry with no style (`STYLES=,,` for three names, the WMS 1.3.0 form for default styles). It sent `STYLES=`, which AMB refuses for several names ([#502](https://github.com/sitmun/sitmun/issues/502)). The count follows later `LAYERS` changes. A proxied `STYLES` row still wins. A one-name AMB layer still needs a style.
 - **Map**: A tree node's `style` wins over its layer's default style in GetMap `STYLES`. It sent the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Map**: A WMTS background, and the overview map, send the layer's default style as `Style` in GetTile. They sent the style the capabilities mark `isDefault` whatever the **Styles** tab said. With no default style, or a name the capabilities do not list, the capabilities default is still sent. The SITNA map engine is patched to send a style by its identifier.

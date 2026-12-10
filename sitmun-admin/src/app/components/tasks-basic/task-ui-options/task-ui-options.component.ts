@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 
+import { CartographyProjection } from '@app/domain/cartography/models/cartography.model';
+import { CartographyService } from '@app/domain/cartography/services/cartography.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
   Choice,
@@ -18,6 +21,13 @@ const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
 const DEFAULT_CHOICE = 'entity.task.option.defaultChoice';
 const YES = 'entity.task.option.yes';
 const NO = 'entity.task.option.no';
+const WFS = 'WFS';
+
+/** A record a SITMUN reference with an id can name. */
+export interface ReferenceTarget {
+  id: number;
+  name: string;
+}
 
 /**
  * Fields generated from a UI control's options schema. The task form owns `form` (its `options`
@@ -31,14 +41,49 @@ const NO = 'entity.task.option.no';
   styleUrls: ['./task-ui-options.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class TaskUiOptionsComponent {
+export class TaskUiOptionsComponent implements OnInit {
   @Input({ required: true }) editor!: UiOptionsEditor;
   @Input({ required: true }) form!: FormGroup;
 
   readonly matcher = new OptionErrorStateMatcher();
   readonly booleans = [true, false];
 
-  constructor(private readonly translate: TranslateService) {}
+  /** Records each reference kind offers, by kind; loaded when a field needs them. */
+  readonly targets: Record<string, ReferenceTarget[]> = {};
+
+  constructor(
+    private readonly translate: TranslateService,
+    private readonly cartographyService: CartographyService,
+    private readonly changeDetector: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    const refs = this.editor.fields.flatMap((field) =>
+      field.kind === 'choice' ? field.choices.filter((c) => c.kind === 'ref' && c.id).map((c) => (c as { ref: string }).ref) : []);
+    if (refs.includes('cartography')) {
+      void this.loadLayers();
+    }
+  }
+
+  /**
+   * Layers WFS Edit can edit: those with a WFS, their own service or their spatial selection
+   * service. The backend checks the same on save.
+   */
+  private async loadLayers(): Promise<void> {
+    const layers = await firstValueFrom(this.cartographyService.fetchProjectionItems(CartographyProjection));
+    this.targets['cartography'] = layers
+      .filter((layer) => layer.serviceType === WFS || layer.spatialSelectionServiceType === WFS)
+      .map((layer) => ({ id: layer.id, name: layer.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.changeDetector.markForCheck();
+  }
+
+  /** The records a reference can name, with the stored one first when it is not among them. */
+  referenceTargets(field: OptionField, ref: string): ReferenceTarget[] {
+    const targets = this.targets[ref] ?? [];
+    const stored = this.form.get([field.name, 'id'])?.value as number | null;
+    return stored == null || targets.some((t) => t.id === stored) ? targets : [{ id: stored, name: `#${stored}` }, ...targets];
+  }
 
   remove(entry: NotSentRow): void {
     this.editor.remove(entry);

@@ -158,4 +158,38 @@ describe('buildOptionsForm', () => {
       expect(editor.rows()).toEqual(stored);
     });
   });
+
+  describe('layer: a reference to one cartography', () => {
+    const layer = (stored: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.WFSEdit'), stored);
+      return { editor, form: buildOptionsForm(editor) };
+    };
+
+    it('offers none or a layer, and needs a layer once chosen', () => {
+      const { editor, form } = layer();
+      const field = editor.fields.find((f) => f.name === 'layer');
+      expect(field?.kind === 'choice' && field.choices.map((c) => c.key)).toEqual(['default', 'cartography']);
+      form.get(['layer', 'choice'])?.setValue('cartography');
+      expect(form.get(['layer', 'id'])?.hasError('required')).toBe(true);
+      expect(editor.valid).toBe(false);
+    });
+
+    it('stores the chosen layer as a sitmun row', () => {
+      const { editor, form } = layer();
+      form.get(['layer', 'choice'])?.setValue('cartography');
+      form.get(['layer', 'id'])?.setValue(42);
+      expect(editor.valid).toBe(true);
+      expect(editor.rows()).toEqual([
+        { name: 'layer', type: 'sitmun', value: '{"sitmunRef":"cartography","id":42}' }]);
+    });
+
+    it('reads a stored layer and stores nothing for none', () => {
+      const { editor, form } = layer([
+        { name: 'layer', type: 'sitmun', value: '{"sitmunRef":"cartography","id":42}' }]);
+      expect(form.get(['layer', 'choice'])?.value).toBe('cartography');
+      expect(form.get(['layer', 'id'])?.value).toBe(42);
+      form.get(['layer', 'choice'])?.setValue('default');
+      expect(editor.rows()).toEqual([]);
+    });
+  });
 });

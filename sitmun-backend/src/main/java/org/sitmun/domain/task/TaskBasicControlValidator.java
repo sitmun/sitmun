@@ -3,7 +3,11 @@ package org.sitmun.domain.task;
 import static org.sitmun.domain.DomainConstants.Tasks.*;
 
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.sitmun.domain.DomainConstants.Services;
+import org.sitmun.domain.cartography.Cartography;
+import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
 import org.springframework.core.Ordered;
@@ -22,6 +26,7 @@ import org.springframework.validation.Errors;
 public class TaskBasicControlValidator implements TaskValidator {
 
   private final TaskUiOptionsChecker checker;
+  private final CartographyRepository cartographyRepository;
 
   @Override
   public boolean accept(Task task) {
@@ -44,10 +49,35 @@ public class TaskBasicControlValidator implements TaskValidator {
             new Object[] {result.name(), task.getUi().getName()},
             String.format(
                 "[%s] %s for %s", result.name(), result.problem(), task.getUi().getName()));
+      } else if (TaskUiOptionsChecker.REF_CARTOGRAPHY.equals(result.reference())
+          && !namesLayerWithWfs(result.value())) {
+        errors.rejectValue(
+            "properties",
+            "parameters.layerWithoutWfs",
+            new Object[] {result.name(), task.getUi().getName()},
+            String.format(
+                "[%s] names a layer without a WFS for %s", result.name(), task.getUi().getName()));
       }
     }
     if (errors.hasErrors()) {
       throw new RepositoryConstraintViolationException(errors);
     }
+  }
+
+  /** The layer exists and has a WFS: its own service, or its spatial selection service. */
+  private boolean namesLayerWithWfs(Object value) {
+    if (!(value instanceof Map<?, ?> ref) || !(ref.get("id") instanceof Number id)) {
+      return false;
+    }
+    return cartographyRepository
+        .findById(id.intValue())
+        .filter(TaskBasicControlValidator::hasWfs)
+        .isPresent();
+  }
+
+  @SuppressWarnings("deprecation")
+  private static boolean hasWfs(Cartography cartography) {
+    return Services.isWfsService(cartography.getService())
+        || Services.isWfsService(cartography.getSpatialSelectionService());
   }
 }

@@ -34,7 +34,7 @@
       "additionalProperties": false,
       "properties": {
         "x-sitmun-types": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/rowType" } },
-        "x-sitmun-refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["application.logo"] } },
+        "x-sitmun-refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["application.logo", "cartography"] } },
         "type": { "enum": ["string", "number", "integer", "boolean", "array", "object", "null"] },
         "enum": { "type": "array", "minItems": 1 },
         "pattern": { "type": "string" },

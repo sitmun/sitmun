@@ -12,7 +12,12 @@ import {DataTableDefinition} from '@app/components/data-tables.util';
 import {Configuration} from "@app/core/config/configuration";
 import {MessagesInterceptorStateService} from '@app/core/interceptors/messages.interceptor';
 import {
+  CARTOGRAPHY_ACCESS,
+  CartographyAccess,
   CartographyGroup,
+  CartographyGroupRole,
+  CartographyGroupRoleProjection,
+  CartographyGroupRoleService,
   CartographyGroupProjection,
   CartographyGroupService,
   CartographyProjection,
@@ -23,7 +28,7 @@ import {
   RoleService,
   TranslationService,
 } from '@app/domain';
-import {onUpdate, onUpdatedRelation, Status} from '@app/frontend-gui/src/lib/public_api';
+import {onCreate, onDelete, onUpdate, onUpdatedRelation, Status} from '@app/frontend-gui/src/lib/public_api';
 import {ErrorHandlerService} from '@app/services/error-handler.service';
 import {LoadingOverlayService} from "@app/services/loading-overlay.service";
 import {LoggerService} from '@app/services/logger.service';
@@ -60,7 +65,7 @@ export class LayersPermitsFormComponent extends BaseFormComponent<CartographyGro
    * Data table definition for managing roles associated with this cartography group.
    * Manages access permissions for the cartography group through role assignments.
    */
-  protected readonly rolesTable: DataTableDefinition<Role, Role>;
+  protected readonly rolesTable: DataTableDefinition<CartographyGroupRoleProjection, Role>;
 
   /**
    * Data table definition for managing cartography members in the cartography group.
@@ -85,7 +90,8 @@ export class LayersPermitsFormComponent extends BaseFormComponent<CartographyGro
     protected utils: UtilsService,
     protected cartographyService: CartographyService,
     protected roleService: RoleService,
-    protected cartographyGroupService: CartographyGroupService
+    protected cartographyGroupService: CartographyGroupService,
+    protected cartographyGroupRoleService: CartographyGroupRoleService
   ) {
     super(
       dialog,
@@ -226,13 +232,11 @@ export class LayersPermitsFormComponent extends BaseFormComponent<CartographyGro
   }
 
   /**
-   * Defines the data table configuration for managing roles.
-   * Sets up columns, data fetching, updating logic, and target selection.
-   *
-   * @returns Configured data table definition for roles
+   * Defines the data table for the roles of this permission. Each row is a role link with its
+   * access level, read or read and write; a new link reads.
    */
-  private defineRolesTable(): DataTableDefinition<Role, Role> {
-    return DataTableDefinition.builder<Role, Role>(
+  private defineRolesTable(): DataTableDefinition<CartographyGroupRoleProjection, Role> {
+    return DataTableDefinition.builder<CartographyGroupRoleProjection, Role>(
       this.dialog,
       this.errorHandler,
       this.loadingService
@@ -241,31 +245,54 @@ export class LayersPermitsFormComponent extends BaseFormComponent<CartographyGro
         this.utils.getSelCheckboxColumnDef(),
         this.utils.getRouterLinkColumnDef(
           'common.form.name',
-          'name',
+          'roleName',
           '/role/:id/roleForm',
           {
-            id: 'id',
+            id: 'roleId',
           }
         ),
         this.utils.getNonEditableColumnDef(
           'common.form.description',
+          'roleDescription'
+        ),
+        this.utils.getSelectColumnDef<{ value: CartographyAccess; description: string }, string>(
+          'entity.permissionGroup.access',
+          'access',
+          true,
+          () => this.accessOptions().map((option) => option.description),
+          () => this.accessOptions(),
+          'value',
           'description'
         ),
         this.utils.getStatusColumnDef(),
       ])
-      .withRelationsOrder('name')
+      .withRelationsOrder('roleName')
       .withRelationsFetcher(() => {
         if (this.isNew()) {
           return of([]);
         }
-        return this.entityToEdit.getRelationArrayEx(Role, 'roles', {
+        return this.entityToEdit.getRelationArrayEx(CartographyGroupRoleProjection, 'roleLinks', {
           projection: 'view',
         });
       })
-      .withRelationsUpdater(async (roles: (Role & Status)[]) => {
-        await onUpdate(roles).forEach((item) => this.roleService.update(item));
-        await onUpdatedRelation(roles).forAll((item) =>
-          this.entityToEdit.substituteAllRelation('roles', item)
+      .withRelationsUpdater(async (links: (CartographyGroupRoleProjection & Status)[]) => {
+        await onCreate(links).forEach((item) =>
+          this.cartographyGroupRoleService.create(Object.assign(new CartographyGroupRole(), {
+            permission: this.cartographyGroupService.createProxy(this.entityID),
+            role: this.roleService.createProxy(item.roleId),
+            access: item.access,
+          }))
+        );
+        await onUpdate(links).forEach((item) =>
+          this.cartographyGroupRoleService.patch(Object.assign(
+            this.cartographyGroupRoleService.proxyByKey(item.key),
+            { access: item.access }
+          ))
+        );
+        await onDelete(links).forEach((item) =>
+          this.cartographyGroupRoleService.delete(
+            this.cartographyGroupRoleService.proxyByKey(item.key)
+          )
         );
       })
       .withTargetsColumns([
@@ -286,11 +313,26 @@ export class LayersPermitsFormComponent extends BaseFormComponent<CartographyGro
       .withTargetsOrder('name')
       .withTargetsFetcher(() => this.roleService.fetchAllItems())
       .withTargetInclude((relations) => (target) =>
-        !relations.some((relation) => relation.id === target.id)
+        !relations.some((relation) => relation.roleId === target.id)
       )
       .withTargetsTitle('entity.permissionGroup.roles.title')
-      .withTargetToRelation((items) => items)
+      .withTargetToRelation((roles) =>
+        roles.map((role) => Object.assign(new CartographyGroupRoleProjection(), {
+          roleId: role.id,
+          roleName: role.name,
+          roleDescription: role.description,
+          access: 'read' as CartographyAccess,
+        }))
+      )
       .build();
+  }
+
+  /** The access levels, labelled in the current language. */
+  private accessOptions(): { value: CartographyAccess; description: string }[] {
+    return CARTOGRAPHY_ACCESS.map((value) => ({
+      value,
+      description: this.translateService.instant(`entity.permissionGroup.access.${value}`),
+    }));
   }
 
   /**

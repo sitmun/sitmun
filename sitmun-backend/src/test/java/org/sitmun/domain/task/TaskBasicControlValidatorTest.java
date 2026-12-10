@@ -3,14 +3,20 @@ package org.sitmun.domain.task;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.sitmun.domain.cartography.Cartography;
+import org.sitmun.domain.cartography.CartographyRepository;
+import org.sitmun.domain.service.Service;
 import org.sitmun.domain.task.type.TaskType;
 import org.sitmun.domain.task.ui.TaskUI;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
@@ -22,13 +28,19 @@ import tools.jackson.databind.ObjectMapper;
 @DisplayName("Basic task rows checked against the UI control's options schema")
 class TaskBasicControlValidatorTest {
 
+  private final CartographyRepository cartographies = mock(CartographyRepository.class);
+
   private final TaskBasicControlValidator validator =
-      new TaskBasicControlValidator(new TaskUiOptionsChecker());
+      new TaskBasicControlValidator(new TaskUiOptionsChecker(), cartographies);
 
   private static Map<String, Object> printMapSchema() throws IOException {
+    return schema("sitna.printMap");
+  }
+
+  private static Map<String, Object> schema(String control) throws IOException {
     try (InputStream in =
         TaskBasicControlValidatorTest.class.getResourceAsStream(
-            "/task-ui/sitna.printMap.schema.json")) {
+            "/task-ui/" + control + ".schema.json")) {
       return new ObjectMapper().readValue(in, new TypeReference<>() {});
     }
   }
@@ -87,5 +99,49 @@ class TaskBasicControlValidatorTest {
     Task task = task(printMapSchema(), List.of("not a row", Map.of("name", "div")));
 
     assertThatCode(() -> validator.validate(task)).doesNotThrowAnyException();
+  }
+
+  @Test
+  @DisplayName("WFS Edit accepts a layer with a WFS and rejects a WMS or missing layer")
+  void wfsEditLayerNeedsWfs() throws IOException {
+    Service wfs = Service.builder().id(1).type("WFS").build();
+    Service wms = Service.builder().id(2).type("WMS").build();
+    when(cartographies.findById(10))
+        .thenReturn(Optional.of(Cartography.builder().id(10).service(wfs).build()));
+    when(cartographies.findById(11))
+        .thenReturn(Optional.of(Cartography.builder().id(11).service(wms).build()));
+    when(cartographies.findById(12))
+        .thenReturn(
+            Optional.of(
+                Cartography.builder().id(12).service(wms).spatialSelectionService(wfs).build()));
+    when(cartographies.findById(13)).thenReturn(Optional.empty());
+
+    Map<String, Object> schema = schema("sitna.WFSEdit");
+    for (int id : List.of(10, 12)) {
+      assertThatCode(() -> validator.validate(task(schema, List.of(layerRow(id)))))
+          .as("layer %d", id)
+          .doesNotThrowAnyException();
+    }
+    for (int id : List.of(11, 13)) {
+      assertThatThrownBy(() -> validator.validate(task(schema, List.of(layerRow(id)))))
+          .as("layer %d", id)
+          .isInstanceOf(RepositoryConstraintViolationException.class)
+          .satisfies(
+              e ->
+                  assertThat(
+                          ((RepositoryConstraintViolationException) e).getErrors().getFieldErrors())
+                      .extracting(FieldError::getDefaultMessage)
+                      .containsExactly("[layer] names a layer without a WFS for sitna.printMap"));
+    }
+  }
+
+  private static Map<String, Object> layerRow(int id) {
+    return Map.of(
+        "name",
+        "layer",
+        "type",
+        "sitmun",
+        "value",
+        "{\"sitmunRef\":\"cartography\",\"id\":" + id + "}");
   }
 }

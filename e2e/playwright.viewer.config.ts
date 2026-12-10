@@ -171,6 +171,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      name: 'viewer-wfs-edit',
+      testMatch: /wfs-edit-write-access\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'viewer-gfi',
       testMatch: /gfi-html-embed\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },

@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.sitmun.authorization.client.dto.TaskDto;
@@ -35,8 +36,12 @@ class TaskBasicServiceTest {
           new TaskUiOptionsChecker());
 
   private static Map<String, Object> printMapSchema() throws IOException {
+    return schema("sitna.printMap");
+  }
+
+  private static Map<String, Object> schema(String control) throws IOException {
     try (InputStream in =
-        TaskBasicServiceTest.class.getResourceAsStream("/task-ui/sitna.printMap.schema.json")) {
+        TaskBasicServiceTest.class.getResourceAsStream("/task-ui/" + control + ".schema.json")) {
       return new ObjectMapper().readValue(in, new TypeReference<>() {});
     }
   }
@@ -130,5 +135,19 @@ class TaskBasicServiceTest {
 
     assertThat(parameters(task, LOGO))
         .isEqualTo(Map.of("orientationDefault", "landscape", "legend", Map.of("visible", true)));
+  }
+
+  @Test
+  @DisplayName("Resolves a layer to its profile layer id only when the layer is in the profile")
+  void resolvesLayerInProfile() throws IOException {
+    Task task =
+        task(
+            schema("sitna.WFSEdit"),
+            List.of(row("layer", "sitmun", "{\"sitmunRef\":\"cartography\",\"id\":42}")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, Set.of(42)).getParameters())
+        .isEqualTo(Map.of("layer", "layer/42"));
+    assertThat(service.map(task, application, null, Set.of(7)).getParameters()).isNull();
   }
 }

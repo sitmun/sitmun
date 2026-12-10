@@ -98,3 +98,23 @@ databaseChangeLog:
             sql: |
               UPDATE stm_tsk_ui SET tui_tooltip = 'WFS Edit'
               WHERE tui_name = 'sitna.WFSEdit' AND tui_tooltip = 'WFSEdit';
+  - changeSet:
+      id: 1.3.1-layer-write-access-h2
+      author: sitmun
+      dbms: h2
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE stm_rol_ggi ADD COLUMN rgg_access VARCHAR(10) DEFAULT 'read' NOT NULL;
+              ALTER TABLE stm_rol_ggi ADD CONSTRAINT stm_rgg_access_chk CHECK (rgg_access IN ('read', 'readWrite'));
+  - changeSet:
+      id: 1.3.1-task-ui-schema-wfs-edit-layer-h2
+      author: sitmun
+      dbms: h2
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["layer","div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"$defs":{"cartography":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["cartography"]},"id":{"type":"integer","minimum":1}}}},"properties":{"layer":{"title":"entity.task.option.layer","description":"entity.task.option.layer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["cartography"],"oneOf":[{"title":"entity.task.option.layer.cartography","description":"entity.task.option.layer.cartography.hint","$ref":"#/$defs/cartography"}]},"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}'
+              WHERE tui_name = 'sitna.WFSEdit' AND (tui_schema IS NULL OR tui_schema LIKE '%"owner":"sitmun","version":1,%');

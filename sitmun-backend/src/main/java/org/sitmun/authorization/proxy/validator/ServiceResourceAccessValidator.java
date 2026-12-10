@@ -41,6 +41,8 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>A request with {@code cartographyId} may name only that cartography's layers
+ *   <li>A WFS Transaction on a cartography path needs a role that reaches the cartography through a
+ *       read/write permission
  *   <li>GetMap requires the full layer set. GetFeatureInfo and DescribeLayer may name a subset
  *   <li>On the service path, each name must belong to some accessible cartography. A transaction is
  *       denied. GetMap, GetFeatureInfo, GetFeature, and DescribeLayer are denied when a cartography
@@ -164,9 +166,15 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
       return false;
     }
 
-    List<CartographyGrant> grants = serviceCartographies.stream().map(this::grant).toList();
     OgcRequestNames.View names =
         OgcRequestNames.parse(request.getParameters(), request.getRequestBody());
+    Set<Integer> writable =
+        names.operation() == OgcRequestNames.Operation.TRANSACTION
+            ? cartographyRepository.findReadWriteIdsByRolesAndTerritory(
+                userRoles, request.getTerId())
+            : Set.of();
+    List<CartographyGrant> grants =
+        serviceCartographies.stream().map(cartography -> grant(cartography, writable)).toList();
     boolean allowed =
         request.getCartographyId() == null
             ? OgcLayerAccess.allowService(names, grants)
@@ -194,7 +202,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
         .orElse(false);
   }
 
-  private CartographyGrant grant(Cartography cartography) {
+  private CartographyGrant grant(Cartography cartography, Set<Integer> writable) {
     Set<String> layers = new LinkedHashSet<>();
     if (cartography.getLayers() != null) {
       cartography.getLayers().stream()
@@ -206,6 +214,6 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
     Integer id = cartography.getId();
     boolean hasParameters =
         id != null && cartographyServiceParameterRepository.existsByCartography_Id(id);
-    return new CartographyGrant(id, layers, hasParameters);
+    return new CartographyGrant(id, layers, hasParameters, id != null && writable.contains(id));
   }
 }

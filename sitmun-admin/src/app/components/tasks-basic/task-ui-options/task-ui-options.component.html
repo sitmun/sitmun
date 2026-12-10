@@ -94,6 +94,23 @@
                       }
                     </mat-form-field>
                   }
+                  @if (option.kind === 'ref' && option.id && chosen(field) === option.key) {
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full ui-option-choice-text">
+                      <mat-label>{{ label(field) + '.' + option.key | translate }}</mat-label>
+                      <mat-select formControlName="id" [errorStateMatcher]="matcher"
+                        [attr.data-testid]="'ui-option-' + field.key + '-' + option.key">
+                        @for (target of referenceTargets(field, option.ref); track target.id) {
+                          <mat-option [value]="target.id">{{ target.name }}</mat-option>
+                        }
+                      </mat-select>
+                      @if (targets[option.ref] && !targets[option.ref].length) {
+                        <mat-hint>{{ label(field) + '.empty' | translate }}</mat-hint>
+                      }
+                      @if (form.get([field.name, 'id'])?.hasError('required')) {
+                        <mat-error [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                      }
+                    </mat-form-field>
+                  }
                   @if (option.kind === 'object' && chosen(field) === option.key) {
                     <div class="ui-option-choice-fields" formGroupName="fields">
                       @for (subField of option.fields; track subField.name) {

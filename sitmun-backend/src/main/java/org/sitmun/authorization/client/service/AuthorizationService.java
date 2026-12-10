@@ -461,6 +461,10 @@ public class AuthorizationService {
             .backgrounds(backgrounds)
             .groups(cartographyPermissions)
             .layers(layers)
+            .editableLayerIds(
+                Set.copyOf(
+                    cartographyRepository.findReadWriteIdsByRolesAndTerritory(
+                        roles, context.getTerritoryId())))
             .tasks(tasks)
             .services(filteredServices)
             .trees(treeViews)
