@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.service.Service;
+import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.type.TaskType;
 import org.sitmun.domain.task.ui.TaskUI;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
@@ -29,9 +30,10 @@ import tools.jackson.databind.ObjectMapper;
 class TaskBasicControlValidatorTest {
 
   private final CartographyRepository cartographies = mock(CartographyRepository.class);
+  private final ServiceRepository services = mock(ServiceRepository.class);
 
   private final TaskBasicControlValidator validator =
-      new TaskBasicControlValidator(new TaskUiOptionsChecker(), cartographies);
+      new TaskBasicControlValidator(new TaskUiOptionsChecker(), cartographies, services);
 
   private static Map<String, Object> printMapSchema() throws IOException {
     return schema("sitna.printMap");
@@ -133,6 +135,51 @@ class TaskBasicControlValidatorTest {
                       .extracting(FieldError::getDefaultMessage)
                       .containsExactly("[layer] names a layer without a WFS for sitna.printMap"));
     }
+  }
+
+  @Test
+  @DisplayName("dataLoader accepts suggested WMS services and rejects other or missing services")
+  void suggestedServicesMustBeWms() throws IOException {
+    when(services.findById(20))
+        .thenReturn(Optional.of(Service.builder().id(20).type("WMS").build()));
+    when(services.findById(21))
+        .thenReturn(Optional.of(Service.builder().id(21).type("WFS").build()));
+    when(services.findById(22)).thenReturn(Optional.empty());
+
+    Map<String, Object> schema = schema("sitna.dataLoader");
+    assertThatCode(() -> validator.validate(task(schema, List.of(suggestionsRow(20)))))
+        .doesNotThrowAnyException();
+    for (int id : List.of(21, 22)) {
+      assertThatThrownBy(() -> validator.validate(task(schema, List.of(suggestionsRow(20, id)))))
+          .as("service %d", id)
+          .isInstanceOf(RepositoryConstraintViolationException.class)
+          .satisfies(
+              e ->
+                  assertThat(
+                          ((RepositoryConstraintViolationException) e).getErrors().getFieldErrors())
+                      .extracting(FieldError::getDefaultMessage)
+                      .containsExactly(
+                          "[wmsSuggestions] names service "
+                              + id
+                              + ", which is not a WMS service, for sitna.printMap"));
+    }
+  }
+
+  private static Map<String, Object> suggestionsRow(int... ids) {
+    StringBuilder items = new StringBuilder();
+    for (int id : ids) {
+      if (!items.isEmpty()) {
+        items.append(',');
+      }
+      items
+          .append("{\"name\":\"S")
+          .append(id)
+          .append("\",\"url\":{\"sitmunRef\":\"service\",\"id\":")
+          .append(id)
+          .append("}}");
+    }
+    return Map.of(
+        "name", "wmsSuggestions", "type", "array", "value", "[{\"items\":[" + items + "]}]");
   }
 
   private static Map<String, Object> layerRow(int id) {

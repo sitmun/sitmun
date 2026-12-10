@@ -56,7 +56,7 @@ export interface RowCheck {
 export type ProblemCode = 'notRow' | 'notDeclared' | 'duplicate' | 'type' | 'parse' | 'reference' | 'value';
 
 export const ROW_TYPE_SITMUN = 'sitmun';
-const SITMUN_KEYWORDS = ['x-sitmun', 'x-sitmun-types', 'x-sitmun-refs'];
+const SITMUN_KEYWORDS = ['x-sitmun', 'x-sitmun-types', 'x-sitmun-refs', 'x-sitmun-editor'];
 
 const ajv = new Ajv2020({ strict: true, allErrors: false });
 SITMUN_KEYWORDS.forEach((keyword) => ajv.addKeyword(keyword));
@@ -141,15 +141,33 @@ export function checkRows(schema: UiOptionsSchema, rows: unknown[]): RowCheck[] 
     } catch {
       return { ...result, code: 'parse', problem: `not a valid ${row.type}` };
     }
-    if (row.type === ROW_TYPE_SITMUN) {
-      const ref = (value as { sitmunRef?: unknown })?.sitmunRef;
-      if (!(option['x-sitmun-refs'] ?? []).includes(ref as string)) {
+    const refs = option['x-sitmun-refs'] ?? [];
+    const references = row.type === ROW_TYPE_SITMUN ? [value, ...findReferences(value)] : findReferences(value);
+    for (const reference of references) {
+      const ref = (reference as { sitmunRef?: unknown })?.sitmunRef;
+      if (!refs.includes(ref as string)) {
         return { ...result, value, code: 'reference', problem: `reference ${String(ref)} not accepted` };
       }
     }
     const error = checkValue(schema, row.name, value);
     return error ? { ...result, value, code: 'value', problem: error } : { ...result, value };
   });
+}
+
+/**
+ * SITMUN references in a value: objects with a `sitmunRef` key, at the top or nested in arrays and
+ * objects, in document order; a reference is not searched inside. As SitmunReferences.find in the
+ * backend.
+ */
+export function findReferences(value: unknown): Record<string, unknown>[] {
+  if (Array.isArray(value)) {
+    return value.flatMap(findReferences);
+  }
+  if (value && typeof value === 'object') {
+    const object = value as Record<string, unknown>;
+    return 'sitmunRef' in object ? [object] : Object.values(object).flatMap(findReferences);
+  }
+  return [];
 }
 
 /** Option names in the order the schema asks for, then any others it declares. */

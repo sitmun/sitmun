@@ -53,10 +53,13 @@ public class TaskUiOptionsChecker {
   private static final String META_SCHEMA = "/task-ui/sitmun-ui-schema.meta.json";
   private static final String TYPES = "x-sitmun-types";
   private static final String REFS = "x-sitmun-refs";
-  private static final String SITMUN_REF = "sitmunRef";
+  private static final String SITMUN_REF = SitmunReferences.SITMUN_REF;
 
   /** {@code sitmunRef} of a layer; the value's {@code id} is the cartography id. */
   public static final String REF_CARTOGRAPHY = "cartography";
+
+  /** {@code sitmunRef} of a service; the value's {@code id} is the service id. */
+  public static final String REF_SERVICE = "service";
 
   private final ObjectMapper mapper = new ObjectMapper();
   private final SchemaRegistry registry =
@@ -131,13 +134,22 @@ public class TaskUiOptionsChecker {
     if (value == null && valueType != BasicParameterValueType.NULL) {
       return problem(index, name, "has a value that is not a valid " + type);
     }
+    List<?> refs = option.get(REFS) instanceof List<?> l ? l : List.of();
     String reference = null;
     if (valueType == BasicParameterValueType.SITMUN) {
       Object ref = value instanceof Map<?, ?> m ? m.get(SITMUN_REF) : null;
-      if (!(option.get(REFS) instanceof List<?> refs) || !refs.contains(ref)) {
+      if (!refs.contains(ref)) {
         return problem(index, name, "refers to " + ref + ", which this option does not accept");
       }
       reference = (String) ref;
+    }
+    for (Map<?, ?> nested : SitmunReferences.find(value)) {
+      if (!refs.contains(nested.get(SITMUN_REF))) {
+        return problem(
+            index,
+            name,
+            "refers to " + nested.get(SITMUN_REF) + ", which this option does not accept");
+      }
     }
     List<Error> errors = optionSchema(schema, option).validate(mapper.valueToTree(value));
     if (!errors.isEmpty()) {

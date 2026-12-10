@@ -86,7 +86,17 @@ class TaskUiSchemaChangelogTest {
         Arguments.of(
             MAIN, "1.3.1-task-ui-schema-wfs-edit-layer-postgresql", List.of("sitna.WFSEdit")),
         Arguments.of(MAIN, "1.3.1-task-ui-schema-wfs-edit-layer-oracle", List.of("sitna.WFSEdit")),
-        Arguments.of(H2, "1.3.1-task-ui-schema-wfs-edit-layer-h2", List.of("sitna.WFSEdit")));
+        Arguments.of(H2, "1.3.1-task-ui-schema-wfs-edit-layer-h2", List.of("sitna.WFSEdit")),
+        Arguments.of(
+            MAIN,
+            "1.3.1-task-ui-schema-data-loader-postgresql",
+            ShippedTaskUiSchemas.SERVICE_REFERENCES),
+        Arguments.of(
+            MAIN,
+            "1.3.1-task-ui-schema-data-loader-oracle",
+            ShippedTaskUiSchemas.SERVICE_REFERENCES),
+        Arguments.of(
+            H2, "1.3.1-task-ui-schema-data-loader-h2", ShippedTaskUiSchemas.SERVICE_REFERENCES));
   }
 
   @ParameterizedTest(name = "{1}")

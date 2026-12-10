@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.sitmun.domain.DomainConstants.Services;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.CartographyRepository;
+import org.sitmun.domain.service.ServiceRepository;
+import org.sitmun.domain.task.ui.SitmunReferences;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
 import org.springframework.core.Ordered;
@@ -27,6 +29,7 @@ public class TaskBasicControlValidator implements TaskValidator {
 
   private final TaskUiOptionsChecker checker;
   private final CartographyRepository cartographyRepository;
+  private final ServiceRepository serviceRepository;
 
   @Override
   public boolean accept(Task task) {
@@ -57,6 +60,18 @@ public class TaskBasicControlValidator implements TaskValidator {
             new Object[] {result.name(), task.getUi().getName()},
             String.format(
                 "[%s] names a layer without a WFS for %s", result.name(), task.getUi().getName()));
+      } else {
+        for (Integer id : SitmunReferences.ids(result.value(), TaskUiOptionsChecker.REF_SERVICE)) {
+          if (!namesWmsService(id)) {
+            errors.rejectValue(
+                "properties",
+                "parameters.serviceNotWms",
+                new Object[] {result.name(), id, task.getUi().getName()},
+                String.format(
+                    "[%s] names service %d, which is not a WMS service, for %s",
+                    result.name(), id, task.getUi().getName()));
+          }
+        }
       }
     }
     if (errors.hasErrors()) {
@@ -72,6 +87,14 @@ public class TaskBasicControlValidator implements TaskValidator {
     return cartographyRepository
         .findById(id.intValue())
         .filter(TaskBasicControlValidator::hasWfs)
+        .isPresent();
+  }
+
+  /** The service exists and is a WMS: dataLoader suggestions add WMS layers. */
+  private boolean namesWmsService(Integer id) {
+    return serviceRepository
+        .findById(id)
+        .filter(service -> Services.TYPE_WMS.equalsIgnoreCase(service.getType()))
         .isPresent();
   }
 

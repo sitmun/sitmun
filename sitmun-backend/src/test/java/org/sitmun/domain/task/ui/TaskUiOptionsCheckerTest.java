@@ -143,4 +143,34 @@ class TaskUiOptionsCheckerTest {
     assertThat(results.get(1).value()).isEqualTo(Map.of("sitmunRef", "application.logo"));
     assertThat(results.get(1).reference()).isEqualTo("application.logo");
   }
+
+  @Test
+  @DisplayName("A nested reference must be listed in x-sitmun-refs")
+  void nestedReferenceMustBeListed() {
+    Map<String, Object> schema =
+        Map.of(
+            "type",
+            "object",
+            "additionalProperties",
+            false,
+            "x-sitmun",
+            Map.of("owner", "sitmun", "version", 1),
+            "properties",
+            Map.of("links", Map.of("x-sitmun-types", List.of("array"), "type", "array")));
+    List<RowResult> results =
+        checker.check(
+            schema,
+            List.of(
+                Map.of(
+                    "name",
+                    "links",
+                    "type",
+                    "array",
+                    "value",
+                    "[{\"url\":{\"sitmunRef\":\"service\",\"id\":7}}]")));
+
+    assertThat(results)
+        .singleElement()
+        .satisfies(r -> assertThat(r.problem()).contains("refers to service"));
+  }
 }

@@ -36,9 +36,11 @@ import org.sitmun.domain.configuration.ConfigurationParameterRepository;
 import org.sitmun.domain.role.Role;
 import org.sitmun.domain.role.RoleRepository;
 import org.sitmun.domain.service.ServiceBlockPolicy;
+import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.service.usage.ViewerUsage;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
+import org.sitmun.domain.task.ui.TaskOptionReferences;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.domain.territory.TerritoryRepository;
 import org.sitmun.domain.tree.Tree;
@@ -78,6 +80,8 @@ public class AuthorizationService {
   private final TranslationService translationService;
   private final UserApplicationAccessPolicy userApplicationAccessPolicy;
   private final ViewerUsage viewerUsage;
+  private final ServiceRepository serviceRepository;
+  private final TaskOptionReferences taskOptionReferences;
 
   public AuthorizationService(
       ApplicationRepository applicationRepository,
@@ -92,7 +96,9 @@ public class AuthorizationService {
       TreeNodeRepository treeNodeRepository,
       TranslationService translationService,
       UserApplicationAccessPolicy userApplicationAccessPolicy,
-      ViewerUsage viewerUsage) {
+      ViewerUsage viewerUsage,
+      ServiceRepository serviceRepository,
+      TaskOptionReferences taskOptionReferences) {
     this.applicationRepository = applicationRepository;
     this.territoryRepository = territoryRepository;
     this.roleRepository = roleRepository;
@@ -106,6 +112,8 @@ public class AuthorizationService {
     this.translationService = translationService;
     this.userApplicationAccessPolicy = userApplicationAccessPolicy;
     this.viewerUsage = viewerUsage;
+    this.serviceRepository = serviceRepository;
+    this.taskOptionReferences = taskOptionReferences;
   }
 
   /**
@@ -423,6 +431,10 @@ public class AuthorizationService {
     List<org.sitmun.domain.service.Service> services = new ArrayList<>();
     layers.forEach(layer -> services.add(layer.getService()));
     tasks.forEach(task -> services.add(task.getService()));
+    // A suggested service joins the profile only at its own address; see ProfileReferences.
+    serviceRepository.findAllById(taskOptionReferences.serviceIds(tasks)).stream()
+        .filter(ProfileReferences::isDirect)
+        .forEach(services::add);
 
     CartographyPermission situationMap = application.get().getSituationMap();
     if (situationMap != null) {
@@ -707,12 +719,13 @@ public class AuthorizationService {
                         permission, profile.getBackgrounds(), situationMapId))
             .toList();
 
-    Set<Integer> taskServiceIds =
-        profile.getTasks().stream()
-            .map(Task::getService)
-            .filter(Objects::nonNull)
-            .map(org.sitmun.domain.service.Service::getId)
-            .collect(Collectors.toUnmodifiableSet());
+    Set<Integer> taskServiceIds = new LinkedHashSet<>();
+    profile.getTasks().stream()
+        .map(Task::getService)
+        .filter(Objects::nonNull)
+        .map(org.sitmun.domain.service.Service::getId)
+        .forEach(taskServiceIds::add);
+    taskServiceIds.addAll(taskOptionReferences.serviceIds(profile.getTasks()));
 
     Set<Integer> nodeServiceIds =
         treeNodesFiltered.values().stream()

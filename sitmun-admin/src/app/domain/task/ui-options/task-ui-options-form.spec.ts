@@ -1,9 +1,11 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
+import { FormArray } from '@angular/forms';
+
 import { UiOptionsSchema } from './task-ui-options';
 import { UiOptionsEditor } from './task-ui-options-editor';
-import { buildOptionsForm } from './task-ui-options-form';
+import { buildOptionsForm, rowControl } from './task-ui-options-form';
 
 const read = (control: string): UiOptionsSchema => JSON.parse(readFileSync(
   resolve(__dirname, `../../../../../../sitmun-backend/src/main/resources/task-ui/${control}.schema.json`), 'utf8'));
@@ -156,6 +158,94 @@ describe('buildOptionsForm', () => {
       const { editor, form } = elevation('sitna.WFSEdit', stored);
       expect(form.get(['downloadElevation', 'choice'])?.value).toBe('default');
       expect(editor.rows()).toEqual(stored);
+    });
+  });
+
+  describe('wmsSuggestions: one table row per suggested service', () => {
+    const value = (groups: unknown) => ({ name: 'wmsSuggestions', type: 'array', value: JSON.stringify(groups) });
+    const service = (id: number) => ({ sitmunRef: 'service', id });
+    const stored = [value([
+      { group: 'Nacional', items: [{ name: 'Mapa base', url: service(7) }, { name: 'PNOA', url: service(2) }] },
+      { items: [{ name: 'Catastro', url: service(9) }] }
+    ])];
+    const loader = (rows: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.dataLoader'), rows);
+      const field = editor.fields.find((f) => f.name === 'wmsSuggestions');
+      if (field?.kind !== 'rows') throw new Error(`not rows: ${field?.kind}`);
+      const form = buildOptionsForm(editor);
+      return { editor, form, field, rows: form.get('wmsSuggestions') as FormArray };
+    };
+
+    it('declares a table of name and service, grouped by group', () => {
+      const { field } = loader();
+      expect(field.columns.map((c) => [c.name, c.kind, c.required])).toEqual([['name', 'text', true], ['url', 'ref', true]]);
+      expect(field.groupBy.name).toBe('group');
+      expect(field.rows).toBe('items');
+    });
+
+    it('starts with no rows and stores nothing', () => {
+      const { editor, rows } = loader();
+      expect(rows.length).toBe(0);
+      expect(editor.rows()).toEqual([]);
+      expect(editor.valid).toBe(true);
+    });
+
+    it('shows stored groups as rows and keeps them untouched', () => {
+      const { editor, rows } = loader(stored);
+      expect(rows.value).toEqual([
+        { name: 'Mapa base', url: 7, group: 'Nacional' },
+        { name: 'PNOA', url: 2, group: 'Nacional' },
+        { name: 'Catastro', url: 9, group: '' }
+      ]);
+      expect(editor.notSent).toEqual([]);
+      expect(editor.rows()).toEqual(stored);
+    });
+
+    it('stores rows with the same group together, in the order groups first appear', () => {
+      const { editor, field, rows } = loader();
+      rows.push(rowControl(field, { name: 'A', url: 1, group: 'Uno' }));
+      rows.push(rowControl(field, { name: 'B', url: 2, group: '' }));
+      rows.push(rowControl(field, { name: 'C', url: 3, group: 'Uno' }));
+      expect(editor.valid).toBe(true);
+      expect(editor.rows()).toEqual([value([
+        { group: 'Uno', items: [{ name: 'A', url: service(1) }, { name: 'C', url: service(3) }] },
+        { items: [{ name: 'B', url: service(2) }] }
+      ])]);
+    });
+
+    it('stores a moved row in its new place', () => {
+      const { editor, rows } = loader(stored);
+      const moved = rows.at(1);
+      rows.removeAt(1, { emitEvent: false });
+      rows.insert(0, moved);
+      expect(editor.rows()).toEqual([value([
+        { group: 'Nacional', items: [{ name: 'PNOA', url: service(2) }, { name: 'Mapa base', url: service(7) }] },
+        { items: [{ name: 'Catastro', url: service(9) }] }
+      ])]);
+    });
+
+    it('needs a name and a picked service; typed text is not a service', () => {
+      const { editor, field, rows } = loader();
+      rows.push(rowControl(field));
+      const row = rows.at(0);
+      expect(row.get('name')?.hasError('required')).toBe(true);
+      expect(row.get('url')?.hasError('required')).toBe(true);
+      row.patchValue({ name: 'Catastro', url: 'Catas' });
+      expect(row.get('url')?.hasError('required')).toBe(true);
+      expect(editor.valid).toBe(false);
+      row.patchValue({ url: 9 });
+      expect(editor.valid).toBe(true);
+    });
+
+    it('stores nothing once the last row is removed', () => {
+      const { editor, rows } = loader(stored);
+      rows.clear();
+      expect(editor.rows()).toEqual([]);
+    });
+
+    it('lists a typed address as not sent', () => {
+      const { editor } = loader([value([{ items: [{ name: 'IGN', url: 'www.ign.es/wms-inspire/ign-base' }] }])]);
+      expect(editor.notSent.map((entry) => entry.name)).toEqual(['wmsSuggestions']);
     });
   });
 
