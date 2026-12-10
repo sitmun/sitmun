@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sitmun.org/schemas/task-ui-options.meta.json",
+  "title": "Options schema of a SITMUN UI control",
+  "type": "object",
+  "required": ["type", "additionalProperties", "properties", "x-sitmun"],
+  "additionalProperties": false,
+  "properties": {
+    "type": { "const": "object" },
+    "additionalProperties": { "const": false },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "x-sitmun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "version"],
+      "properties": {
+        "owner": { "enum": ["sitmun", "installation"] },
+        "version": { "type": "integer", "minimum": 1 },
+        "order": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      }
+    },
+    "$defs": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
+    "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/option" } }
+  },
+  "$defs": {
+    "rowType": { "enum": ["string", "number", "boolean", "array", "object", "null", "sitmun"] },
+    "option": {
+      "allOf": [{ "$ref": "#/$defs/node" }],
+      "required": ["x-sitmun-types"]
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x-sitmun-types": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/rowType" } },
+        "x-sitmun-refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["application.logo"] } },
+        "type": { "enum": ["string", "number", "integer", "boolean", "array", "object", "null"] },
+        "enum": { "type": "array", "minItems": 1 },
+        "pattern": { "type": "string" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "items": { "$ref": "#/$defs/node" },
+        "uniqueItems": { "type": "boolean" },
+        "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
+        "additionalProperties": { "const": false },
+        "required": { "type": "array", "items": { "type": "string" } },
+        "oneOf": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } },
+        "$ref": { "type": "string", "pattern": "^#/\\$defs/[A-Za-z][A-Za-z0-9]*$" },
+        "default": true,
+        "title": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}

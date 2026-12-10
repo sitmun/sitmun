@@ -130,6 +130,9 @@ public class DomainConstants {
     public static final String TYPE_OBJECT = "object";
     public static final String TYPE_NULL = "null";
 
+    /** JSON object {@code {"sitmunRef": "<path>"}} resolved by the backend into a value. */
+    public static final String TYPE_SITMUN = "sitmun";
+
     // Parameter value types (for task parameters)
     public static final String PARAM_TYPE_QUERY = "query";
     public static final String PARAM_TYPE_TEMPLATE = "template";

@@ -15,6 +15,8 @@ import org.sitmun.domain.application.Application;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.parameter.TaskParameter;
 import org.sitmun.domain.task.parameter.TaskParameterProcessor;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.infrastructure.util.ParameterValidator;
 import org.springframework.stereotype.Component;
@@ -28,8 +30,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TaskBasicService implements TaskMapper {
 
+  private static final String APPLICATION_LOGO = "application.logo";
+
   private final TaskParameterProcessor taskParameterProcessor;
   private final BasicParameterValueConverter parameterValueConverter;
+  private final TaskUiOptionsChecker optionsChecker;
 
   /**
    * Checks if the task is a basic task type.
@@ -57,7 +62,9 @@ public class TaskBasicService implements TaskMapper {
 
     Map<String, Object> parameters = new HashMap<>();
     Map<String, Object> properties = task.getProperties();
-    if (properties != null) {
+    if (properties != null && task.getUi() != null && task.getUi().getSchema() != null) {
+      parameters = declaredParameters(task, application);
+    } else if (properties != null) {
       List<TaskParameter> taskParameters = taskParameterProcessor.parse(task);
       ParameterValidator.validateNoProvidedVariables(taskParameters, "Basic");
       parameters = convertToJsonObject(taskParameters);
@@ -68,6 +75,45 @@ public class TaskBasicService implements TaskMapper {
         .typeId(task.getType() != null ? task.getType().getId() : null)
         .parameters(parameters)
         .build();
+  }
+
+  /**
+   * Parameters of a task whose UI control declares its options: only rows the schema accepts, with
+   * {@code sitmun} references resolved. Rejected rows and unresolved references are left out.
+   */
+  @Nullable
+  private Map<String, Object> declaredParameters(Task task, Application application) {
+    Object rows = task.getProperties().get(PROPERTY_PARAMETERS);
+    if (!(rows instanceof List<?> list)) {
+      return null;
+    }
+    Map<String, Object> parameters = new HashMap<>();
+    for (RowResult row : optionsChecker.check(task.getUi().getSchema(), list)) {
+      if (!row.accepted()) {
+        log.warn(
+            "Task {}: row {} not sent to the viewer: {}", task.getId(), row.name(), row.problem());
+      } else if (row.reference() == null) {
+        parameters.put(row.name(), row.value());
+      } else {
+        Object resolved = resolve(row.reference(), application);
+        if (resolved == null) {
+          log.info(
+              "Task {}: {} left out, {} is not set", task.getId(), row.name(), row.reference());
+        } else {
+          parameters.put(row.name(), resolved);
+        }
+      }
+    }
+    return parameters.isEmpty() ? null : parameters;
+  }
+
+  @Nullable
+  private static Object resolve(String reference, Application application) {
+    if (APPLICATION_LOGO.equals(reference) && application != null) {
+      String logo = application.getLogo();
+      return logo == null || logo.isBlank() ? null : logo;
+    }
+    return null;
   }
 
   /**

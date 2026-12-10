@@ -1,0 +1,106 @@
+package org.sitmun.domain.task.ui;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.sitmun.authorization.client.service.support.BasicParameterValueConverter;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
+@DisplayName("UI control options checked against TUI_SCHEMA")
+class TaskUiOptionsCheckerTest {
+
+  private static final ObjectMapper MAPPER = new ObjectMapper();
+
+  private final TaskUiOptionsChecker checker =
+      new TaskUiOptionsChecker(new BasicParameterValueConverter());
+
+  record Case(String reason, boolean valid, List<String> invalid, List<Map<String, Object>> rows) {}
+
+  static Map<String, Object> printMapSchema() throws IOException {
+    return read("/task-ui/sitna.printMap.schema.json", new TypeReference<>() {});
+  }
+
+  static Stream<Arguments> cases() throws IOException {
+    List<Case> cases = read("/task-ui/sitna.printMap.cases.json", new TypeReference<>() {});
+    return cases.stream().map(c -> Arguments.of(c.reason(), c));
+  }
+
+  private static <T> T read(String resource, TypeReference<T> type) throws IOException {
+    try (InputStream in = TaskUiOptionsCheckerTest.class.getResourceAsStream(resource)) {
+      return MAPPER.readValue(in, type);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("cases")
+  @DisplayName("printMap rows from the shared cases file")
+  void printMapCases(String reason, Case c) throws IOException {
+    List<RowResult> results = checker.check(printMapSchema(), c.rows());
+
+    assertThat(results).hasSize(c.rows().size());
+    List<String> rejected =
+        results.stream().filter(r -> !r.accepted()).map(RowResult::name).toList();
+    if (c.valid()) {
+      assertThat(rejected).as(reason).isEmpty();
+    } else {
+      assertThat(rejected).as(reason).containsExactlyInAnyOrderElementsOf(c.invalid());
+    }
+  }
+
+  @Test
+  @DisplayName("Shipped printMap schema meets the SITMUN meta-schema")
+  void shippedSchemaMeetsMetaSchema() throws IOException {
+    assertThat(checker.metaSchemaErrors(printMapSchema())).isEmpty();
+  }
+
+  @Test
+  @DisplayName("A schema outside the meta-schema rejects every row")
+  void schemaOutsideMetaSchemaRejectsRows() {
+    Map<String, Object> schema =
+        Map.of(
+            "type",
+            "object",
+            "additionalProperties",
+            true,
+            "properties",
+            Map.of("div", Map.of("x-sitmun-types", List.of("string"))));
+    List<RowResult> results =
+        checker.check(schema, List.of(Map.of("name", "div", "type", "string", "value", "print")));
+
+    assertThat(checker.metaSchemaErrors(schema)).isNotEmpty();
+    assertThat(results).singleElement().satisfies(r -> assertThat(r.accepted()).isFalse());
+  }
+
+  @Test
+  @DisplayName("Accepted rows carry the converted value")
+  void acceptedRowsCarryConvertedValue() throws IOException {
+    List<RowResult> results =
+        checker.check(
+            printMapSchema(),
+            List.of(
+                Map.of(
+                    "name", "legend", "type", "object", "value", "{\"orientation\":\"landscape\"}"),
+                Map.of(
+                    "name",
+                    "logo",
+                    "type",
+                    "sitmun",
+                    "value",
+                    "{\"sitmunRef\":\"application.logo\"}")));
+
+    assertThat(results.get(0).value()).isEqualTo(Map.of("orientation", "landscape"));
+    assertThat(results.get(1).value()).isEqualTo(Map.of("sitmunRef", "application.logo"));
+    assertThat(results.get(1).reference()).isEqualTo("application.logo");
+  }
+}

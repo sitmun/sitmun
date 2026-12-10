@@ -1,0 +1,123 @@
+import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
+import { test, expect } from '../fixtures';
+import { gotoFormRoute, saveUpdate, waitForFormReady } from '../helpers/form';
+
+// UI control 20 is sitna.printMap; its options schema ships in TUI_SCHEMA.
+const PRINT_MAP_UI_PATH = '/#/task-ui/20/taskUIForm';
+// Fixture e2e/fixtures/40_task_ui_schema_e2e.yaml: a print task with rows the schema rejects.
+const STORED_ROWS_TASK_ID = 9040;
+// Seeded basic task on sitna.dataLoader, a UI control without a schema.
+const DATA_LOADER_TASK_ID = 5;
+
+const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
+
+async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  const path = testInfo.outputPath(`${name}.png`);
+  await page.locator('mat-tab-group').first().screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
+
+async function storedRows(request: APIRequestContext, taskId: number): Promise<unknown[]> {
+  const get = await request.get(`/backend/api/tasks/${taskId}`, {
+    headers: { 'X-SITMUN-Client': 'admin' },
+  });
+  expect(get.ok(), await get.text()).toBeTruthy();
+  const task = (await get.json()) as { properties?: { parameters?: unknown[] } };
+  return task.properties?.parameters ?? [];
+}
+
+test.describe('Basic task options declared by the UI control', () => {
+  test('UI control form shows the printMap options schema read-only', async ({ page }, testInfo) => {
+    await gotoFormRoute(page, PRINT_MAP_UI_PATH, 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'options-schema-tab-before');
+
+    await page.getByRole('tab', { name: /Options schema/i }).click();
+    const editor = page.getByTestId('task-ui-schema-editor');
+    await expect(editor).toContainText('"x-sitmun-types"');
+    // CodeMirror draws only the lines in view; the full text is checked by the backend tests.
+    await expect(editor).toContainText('"div"');
+    await expect(page.getByTestId('task-ui-schema-owner')).toContainText('SITMUN');
+    await expect(editor.locator('[contenteditable="true"]')).toHaveCount(0);
+    await shot(page, testInfo, 'options-schema-tab-after');
+  });
+
+  test('stored rows the schema rejects are listed and block Save until removed', async ({
+    page,
+    request,
+  }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(STORED_ROWS_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    // Before 1.3.1 the rows sit in the Parameters grid; afterwards the tab is named after the control.
+    await page.getByRole('tab', { name: /^(Parameters|Print Map)/ }).click();
+    await shot(page, testInfo, 'not-sent-list-before');
+    const notSent = page.getByTestId('ui-options-not-sent');
+    await expect(notSent.getByRole('row', { name: /orientationDefault/ })).toBeVisible();
+    await expect(notSent.getByRole('row', { name: /legend/ })).toBeVisible();
+    await expect(page.getByTestId('ui-option-logo-url')).toHaveValue('file:///C:/logos/sitmun.png');
+    await expect(page.getByTestId('ui-option-logo-url-error')).toBeVisible();
+    await expect(page.getByTestId('form-save')).toBeDisabled();
+    await shot(page, testInfo, 'not-sent-list-after');
+
+    await page.getByTestId('ui-option-logo-url').fill('assets/logos/print.png');
+    await expect(page.getByTestId('ui-option-logo-url-error')).toHaveCount(0);
+    await notSent.getByRole('row', { name: /orientationDefault/ }).getByRole('button').click();
+    await notSent.getByRole('row', { name: /legend/ }).getByRole('button').click();
+    await expect(notSent).toHaveCount(0);
+    await shot(page, testInfo, 'generated-parameters-after');
+
+    await saveUpdate(page, 'tasks', STORED_ROWS_TASK_ID);
+    expect(await storedRows(request, STORED_ROWS_TASK_ID)).toEqual([
+      { name: 'logo', type: 'string', value: 'assets/logos/print.png' },
+    ]);
+  });
+
+  test('Element id shows the schema default and options save as 1.3.0 rows', async ({
+    page,
+    request,
+  }) => {
+    // Start from rows the schema accepts, whatever the previous test left.
+    const patch = await request.patch(`/backend/api/tasks/${STORED_ROWS_TASK_ID}`, {
+      headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
+      data: { properties: { parameters: [{ name: 'logo', type: 'string', value: 'assets/logos/print.png' }] } },
+    });
+    expect(patch.ok(), await patch.text()).toBeTruthy();
+
+    await gotoFormRoute(page, basicTaskPath(STORED_ROWS_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await page.getByRole('tab', { name: /^Print Map/ }).click();
+
+    const div = page.getByTestId('ui-option-div');
+    // No div is stored: the field shows the default the viewer uses.
+    await expect(div).toHaveValue('tc-slot-print');
+    await div.fill('1 print');
+    await expect(page.getByTestId('ui-option-div-error')).toBeVisible();
+    await div.fill('print');
+    await page.getByTestId('ui-option-logo-choice-application').click();
+    // No orientation is stored: the select shows the default the print uses.
+    await expect(page.getByTestId('ui-option-legend-orientation')).toHaveText('Portrait (default)');
+    await page.getByTestId('ui-option-legend-orientation').click();
+    await expect(page.getByRole('option', { name: /Not set/i })).toHaveCount(0);
+    await page.getByRole('option', { name: /Landscape/i }).click();
+
+    await saveUpdate(page, 'tasks', STORED_ROWS_TASK_ID);
+    expect(await storedRows(request, STORED_ROWS_TASK_ID)).toEqual([
+      { name: 'logo', type: 'sitmun', value: '{"sitmunRef":"application.logo"}' },
+      { name: 'div', type: 'string', value: 'print' },
+      { name: 'legend', type: 'object', value: '{"orientation":"landscape"}' },
+    ]);
+
+    await page.reload();
+    await waitForFormReady(page, 'name');
+    await page.getByRole('tab', { name: /^Print Map/ }).click();
+    await expect(page.getByTestId('ui-option-div')).toHaveValue('print');
+    await expect(page.getByTestId('ui-option-logo-choice-application').locator('input')).toBeChecked();
+  });
+
+  test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {
+    await gotoFormRoute(page, basicTaskPath(DATA_LOADER_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await expect(page.getByRole('tab', { name: /^Parameters/ })).toBeVisible();
+    await expect(page.getByTestId('ui-options-form')).toHaveCount(0);
+  });
+});

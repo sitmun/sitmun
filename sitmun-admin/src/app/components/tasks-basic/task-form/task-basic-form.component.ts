@@ -32,6 +32,9 @@ import {
   TranslationService
 } from "@app/domain";
 import { TaskPropertiesContract } from "@app/domain/task/models/task-properties";
+import { UiOptionsSchema } from "@app/domain/task/ui-options/task-ui-options";
+import { UiOptionsEditor } from "@app/domain/task/ui-options/task-ui-options-editor";
+import { buildOptionsForm } from "@app/domain/task/ui-options/task-ui-options-form";
 import {
   canKeepOrUpdate,
   onCreate,
@@ -119,6 +122,9 @@ export class TaskBasicFormComponent extends BaseFormComponent<TaskProjection> {
   protected uiList: TaskUI[] = [];
 
   protected taskGroupList: TaskGroup[] = [];
+
+  /** Turns the option fields into stored rows, while the selected UI control declares options. */
+  protected optionsEditor: UiOptionsEditor | null = null;
 
   /**
    * Reference to the dialog template for adding new parameters.
@@ -283,6 +289,8 @@ export class TaskBasicFormComponent extends BaseFormComponent<TaskProjection> {
         nonNullable: true
       }),
     });
+    this.rebuildOptions();
+    this.entityForm.get('uiId')?.valueChanges.subscribe(() => this.rebuildOptions());
   }
 
   /**
@@ -294,7 +302,10 @@ export class TaskBasicFormComponent extends BaseFormComponent<TaskProjection> {
    */
   createObject(id: number = null): Task {
     let safeToEdit = TaskProjection.fromObject(this.entityToEdit);
-    const parameters = TaskPropertiesContract.getParameters(safeToEdit.properties);
+    const editor = this.optionsEditor;
+    const parameters = editor
+      ? editor.rows() as TaskParameter[]
+      : TaskPropertiesContract.getParameters(safeToEdit.properties);
     safeToEdit.properties = TaskPropertiesContract.withParameters(safeToEdit.properties, parameters);
     const formValues = this.entityForm.getRawValue();
     safeToEdit = Object.assign(safeToEdit,
@@ -303,7 +314,53 @@ export class TaskBasicFormComponent extends BaseFormComponent<TaskProjection> {
         id: id
       }
     );
-    return Task.fromObject(safeToEdit);
+    const task = Task.fromObject(safeToEdit);
+    if (editor && formValues.uiId != null) {
+      // Send the control with its rows, so the backend checks them against the control's schema.
+      task.ui = this.taskUIService.createProxy(formValues.uiId);
+    }
+    return task;
+  }
+
+  /** The options schema of the selected UI control, or null when it declares none. */
+  get optionsSchema(): UiOptionsSchema | null {
+    const uiId = this.entityForm?.get('uiId')?.value;
+    return this.uiList?.find(ui => ui.id === Number(uiId))?.schema ?? null;
+  }
+
+  /** The `options` controls of entityForm, present while the selected control declares options. */
+  get optionsForm(): FormGroup | null {
+    return (this.entityForm?.get('options') as FormGroup) ?? null;
+  }
+
+  /**
+   * Rebuilds the option fields for the selected UI control and the stored rows: on load, when
+   * the control changes, and after a save. The controls join entityForm, so their validity and
+   * changes count like any other field's.
+   */
+  private rebuildOptions(): void {
+    if (!this.entityForm) {
+      return;
+    }
+    const schema = this.optionsSchema;
+    this.optionsEditor = schema
+      ? new UiOptionsEditor(schema, TaskPropertiesContract.getParameters(this.entityToEdit?.properties))
+      : null;
+    if (this.optionsEditor) {
+      this.entityForm.setControl('options', buildOptionsForm(this.optionsEditor), { emitEvent: false });
+    } else if (this.entityForm.contains('options')) {
+      this.entityForm.removeControl('options', { emitEvent: false });
+    }
+  }
+
+  override afterSave() {
+    this.rebuildOptions();
+    super.afterSave();
+  }
+
+  /** Save also waits for stored rows the schema rejects to be removed. */
+  override get canSaveEntity(): boolean {
+    return super.canSaveEntity && !this.optionsEditor?.notSent.length;
   }
 
   /**

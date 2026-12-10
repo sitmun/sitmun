@@ -166,7 +166,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-print',
-      testMatch: /print-map\.spec\.ts/,
+      testMatch: /(?:print-map|task-ui-schema-profile)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

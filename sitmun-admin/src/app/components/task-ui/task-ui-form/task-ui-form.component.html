@@ -78,4 +78,20 @@
       </form>
     }
   </mat-tab>
+  @if (dataLoaded && entityToEdit?.schema; as schema) {
+    <mat-tab label="{{ 'entity.taskUI.schema.header' | translate }}">
+      <mat-card class="sitmun-mat-card-margin" appearance="outlined">
+        <mat-card-content>
+          <p class="task-ui-schema-owner" data-testid="task-ui-schema-owner">
+            {{ 'entity.taskUI.schema.owner' | translate: {
+              owner: ('entity.taskUI.schema.owner.' + (schema['x-sitmun']?.owner ?? 'sitmun')) | translate,
+              version: schema['x-sitmun']?.version ?? 1
+            } }}
+          </p>
+          <p class="task-ui-schema-hint">{{ 'entity.taskUI.schema.hint' | translate }}</p>
+          <div class="task-ui-schema-editor" data-testid="task-ui-schema-editor" #schemaEditorHost></div>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+  }
 </mat-tab-group>

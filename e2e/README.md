@@ -45,6 +45,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/task-query-test.spec.ts` | SQL query task **Probar** and **Formatear**: save-first state, bound values, paging, errors | |
 | `forms/task-query-test-api.spec.ts` | SQL query test API: binding, saved command only, admin only, truncation | |
 | `forms/mia-form.spec.ts` | More Info Advanced **Details**, parameters, child mapping, and render | |
+| `forms/task-basic-ui-schema.spec.ts` | Basic task on `sitna.printMap`: fields generated from `TUI_SCHEMA`, **Not sent to the viewer** list blocking Save, rows saved in 1.3.0 format; read-only **Options schema** tab; a control without a schema keeps **Parameters**. Fixture `40_task_ui_schema_e2e.yaml`. Attaches `-before`/`-after` screenshots | |
 | `forms/mia-unsaved-parameters.spec.ts` | An unsaved parameter row can be mapped and saves in one step | [#373](https://github.com/sitmun/sitmun/issues/373) |
 | `forms/template-execute-child.spec.ts` | Plantilla preview and `execute-child` work without `appId` and `terId` | |
 | `forms/template-nested-preview.spec.ts` | Nested Plantilla A→B preview, including the child's Catalan literal | |
@@ -82,6 +83,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-scale` | `scale-controls.spec.ts` | Scale, scale bar and scale selector do not overlap | [#374](https://github.com/sitmun/sitmun/issues/374) |
 | `viewer-toolbar` | `navigation-bar-collapse.spec.ts` | On a map, **Hide toolbar** collapses the navigation bar to zero height and **Show toolbar** restores it | [#159](https://github.com/sitmun/sitmun/issues/159) |
 | `viewer-share-3d` | `share-3d-camera.spec.ts` | A share link saved in 3D reopens with the saved camera; a flat one stays flat. Needs WebGL | [#175](https://github.com/sitmun/sitmun/issues/175) |
+| `viewer-print` | `task-ui-schema-profile.spec.ts` | Print task options in the profile: an undeclared row is refused on save, a `null` logo is sent as `null`, the `application.logo` reference resolves and reaches SITNA. After **Print**, SITNA's logo slot holds the application logo, the viewer default `logo_orange.png` when the task stores none, and nothing for `null`. With a stub WMS layer on, the downloaded PDF has a portrait map page and a legend page turned by `legend.orientation`: landscape when stored, portrait when not. Attaches `legend-landscape.pdf`, `legend-portrait.pdf` and `print-with-logo-after` | |
 | `viewer-print` | `print-map.spec.ts` | Print preview page sizes, scrolling and buttons | [sitmun-viewer-app#160](https://github.com/sitmun/sitmun-viewer-app/issues/160), [#181](https://github.com/sitmun/sitmun-viewer-app/issues/181), [#182](https://github.com/sitmun/sitmun-viewer-app/issues/182) |
 | `viewer-gfi-fields` | `gfi-field-list.spec.ts` | GetFeatureInfo include list with a more-info link | |
 | `viewer-gfi-fields` | `gfi-node-consultable.spec.ts` | A non-queryable tree node, or the Capas GFI toggle off, sends no GetFeatureInfo | [#377](https://github.com/sitmun/sitmun/issues/377) |

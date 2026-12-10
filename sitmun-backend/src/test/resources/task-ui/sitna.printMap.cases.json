@@ -1,0 +1,31 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "every option set", "valid": true, "rows": [
+    { "name": "div", "type": "string", "value": "print" },
+    { "name": "logo", "type": "string", "value": "https://sitmun.org/logo.png" },
+    { "name": "legend", "type": "object", "value": "{\"orientation\":\"landscape\"}" } ] },
+  { "reason": "relative logo path", "valid": true, "rows": [
+    { "name": "logo", "type": "string", "value": "assets/logos/logo_orange.png" } ] },
+  { "reason": "null logo", "valid": true, "rows": [
+    { "name": "logo", "type": "null", "value": null } ] },
+  { "reason": "application logo reference", "valid": true, "rows": [
+    { "name": "logo", "type": "sitmun", "value": "{\"sitmunRef\":\"application.logo\"}" } ] },
+  { "reason": "file URL logo", "valid": false, "invalid": ["logo"], "rows": [
+    { "name": "logo", "type": "string", "value": "file:///C:/logos/sitmun.png" } ] },
+  { "reason": "reference not in x-sitmun-refs", "valid": false, "invalid": ["logo"], "rows": [
+    { "name": "logo", "type": "sitmun", "value": "{\"sitmunRef\":\"application.title\"}" } ] },
+  { "reason": "div does not match the id pattern", "valid": false, "invalid": ["div"], "rows": [
+    { "name": "div", "type": "string", "value": "1 print" } ] },
+  { "reason": "legend.visible is not declared", "valid": false, "invalid": ["legend"], "rows": [
+    { "name": "legend", "type": "object", "value": "{\"visible\":true}" } ] },
+  { "reason": "legend orientation outside the enum", "valid": false, "invalid": ["legend"], "rows": [
+    { "name": "legend", "type": "object", "value": "{\"orientation\":\"sideways\"}" } ] },
+  { "reason": "undeclared option", "valid": false, "invalid": ["orientationDefault"], "rows": [
+    { "name": "div", "type": "string", "value": "print" },
+    { "name": "orientationDefault", "type": "string", "value": "landscape" } ] },
+  { "reason": "duplicate name", "valid": false, "invalid": ["div"], "rows": [
+    { "name": "div", "type": "string", "value": "print" },
+    { "name": "div", "type": "string", "value": "print2" } ] },
+  { "reason": "row type not in x-sitmun-types", "valid": false, "invalid": ["div"], "rows": [
+    { "name": "div", "type": "number", "value": "12" } ] }
+]

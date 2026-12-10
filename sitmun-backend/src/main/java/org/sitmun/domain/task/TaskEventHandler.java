@@ -7,7 +7,9 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.sitmun.administration.service.i18n.LiteralTranslationEnsureService;
 import org.sitmun.domain.DomainConstants;
+import org.sitmun.domain.task.ui.TaskUI;
 import org.springframework.data.rest.core.annotation.HandleBeforeCreate;
+import org.springframework.data.rest.core.annotation.HandleBeforeLinkSave;
 import org.springframework.data.rest.core.annotation.HandleBeforeSave;
 import org.springframework.data.rest.core.annotation.RepositoryEventHandler;
 import org.springframework.stereotype.Component;
@@ -52,6 +54,22 @@ public class TaskEventHandler {
     }
 
     ensureTemplateLiterals(task);
+  }
+
+  /**
+   * The admin links the UI control in its own request ({@code PUT /tasks/{id}/ui}), which raises no
+   * before-save event. The rows depend on the control, so they are checked again here.
+   */
+  @HandleBeforeLinkSave
+  public void handleUiLinked(@NotNull Task task, Object linked) {
+    if (!(linked instanceof TaskUI)) {
+      return;
+    }
+    for (TaskValidator validator : taskValidator) {
+      if (validator.accept(task)) {
+        validator.validate(task);
+      }
+    }
   }
 
   private void ensureTemplateLiterals(Task task) {

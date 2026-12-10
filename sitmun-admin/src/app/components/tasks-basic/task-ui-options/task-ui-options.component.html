@@ -1,0 +1,140 @@
+<div class="ui-options" data-testid="ui-options-form" [formGroup]="form">
+  @if (editor.notSent.length) {
+    <section class="ui-options-not-sent" data-testid="ui-options-not-sent" role="alert">
+      <h3><mat-icon class="ui-options-not-sent-icon" aria-hidden="true">error</mat-icon>{{ 'entity.task.option.notSent' | translate }}</h3>
+      <p class="ui-options-hint">{{ 'entity.task.option.notSent.hint' | translate }}</p>
+      <table>
+        <tbody>
+          @for (entry of editor.notSent; track entry) {
+            <tr>
+              <td class="ui-options-name">{{ entry.name }}</td>
+              <td class="ui-options-value">{{ rowText(entry) }}</td>
+              <td class="ui-options-problem">{{ problemText(entry) }}</td>
+              <td>
+                <button mat-icon-button type="button" (click)="remove(entry)"
+                  [attr.aria-label]="('entity.task.option.remove' | translate) + ' ' + entry.name"
+                  [matTooltip]="'entity.task.option.remove' | translate">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  @for (field of editor.fields; track field.name) {
+    <section class="ui-option">
+      @switch (field.kind) {
+        @case ('enum') {
+          <mat-form-field appearance="outline" class="half">
+            <mat-label>{{ label(field) | translate }}</mat-label>
+            <mat-select [attr.data-testid]="'ui-option-' + field.key" [formControlName]="field.name">
+              @if (field.option.default === undefined) {
+                <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
+              }
+              @if (field.kind === 'enum') {
+                @for (value of field.values; track value) {
+                  <mat-option [value]="value">{{ valueLabel(field, value) }}</mat-option>
+                }
+              }
+            </mat-select>
+            @if (field.option.description) {
+              <mat-hint>{{ field.option.description | translate }}</mat-hint>
+            }
+          </mat-form-field>
+        }
+        @case ('choice') {
+          <fieldset class="ui-option-choice" [formGroupName]="field.name">
+            <legend>{{ label(field) | translate }}</legend>
+            <p class="ui-options-hint">
+              @if (field.option.description) {
+                <span>{{ field.option.description | translate }}</span>
+              }
+            </p>
+            <mat-radio-group formControlName="choice" [attr.aria-label]="label(field) | translate">
+              @if (field.kind === 'choice') {
+                @for (option of field.choices; track option.key) {
+                  <mat-radio-button [value]="option.key" [attr.data-testid]="'ui-option-' + field.key + '-choice-' + option.key">
+                    {{ label(field) + '.' + option.key | translate }}
+                  </mat-radio-button>
+                  @if (choiceHint(field, option); as hint) {
+                    <span class="ui-option-choice-hint">{{ hint }}</span>
+                  }
+                  @if (option.kind === 'text' && chosen(field) === option.key) {
+                    <mat-form-field appearance="outline" class="full ui-option-choice-text">
+                      <mat-label>{{ label(field) + '.' + option.key | translate }}</mat-label>
+                      <input matInput type="text" formControlName="text" [errorStateMatcher]="matcher"
+                        [attr.data-testid]="'ui-option-' + field.key + '-' + option.key">
+                      @if (option.option.description) {
+                        <mat-hint>{{ option.option.description | translate }}</mat-hint>
+                      }
+                      @if (form.get([field.name, 'text'])?.hasError('pattern') && !form.get([field.name, 'text'])?.hasError('required')) {
+                        <mat-error [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ errorText(option.option) }}</mat-error>
+                      }
+                      @if (form.get([field.name, 'text'])?.hasError('required')) {
+                        <mat-error [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                      }
+                    </mat-form-field>
+                  }
+                }
+              }
+            </mat-radio-group>
+          </fieldset>
+        }
+        @case ('group') {
+          <fieldset class="ui-option-group" [formGroupName]="field.name">
+            <legend>{{ label(field) | translate }}</legend>
+            <p class="ui-options-hint">
+              @if (field.option.description) {
+                <span>{{ field.option.description | translate }}</span>
+              }
+            </p>
+            @if (field.kind === 'group') {
+              @for (subField of field.fields; track subField.name) {
+                <mat-form-field appearance="outline" class="half">
+                  <mat-label>{{ label(subField) | translate }}</mat-label>
+                  @if (subField.kind === 'enum') {
+                    <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
+                      @if (subField.option.default === undefined) {
+                        <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
+                      }
+                      @for (value of subField.values; track value) {
+                        <mat-option [value]="value">{{ valueLabel(subField, value) }}</mat-option>
+                      }
+                    </mat-select>
+                  } @else {
+                    <input matInput type="text" [attr.data-testid]="'ui-option-' + subField.key"
+                      [formControlName]="subField.name" [errorStateMatcher]="matcher">
+                  }
+                  @if (form.get([field.name, subField.name])?.hasError('pattern')) {
+                    <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ errorText(subField.option) }}</mat-error>
+                  }
+                  @if (subField.option.description) {
+                    <mat-hint>{{ subField.option.description | translate }}</mat-hint>
+                  }
+                </mat-form-field>
+              }
+            }
+          </fieldset>
+        }
+        @default {
+          <!-- text: a string option; raw: stored text of a type with no field of its own -->
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>{{ label(field) | translate }}</mat-label>
+            <input matInput type="text" [formControlName]="field.name" [errorStateMatcher]="matcher"
+              [attr.data-testid]="'ui-option-' + field.key"
+              [placeholder]="$any(field.option.default) ?? ''">
+            @if (form.get(field.name)?.hasError('pattern') || form.get(field.name)?.hasError('schema')) {
+              <mat-error [attr.data-testid]="'ui-option-' + field.key + '-error'">{{ errorText(field.option) }}</mat-error>
+            }
+            @if (field.option.description) {
+              <mat-hint>{{ field.option.description | translate }}</mat-hint>
+            }
+          </mat-form-field>
+        }
+      }
+    </section>
+  }
+</div>

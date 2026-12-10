@@ -12,3 +12,21 @@ databaseChangeLog:
               ALTER TABLE stm_log DROP CONSTRAINT IF EXISTS stm_log_fk_taskid;
               ALTER TABLE stm_log DROP CONSTRAINT IF EXISTS stm_log_fk_terid;
               ALTER TABLE stm_log DROP CONSTRAINT IF EXISTS stm_log_fk_userid;
+  - changeSet:
+      id: 1.3.1-task-ui-schema-column-h2
+      author: sitmun
+      dbms: h2
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_tsk_ui ADD COLUMN tui_schema text
+  - changeSet:
+      id: 1.3.1-task-ui-schema-print-map-h2
+      author: sitmun
+      dbms: h2
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","logo","legend"]},"$defs":{"reference":{"type":"object","additionalProperties":false,"required":["sitmunRef"],"properties":{"sitmunRef":{"type":"string"}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-print"},"logo":{"title":"entity.task.option.logo","description":"entity.task.option.logo.hint","x-sitmun-types":["string","null","sitmun"],"x-sitmun-refs":["application.logo"],"default":"assets/logos/logo_orange.png","oneOf":[{"title":"entity.task.option.logo.url","description":"entity.task.option.logo.url.hint","type":"string","pattern":"^(https?://\\S+|[^\\s:]+)$"},{"title":"entity.task.option.logo.none","description":"entity.task.option.logo.none.hint","type":"null"},{"title":"entity.task.option.logo.application","description":"entity.task.option.logo.application.hint","$ref":"#/$defs/reference"}]},"legend":{"title":"entity.task.option.legend","description":"entity.task.option.legend.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"properties":{"orientation":{"title":"entity.task.option.legend.orientation","description":"entity.task.option.legend.orientation.hint","enum":["portrait","landscape"],"default":"portrait"}}}}}'
+              WHERE tui_name = 'sitna.printMap' AND tui_schema IS NULL
