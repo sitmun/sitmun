@@ -16,3 +16,17 @@ When a layer reaches a user through several permissions, the highest level wins.
 | Proxy | A WFS `Transaction` on the layer path `/proxy/{app}/{territory}/WFS/{service}/{layer}` is refused unless a role of the user in that application and territory reaches the layer with `readWrite`. A `Transaction` on the service path is refused for everyone, as before | `ServiceResourceAccessValidator`, `OgcLayerAccess.allowCartography` |
 | Profile | A layer the user reaches with `readWrite` has `"editable": true`. Others omit the key | `AuthorizationService.buildProfile`, `ProfileMapper.completeLayers` |
 | Viewer | WFS Edit lists, selects and shows the edit toggle only for loaded profile layers marked `editable`. This is feedback only: the proxy is the boundary | `wfs-edit-control.handler.ts` |
+
+## Field settings
+
+A layer's `INFO` rows (**Feature information** in the admin) also govern its fields. Each row's `options` JSON may hold:
+
+| Key | Meaning | Enforced by |
+|---|---|---|
+| `show` | GetFeatureInfo, WFS Query and WFS Edit show the field. Display only: GetFeature is not filtered | viewer |
+| `edit` | WFS Edit lets the user change it; a shown field without it is read only | proxy, viewer |
+| `required` | an insert must give a value, and an update may not empty it | proxy |
+| `default` | a value or system variable such as `#{USER_NAME}`, written by the proxy; the user may not set it | proxy |
+| `setOn` | `create` (insert only) or `createAndUpdate` | proxy |
+
+A layer with no `INFO` rows has no field rules. On a layer with rules, the proxy reads the feature type's namespace and geometry names from DescribeFeatureType (trying WFS 2.0.0, 1.1.0, then 1.0.0) and refuses a `Transaction` whose names do not resolve to that namespace and a listed field or a geometry, or when the schema cannot be read. The profile sends `show`, `edit` and `required`; `default` and `setOn` stay on the server. Sources: `TransactionFieldPolicy`, `TransactionFields`, `ProfileMapper.mapFeatureInfoFields`, `wfs-edit-control.handler.ts`, `wfs-query-control.handler.ts`, `feature-info-fields.ts`.

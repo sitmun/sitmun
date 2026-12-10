@@ -230,6 +230,11 @@ test.describe('Layer field settings', () => {
     const dialog = page.locator('.tc-ctl-wfsquery-dialog');
     const attribute = dialog.locator('select').filter({ has: page.locator('option[value="code"]') }).first();
     await expect(attribute).toBeAttached({ timeout: 30_000 });
+    // A headless screenshot cannot catch a native dropdown open; draw the select as a list box instead.
+    await attribute.evaluate((select: HTMLSelectElement) => {
+      select.size = select.options.length;
+      select.style.height = 'auto';
+    });
     await shot(dialog.locator('.tc-modal-window'), testInfo, 'wfs-query-field-settings');
     const options = await attribute.locator('option[value]:not([value=""])').evaluateAll((items) =>
       items.map((item) => ({ value: (item as HTMLOptionElement).value, text: (item.textContent ?? '').trim() })),
