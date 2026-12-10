@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Pattern;
 import java.io.Serializable;
 import java.util.Objects;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import org.sitmun.domain.role.Role;
 import org.springframework.data.domain.Persistable;
 
@@ -31,12 +33,14 @@ public class CartographyPermissionRole implements Persistable<CartographyPermiss
   @MapsId("permissionId")
   @ManyToOne(optional = false)
   @JoinColumn(name = "RGG_GGIID", foreignKey = @ForeignKey(name = "STM_RGG_FK_GGI"))
+  @OnDelete(action = OnDeleteAction.CASCADE)
   @NotNull
   private CartographyPermission permission;
 
   @MapsId("roleId")
   @ManyToOne(optional = false)
   @JoinColumn(name = "RGG_ROLEID", foreignKey = @ForeignKey(name = "STM_RGG_FK_ROL"))
+  @OnDelete(action = OnDeleteAction.CASCADE)
   @NotNull
   private Role role;
 
@@ -94,10 +98,10 @@ public class CartographyPermissionRole implements Persistable<CartographyPermiss
   @EqualsAndHashCode
   public static class Key implements Serializable {
 
-    @Column(name = "RGG_GGIID")
+    @Column(name = "RGG_GGIID", nullable = false)
     private Integer permissionId;
 
-    @Column(name = "RGG_ROLEID")
+    @Column(name = "RGG_ROLEID", nullable = false)
     private Integer roleId;
 
     @Override
