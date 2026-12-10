@@ -255,14 +255,17 @@ export class LayersPermitsFormComponent extends BaseFormComponent<CartographyGro
           'common.form.description',
           'roleDescription'
         ),
-        this.utils.getSelectColumnDef<{ value: CartographyAccess; description: string }, string>(
-          'entity.permissionGroup.access',
-          'access',
-          true,
-          () => this.accessOptions().map((option) => option.description),
-          () => this.accessOptions(),
-          'value',
-          'description'
+        Object.assign(
+          this.utils.getSelectColumnDef<{ value: CartographyAccess; description: string }, string>(
+            'entity.permissionGroup.access',
+            'access',
+            true,
+            () => this.accessOptions().map((option) => option.description),
+            () => this.accessOptions(),
+            'value',
+            'description'
+          ),
+          { minWidth: 180 }
         ),
         this.utils.getStatusColumnDef(),
       ])
