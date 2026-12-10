@@ -9,6 +9,7 @@ import {
   API,
   addLeaf,
   profile,
+  removeAccess,
   seedLayer,
   setAccess,
   TYPE_NAME,
@@ -41,7 +42,7 @@ function insert(feature: string, extraNamespaces = `xmlns:app="${NAMESPACE}"`): 
 }
 
 function update(property: string, value: string): string {
-  return `<wfs:Transaction service="WFS" version="2.0.0" ${WFS} xmlns:app="${NAMESPACE}"><wfs:Update typeName="app:${TYPE_NAME}"><wfs:Property><wfs:ValueReference>${property}</wfs:ValueReference><wfs:Value>${value}</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="${TYPE_NAME}.1"/></fes:Filter></wfs:Update></wfs:Transaction>`;
+  return `<wfs:Transaction service="WFS" version="2.0.0" ${WFS} xmlns:app="${NAMESPACE}"><wfs:Update typeName="${TYPE_NAME}" xmlns="${NAMESPACE}"><wfs:Property><wfs:ValueReference>${property}</wfs:ValueReference><wfs:Value>${value}</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="${TYPE_NAME}.1"/></fes:Filter></wfs:Update></wfs:Transaction>`;
 }
 
 async function addFields(admin: APIRequestContext, cartography: number): Promise<void> {
@@ -89,6 +90,7 @@ test.describe('Layer field settings', () => {
 
   test.afterAll(async () => {
     if (seed) {
+      await removeAccess(admin, seed);
       const remove = (path: string) => admin.delete(`/backend/api/${path}`, { headers: ADMIN }).catch(() => undefined);
       await remove(`tree-nodes/${seed.node}`);
       await remove(`tree-nodes/${seed.readOnly.node}`);
@@ -127,7 +129,8 @@ test.describe('Layer field settings', () => {
     try {
       const { username } = await readViewerCredentials();
       const token = await viewerSession(viewer);
-      const feature = (body: string) => `<app:${TYPE_NAME}>${body}</app:${TYPE_NAME}>`;
+      // The layer name has no prefix, so the feature type is in the default namespace.
+      const feature = (body: string) => `<${TYPE_NAME} xmlns="${NAMESPACE}">${body}</${TYPE_NAME}>`;
 
       const before = await upstreamTransactions(viewer);
       expect(await post(viewer, token, seed!, insert(feature('<app:code>E2E-3</app:code>')))).toBe(200);
@@ -143,13 +146,13 @@ test.describe('Layer field settings', () => {
       // The proxy writes secret; the user may not.
       expect(await post(viewer, token, seed!, insert(feature('<app:code>E2E-5</app:code><app:secret>me</app:secret>')))).toBe(403);
       // Names must resolve to the feature type's namespace.
-      expect(await post(viewer, token, seed!, insert(`<app:${TYPE_NAME}><code>E2E-6</code></app:${TYPE_NAME}>`))).toBe(403);
+      expect(await post(viewer, token, seed!, insert(feature('<code xmlns="">E2E-6</code>')))).toBe(403);
       expect(
         await post(
           viewer,
           token,
           seed!,
-          insert(`<app:${TYPE_NAME}><x:code>E2E-7</x:code></app:${TYPE_NAME}>`, `xmlns:app="${NAMESPACE}" xmlns:x="urn:other"`),
+          insert(feature('<x:code>E2E-7</x:code>'), `xmlns:app="${NAMESPACE}" xmlns:x="urn:other"`),
         ),
       ).toBe(403);
       // A field the layer does not list.
@@ -171,7 +174,7 @@ test.describe('Layer field settings', () => {
 
       expect(await post(viewer, token, seed!, update('app:place', 'moved'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:secret', 'me'))).toBe(403);
-      expect(await post(viewer, token, seed!, update('code', 'E2E-10'))).toBe(403);
+      expect(await post(viewer, token, seed!, update('none:code', 'E2E-10'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:code/app:part', 'E2E-11'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:code', ''))).toBe(403);
       expect(await upstreamTransactions(viewer)).toBe(before + 1);
