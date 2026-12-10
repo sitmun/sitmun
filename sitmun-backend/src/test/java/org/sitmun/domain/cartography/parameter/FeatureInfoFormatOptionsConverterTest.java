@@ -90,4 +90,32 @@ class FeatureInfoFormatOptionsConverterTest {
     assertThat(converter.convertToDatabaseColumn(options))
         .isEqualTo("{\"fractionDigits\":1,\"width\":12}");
   }
+
+  @Test
+  @DisplayName("field settings keep true flags, the default and set on; a blank default is dropped")
+  void fieldSettingsRoundTrip() {
+    FeatureInfoFormatOptions options = new FeatureInfoFormatOptions();
+    options.setShow(true);
+    options.setEdit(false);
+    options.setRequired(true);
+    options.setDefaultValue("#{USER_NAME}");
+    options.setSetOn("create");
+
+    String json = converter.convertToDatabaseColumn(options);
+
+    assertThat(json)
+        .contains("\"show\":true")
+        .contains("\"required\":true")
+        .contains("\"default\":\"#{USER_NAME}\"")
+        .contains("\"setOn\":\"create\"")
+        .doesNotContain("edit");
+    FeatureInfoFormatOptions read = converter.convertToEntityAttribute(json);
+    assertThat(read.getDefaultValue()).isEqualTo("#{USER_NAME}");
+    assertThat(read.getEdit()).isNull();
+
+    FeatureInfoFormatOptions blank = new FeatureInfoFormatOptions();
+    blank.setDefaultValue("  ");
+    blank.setSetOn("create");
+    assertThat(converter.convertToDatabaseColumn(blank)).isNull();
+  }
 }

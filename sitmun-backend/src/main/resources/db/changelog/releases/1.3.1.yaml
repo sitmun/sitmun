@@ -966,3 +966,17 @@ databaseChangeLog:
               WHERE tui_name = 'sitna.featureInfo' AND tui_schema IS NULL;
               UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}')
               WHERE tui_name = 'sitna.multiFeatureInfo' AND tui_schema IS NULL;
+  - changeSet:
+      id: 1.3.1-layer-field-settings-show
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >
+        Feature information fields declare show. Every existing INFO row is shown, as before
+        1.3.1; edit is not written, so no field is editable until an administrator ticks it.
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_par_gi SET pgi_options = '{"show":true,' || SUBSTR(pgi_options, 2)
+              WHERE pgi_type = 'INFO' AND pgi_options LIKE '{"%' AND pgi_options NOT LIKE '%"show":%';
+              UPDATE stm_par_gi SET pgi_options = '{"show":true}'
+              WHERE pgi_type = 'INFO' AND pgi_options IS NULL;

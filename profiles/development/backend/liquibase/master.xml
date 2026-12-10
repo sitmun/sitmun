@@ -24,4 +24,5 @@
   <include file="changelog/86_dev_setup_language_configured.sql" relativeToChangelogFile="true"/>
   <include file="changelog/87_dev_data_loader_suggestions.yaml" relativeToChangelogFile="true"/>
   <include file="changelog/14_update_sequences.sql" relativeToChangelogFile="true"/>
+  <include file="releases/1.3.1.yaml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
