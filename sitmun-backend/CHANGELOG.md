@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Services**: The supported SRS list accepts OGC URNs such as `urn:ogc:def:crs:EPSG::25831`, as WFS 2.0 capabilities give them, besides codes such as `EPSG:25831`. A URN without a code is still refused.
 - **Translations**: Deleting a translatable entity, such as a layer, layer style, task or tree, deletes its translations, including those of the styles, parameters and nodes deleted with it. They stayed in `STM_TRANSLATION`. `1.3.1-orphan-translations` deletes the ones earlier deletes left behind.
 - **Translations**: Translating an entity outside a `?lang=` request no longer fails when a row of an entity with a longer name, such as `CartographyStyle` for `Cartography`, has the same id.
 - **Layer styles**: A style a tree node uses can no longer be moved to another layer or unlinked from its own. `PATCH /api/cartography-styles/{id}` with a new `cartography`, and `PUT` or `DELETE` on `/api/cartography-styles/{id}/cartography`, answer 422 and keep the style. A style no node uses still moves, but the link routes now refuse a name the new layer already has, as `PATCH` does ([#502](https://github.com/sitmun/sitmun/issues/502)).

@@ -43,6 +43,33 @@ class SpatialReferenceSystemTest extends BaseTest {
   }
 
   @Test
+  @DisplayName("POST stores the OGC URN a WFS 2.0 capabilities document lists")
+  @WithMockUser(roles = "ADMIN")
+  void postStoresOgcUrn() throws Exception {
+    mvc.perform(
+            post(URIConstants.SERVICES_URI)
+                .contentType(APPLICATION_JSON)
+                .content(
+                    serviceFixture(
+                        "urn:ogc:def:crs:EPSG::25831", "urn:ogc:def:crs:EPSG:6.18.3:3857")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.supportedSRS[0]").value("urn:ogc:def:crs:EPSG::25831"))
+        .andExpect(jsonPath("$.supportedSRS[1]").value("urn:ogc:def:crs:EPSG:6.18.3:3857"));
+  }
+
+  @Test
+  @DisplayName("POST rejects an OGC URN without a code")
+  @WithMockUser(roles = "ADMIN")
+  void postRejectsOgcUrnWithoutCode() throws Exception {
+    mvc.perform(
+            post(URIConstants.SERVICES_URI)
+                .contentType(APPLICATION_JSON)
+                .content(serviceFixture("urn:ogc:def:crs:EPSG::")))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("supportedSRS"));
+  }
+
+  @Test
   @DisplayName("POST stores two EPSG codes")
   @WithMockUser(roles = "ADMIN")
   void postStoresTwoEpsgCodes() throws Exception {
