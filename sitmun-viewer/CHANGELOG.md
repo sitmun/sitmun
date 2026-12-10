@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- **Multi Feature Info**: A task's stored `modes` now goes over the default modes, so a mode it leaves out keeps the viewer default. Before, the stored `modes` replaced the defaults whole.
 - **Print**: The `sitna.printMap` defaults in `app-config.json` no longer set `legend: {visible: true}`. SITNA 4.10 never reads `legend.visible`, so printing is unchanged. The remaining defaults, `div` and `logo`, are the `default` values the admin shows for the control, and a backend test keeps the two in step.
 - **i18n**: The skipped background map warning quotes its title with “…” in English and « … » in French.
 - **Build**: Error-panel entry ids are `uuid` v4 instead of a timestamp plus `Math.random`.
