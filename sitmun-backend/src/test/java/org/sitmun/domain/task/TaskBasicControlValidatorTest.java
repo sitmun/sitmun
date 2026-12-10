@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.sitmun.authorization.client.service.support.BasicParameterValueConverter;
 import org.sitmun.domain.task.type.TaskType;
 import org.sitmun.domain.task.ui.TaskUI;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
@@ -24,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 class TaskBasicControlValidatorTest {
 
   private final TaskBasicControlValidator validator =
-      new TaskBasicControlValidator(new TaskUiOptionsChecker(new BasicParameterValueConverter()));
+      new TaskBasicControlValidator(new TaskUiOptionsChecker());
 
   private static Map<String, Object> printMapSchema() throws IOException {
     try (InputStream in =

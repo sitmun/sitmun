@@ -45,6 +45,22 @@
             }
           </mat-form-field>
         }
+        @case ('boolean') {
+          <mat-form-field appearance="outline" class="half">
+            <mat-label>{{ label(field) | translate }}</mat-label>
+            <mat-select [attr.data-testid]="'ui-option-' + field.key" [formControlName]="field.name">
+              @if (field.option.default === undefined) {
+                <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
+              }
+              @for (value of booleans; track value) {
+                <mat-option [value]="value">{{ booleanLabel(field, value) }}</mat-option>
+              }
+            </mat-select>
+            @if (field.option.description) {
+              <mat-hint>{{ field.option.description | translate }}</mat-hint>
+            }
+          </mat-form-field>
+        }
         @case ('choice') {
           <fieldset class="ui-option-choice" [formGroupName]="field.name">
             <legend>{{ label(field) | translate }}</legend>
@@ -120,11 +136,12 @@
           </fieldset>
         }
         @default {
-          <!-- text: a string option; raw: stored text of a type with no field of its own -->
+          <!-- text: a string option; number: its text; raw: stored text of a type with no field of its own -->
           <mat-form-field appearance="outline" class="full">
             <mat-label>{{ label(field) | translate }}</mat-label>
             <input matInput type="text" [formControlName]="field.name" [errorStateMatcher]="matcher"
               [attr.data-testid]="'ui-option-' + field.key"
+              [attr.inputmode]="field.kind === 'number' ? 'decimal' : null"
               [placeholder]="$any(field.option.default) ?? ''">
             @if (form.get(field.name)?.hasError('pattern') || form.get(field.name)?.hasError('schema')) {
               <mat-error [attr.data-testid]="'ui-option-' + field.key + '-error'">{{ errorText(field.option) }}</mat-error>

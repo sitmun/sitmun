@@ -62,6 +62,21 @@ SITNA 4.10 documents only `ControlOptions.div` for these controls (`TC/Cfg.js`, 
 | `sitna.share` | `tc-slot-share` |
 | `sitna.workLayerManager` | `tc-slot-wlm` |
 
+## Controls with boolean and number options
+
+These schemas declare `div` with the control's default, plus the options below. A `default` comes from `controlDefaults`; an option with none there has none in the schema, and the admin offers **Not set** for it.
+
+| Control | Option | Row type | Accepted values |
+|---|---|---|---|
+| `sitna.coordinates` | `showGeo` | `boolean` | `true`, `false`; no default |
+| `sitna.layerCatalog` | `enableSearch` | `boolean` | default `true` |
+| `sitna.download` | `deselectableTabs` | `boolean` | default `false` |
+| `sitna.geolocation` | `displayElevation` | `boolean` | default `true` |
+| `sitna.offlineMapMaker` | `offlineMapHintDiv` | `string` | an element id, as `div`; no default |
+| `sitna.offlineMapMaker` | `averageTileSize` | `number` | 1 or more; no default |
+
+A `boolean` or `number` row stores its value as JSON text (`"false"`, `"31000"`). The checker reads the whole text as JSON, so `yes` is not a boolean and `12kb` not a number; the admin reads it the same way. The admin shows a boolean as a Yes/No select and a number as a text field.
+
 The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
 
 An option's `default` is the value used when the task stores none. The admin shows it and never stores it:

@@ -16,6 +16,8 @@ import { MaterialModule } from '@app/material-module';
 const GENERIC_ERROR = 'entity.task.option.error';
 const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
 const DEFAULT_CHOICE = 'entity.task.option.defaultChoice';
+const YES = 'entity.task.option.yes';
+const NO = 'entity.task.option.no';
 
 /**
  * Fields generated from a UI control's options schema. The task form owns `form` (its `options`
@@ -34,6 +36,7 @@ export class TaskUiOptionsComponent {
   @Input({ required: true }) form!: FormGroup;
 
   readonly matcher = new OptionErrorStateMatcher();
+  readonly booleans = [true, false];
 
   constructor(private readonly translate: TranslateService) {}
 
@@ -49,6 +52,12 @@ export class TaskUiOptionsComponent {
   /** A select value's name; the schema `default`, used when the task stores none, says so. */
   valueLabel(field: OptionField, value: unknown): string {
     const name = this.translate.instant(`${this.label(field)}.${String(value)}`);
+    return value === field.option.default ? this.translate.instant(DEFAULT_CHOICE, { value: name }) : name;
+  }
+
+  /** Yes or No; the schema `default` says so, as for a select. */
+  booleanLabel(field: OptionField, value: boolean): string {
+    const name = this.translate.instant(value ? YES : NO);
     return value === field.option.default ? this.translate.instant(DEFAULT_CHOICE, { value: name }) : name;
   }
 

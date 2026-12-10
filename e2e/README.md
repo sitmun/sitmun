@@ -45,7 +45,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/task-query-test.spec.ts` | SQL query task **Probar** and **Formatear**: save-first state, bound values, paging, errors | |
 | `forms/task-query-test-api.spec.ts` | SQL query test API: binding, saved command only, admin only, truncation | |
 | `forms/mia-form.spec.ts` | More Info Advanced **Details**, parameters, child mapping, and render | |
-| `forms/task-basic-ui-schema.spec.ts` | Basic task on `sitna.printMap`: fields generated from `TUI_SCHEMA`, **Not sent to the viewer** list blocking Save, rows saved in 1.3.0 format; `sitna.scaleBar` gets an **Element id** field alone; read-only **Options schema** tab; a control without a schema keeps **Parameters**. Fixture `40_task_ui_schema_e2e.yaml`. Attaches `-before`/`-after` screenshots | |
+| `forms/task-basic-ui-schema.spec.ts` | Basic task on `sitna.printMap`: fields generated from `TUI_SCHEMA`, **Not sent to the viewer** list blocking Save, rows saved in 1.3.0 format; `sitna.scaleBar` gets an **Element id** field alone; `sitna.layerCatalog` saves a boolean row from a Yes/No select and `sitna.offlineMapMaker` a checked number row; read-only **Options schema** tab; a control without a schema keeps **Parameters**. Fixture `40_task_ui_schema_e2e.yaml`. Attaches `-before`/`-after` screenshots | |
 | `forms/mia-unsaved-parameters.spec.ts` | An unsaved parameter row can be mapped and saves in one step | [#373](https://github.com/sitmun/sitmun/issues/373) |
 | `forms/template-execute-child.spec.ts` | Plantilla preview and `execute-child` work without `appId` and `terId` | |
 | `forms/template-nested-preview.spec.ts` | Nested Plantilla A→B preview, including the child's Catalan literal | |

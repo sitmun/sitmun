@@ -51,6 +51,10 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
   switch (field.kind) {
     case 'text':
       return new FormControl(startValue(field.option, value) as string, { nonNullable: true, validators: textValidators(field.option, schema, field.name) });
+    case 'boolean':
+      return new FormControl(startValue(field.option, value), { nonNullable: true });
+    case 'number':
+      return new FormControl((value as string | undefined) ?? numberText(field.option.default), { nonNullable: true, validators: numberValidators(schema, field.name) });
     case 'raw':
       // Stored text of a type the editor has no field for; the backend checks it on save.
       return new FormControl((value as string) ?? '', { nonNullable: true });
@@ -93,8 +97,11 @@ function startValue(option: OptionSchema, value: unknown): unknown {
  * so a task left on, or set back to, a default follows the viewer's default.
  */
 function withoutDefaults(field: OptionField, value: unknown): unknown {
-  if (field.kind === 'enum' || field.kind === 'text') {
+  if (field.kind === 'enum' || field.kind === 'text' || field.kind === 'boolean') {
     return value === field.option.default ? '' : value;
+  }
+  if (field.kind === 'number') {
+    return value === numberText(field.option.default) ? '' : value;
   }
   if (field.kind === 'group') {
     const out = { ...(value as Record<string, unknown>) };
@@ -122,6 +129,27 @@ function textValidators(option: OptionSchema, schema: UiOptionsSchema, name: str
     return checkValue(schema, name, value) ? { schema: true } : null;
   };
   return [...patternValidators(option), schemaValidator];
+}
+
+function numberText(value: unknown): string {
+  return typeof value === 'number' ? String(value) : '';
+}
+
+/** The text must read as a JSON number, as the stored row is read, and meet the option's schema. */
+function numberValidators(schema: UiOptionsSchema, name: string): ValidatorFn[] {
+  return [(control): ValidationErrors | null => {
+    const text = String(control.value ?? '').trim();
+    if (text === '') {
+      return null;
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      return { schema: true };
+    }
+    return typeof value !== 'number' || checkValue(schema, name, value) ? { schema: true } : null;
+  }];
 }
 
 /** Applies validators to the text of a oneOf option only while its text branch is chosen. */

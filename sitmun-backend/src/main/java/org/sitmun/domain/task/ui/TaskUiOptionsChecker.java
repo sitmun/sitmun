@@ -18,9 +18,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.sitmun.authorization.client.service.support.BasicParameterValueConverter;
 import org.sitmun.authorization.client.service.support.BasicParameterValueType;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -55,7 +55,6 @@ public class TaskUiOptionsChecker {
   private static final String REFS = "x-sitmun-refs";
   private static final String SITMUN_REF = "sitmunRef";
 
-  private final BasicParameterValueConverter converter;
   private final ObjectMapper mapper = new ObjectMapper();
   private final SchemaRegistry registry =
       SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
@@ -63,8 +62,7 @@ public class TaskUiOptionsChecker {
   private final Map<JsonNode, Schema> compiled = new ConcurrentHashMap<>();
   private final Map<JsonNode, List<String>> metaChecked = new ConcurrentHashMap<>();
 
-  public TaskUiOptionsChecker(BasicParameterValueConverter converter) {
-    this.converter = converter;
+  public TaskUiOptionsChecker() {
     try (InputStream in = TaskUiOptionsChecker.class.getResourceAsStream(META_SCHEMA)) {
       if (in == null) {
         throw new IllegalStateException("Missing " + META_SCHEMA);
@@ -126,10 +124,7 @@ public class TaskUiOptionsChecker {
     if (valueType == null || (raw != null && !(raw instanceof String))) {
       return problem(index, name, "has a value of the wrong kind");
     }
-    Object value =
-        valueType == BasicParameterValueType.NULL
-            ? null
-            : converter.convert(valueType, (String) raw);
+    Object value = read(valueType, (String) raw);
     if (value == null && valueType != BasicParameterValueType.NULL) {
       return problem(index, name, "has a value that is not a valid " + type);
     }
@@ -146,6 +141,35 @@ public class TaskUiOptionsChecker {
       return problem(index, name, "has an invalid value: " + errors.get(0).getMessage());
     }
     return new RowResult(index, name, value, reference, null);
+  }
+
+  /**
+   * The row's value read by its row type, or null when it does not read as that type. Values other
+   * than text are JSON, read whole, so {@code "yes"} is not a boolean and {@code "12kb"} not a
+   * number; the admin reads them the same way ({@code convertRow} in task-ui-options.ts).
+   */
+  private @Nullable Object read(BasicParameterValueType type, @Nullable String raw) {
+    if (type == BasicParameterValueType.NULL || raw == null) {
+      return null;
+    }
+    if (type == BasicParameterValueType.STRING) {
+      return raw;
+    }
+    Object value;
+    try {
+      value = mapper.readValue(raw, Object.class);
+    } catch (JacksonException e) {
+      return null;
+    }
+    boolean matches =
+        switch (type) {
+          case NUMBER -> value instanceof Number;
+          case BOOLEAN -> value instanceof Boolean;
+          case ARRAY -> value instanceof List;
+          case OBJECT, SITMUN -> value instanceof Map;
+          case STRING, NULL -> false;
+        };
+    return matches ? value : null;
   }
 
   /** The option's subschema, with the shared {@code $defs} so local references resolve. */

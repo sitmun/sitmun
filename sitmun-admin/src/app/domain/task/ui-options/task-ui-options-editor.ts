@@ -11,6 +11,9 @@ import {
 /** How an option is edited, chosen from its schema keywords. */
 export type OptionField =
   | { kind: 'text'; name: string; option: OptionSchema; key: string }
+  | { kind: 'boolean'; name: string; option: OptionSchema; key: string }
+  /** Holds the typed text; the row stores it once it reads as a JSON number. */
+  | { kind: 'number'; name: string; option: OptionSchema; key: string }
   | { kind: 'enum'; name: string; option: OptionSchema; key: string; values: unknown[] }
   | { kind: 'choice'; name: string; option: OptionSchema; key: string; choices: Choice[] }
   | { kind: 'group'; name: string; option: OptionSchema; key: string; fields: OptionField[] }
@@ -171,6 +174,12 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
   if (option.type === 'string') {
     return { kind: 'text', name, option, key };
   }
+  if (option.type === 'boolean') {
+    return { kind: 'boolean', name, option, key };
+  }
+  if (option.type === 'number' || option.type === 'integer') {
+    return { kind: 'number', name, option, key };
+  }
   return { kind: 'raw', name, option, key, rowType: option['x-sitmun-types']?.[0] ?? 'string' };
 }
 
@@ -181,6 +190,10 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       return typeof value === 'string' ? value : undefined;
     case 'enum':
       return field.values.includes(value) ? value : undefined;
+    case 'boolean':
+      return typeof value === 'boolean' ? value : undefined;
+    case 'number':
+      return typeof value === 'number' ? row.value : undefined;
     case 'raw':
       return row.value ?? '';
     case 'choice': {
@@ -216,6 +229,10 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
       return typeof state === 'string'
         ? { name, type: 'string', value: state }
         : { name, type: typeof state, value: JSON.stringify(state) };
+    case 'boolean':
+      return typeof state === 'boolean' ? { name, type: 'boolean', value: String(state) } : null;
+    case 'number':
+      return typeof state === 'string' && state.trim() !== '' ? { name, type: 'number', value: state.trim() } : null;
     case 'raw':
       return typeof state === 'string' && state !== '' ? { name, type: field.rowType, value: state } : null;
     case 'choice': {

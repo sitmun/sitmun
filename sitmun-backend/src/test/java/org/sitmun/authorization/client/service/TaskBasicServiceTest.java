@@ -32,7 +32,7 @@ class TaskBasicServiceTest {
       new TaskBasicService(
           new TaskParameterProcessor(mock(SystemVariableResolver.class)),
           converter,
-          new TaskUiOptionsChecker(converter));
+          new TaskUiOptionsChecker());
 
   private static Map<String, Object> printMapSchema() throws IOException {
     try (InputStream in =

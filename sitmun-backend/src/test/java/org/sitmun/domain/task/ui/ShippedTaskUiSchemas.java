@@ -23,6 +23,15 @@ final class ShippedTaskUiSchemas {
           "sitna.share",
           "sitna.workLayerManager");
 
+  /** Controls whose options beyond {@code div} are booleans, numbers or element ids. */
+  static final List<String> BOOLEAN_NUMBER =
+      List.of(
+          "sitna.coordinates",
+          "sitna.layerCatalog",
+          "sitna.download",
+          "sitna.geolocation",
+          "sitna.offlineMapMaker");
+
   private ShippedTaskUiSchemas() {}
 
   static Stream<String> divOnly() {
@@ -30,6 +39,7 @@ final class ShippedTaskUiSchemas {
   }
 
   static Stream<String> all() {
-    return Stream.concat(Stream.of(PRINT_MAP), DIV_ONLY.stream());
+    return Stream.of(Stream.of(PRINT_MAP), DIV_ONLY.stream(), BOOLEAN_NUMBER.stream())
+        .flatMap(s -> s);
   }
 }

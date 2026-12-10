@@ -818,3 +818,39 @@ databaseChangeLog:
               WHERE tui_name = 'sitna.share' AND tui_schema IS NULL;
               UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wlm"}}}')
               WHERE tui_name = 'sitna.workLayerManager' AND tui_schema IS NULL;
+  - changeSet:
+      id: 1.3.1-task-ui-schema-boolean-number-postgresql
+      author: sitmun
+      dbms: postgresql
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","showGeo"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-coordinates"},"showGeo":{"title":"entity.task.option.showGeo","description":"entity.task.option.showGeo.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}'
+              WHERE tui_name = 'sitna.coordinates' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableSearch"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-toc"},"enableSearch":{"title":"entity.task.option.enableSearch","description":"entity.task.option.enableSearch.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}'
+              WHERE tui_name = 'sitna.layerCatalog' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","deselectableTabs"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-download"},"deselectableTabs":{"title":"entity.task.option.deselectableTabs","description":"entity.task.option.deselectableTabs.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false}}}'
+              WHERE tui_name = 'sitna.download' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-geolocation"},"displayElevation":{"title":"entity.task.option.geolocation.displayElevation","description":"entity.task.option.geolocation.displayElevation.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}'
+              WHERE tui_name = 'sitna.geolocation' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","offlineMapHintDiv","averageTileSize"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-offline"},"offlineMapHintDiv":{"title":"entity.task.option.offlineMapHintDiv","description":"entity.task.option.offlineMapHintDiv.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$"},"averageTileSize":{"title":"entity.task.option.averageTileSize","description":"entity.task.option.averageTileSize.hint","x-sitmun-types":["number"],"type":"number","minimum":1}}}'
+              WHERE tui_name = 'sitna.offlineMapMaker' AND tui_schema IS NULL;
+  - changeSet:
+      id: 1.3.1-task-ui-schema-boolean-number-oracle
+      author: sitmun
+      dbms: oracle
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","showGeo"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-coordinates"},"showGeo":{"title":"entity.task.option.showGeo","description":"entity.task.option.showGeo.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}')
+              WHERE tui_name = 'sitna.coordinates' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableSearch"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-toc"},"enableSearch":{"title":"entity.task.option.enableSearch","description":"entity.task.option.enableSearch.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}')
+              WHERE tui_name = 'sitna.layerCatalog' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","deselectableTabs"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-download"},"deselectableTabs":{"title":"entity.task.option.deselectableTabs","description":"entity.task.option.deselectableTabs.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false}}}')
+              WHERE tui_name = 'sitna.download' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-geolocation"},"displayElevation":{"title":"entity.task.option.geolocation.displayElevation","description":"entity.task.option.geolocation.displayElevation.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}')
+              WHERE tui_name = 'sitna.geolocation' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","offlineMapHintDiv","averageTileSize"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-offline"},"offlineMapHintDiv":{"title":"entity.task.option.offlineMapHintDiv","description":"entity.task.option.offlineMapHintDiv.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$"},"averageTileSize":{"title":"entity.task.option.averageTileSize","description":"entity.task.option.averageTileSize.hint","x-sitmun-types":["number"],"type":"number","minimum":1}}}')
+              WHERE tui_name = 'sitna.offlineMapMaker' AND tui_schema IS NULL;

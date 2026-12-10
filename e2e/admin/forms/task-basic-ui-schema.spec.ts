@@ -10,6 +10,9 @@ const STORED_ROWS_TASK_ID = 9040;
 const DATA_LOADER_TASK_ID = 5;
 // Seeded basic task on sitna.scaleBar, a control whose only option is div.
 const SCALE_BAR_TASK_ID = 22;
+// Seeded basic tasks on sitna.layerCatalog (boolean enableSearch) and sitna.offlineMapMaker (number averageTileSize).
+const LAYER_CATALOG_TASK_ID = 11;
+const OFFLINE_MAP_TASK_ID = 17;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
 
@@ -26,6 +29,15 @@ async function storedRows(request: APIRequestContext, taskId: number): Promise<u
   expect(get.ok(), await get.text()).toBeTruthy();
   const task = (await get.json()) as { properties?: { parameters?: unknown[] } };
   return task.properties?.parameters ?? [];
+}
+
+/** Puts a seeded task back to no stored options. */
+async function resetTask(request: APIRequestContext, taskId: number): Promise<void> {
+  const reset = await request.patch(`/backend/api/tasks/${taskId}`, {
+    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
+    data: { properties: null },
+  });
+  expect(reset.ok(), await reset.text()).toBeTruthy();
 }
 
 test.describe('Basic task options declared by the UI control', () => {
@@ -133,11 +145,53 @@ test.describe('Basic task options declared by the UI control', () => {
       { name: 'div', type: 'string', value: 'scalebar' },
     ]);
 
-    const reset = await request.patch(`/backend/api/tasks/${SCALE_BAR_TASK_ID}`, {
-      headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
-      data: { properties: null },
-    });
-    expect(reset.ok(), await reset.text()).toBeTruthy();
+    await resetTask(request, SCALE_BAR_TASK_ID);
+  });
+
+  test('a boolean option is a Yes/No select that stores a boolean row', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(LAYER_CATALOG_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'boolean-option-before');
+
+    await page.getByRole('tab', { name: /^Layer Catalog/ }).click();
+    const search = page.getByTestId('ui-option-enableSearch');
+    // No row is stored: the select shows the viewer default.
+    await expect(search).toHaveText('Yes (default)');
+    await search.click();
+    await expect(page.getByRole('option', { name: /Not set/i })).toHaveCount(0);
+    await page.getByRole('option', { name: /^No$/ }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(search).toHaveText('No');
+    await shot(page, testInfo, 'boolean-option-after');
+
+    await saveUpdate(page, 'tasks', LAYER_CATALOG_TASK_ID);
+    expect(await storedRows(request, LAYER_CATALOG_TASK_ID)).toEqual([
+      { name: 'enableSearch', type: 'boolean', value: 'false' },
+    ]);
+    await resetTask(request, LAYER_CATALOG_TASK_ID);
+  });
+
+  test('a number option checks its value and stores a number row', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(OFFLINE_MAP_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await page.getByRole('tab', { name: /^Offline Map Maker/ }).click();
+
+    const size = page.getByTestId('ui-option-averageTileSize');
+    await expect(size).toHaveValue('');
+    await size.fill('big');
+    await expect(page.getByTestId('ui-option-averageTileSize-error')).toBeVisible();
+    await size.fill('0');
+    await expect(page.getByTestId('ui-option-averageTileSize-error')).toBeVisible();
+    await expect(page.getByTestId('form-save')).toBeDisabled();
+    await size.fill('50000');
+    await expect(page.getByTestId('ui-option-averageTileSize-error')).toHaveCount(0);
+    await shot(page, testInfo, 'number-option-after');
+
+    await saveUpdate(page, 'tasks', OFFLINE_MAP_TASK_ID);
+    expect(await storedRows(request, OFFLINE_MAP_TASK_ID)).toEqual([
+      { name: 'averageTileSize', type: 'number', value: '50000' },
+    ]);
+    await resetTask(request, OFFLINE_MAP_TASK_ID);
   });
 
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {

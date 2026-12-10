@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.sitmun.authorization.client.service.support.BasicParameterValueConverter;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -22,8 +22,7 @@ class TaskUiOptionsCheckerTest {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
-  private final TaskUiOptionsChecker checker =
-      new TaskUiOptionsChecker(new BasicParameterValueConverter());
+  private final TaskUiOptionsChecker checker = new TaskUiOptionsChecker();
 
   record Case(String reason, boolean valid, List<String> invalid, List<Map<String, Object>> rows) {}
 
@@ -31,9 +30,27 @@ class TaskUiOptionsCheckerTest {
     return read("/task-ui/sitna.printMap.schema.json", new TypeReference<>() {});
   }
 
-  static Stream<Arguments> cases() throws IOException {
-    List<Case> cases = read("/task-ui/sitna.printMap.cases.json", new TypeReference<>() {});
-    return cases.stream().map(c -> Arguments.of(c.reason(), c));
+  /**
+   * Every {@code <control>.cases.json} next to a shipped schema; the admin reads the same files.
+   */
+  static Stream<Arguments> cases() {
+    return ShippedTaskUiSchemas.all()
+        .filter(control -> exists("/task-ui/" + control + ".cases.json"))
+        .flatMap(
+            control -> {
+              try {
+                List<Case> cases =
+                    read("/task-ui/" + control + ".cases.json", new TypeReference<>() {});
+                return cases.stream()
+                    .map(c -> Arguments.of(control + ": " + c.reason(), control, c));
+              } catch (IOException e) {
+                throw new UncheckedIOException(e);
+              }
+            });
+  }
+
+  private static boolean exists(String resource) {
+    return TaskUiOptionsCheckerTest.class.getResource(resource) != null;
   }
 
   private static <T> T read(String resource, TypeReference<T> type) throws IOException {
@@ -44,9 +61,11 @@ class TaskUiOptionsCheckerTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("cases")
-  @DisplayName("printMap rows from the shared cases file")
-  void printMapCases(String reason, Case c) throws IOException {
-    List<RowResult> results = checker.check(printMapSchema(), c.rows());
+  @DisplayName("Rows from the shared cases files")
+  void sharedCases(String reason, String control, Case c) throws IOException {
+    Map<String, Object> schema =
+        read("/task-ui/" + control + ".schema.json", new TypeReference<>() {});
+    List<RowResult> results = checker.check(schema, c.rows());
 
     assertThat(results).hasSize(c.rows().size());
     List<String> rejected =
