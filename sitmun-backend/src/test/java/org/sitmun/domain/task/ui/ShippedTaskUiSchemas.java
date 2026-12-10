@@ -32,6 +32,10 @@ final class ShippedTaskUiSchemas {
           "sitna.geolocation",
           "sitna.offlineMapMaker");
 
+  /** Controls with an elevation option, {@code false}, {@code true} or {@code ElevationOptions}. */
+  static final List<String> ELEVATION =
+      List.of("sitna.measure", "sitna.drawMeasureModify", "sitna.WFSEdit");
+
   private ShippedTaskUiSchemas() {}
 
   static Stream<String> divOnly() {
@@ -39,7 +43,8 @@ final class ShippedTaskUiSchemas {
   }
 
   static Stream<String> all() {
-    return Stream.of(Stream.of(PRINT_MAP), DIV_ONLY.stream(), BOOLEAN_NUMBER.stream())
+    return Stream.of(
+            Stream.of(PRINT_MAP), DIV_ONLY.stream(), BOOLEAN_NUMBER.stream(), ELEVATION.stream())
         .flatMap(s -> s);
   }
 }

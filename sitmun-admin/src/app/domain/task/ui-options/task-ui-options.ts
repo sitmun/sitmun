@@ -102,7 +102,11 @@ export function checkValue(schema: UiOptionsSchema, name: string, value: unknown
   if (!option) {
     return 'not declared';
   }
-  const subschema = schema.$defs ? { ...option, $defs: schema.$defs } : option;
+  return checkOption(schema.$defs ? { ...option, $defs: schema.$defs } : option, value);
+}
+
+/** First error of {@code value} against a subschema, or null when it meets it. */
+export function checkOption(subschema: OptionSchema, value: unknown): string | null {
   const key = JSON.stringify(subschema);
   let validate = compiled.get(key);
   if (!validate) {

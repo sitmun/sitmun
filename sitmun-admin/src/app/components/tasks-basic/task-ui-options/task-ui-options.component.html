@@ -28,7 +28,7 @@
     <section class="ui-option">
       @switch (field.kind) {
         @case ('enum') {
-          <mat-form-field appearance="outline" class="half">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
             <mat-label>{{ label(field) | translate }}</mat-label>
             <mat-select [attr.data-testid]="'ui-option-' + field.key" [formControlName]="field.name">
               @if (field.option.default === undefined) {
@@ -46,7 +46,7 @@
           </mat-form-field>
         }
         @case ('boolean') {
-          <mat-form-field appearance="outline" class="half">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
             <mat-label>{{ label(field) | translate }}</mat-label>
             <mat-select [attr.data-testid]="'ui-option-' + field.key" [formControlName]="field.name">
               @if (field.option.default === undefined) {
@@ -79,7 +79,7 @@
                     <span class="ui-option-choice-hint">{{ hint }}</span>
                   }
                   @if (option.kind === 'text' && chosen(field) === option.key) {
-                    <mat-form-field appearance="outline" class="full ui-option-choice-text">
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full ui-option-choice-text">
                       <mat-label>{{ label(field) + '.' + option.key | translate }}</mat-label>
                       <input matInput type="text" formControlName="text" [errorStateMatcher]="matcher"
                         [attr.data-testid]="'ui-option-' + field.key + '-' + option.key">
@@ -93,6 +93,27 @@
                         <mat-error [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ 'common.error.required' | translate }}</mat-error>
                       }
                     </mat-form-field>
+                  }
+                  @if (option.kind === 'object' && chosen(field) === option.key) {
+                    <div class="ui-option-choice-fields" formGroupName="fields">
+                      @for (subField of option.fields; track subField.name) {
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
+                          <mat-label>{{ label(subField) | translate }}</mat-label>
+                          <input matInput type="text" [formControlName]="subField.name" [errorStateMatcher]="matcher"
+                            [attr.data-testid]="'ui-option-' + subField.key"
+                            [attr.inputmode]="subField.kind === 'number' ? 'decimal' : null">
+                          @if (subField.option.description) {
+                            <mat-hint>{{ subField.option.description | translate }}</mat-hint>
+                          }
+                          @if (form.get([field.name, 'fields', subField.name])?.invalid) {
+                            <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ errorText(subField.option) }}</mat-error>
+                          }
+                        </mat-form-field>
+                      }
+                      @if (form.get([field.name, 'fields'])?.hasError('required')) {
+                        <mat-error class="ui-option-choice-error" [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ 'entity.task.option.atLeastOne' | translate }}</mat-error>
+                      }
+                    </div>
                   }
                 }
               }
@@ -109,7 +130,7 @@
             </p>
             @if (field.kind === 'group') {
               @for (subField of field.fields; track subField.name) {
-                <mat-form-field appearance="outline" class="half">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
                   <mat-label>{{ label(subField) | translate }}</mat-label>
                   @if (subField.kind === 'enum') {
                     <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
@@ -137,7 +158,7 @@
         }
         @default {
           <!-- text: a string option; number: its text; raw: stored text of a type with no field of its own -->
-          <mat-form-field appearance="outline" class="full">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
             <mat-label>{{ label(field) | translate }}</mat-label>
             <input matInput type="text" [formControlName]="field.name" [errorStateMatcher]="matcher"
               [attr.data-testid]="'ui-option-' + field.key"

@@ -36,6 +36,19 @@
   gap: 16px;
 }
 
+.ui-option-choice-fields {
+  margin-left: 32px;
+  width: calc(100% - 32px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.ui-option-choice-error {
+  margin: 4px 0 8px;
+  flex-basis: 100%;
+}
+
 .ui-option-choice-hint {
   color: rgba(0, 0, 0, 0.6);
   font-size: 12px;

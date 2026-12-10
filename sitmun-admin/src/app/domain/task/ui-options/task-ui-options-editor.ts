@@ -24,11 +24,17 @@ export type Choice =
   | { kind: 'default'; key: 'default' }
   | { kind: 'text'; key: string; option: OptionSchema }
   | { kind: 'null'; key: string; option: OptionSchema }
-  | { kind: 'ref'; key: string; ref: string; description?: string };
+  | { kind: 'ref'; key: string; ref: string; description?: string }
+  /** A branch with a single enum value, such as `false`: choosing it stores that value. */
+  | { kind: 'value'; key: string; option: OptionSchema; value: unknown }
+  /** An object branch: its properties are fields, and the row stores those that are set. */
+  | { kind: 'object'; key: string; option: OptionSchema; fields: OptionField[] };
 
 export interface ChoiceState {
   choice: string;
   text: string;
+  /** Typed text of an object branch's fields, by property name. */
+  fields?: Record<string, string>;
 }
 
 /** A stored row the schema rejects and the editor cannot show: it is not sent to the viewer. */
@@ -155,6 +161,16 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
         for (const ref of option['x-sitmun-refs'] ?? []) {
           choices.push({ kind: 'ref', key: ref.split('.')[0], ref, description: branch.description });
         }
+      } else if (branch.enum?.length === 1) {
+        // A value equal to the default would repeat the Viewer default choice.
+        if (branch.enum[0] !== option.default) {
+          choices.push({ kind: 'value', key: lastSegment(branch.title) ?? String(branch.enum[0]), option: branch, value: branch.enum[0] });
+        }
+      } else if (branch.type === 'object' && branch.properties) {
+        const choiceKey = lastSegment(branch.title) ?? 'object';
+        const fields = Object.entries(branch.properties)
+          .map(([sub, subOption]) => fieldFor(sub, subOption, schema, `${key}-${choiceKey}-${sub}`));
+        choices.push({ kind: 'object', key: choiceKey, option: branch, fields });
       } else if (branch.type === 'null') {
         choices.push({ kind: 'null', key: lastSegment(branch.title) ?? 'none', option: branch });
       } else if (branch.type === 'string') {
@@ -202,6 +218,25 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
         const choice = field.choices.find((c) => c.kind === 'ref' && c.ref === ref);
         return choice ? { choice: choice.key, text: '' } : undefined;
       }
+      // A boolean or number equal to the default has no choice of its own (see fieldFor).
+      if ((typeof value === 'boolean' || typeof value === 'number') && value === field.option.default) {
+        return { choice: 'default', text: '' };
+      }
+      const valueChoice = field.choices.find((c) => c.kind === 'value' && c.value === value);
+      if (valueChoice) {
+        return { choice: valueChoice.key, text: '' };
+      }
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const objectChoice = field.choices.find((c) => c.kind === 'object');
+        if (objectChoice?.kind !== 'object') return undefined;
+        const entries = Object.entries(value as Record<string, unknown>);
+        if (!entries.every(([sub]) => objectChoice.fields.some((f) => f.name === sub))) return undefined;
+        const fields = Object.fromEntries(objectChoice.fields.map((f) => {
+          const sub = (value as Record<string, unknown>)[f.name];
+          return [f.name, sub === undefined ? '' : String(sub)];
+        }));
+        return { choice: objectChoice.key, text: '', fields };
+      }
       const kind = value === null ? 'null' : typeof value === 'string' ? 'text' : undefined;
       const choice = field.choices.find((c) => c.kind === kind);
       return choice ? { choice: choice.key, text: typeof value === 'string' ? value : '' } : undefined;
@@ -245,6 +280,10 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
           return { name, type: 'null', value: null };
         case 'ref':
           return { name, type: ROW_TYPE_SITMUN, value: JSON.stringify({ sitmunRef: choice.ref }) };
+        case 'value':
+          return { name, type: typeof choice.value, value: JSON.stringify(choice.value) };
+        case 'object':
+          return { name, type: 'object', value: JSON.stringify(objectValue(choice.fields, current?.fields ?? {})) };
         default:
           return null;
       }
@@ -255,4 +294,26 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
       return entries.length ? { name, type: 'object', value: JSON.stringify(Object.fromEntries(entries)) } : null;
     }
   }
+}
+
+/**
+ * The object an object branch stores: each field that is set, a number field read as JSON. Text
+ * that does not read as a number is kept as text, so the check reports the field.
+ */
+function objectValue(fields: OptionField[], texts: Record<string, string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of fields) {
+    const text = (texts[field.name] ?? '').trim();
+    if (text === '') continue;
+    if (field.kind === 'number') {
+      try {
+        out[field.name] = JSON.parse(text);
+      } catch {
+        out[field.name] = text;
+      }
+    } else {
+      out[field.name] = text;
+    }
+  }
+  return out;
 }

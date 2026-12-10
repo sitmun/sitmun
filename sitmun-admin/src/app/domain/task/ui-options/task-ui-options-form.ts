@@ -10,14 +10,15 @@ import {
 } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
 
-import { checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
+import { checkOption, checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
 import { ChoiceState, OptionField, UiOptionsEditor } from './task-ui-options-editor';
 
 /**
  * Reactive controls for the options of a UI control, one per option, with validators taken from
  * the schema. The validators decide validity; OptionErrorStateMatcher decides when it shows.
  *
- * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty),
+ * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, or a
+ * chosen object branch with no field set),
  * `schema` (any other way the value fails the option's schema).
  */
 export function buildOptionsForm(editor: UiOptionsEditor): FormGroup {
@@ -54,7 +55,7 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
     case 'boolean':
       return new FormControl(startValue(field.option, value), { nonNullable: true });
     case 'number':
-      return new FormControl((value as string | undefined) ?? numberText(field.option.default), { nonNullable: true, validators: numberValidators(schema, field.name) });
+      return new FormControl((value as string | undefined) ?? numberText(field.option.default), { nonNullable: true, validators: numberValidators((v) => checkValue(schema, field.name, v)) });
     case 'raw':
       // Stored text of a type the editor has no field for; the backend checks it on save.
       return new FormControl((value as string) ?? '', { nonNullable: true });
@@ -68,10 +69,28 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
         nonNullable: true,
         validators: branch?.kind === 'text' ? whenChosen(branch.key, [Validators.required, ...patternValidators(branch.option)]) : []
       });
-      choice.valueChanges.subscribe(() => text.updateValueAndValidity());
-      const choiceGroup = new FormGroup({ choice, text });
-      // The text's validator reads the chosen branch, which it can see only now.
-      text.updateValueAndValidity({ emitEvent: false });
+      const objectBranch = field.choices.find((c) => c.kind === 'object');
+      const fields = new FormGroup<Record<string, AbstractControl>>({});
+      if (objectBranch?.kind === 'object') {
+        for (const sub of objectBranch.fields) {
+          fields.addControl(sub.name, new FormControl(state.fields?.[sub.name] ?? '', {
+            nonNullable: true,
+            validators: whenChosen(objectBranch.key, sub.kind === 'number'
+              ? numberValidators((v) => checkOption(sub.option, v))
+              : patternValidators(sub.option))
+          }));
+        }
+        fields.addValidators(whenChosen(objectBranch.key, [atLeastOne]));
+      }
+      const revalidate = (options = {}) => {
+        text.updateValueAndValidity(options);
+        Object.values(fields.controls).forEach((c) => c.updateValueAndValidity(options));
+        fields.updateValueAndValidity(options);
+      };
+      choice.valueChanges.subscribe(() => revalidate());
+      const choiceGroup = new FormGroup({ choice, text, fields });
+      // The validators read the chosen branch, which they can see only now.
+      revalidate({ emitEvent: false });
       return choiceGroup;
     }
     case 'group': {
@@ -135,8 +154,8 @@ function numberText(value: unknown): string {
   return typeof value === 'number' ? String(value) : '';
 }
 
-/** The text must read as a JSON number, as the stored row is read, and meet the option's schema. */
-function numberValidators(schema: UiOptionsSchema, name: string): ValidatorFn[] {
+/** The text must read as a JSON number, as the stored row is read, and pass {@code check}. */
+function numberValidators(check: (value: number) => string | null): ValidatorFn[] {
   return [(control): ValidationErrors | null => {
     const text = String(control.value ?? '').trim();
     if (text === '') {
@@ -148,12 +167,25 @@ function numberValidators(schema: UiOptionsSchema, name: string): ValidatorFn[] 
     } catch {
       return { schema: true };
     }
-    return typeof value !== 'number' || checkValue(schema, name, value) ? { schema: true } : null;
+    return typeof value !== 'number' || check(value) ? { schema: true } : null;
   }];
 }
 
-/** Applies validators to the text of a oneOf option only while its text branch is chosen. */
+/** An object branch stores at least one of its fields. */
+const atLeastOne: ValidatorFn = (group) =>
+  Object.values((group as FormGroup).controls).some((c) => String(c.value ?? '').trim() !== '') ? null : { required: true };
+
+/** Applies validators to a part of a oneOf option only while its branch is chosen. */
 function whenChosen(key: string, validators: ValidatorFn[]): ValidatorFn {
   const combined = Validators.compose(validators);
-  return (control) => control.parent?.get('choice')?.value === key && combined ? combined(control) : null;
+  return (control) => chosenBranch(control) === key && combined ? combined(control) : null;
+}
+
+/** The branch chosen in the nearest choice group above {@code control}. */
+function chosenBranch(control: AbstractControl): unknown {
+  let parent = control.parent;
+  while (parent && !parent.get('choice')) {
+    parent = parent.parent;
+  }
+  return parent?.get('choice')?.value;
 }

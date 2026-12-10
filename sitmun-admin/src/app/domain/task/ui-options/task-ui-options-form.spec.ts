@@ -89,4 +89,73 @@ describe('buildOptionsForm', () => {
     size?.setValue('');
     expect(editor.rows()).toEqual([]);
   });
+
+  describe('elevation: a choice of off, on or custom settings', () => {
+    const elevation = (control: string, stored: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read(control), stored);
+      return { editor, form: buildOptionsForm(editor) };
+    };
+
+    it('offers each branch, and no second choice for a default value', () => {
+      const choices = (control: string, name: string) => {
+        const field = new UiOptionsEditor(read(control), []).fields.find((f) => f.name === name);
+        return field?.kind === 'choice' ? field.choices.map((c) => c.key) : null;
+      };
+      expect(choices('sitna.measure', 'displayElevation')).toEqual(['default', 'off', 'on', 'custom']);
+      expect(choices('sitna.WFSEdit', 'downloadElevation')).toEqual(['default', 'off', 'custom']);
+    });
+
+    it('stores off as a boolean row', () => {
+      const { editor, form } = elevation('sitna.measure');
+      form.get(['displayElevation', 'choice'])?.setValue('off');
+      expect(editor.rows()).toEqual([{ name: 'displayElevation', type: 'boolean', value: 'false' }]);
+    });
+
+    it('stores custom settings as an object of the fields that are set', () => {
+      const { editor, form } = elevation('sitna.measure');
+      form.get(['displayElevation', 'choice'])?.setValue('custom');
+      expect(form.get(['displayElevation', 'fields'])?.hasError('required')).toBe(true);
+      expect(editor.valid).toBe(false);
+      const resolution = form.get(['displayElevation', 'fields', 'resolution']);
+      resolution?.setValue('0');
+      expect(resolution?.hasError('schema')).toBe(true);
+      resolution?.setValue('50');
+      expect(resolution?.valid).toBe(true);
+      expect(editor.valid).toBe(true);
+      expect(editor.rows()).toEqual([{ name: 'displayElevation', type: 'object', value: '{"resolution":50}' }]);
+    });
+
+    it('rejects a number of points that is not whole', () => {
+      const { editor, form } = elevation('sitna.measure');
+      form.get(['displayElevation', 'choice'])?.setValue('custom');
+      const points = form.get(['displayElevation', 'fields', 'sampleNumber']);
+      points?.setValue('2.5');
+      expect(points?.hasError('schema')).toBe(true);
+      expect(editor.valid).toBe(false);
+    });
+
+    it('checks a custom field only while custom is chosen', () => {
+      const { editor, form } = elevation('sitna.measure');
+      form.get(['displayElevation', 'choice'])?.setValue('custom');
+      form.get(['displayElevation', 'fields', 'resolution'])?.setValue('0');
+      form.get(['displayElevation', 'choice'])?.setValue('off');
+      expect(form.get('displayElevation')?.valid).toBe(true);
+      expect(editor.valid).toBe(true);
+    });
+
+    it('reads stored custom settings into their fields', () => {
+      const { editor, form } = elevation('sitna.measure', [
+        { name: 'displayElevation', type: 'object', value: '{"resolution":25.5,"sampleNumber":200}' }]);
+      expect(form.get(['displayElevation', 'choice'])?.value).toBe('custom');
+      expect(form.get(['displayElevation', 'fields'])?.value).toEqual({ resolution: '25.5', sampleNumber: '200' });
+      expect(editor.notSent).toEqual([]);
+    });
+
+    it('shows a stored value equal to the default as the Viewer default and keeps the row', () => {
+      const stored = [{ name: 'downloadElevation', type: 'boolean', value: 'true' }];
+      const { editor, form } = elevation('sitna.WFSEdit', stored);
+      expect(form.get(['downloadElevation', 'choice'])?.value).toBe('default');
+      expect(editor.rows()).toEqual(stored);
+    });
+  });
 });

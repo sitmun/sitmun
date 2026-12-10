@@ -77,6 +77,26 @@ These schemas declare `div` with the control's default, plus the options below. 
 
 A `boolean` or `number` row stores its value as JSON text (`"false"`, `"31000"`). The checker reads the whole text as JSON, so `yes` is not a boolean and `12kb` not a number; the admin reads it the same way. The admin shows a boolean as a Yes/No select and a number as a text field.
 
+## Controls with elevation options
+
+SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and `downloadElevation` (`sitna.WFSEdit`) as a boolean or as `ElevationOptions` (`TC/control/Measure.js`, `TC/control/WFSEdit.js`, `TC/tool/Elevation.js`). The schema declares them as `oneOf`:
+
+| Branch | Row | Admin choice |
+|---|---|---|
+| `false` | `boolean` `"false"` | **Off** |
+| `true` | `boolean` `"true"` | **SITNA settings**; not offered when `true` is the default (`downloadElevation`) |
+| object with `resolution` (number, 1 or more) and `sampleNumber` (integer, 1 or more), at least one set | `object` | **Custom**, a field for each |
+
+`ElevationOptions.services` is not declared. The viewer merges a stored row over `controlDefaults` key by key, so a stored `displayElevation` replaces the default `{"resolution": 100}` whole (`control-handler-base.ts`, `mergeWithParameters`).
+
+| Control | Options | Defaults |
+|---|---|---|
+| `sitna.measure` | `div`, `displayElevation` | `tc-slot-measure`, `{"resolution": 100}` |
+| `sitna.drawMeasureModify` | `div`, `displayElevation` | `tc-slot-drawmeasuremodify`, `{"resolution": 100}` |
+| `sitna.WFSEdit` | `div`, `downloadElevation`, `highlightChanges`, `showOriginalFeatures`, `snapping` (booleans) | `tc-slot-wfsedit`, `true`; the three booleans have none |
+
+`styles`, `layer`, `mode` and `snapping` of the measure controls are not declared: `controlDefaults` sets none of them.
+
 The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
 
 An option's `default` is the value used when the task stores none. The admin shows it and never stores it:

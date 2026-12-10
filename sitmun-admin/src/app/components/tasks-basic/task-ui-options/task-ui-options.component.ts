@@ -81,15 +81,28 @@ export class TaskUiOptionsComponent {
     switch (choice.kind) {
       case 'default': {
         const value = field.option.default;
-        return value === undefined ? null : this.translate.instant(VIEWER_DEFAULT, { value: String(value) });
+        return value === undefined ? null : this.translate.instant(VIEWER_DEFAULT, { value: this.defaultText(value) });
       }
       case 'null':
+      case 'value':
+      case 'object':
         return choice.option.description ? this.translate.instant(choice.option.description) : null;
       case 'ref':
         return choice.description ? this.translate.instant(choice.description) : null;
       default:
         return null;
     }
+  }
+
+  /** A default as the hint shows it: Yes or No, `resolution: 100` for an object, else the text. */
+  private defaultText(value: unknown): string {
+    if (typeof value === 'boolean') {
+      return this.translate.instant(value ? YES : NO);
+    }
+    if (value && typeof value === 'object') {
+      return Object.entries(value).map(([key, sub]) => `${key}: ${String(sub)}`).join(', ');
+    }
+    return String(value);
   }
 
   problemText(entry: NotSentRow): string {

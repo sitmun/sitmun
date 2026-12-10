@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Basic tasks**: `sitna.basemapSelector`, `fullScreen`, `legend`, `navBar`, `scale`, `scaleBar`, `scaleSelector`, `share` and `workLayerManager` declare one option, `div`. For their tasks the profile sends only a valid `div` row.
 - **Basic tasks**: `sitna.coordinates` (`showGeo`), `layerCatalog` (`enableSearch`), `download` (`deselectableTabs`), `geolocation` (`displayElevation`) and `offlineMapMaker` (`offlineMapHintDiv`, `averageTileSize`) declare `div` and those options.
 - **Basic tasks**: A `boolean` or `number` row on a control with an options schema must hold JSON text of that type. `yes` is not a boolean and `12kb` not a number, so such a row is not saved or sent.
+- **Basic tasks**: `sitna.measure` and `drawMeasureModify` declare `displayElevation`, and `sitna.WFSEdit` `downloadElevation`, `highlightChanges`, `showOriginalFeatures` and `snapping`. An elevation option is `false`, `true`, or an object with `resolution` or `sampleNumber`.
+- **Basic tasks**: The `sitna.WFSEdit` UI control is named **WFS Edit**. The upgrade renames it only where it is still `WFSEdit`.
 - **Basic tasks**: A new row type, `sitmun`, stores a reference such as `{"sitmunRef":"application.logo"}`. The profile replaces it with the application's logo, and leaves the option out when the application has none. A `null` row on a control with a schema is sent as `null`; elsewhere such rows are still not sent.
 - **MIA**: `POST /api/tasks/template/more-info-advanced/render` accepts `clickCoordinates` `[x, y]` and maps them as `clickX` and `clickY`, ahead of feature attributes of those names ([#359](https://github.com/sitmun/sitmun/issues/359)).
 

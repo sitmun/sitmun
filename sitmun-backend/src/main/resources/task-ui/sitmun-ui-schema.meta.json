@@ -45,6 +45,7 @@
         "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
         "additionalProperties": { "const": false },
         "required": { "type": "array", "items": { "type": "string" } },
+        "minProperties": { "type": "integer", "minimum": 0 },
         "oneOf": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } },
         "$ref": { "type": "string", "pattern": "^#/\\$defs/[A-Za-z][A-Za-z0-9]*$" },
         "default": true,

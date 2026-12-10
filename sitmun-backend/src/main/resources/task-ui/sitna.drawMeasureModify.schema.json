@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "displayElevation"] },
+  "properties": {
+    "div": {
+      "title": "entity.task.option.div",
+      "description": "entity.task.option.div.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$",
+      "default": "tc-slot-drawmeasuremodify"
+    },
+    "displayElevation": {
+      "title": "entity.task.option.displayElevation",
+      "description": "entity.task.option.displayElevation.hint",
+      "x-sitmun-types": ["boolean", "object"],
+      "default": {
+        "resolution": 100
+      },
+      "oneOf": [
+        {
+          "title": "entity.task.option.displayElevation.off",
+          "description": "entity.task.option.displayElevation.off.hint",
+          "type": "boolean",
+          "enum": [false]
+        },
+        {
+          "title": "entity.task.option.displayElevation.on",
+          "description": "entity.task.option.displayElevation.on.hint",
+          "type": "boolean",
+          "enum": [true]
+        },
+        {
+          "title": "entity.task.option.displayElevation.custom",
+          "description": "entity.task.option.displayElevation.custom.hint",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "resolution": {
+              "title": "entity.task.option.elevation.resolution",
+              "description": "entity.task.option.elevation.resolution.hint",
+              "type": "number",
+              "minimum": 1
+            },
+            "sampleNumber": {
+              "title": "entity.task.option.elevation.sampleNumber",
+              "description": "entity.task.option.elevation.sampleNumber.hint",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

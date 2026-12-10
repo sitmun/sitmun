@@ -62,7 +62,11 @@ class TaskUiSchemaChangelogTest {
             "1.3.1-task-ui-schema-boolean-number-oracle",
             ShippedTaskUiSchemas.BOOLEAN_NUMBER),
         Arguments.of(
-            H2, "1.3.1-task-ui-schema-boolean-number-h2", ShippedTaskUiSchemas.BOOLEAN_NUMBER));
+            H2, "1.3.1-task-ui-schema-boolean-number-h2", ShippedTaskUiSchemas.BOOLEAN_NUMBER),
+        Arguments.of(
+            MAIN, "1.3.1-task-ui-schema-elevation-postgresql", ShippedTaskUiSchemas.ELEVATION),
+        Arguments.of(MAIN, "1.3.1-task-ui-schema-elevation-oracle", ShippedTaskUiSchemas.ELEVATION),
+        Arguments.of(H2, "1.3.1-task-ui-schema-elevation-h2", ShippedTaskUiSchemas.ELEVATION));
   }
 
   @ParameterizedTest(name = "{1}")

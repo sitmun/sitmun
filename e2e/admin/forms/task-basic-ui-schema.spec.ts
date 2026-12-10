@@ -13,6 +13,9 @@ const SCALE_BAR_TASK_ID = 22;
 // Seeded basic tasks on sitna.layerCatalog (boolean enableSearch) and sitna.offlineMapMaker (number averageTileSize).
 const LAYER_CATALOG_TASK_ID = 11;
 const OFFLINE_MAP_TASK_ID = 17;
+// Seeded basic tasks on sitna.measure and sitna.WFSEdit (elevation options).
+const MEASURE_TASK_ID = 14;
+const WFS_EDIT_TASK_ID = 28;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
 
@@ -192,6 +195,54 @@ test.describe('Basic task options declared by the UI control', () => {
       { name: 'averageTileSize', type: 'number', value: '50000' },
     ]);
     await resetTask(request, OFFLINE_MAP_TASK_ID);
+  });
+
+  test('elevation offers off, SITNA settings, or a checked resolution', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(MEASURE_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'elevation-option-before');
+
+    await page.getByRole('tab', { name: /^Measure/ }).click();
+    await expect(page.getByTestId('ui-option-displayElevation-choice-default').locator('input')).toBeChecked();
+    await expect(page.getByText('The viewer uses resolution: 100')).toBeVisible();
+
+    await page.getByTestId('ui-option-displayElevation-choice-custom').click();
+    const resolution = page.getByTestId('ui-option-displayElevation-custom-resolution');
+    await resolution.fill('0');
+    await expect(page.getByTestId('ui-option-displayElevation-custom-resolution-error')).toBeVisible();
+    await expect(page.getByTestId('form-save')).toBeDisabled();
+    await resolution.fill('50');
+    await expect(page.getByTestId('ui-option-displayElevation-custom-resolution-error')).toHaveCount(0);
+    await shot(page, testInfo, 'elevation-option-after');
+
+    await saveUpdate(page, 'tasks', MEASURE_TASK_ID);
+    expect(await storedRows(request, MEASURE_TASK_ID)).toEqual([
+      { name: 'displayElevation', type: 'object', value: '{"resolution":50}' },
+    ]);
+    await resetTask(request, MEASURE_TASK_ID);
+  });
+
+  test('elevation off stores a boolean row; a default true is not offered twice', async ({ page, request }) => {
+    await gotoFormRoute(page, basicTaskPath(WFS_EDIT_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await page.getByRole('tab', { name: /^WFS Edit/ }).click();
+    // A hint that wraps pushes the next field down instead of running into its label.
+    const hint = await page.getByTestId('ui-option-highlightChanges').locator('xpath=ancestor::mat-form-field').locator('mat-hint').boundingBox();
+    const next = await page.getByTestId('ui-option-showOriginalFeatures').locator('xpath=ancestor::mat-form-field').boundingBox();
+    expect(hint!.y + hint!.height).toBeLessThanOrEqual(next!.y);
+
+    await expect(page.getByTestId('ui-option-downloadElevation-choice-default').locator('input')).toBeChecked();
+    await expect(page.getByTestId('ui-option-downloadElevation-choice-on')).toHaveCount(0);
+    await page.getByTestId('ui-option-downloadElevation-choice-off').click();
+    await page.getByTestId('ui-option-snapping').click();
+    await page.getByRole('option', { name: /^No$/ }).click();
+
+    await saveUpdate(page, 'tasks', WFS_EDIT_TASK_ID);
+    expect(await storedRows(request, WFS_EDIT_TASK_ID)).toEqual([
+      { name: 'downloadElevation', type: 'boolean', value: 'false' },
+      { name: 'snapping', type: 'boolean', value: 'false' },
+    ]);
+    await resetTask(request, WFS_EDIT_TASK_ID);
   });
 
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {
