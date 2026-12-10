@@ -21,7 +21,7 @@
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
  * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
  * /wfs-t: the /wfs feature type with Transaction advertised and a DescribeFeatureType schema; a POST Transaction answers a
- *   TransactionResponse and is counted in /wfs-t/transactions (WFS Edit write access).
+ *   TransactionResponse and is counted in /wfs-t/transactions, which also returns the last body (WFS Edit write access).
  * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
 import { createServer } from 'node:http';
@@ -150,6 +150,7 @@ const WFS_TRANSACTION_RESPONSE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </wfs:TransactionResponse>
 `;
 let wfsTransactions = 0;
+let lastWfsTransaction = '';
 
 /** INSPIRE-style DescribeFeatureType: XSD in the default namespace, no `xsd:` prefix (#419). */
 const INSPIRE_TYPE_NAME = 'e2e_inspire_point';
@@ -768,7 +769,7 @@ const server = createServer((req, res) => {
 
   if (url.pathname === '/wfs-t/transactions') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-    res.end(JSON.stringify({ count: wfsTransactions }));
+    res.end(JSON.stringify({ count: wfsTransactions, last: lastWfsTransaction }));
     return;
   }
 
@@ -780,7 +781,10 @@ const server = createServer((req, res) => {
     req.on('end', () => {
       const transaction = /Transaction/.test(body);
       console.error(`[e2e-wms-stub] POST /wfs-t transaction=${transaction}`);
-      if (transaction) wfsTransactions += 1;
+      if (transaction) {
+        wfsTransactions += 1;
+        lastWfsTransaction = body;
+      }
       res.writeHead(transaction ? 200 : 400, {
         'Content-Type': 'text/xml',
         'X-E2E-Upstream': 'wfs-t-transaction',
