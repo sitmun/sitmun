@@ -161,13 +161,30 @@ describe('MultiFeatureInfoControlHandler', () => {
 
       const config = handler.buildConfiguration(task, context);
 
+      // Stored modes go over the default modes: a mode left out keeps the viewer default.
       expect(config?.['modes']).toEqual({
         point: { active: false },
-        polyline: { active: true }
+        polyline: { active: true },
+        polygon: { active: true }
       });
       expect(config?.div).toBe('tc-slot-multifeatureinfo');
       expect(config?.['active']).toBe(true);
       expect(mockUIStateService.enableToolsButton).toHaveBeenCalled();
+    });
+
+    it('keeps the other default modes when one mode is turned off', () => {
+      const task: AppTasks = {
+        'ui-control': 'sitna.multiFeatureInfo',
+        parameters: { modes: { point: false } }
+      } as any;
+
+      const config = handler.buildConfiguration(task, {} as AppCfg);
+
+      expect(config?.['modes']).toEqual({
+        point: false,
+        polyline: { active: true },
+        polygon: { active: true }
+      });
     });
 
     it('should allow parameters to override div', () => {

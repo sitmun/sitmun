@@ -16,12 +16,15 @@ const OFFLINE_MAP_TASK_ID = 17;
 // Seeded basic tasks on sitna.measure and sitna.WFSEdit (elevation options).
 const MEASURE_TASK_ID = 14;
 const WFS_EDIT_TASK_ID = 28;
+// Seeded basic tasks on sitna.featureInfo and sitna.multiFeatureInfo.
+const FEATURE_INFO_TASK_ID = 8;
+const MULTI_FEATURE_INFO_TASK_ID = 15;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
 
-async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+async function shot(page: Page, testInfo: TestInfo, name: string, target = page.locator('mat-tab-group').first()): Promise<void> {
   const path = testInfo.outputPath(`${name}.png`);
-  await page.locator('mat-tab-group').first().screenshot({ path });
+  await target.screenshot({ path });
   await testInfo.attach(name, { path, contentType: 'image/png' });
 }
 
@@ -269,6 +272,52 @@ test.describe('Basic task options declared by the UI control', () => {
       { name: 'snapping', type: 'boolean', value: 'false' },
     ]);
     await resetTask(request, WFS_EDIT_TASK_ID);
+  });
+
+  test('feature info offers sharing, highlights and elevation', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(FEATURE_INFO_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'feature-info-options-before');
+
+    await page.getByRole('tab', { name: /^Feature ?Info/i }).click();
+    await expect(page.getByTestId('ui-option-persistentHighlights')).toHaveText('No (default)');
+    await expect(page.getByTestId('ui-option-displayElevation-choice-default').locator('input')).toBeChecked();
+    const share = page.getByTestId('ui-option-share');
+    // SITNA reads share but sets no default: the select starts on Not set.
+    await expect(share).toHaveText('Not set');
+    await share.click();
+    await page.getByRole('option', { name: /^No$/ }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await shot(page, testInfo, 'feature-info-options-after');
+
+    await saveUpdate(page, 'tasks', FEATURE_INFO_TASK_ID);
+    expect(await storedRows(request, FEATURE_INFO_TASK_ID)).toEqual([
+      { name: 'share', type: 'boolean', value: 'false' },
+    ]);
+    await resetTask(request, FEATURE_INFO_TASK_ID);
+  });
+
+  test('multi feature info turns a selection mode off and keeps the others', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(MULTI_FEATURE_INFO_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'multi-feature-info-modes-before');
+
+    await page.getByRole('tab', { name: /^Multi ?Feature ?Info/i }).click();
+    await expect(page.getByTestId('ui-option-share')).toHaveText('Yes (default)');
+    for (const mode of ['point', 'polyline', 'polygon']) {
+      await expect(page.getByTestId(`ui-option-modes-${mode}`)).toHaveText('Not set');
+    }
+    await page.getByTestId('ui-option-modes-polyline').click();
+    await page.getByRole('option', { name: /^No$/ }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(page.getByTestId('ui-option-modes-polyline')).toHaveText('No');
+    await shot(page, testInfo, 'multi-feature-info-modes-after', page.locator('fieldset', { hasText: 'Selection modes' }));
+
+    await saveUpdate(page, 'tasks', MULTI_FEATURE_INFO_TASK_ID);
+    expect(await storedRows(request, MULTI_FEATURE_INFO_TASK_ID)).toEqual([
+      { name: 'modes', type: 'object', value: '{"polyline":false}' },
+    ]);
+    await resetTask(request, MULTI_FEATURE_INFO_TASK_ID);
   });
 
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {

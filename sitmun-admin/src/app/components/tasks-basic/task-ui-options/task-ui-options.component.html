@@ -141,6 +141,15 @@
                         <mat-option [value]="value">{{ valueLabel(subField, value) }}</mat-option>
                       }
                     </mat-select>
+                  } @else if (subField.kind === 'boolean') {
+                    <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
+                      @if (subField.option.default === undefined) {
+                        <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
+                      }
+                      @for (value of booleans; track value) {
+                        <mat-option [value]="value">{{ booleanLabel(subField, value) }}</mat-option>
+                      }
+                    </mat-select>
                   } @else {
                     <input matInput type="text" [attr.data-testid]="'ui-option-' + subField.key"
                       [formControlName]="subField.name" [errorStateMatcher]="matcher">

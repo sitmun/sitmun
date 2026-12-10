@@ -97,6 +97,19 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 
 `styles`, `layer`, `mode` and `snapping` of the measure controls are not declared: `controlDefaults` sets none of them.
 
+## Feature info controls
+
+`sitna.featureInfo` and `sitna.multiFeatureInfo` declare `active` and `persistentHighlights` (documented in `TC/control/FeatureInfo.js` and `MultiFeatureInfo.js`), and `share` and `displayElevation`, which SITNA reads but does not document (`FeatureInfoCommons.js`, `MultiFeatureInfo.js`). `displayElevation` uses the elevation `oneOf` above. `sitna.featureInfo` has no `div`: `controlDefaults` sets none.
+
+`modes` (`multiFeatureInfo`) is an object of three booleans, `point`, `polyline` and `polygon`, at least one set. The admin shows each as **Not set**, **Yes** or **No** and stores only the modes set. The viewer merges a stored `modes` over the default `modes` (`multi-feature-info-control.handler.ts`): SITNA turns an absent `polyline` off, so without the merge storing `point: false` would also drop the line mode. A mode as an options object (`active`, `filterStyle`) is not declared, so such a row is listed under **Not sent to the viewer**. The `modes` default, `{"point": {"active": true}, …}`, is the viewer's own value and is not one the admin offers.
+
+| Control | Options | Defaults |
+|---|---|---|
+| `sitna.featureInfo` | `active`, `persistentHighlights`, `share`, `displayElevation` | none, `false`, none, `{"resolution": 100}` |
+| `sitna.multiFeatureInfo` | `div`, `active`, `persistentHighlights`, `share`, `displayElevation`, `modes` | `tc-slot-multifeatureinfo`, `true`, `false`, `true`, `{"resolution": 100}`, every mode `{"active": true}` |
+
+`displayMode`, `styles`, `featureCount` and the other `FeatureInfoCommons` options are not declared: `controlDefaults` sets none of them.
+
 The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
 
 An option's `default` is the value used when the task stores none. The admin shows it and never stores it:
