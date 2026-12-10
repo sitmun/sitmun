@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
-import { test, expect } from '../fixtures';
+import { test, expect, type CreatedResource } from '../fixtures';
 import { gotoFormRoute, saveUpdate, waitForFormReady } from '../helpers/form';
 
 // UI control 20 is sitna.printMap; its options schema ships in TUI_SCHEMA.
@@ -34,6 +34,29 @@ async function storedRows(request: APIRequestContext, taskId: number): Promise<u
   return task.properties?.parameters ?? [];
 }
 
+/** A disposable basic task on UI control 20 (sitna.printMap), with no stored options. */
+async function createPrintMapTask(request: APIRequestContext, createdResources: CreatedResource[]): Promise<number> {
+  const created = await request.post('/backend/api/tasks', {
+    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
+    data: { name: `E2E print map ${Date.now()}` },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const id = ((await created.json()) as { id: number }).id;
+  createdResources.push({ collection: 'tasks', id });
+  for (const [link, target] of [
+    ['type', 'task-types/1'],
+    ['group', 'task-groups/1'],
+    ['ui', 'task-uis/20'],
+  ]) {
+    const put = await request.put(`/backend/api/tasks/${id}/${link}`, {
+      headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'text/uri-list' },
+      data: `http://localhost/api/${target}`,
+    });
+    expect(put.ok(), `${link}: ${await put.text()}`).toBeTruthy();
+  }
+  return id;
+}
+
 /** Puts a seeded task back to no stored options. */
 async function resetTask(request: APIRequestContext, taskId: number): Promise<void> {
   const reset = await request.patch(`/backend/api/tasks/${taskId}`, {
@@ -63,6 +86,8 @@ test.describe('Basic task options declared by the UI control', () => {
     page,
     request,
   }, testInfo) => {
+    // The API refuses these rows, so only the H2 fixture can store them.
+    test.skip(!!process.env.SITMUN_E2E_DATASOURCE_URL, 'an external database does not load the E2E fixtures');
     await gotoFormRoute(page, basicTaskPath(STORED_ROWS_TASK_ID), 'name');
     await waitForFormReady(page, 'name');
     // Before 1.3.1 the rows sit in the Parameters grid; afterwards the tab is named after the control.
@@ -92,15 +117,16 @@ test.describe('Basic task options declared by the UI control', () => {
   test('Element id shows the schema default and options save as 1.3.0 rows', async ({
     page,
     request,
+    createdResources,
   }) => {
-    // Start from rows the schema accepts, whatever the previous test left.
-    const patch = await request.patch(`/backend/api/tasks/${STORED_ROWS_TASK_ID}`, {
+    const taskId = await createPrintMapTask(request, createdResources);
+    const patch = await request.patch(`/backend/api/tasks/${taskId}`, {
       headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
       data: { properties: { parameters: [{ name: 'logo', type: 'string', value: 'assets/logos/print.png' }] } },
     });
     expect(patch.ok(), await patch.text()).toBeTruthy();
 
-    await gotoFormRoute(page, basicTaskPath(STORED_ROWS_TASK_ID), 'name');
+    await gotoFormRoute(page, basicTaskPath(taskId), 'name');
     await waitForFormReady(page, 'name');
     await page.getByRole('tab', { name: /^Print Map/ }).click();
 
@@ -117,8 +143,8 @@ test.describe('Basic task options declared by the UI control', () => {
     await expect(page.getByRole('option', { name: /Not set/i })).toHaveCount(0);
     await page.getByRole('option', { name: /Landscape/i }).click();
 
-    await saveUpdate(page, 'tasks', STORED_ROWS_TASK_ID);
-    expect(await storedRows(request, STORED_ROWS_TASK_ID)).toEqual([
+    await saveUpdate(page, 'tasks', taskId);
+    expect(await storedRows(request, taskId)).toEqual([
       { name: 'logo', type: 'sitmun', value: '{"sitmunRef":"application.logo"}' },
       { name: 'div', type: 'string', value: 'print' },
       { name: 'legend', type: 'object', value: '{"orientation":"landscape"}' },
