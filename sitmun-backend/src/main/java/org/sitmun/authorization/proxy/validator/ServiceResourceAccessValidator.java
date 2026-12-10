@@ -12,6 +12,7 @@ import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
 import org.sitmun.authorization.proxy.ogc.CartographyGrant;
 import org.sitmun.authorization.proxy.ogc.OgcLayerAccess;
 import org.sitmun.authorization.proxy.ogc.OgcRequestNames;
+import org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy;
 import org.sitmun.domain.application.ApplicationRepository;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.CartographyRepository;
@@ -80,6 +81,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
   private final CartographyRepository cartographyRepository;
   private final CartographyServiceParameterRepository cartographyServiceParameterRepository;
   private final RoleRepository roleRepository;
+  private final TransactionFieldPolicy transactionFieldPolicy;
 
   @Override
   public boolean supports(String type) {
@@ -178,7 +180,8 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
     boolean allowed =
         request.getCartographyId() == null
             ? OgcLayerAccess.allowService(names, grants)
-            : allowCartography(request.getCartographyId(), grants, names);
+            : allowCartography(request.getCartographyId(), grants, names)
+                && allowFields(request, names, serviceCartographies);
     if (!allowed) {
       log.warn(
           "Access denied: user {} service {} cartography {} operation {}",
@@ -199,6 +202,23 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
         .filter(grant -> Objects.equals(grant.id(), cartographyId))
         .findFirst()
         .map(grant -> OgcLayerAccess.allowCartography(names, grant))
+        .orElse(false);
+  }
+
+  /** A Transaction must keep the layer's field settings; see {@link TransactionFieldPolicy}. */
+  private boolean allowFields(
+      ConfigProxyRequestDto request, OgcRequestNames.View names, List<Cartography> cartographies) {
+    if (names.operation() != OgcRequestNames.Operation.TRANSACTION) {
+      return true;
+    }
+    return cartographies.stream()
+        .filter(cartography -> Objects.equals(cartography.getId(), request.getCartographyId()))
+        .findFirst()
+        .map(
+            cartography ->
+                transactionFieldPolicy
+                    .apply(cartography, request.getRequestBody(), null)
+                    .isPresent())
         .orElse(false);
   }
 
