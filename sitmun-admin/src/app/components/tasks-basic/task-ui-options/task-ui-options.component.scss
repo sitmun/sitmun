@@ -1,0 +1,93 @@
+.ui-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ui-option fieldset {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  margin: 0;
+  padding: 8px 16px 16px;
+}
+
+.ui-option legend {
+  font-weight: 500;
+  padding: 0 4px;
+}
+
+.ui-option mat-radio-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ui-option-choice-text {
+  margin-left: 32px;
+  width: calc(100% - 32px);
+}
+
+.ui-options-hint {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  margin: 0 0 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ui-option-choice-fields {
+  margin-left: 32px;
+  width: calc(100% - 32px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.ui-option-choice-error {
+  margin: 4px 0 8px;
+  flex-basis: 100%;
+}
+
+.ui-option-choice-hint {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 12px;
+  margin: -8px 0 4px 40px;
+}
+
+.ui-options-not-sent {
+  border: 1px solid #f9a825;
+  border-radius: 4px;
+  background: #fff8e1;
+  padding: 8px 16px;
+
+  h3 {
+    font-size: 15px;
+    margin: 4px 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  td {
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 4px 8px;
+    vertical-align: middle;
+  }
+
+  .ui-options-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 500;
+  }
+
+  .ui-options-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-options-problem {
+    color: #b71c1c;
+  }
+}

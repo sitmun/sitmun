@@ -1,0 +1,21 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "one mode off", "valid": true, "rows": [
+    { "name": "modes", "type": "object", "value": "{\"polyline\":false}" } ] },
+  { "reason": "every mode set", "valid": true, "rows": [
+    { "name": "modes", "type": "object", "value": "{\"point\":true,\"polyline\":false,\"polygon\":true}" } ] },
+  { "reason": "sharing, highlights and active", "valid": true, "rows": [
+    { "name": "share", "type": "boolean", "value": "false" },
+    { "name": "persistentHighlights", "type": "boolean", "value": "true" },
+    { "name": "active", "type": "boolean", "value": "false" } ] },
+  { "reason": "elevation off", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "boolean", "value": "false" } ] },
+  { "reason": "modes with nothing set", "valid": false, "invalid": ["modes"], "rows": [
+    { "name": "modes", "type": "object", "value": "{}" } ] },
+  { "reason": "a mode as an options object is not declared", "valid": false, "invalid": ["modes"], "rows": [
+    { "name": "modes", "type": "object", "value": "{\"polygon\":{\"active\":true}}" } ] },
+  { "reason": "an unknown mode", "valid": false, "invalid": ["modes"], "rows": [
+    { "name": "modes", "type": "object", "value": "{\"circle\":true}" } ] },
+  { "reason": "share as text", "valid": false, "invalid": ["share"], "rows": [
+    { "name": "share", "type": "boolean", "value": "yes" } ] }
+]

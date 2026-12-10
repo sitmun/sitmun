@@ -65,6 +65,7 @@ import {TaskTypeComponent} from '@app/components/task-type/task-type.component';
 import {TaskUIFormComponent} from '@app/components/task-ui/task-ui-form/task-ui-form.component';
 import {TaskUIComponent} from '@app/components/task-ui/task-ui.component';
 import {TaskBasicFormComponent} from '@app/components/tasks-basic/task-form/task-basic-form.component';
+import {TaskUiOptionsComponent} from '@app/components/tasks-basic/task-ui-options/task-ui-options.component';
 import {TasksBasicComponent} from '@app/components/tasks-basic/tasks-basic.component';
 import {TaskDocumentExportFormComponent} from '@app/components/tasks-document-export/task-form/task-document-export-form.component';
 import {TasksDocumentExportComponent} from '@app/components/tasks-document-export/tasks-document-export.component';
@@ -259,7 +260,8 @@ import {SetupStatusService} from './services/setup-status.service';
         LiteralTranslationsComponent,
         LiteralTranslationCreateDialogComponent,
         LiteralTranslationCsvDialogComponent,
-        BackendWaitingComponent], providers: [
+        BackendWaitingComponent,
+        TaskUiOptionsComponent], providers: [
       provideTranslateService({
             loader: provideTranslateHttpLoader({ prefix: './assets/i18n/', suffix: '.json' }),
             missingTranslationHandler: provideMissingTranslationHandler(AppMissingTranslationHandler)

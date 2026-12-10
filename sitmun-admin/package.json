@@ -32,6 +32,7 @@
     "@angular/material": "catalog:",
     "@angular/platform-browser": "catalog:",
     "@angular/router": "catalog:",
+    "@codemirror/lang-json": "catalog:",
     "@codemirror/lang-sql": "catalog:",
     "@codemirror/language": "catalog:",
     "@codemirror/state": "catalog:",

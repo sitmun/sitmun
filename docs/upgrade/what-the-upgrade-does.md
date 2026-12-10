@@ -10,7 +10,7 @@ Reference for [Upgrade an existing installation](README.md). The backend runs th
 | [3. Version check](#3-version-check) | any, including empty | [`releases/1.2.9.yaml`](../../sitmun-backend/src/main/resources/db/changelog/releases/1.2.9.yaml) |
 | [4. Catch up to 1.2.9](#4-catch-up-to-129) | 1.2.2 to 1.2.8, and a 1.2.9 that stopped on Oracle | [`releases/1.2.9/`](../../sitmun-backend/src/main/resources/db/changelog/releases/1.2.9/) |
 | [5. 1.2.9 to 1.3.0](#5-129-to-130) | any 1.2.x | [`releases/1.3.0/from-1.2.9/`](../../sitmun-backend/src/main/resources/db/changelog/releases/1.3.0/from-1.2.9/) |
-| 6. Later versions | any | `releases/1.3.1.yaml` and after. 1.3.1 drops the foreign keys of `STM_LOG`, and on Oracle rebuilds `STM_TREE_NOD.TNO_TASKID` before step 5 |
+| 6. Later versions | any | `releases/1.3.1.yaml` and after. 1.3.1 drops the foreign keys of `STM_LOG`, and on Oracle rebuilds `STM_TREE_NOD.TNO_TASKID` before step 5. It adds `STM_TSK_UI.TUI_SCHEMA` and fills it for `sitna.printMap`, the nine `div`-only controls, five controls with boolean or number options, `sitna.measure`, `sitna.drawMeasureModify` and `sitna.WFSEdit`, and `sitna.featureInfo` and `sitna.multiFeatureInfo`, only when empty ([options schema](../task-ui-options-schema.md)); task rows are not changed |
 
 An empty database skips steps 0, 1, 2, 4, and 5 and loads the 1.3.0 baseline in [`releases/1.3.0.yaml`](../../sitmun-backend/src/main/resources/db/changelog/releases/1.3.0.yaml).
 

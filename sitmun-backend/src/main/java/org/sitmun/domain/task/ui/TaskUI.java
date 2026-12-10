@@ -2,14 +2,18 @@ package org.sitmun.domain.task.ui;
 
 import static org.sitmun.domain.PersistenceConstants.IDENTIFIER;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonView;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import java.util.Map;
 import java.util.Objects;
 import lombok.*;
+import org.hibernate.Length;
 import org.sitmun.authorization.client.dto.ClientConfigurationViews;
 import org.sitmun.domain.task.type.TaskType;
+import org.sitmun.infrastructure.persistence.type.map.HashMapConverter;
 
 /** Task UI. */
 @Entity
@@ -56,6 +60,16 @@ public class TaskUI {
   @Min(0)
   @JsonView(ClientConfigurationViews.ApplicationTerritory.class)
   private Integer order;
+
+  /**
+   * Closed JSON Schema of the options a basic task may store for this control, or {@code null} when
+   * the control does not declare them. Written only by Liquibase: read-only over REST and never
+   * written by JPA, so a full PUT from the admin cannot clear it.
+   */
+  @Column(name = "TUI_SCHEMA", length = Length.LONG32, insertable = false, updatable = false)
+  @Convert(converter = HashMapConverter.class)
+  @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+  private Map<String, Object> schema;
 
   @Override
   public boolean equals(Object obj) {

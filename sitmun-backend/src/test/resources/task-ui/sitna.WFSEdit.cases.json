@@ -1,0 +1,16 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "elevation off and every boolean set", "valid": true, "rows": [
+    { "name": "downloadElevation", "type": "boolean", "value": "false" },
+    { "name": "highlightChanges", "type": "boolean", "value": "false" },
+    { "name": "showOriginalFeatures", "type": "boolean", "value": "true" },
+    { "name": "snapping", "type": "boolean", "value": "false" } ] },
+  { "reason": "elevation stored as the default true", "valid": true, "rows": [
+    { "name": "downloadElevation", "type": "boolean", "value": "true" } ] },
+  { "reason": "custom number of points", "valid": true, "rows": [
+    { "name": "downloadElevation", "type": "object", "value": "{\"sampleNumber\":100}" } ] },
+  { "reason": "styles is not declared", "valid": false, "invalid": ["styles"], "rows": [
+    { "name": "styles", "type": "object", "value": "{\"point\":{\"radius\":4}}" } ] },
+  { "reason": "boolean stored as a number", "valid": false, "invalid": ["snapping"], "rows": [
+    { "name": "snapping", "type": "boolean", "value": "1" } ] }
+]

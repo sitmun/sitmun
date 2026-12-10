@@ -1,0 +1,14 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "search off", "valid": true, "rows": [
+    { "name": "enableSearch", "type": "boolean", "value": "false" } ] },
+  { "reason": "search on, with an element id", "valid": true, "rows": [
+    { "name": "div", "type": "string", "value": "toc" },
+    { "name": "enableSearch", "type": "boolean", "value": "true" } ] },
+  { "reason": "boolean stored as a word", "valid": false, "invalid": ["enableSearch"], "rows": [
+    { "name": "enableSearch", "type": "boolean", "value": "yes" } ] },
+  { "reason": "boolean stored as a string row", "valid": false, "invalid": ["enableSearch"], "rows": [
+    { "name": "enableSearch", "type": "string", "value": "true" } ] },
+  { "reason": "boolean stored with a null value", "valid": false, "invalid": ["enableSearch"], "rows": [
+    { "name": "enableSearch", "type": "boolean", "value": null } ] }
+]

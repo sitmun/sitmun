@@ -98,19 +98,30 @@
       </form>
     }
   </mat-tab>
-  <mat-tab label="{{ 'entity.task.parameters.header' | translate }}">
-    <mat-card class="sitmun-mat-card-margin" appearance="outlined">
-      <mat-card-content>
-        @if (dataLoaded) {
-          <app-relation-grid
-            [table]="parametersTable"
-            [allNewElements]="isNewOrDuplicated()"
-            templateDialogName="newParameterDialog"
-          ></app-relation-grid>
-        }
-      </mat-card-content>
-    </mat-card>
-  </mat-tab>
+  @if (dataLoaded && optionsEditor && optionsForm) {
+    <!-- The selected UI control declares its options: fields generated from its schema -->
+    <mat-tab [label]="getUITooltip(entityForm.get('uiId')?.value) || getUIName(entityForm.get('uiId')?.value)">
+      <mat-card class="sitmun-mat-card-margin" appearance="outlined">
+        <mat-card-content>
+          <app-task-ui-options [editor]="optionsEditor" [form]="optionsForm"></app-task-ui-options>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+  } @else {
+    <mat-tab label="{{ 'entity.task.parameters.header' | translate }}">
+      <mat-card class="sitmun-mat-card-margin" appearance="outlined">
+        <mat-card-content>
+          @if (dataLoaded) {
+            <app-relation-grid
+              [table]="parametersTable"
+              [allNewElements]="isNewOrDuplicated()"
+              templateDialogName="newParameterDialog"
+            ></app-relation-grid>
+          }
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+  }
   <mat-tab label="{{ 'entity.task.roles.header' | translate }}">
     <mat-card class="sitmun-mat-card-margin" appearance="outlined">
       <mat-card-content>

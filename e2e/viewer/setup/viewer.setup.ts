@@ -573,7 +573,8 @@ setup('provision viewer user and secured WMS service', async ({ request }) => {
   // Seed STM_TASK 20 carries a `div: "print"` parameter naming a container the
   // viewer never renders, so api-sitna throws while building the control and no
   // print button appears. The seed logo is an external URL; drop both so the print
-  // preview is exercised without leaving the local stack (#160).
+  // preview is exercised without leaving the local stack (#160). sitna.printMap
+  // declares only `legend.orientation` (api-sitna 4.10 does not read `visible`).
   const patchPrintTask = await request.patch(`/backend/api/tasks/${PRINT_MAP_TASK_ID}`, {
     headers: {
       'X-SITMUN-Client': 'admin',
@@ -581,7 +582,7 @@ setup('provision viewer user and secured WMS service', async ({ request }) => {
     },
     data: {
       properties: {
-        parameters: [{ name: 'legend', type: 'object', value: '{"visible":true}' }],
+        parameters: [{ name: 'legend', type: 'object', value: '{"orientation":"portrait"}' }],
       },
     },
   });
