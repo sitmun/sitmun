@@ -56,6 +56,8 @@ async function shot(target: Locator | Page, testInfo: TestInfo, name: string): P
 }
 
 test.describe('Layer field settings', () => {
+  test.use({ viewport: { width: 1800, height: 900 } });
+
   test('the Feature information table edits show, edit, required, default and set on per field', async ({
     page,
     request,
@@ -89,15 +91,14 @@ test.describe('Layer field settings', () => {
     await waitForFormReady(page, 'name');
     await page.getByRole('tab', { name: FEATURE_INFORMATION_TAB, exact: true }).click();
     const panel = page.getByRole('tabpanel');
-    const grid = panel.locator('ag-grid-angular').first();
     const row = (name: string) =>
       panel.locator('.ag-center-cols-container .ag-row').filter({
-        has: page.locator('[col-id="name"]', { hasText: new RegExp(`^${name}$`) }),
+        has: page.locator('[col-id="name"]', { hasText: new RegExp(`^${name}(warning)?$`) }),
       });
     await expect(row('code')).toBeVisible({ timeout: 15_000 });
-    await shot(grid, testInfo, 'layer-field-settings-before');
+    await shot(panel, testInfo, 'layer-field-settings-before');
 
-    const headers = await panel.locator('.ag-header-row-column .ag-header-cell').evaluateAll((cells) =>
+    const headers = await panel.locator('.ag-header-row-column .ag-header-cell-text').evaluateAll((cells) =>
       cells.map((cell) => (cell.textContent ?? '').trim()).filter((text) => text !== ''),
     );
     expect(headers.slice(0, 7).map((text) => text.replace(/\s*\(.*\)$/, ''))).toEqual([
@@ -123,7 +124,6 @@ test.describe('Layer field settings', () => {
     await expect(row('code').locator('.sitmun-field-settings-flag')).toHaveCount(0);
 
     // Default autocompletes system variables.
-    await row('place').locator('[col-id="default"]').dblclick();
     const input = row('place').locator('[col-id="default"] input');
     await expect(input).toBeVisible();
     const listId = await input.getAttribute('list');
@@ -133,14 +133,12 @@ test.describe('Layer field settings', () => {
     );
     expect(suggestions).toContain('#{USER_NAME}');
     await input.fill('#{USER_NAME}');
-    await input.press('Enter');
-    await row('place').locator('[col-id="setOn"]').dblclick();
-    await page.locator('[col-id="setOn"] select, .ag-popup select').first().selectOption('createAndUpdate');
-    await page.keyboard.press('Enter');
+    await input.press('Tab');
+    await row('place').locator('[col-id="setOn"] select').selectOption('createAndUpdate');
     await row('place').locator('[col-id="edit"] input[type="checkbox"]').check();
 
-    await shot(grid, testInfo, 'layer-field-settings-after');
-    await page.locator('#saveButton').click();
+    await shot(panel, testInfo, 'layer-field-settings-after');
+    await page.getByTestId('form-save').click();
     await expect
       .poll(async () => storedOptions(request, place), { timeout: 15_000 })
       .toMatchObject({ show: true, edit: true, default: '#{USER_NAME}', setOn: 'createAndUpdate' });

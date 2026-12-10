@@ -305,6 +305,12 @@
       </mat-card>
       <mat-card appearance="outlined">
         <mat-card-content>
+          @if (featureTypeNamespace) {
+            <p class="sitmun-feature-type-namespace">
+              {{ 'entity.cartography.parameters.namespace' | translate }}
+              <code>{{ featureTypeNamespace }}</code>
+            </p>
+          }
           @if (dataLoaded) {
             <app-relation-grid
               #parametersGrid

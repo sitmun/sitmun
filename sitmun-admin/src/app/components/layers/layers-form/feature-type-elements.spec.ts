@@ -175,7 +175,7 @@ describe('feature type seed', () => {
   });
 
   it('reads the requested IDENA feature type from its own DescribeFeatureType document', () => {
-    expect(resolveFeatureType([{ url: IDENA_DESCRIBE_URL, asJson: IDENA_DESCRIBE }])).toEqual({
+    expect(resolveFeatureType([{ url: IDENA_DESCRIBE_URL, asJson: IDENA_DESCRIBE }])).toMatchObject({
       names: ['FEATURE', 'Código_municipio', 'Municipio', 'Población'],
       geometryProperties: [{ name: 'Geometría', kind: 'MultiPolygon' }],
       pendingSchemas: []
@@ -193,7 +193,7 @@ describe('feature type seed', () => {
     expect(resolveFeatureType(documents).pendingSchemas).toEqual([NETWORK_SCHEMA_URL]);
 
     documents.push({ url: NETWORK_SCHEMA_URL, asJson: NETWORK_SCHEMA });
-    expect(resolveFeatureType(documents)).toEqual({
+    expect(resolveFeatureType(documents)).toMatchObject({
       names: [
         'beginLifespanVersion',
         'inspireId',
@@ -265,7 +265,7 @@ describe('feature type seed', () => {
           }
         }
       ])
-    ).toEqual({
+    ).toMatchObject({
       names: ['inspireId', 'fictitious', 'parts', 'the_geom'],
       geometryProperties: [
         { name: 'position', kind: 'Point' },
@@ -281,7 +281,7 @@ describe('feature type seed', () => {
         { url: ROAD_LINK_DESCRIBE_URL, asJson: ROAD_LINK_DESCRIBE },
         { url: ROAD_SCHEMA_URL, asJson: null }
       ])
-    ).toEqual({ names: [], geometryProperties: [], pendingSchemas: [] });
+    ).toMatchObject({ names: [], geometryProperties: [], pendingSchemas: [] });
   });
 
   it('keeps reading every feature type in the document when the requested one is not declared', () => {
@@ -297,7 +297,7 @@ describe('feature type seed', () => {
           })
         }
       ])
-    ).toEqual({
+    ).toMatchObject({
       names: ['season'],
       geometryProperties: [{ name: 'the_geom', kind: 'Point' }],
       pendingSchemas: []
@@ -395,5 +395,35 @@ describe('feature type seed', () => {
         'cover'
       )
     ).toEqual({ kind: 'notFeatureType' });
+  });
+
+  it('reports the properties the feature type requires and its target namespace', () => {
+    const url = 'https://example.org/wfs?service=WFS&request=DescribeFeatureType&typeName=app:road';
+    const schema = {
+      schema: {
+        targetNamespace: 'http://example.org/app',
+        element: { name: 'road', type: 'app:roadType' },
+        complexType: {
+          name: 'roadType',
+          complexContent: {
+            extension: {
+              base: 'gml:AbstractFeatureType',
+              sequence: {
+                element: [
+                  { name: 'code', type: 'xsd:string' },
+                  { name: 'note', type: 'xsd:string', minOccurs: '0' },
+                  { name: 'owner', type: 'xsd:string', nillable: 'true' }
+                ]
+              }
+            }
+          }
+        }
+      }
+    };
+    expect(resolveFeatureType([{ url, asJson: schema }])).toMatchObject({
+      names: ['code', 'note', 'owner'],
+      requiredNames: ['code'],
+      namespace: 'http://example.org/app'
+    });
   });
 });

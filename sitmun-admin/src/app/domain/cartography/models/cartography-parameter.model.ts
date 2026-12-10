@@ -15,8 +15,21 @@ export class FeatureInfoFormatOptions {
   public layerGeometry?: boolean | null;
   /** Preferred geometry id when geometryKind is generic Geometry. */
   public preferredGeometryType?: string | null;
+  /** Shown when the viewer queries or edits the layer. */
+  public show?: boolean | null;
+  /** The user may change the field when editing. */
+  public edit?: boolean | null;
+  /** A new feature needs a value. */
+  public required?: boolean | null;
+  /** Fixed value or system variables such as #{USER_NAME}. */
+  public default?: string | null;
+  /** When the default is written: create or createAndUpdate. */
+  public setOn?: string | null;
   [key: string]: unknown;
 }
+
+export const SET_ON_CREATE = 'create';
+export const SET_ON_CREATE_AND_UPDATE = 'createAndUpdate';
 
 function imageLimit(value: unknown): number | null {
   if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
@@ -35,6 +48,11 @@ export function withEditableFormatOptions<T extends CartographyParameter>(row: T
   row.dateStyle = typeof options.dateStyle === 'string' && options.dateStyle ? options.dateStyle : null;
   row.maxWidth = imageLimit(options.maxWidth);
   row.maxHeight = imageLimit(options.maxHeight);
+  row.show = options.show === true;
+  row.edit = options.edit === true;
+  row.required = options.required === true;
+  row.defaultValue = typeof options.default === 'string' && options.default ? options.default : null;
+  row.setOn = row.defaultValue && typeof options.setOn === 'string' ? options.setOn : null;
   return row;
 }
 
@@ -70,6 +88,21 @@ export function persistedCartographyParameter<T extends CartographyParameter>(ro
   } else {
     options.maxHeight = maxHeight;
   }
+  for (const flag of ['show', 'edit', 'required'] as const) {
+    if (row[flag] === true) {
+      options[flag] = true;
+    } else {
+      delete options[flag];
+    }
+  }
+  const defaultValue = typeof row.defaultValue === 'string' ? row.defaultValue.trim() : '';
+  if (defaultValue) {
+    options.default = defaultValue;
+    options.setOn = row.setOn || SET_ON_CREATE;
+  } else {
+    delete options.default;
+    delete options.setOn;
+  }
   const copy = Object.assign(new CartographyParameter(), row) as T;
   copy.options = Object.keys(options).length ? options : null;
   delete copy.fractionDigits;
@@ -77,6 +110,11 @@ export function persistedCartographyParameter<T extends CartographyParameter>(ro
   delete copy.dateStyle;
   delete copy.maxWidth;
   delete copy.maxHeight;
+  delete copy.show;
+  delete copy.edit;
+  delete copy.required;
+  delete copy.defaultValue;
+  delete copy.setOn;
   return copy;
 }
 
@@ -116,6 +154,13 @@ export class CartographyParameter extends Resource {
 
   /** maximum image height in pixels for I. Grid field; persisted inside options.*/
   public maxHeight: number | null;
+
+  /** Field settings. Grid fields; persisted inside options.*/
+  public show?: boolean;
+  public edit?: boolean;
+  public required?: boolean;
+  public defaultValue?: string | null;
+  public setOn?: string | null;
 
   /** cartography*/
   public cartography: Cartography;

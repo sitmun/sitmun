@@ -672,7 +672,9 @@ app-login .mat-app-background {
 
 .sitmun-format-digits,
 .sitmun-format-date,
-.sitmun-format-image-limit {
+.sitmun-format-image-limit,
+.sitmun-field-default,
+.sitmun-field-set-on {
   box-sizing: border-box;
   height: 22px;
   margin: 0;
@@ -938,4 +940,23 @@ mat-card-content {
   line-height: 1.4;
   color: rgba(0, 0, 0, 0.6);
   max-width: 56rem;
+}
+
+.sitmun-field-default,
+.sitmun-field-set-on {
+  width: 100%;
+}
+
+.sitmun-field-settings-flag {
+  margin-left: 0.25rem;
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+  vertical-align: text-bottom;
+  color: #b26a00;
+}
+
+.sitmun-feature-type-namespace {
+  margin: 0 0 0.5rem;
+  color: rgba(0, 0, 0, 0.6);
 }
