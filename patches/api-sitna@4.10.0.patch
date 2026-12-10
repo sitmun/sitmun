@@ -39,6 +39,18 @@ diff --git a/TC/Map.js b/TC/Map.js
                      TC.control[ctorName] ??= module.default;
                  }
                  ctl = new TC.control[ctorName](undefined, options);
+diff --git a/TC/control/AttributesEdit.js b/TC/control/AttributesEdit.js
+--- a/TC/control/AttributesEdit.js
++++ b/TC/control/AttributesEdit.js
+@@ -746,7 +746,7 @@
+         else if (this.#clientControl instanceof Draw) {
+             const onDrawEnd = (e) => {
+                 setTimeout(() => {
+-                    this.feature = e.detail?.feature;
++                    this.feature = e.feature ?? e.detail?.feature; // SITMUN patch: ControlEvent carries the feature as e.feature.
+                 }, 100);
+             };
+             this.#clientControl.addEventListener(ControlEvent.type.DRAWEND, onDrawEnd, { signal });
 diff --git a/TC/control/DataLoader.js b/TC/control/DataLoader.js
 index febfe87d22e6ed821fedf7b8081e3ce2ce1841af..80eb2cf6fa9bc436494438171f20e22f762e3cd0 100644
 --- a/TC/control/DataLoader.js
@@ -119,6 +131,36 @@ index 27be299c2df4e04048a5ae8c1f98faf1790d6291..8fd26230f3e04b070253d15e554b4c75
 +    return path.length ? path.join(' • ') : layer.title || layer.id;
  };
  
+diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
+--- a/TC/control/WFSQuery.js
++++ b/TC/control/WFSQuery.js
+@@ -784,7 +784,7 @@
+                                         return;
+                                     }
+                                     //check si las capas hijas están en capabilties WFS
+-                                    var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : layer.featureType;
++                                    var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : [].concat(layer.featureType); // SITMUN patch: featureType may be a string.
+                                     layers = layers.filter(function (l) {
+                                         return Object.hasOwn(WFSCapabilities.FeatureTypes, l.substring(l.indexOf(":") + 1));
+                                     });
+@@ -2036,7 +2036,7 @@
+         }
+ 
+         //analizamos si es una o varias capas, si es una agrupación la disgregamos
+-        var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : layer.featureType;
++        var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : [].concat(layer.featureType); // SITMUN patch: featureType may be a string.
+         //quitamos aquellas que no estén disponibles en el WFS
+         layers = layers.filter(function (l) {
+             return Object.hasOwn(capabilities.FeatureTypes, l.substring(l.indexOf(":") + 1));
+@@ -2190,7 +2190,7 @@
+             });
+         }
+         else {
+-            layers = layer.featureType;
++            layers = [].concat(layer.featureType); // SITMUN patch: featureType may be a string.
+         }
+ 
+         const html = await self.getRenderedHtml(self.CLASS + "-dialog", {
 diff --git a/TC/control/WebComponentControl.js b/TC/control/WebComponentControl.js
 index 174fbe13fa876abf3d19fb54f525ad6fc6ed4375..6b8839b25fdd354c41c4c486ab1cd76d7af43f23 100644
 --- a/TC/control/WebComponentControl.js

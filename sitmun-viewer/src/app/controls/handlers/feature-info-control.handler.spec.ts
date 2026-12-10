@@ -454,7 +454,7 @@ describe('FeatureInfoControlHandler', () => {
             layers: ['parcels'],
             service: 'service/1',
             featureInfoFields: [
-              { name: 'name', label: 'Name', format: 'T', order: 0 }
+              { name: 'name', label: 'Name', show: true, format: 'T', order: 0 }
             ]
           }
         ],
@@ -517,7 +517,7 @@ describe('FeatureInfoControlHandler', () => {
             layers: ['app:parcels'],
             service: 'service/1',
             featureInfoFields: [
-              { name: 'name', label: 'Name', format: 'T', order: 0 }
+              { name: 'name', label: 'Name', show: true, format: 'T', order: 0 }
             ]
           }
         ],

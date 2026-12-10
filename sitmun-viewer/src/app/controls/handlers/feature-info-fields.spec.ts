@@ -29,8 +29,8 @@ describe('buildFeatureInfoRows', () => {
     const rows = buildFeatureInfoRows(
       { shape: 'wkt', the_geom: 'label' },
       [
-        { name: 'shape', label: 'Shape', format: 'Geometry' },
-        { name: 'the_geom', label: 'Name', format: 'T' }
+        { name: 'shape', label: 'Shape', show: true, format: 'Geometry' },
+        { name: 'the_geom', label: 'Name', show: true, format: 'T' }
       ],
       'en'
     );
@@ -48,8 +48,8 @@ describe('buildFeatureInfoRows', () => {
     };
     const before = JSON.stringify({ season: data.season, code: data.code });
     const fields: FeatureInfoField[] = [
-      { name: 'season', label: 'Temporada', format: 'T', order: 2 },
-      { name: 'code', label: 'Code', format: 'T', order: 0 }
+      { name: 'season', label: 'Temporada', show: true, format: 'T', order: 2 },
+      { name: 'code', label: 'Code', show: true, format: 'T', order: 0 }
     ];
 
     const rows = buildFeatureInfoRows(data, fields, 'en');
@@ -70,7 +70,7 @@ describe('buildFeatureInfoRows', () => {
     expect(
       buildFeatureInfoRows(
         data,
-        [{ name: 'address.city', label: 'City', format: 'T' }],
+        [{ name: 'address.city', label: 'City', show: true, format: 'T' }],
         'en'
       )[0].cell
     ).toEqual({ kind: 'text', text: 'Girona' });
@@ -85,9 +85,9 @@ describe('buildFeatureInfoRows', () => {
         'turisme:gid': '329'
       },
       [
-        { name: 'nom', label: 'Nombre', format: 'T', order: 0 },
-        { name: 'dstipus', label: 'Tipo', format: 'T', order: 1 },
-        { name: 'gid', label: 'gid', format: 'AUTO', order: 2 }
+        { name: 'nom', label: 'Nombre', show: true, format: 'T', order: 0 },
+        { name: 'dstipus', label: 'Tipo', show: true, format: 'T', order: 1 },
+        { name: 'gid', label: 'gid', show: true, format: 'AUTO', order: 2 }
       ],
       'es'
     );
@@ -107,8 +107,8 @@ describe('buildFeatureInfoRows', () => {
     const rows = buildFeatureInfoRows(
       { name: 'e2e-gfi-click' },
       [
-        { name: 'name', label: 'Place', format: 'T', order: 0 },
-        { name: 'missing-attr', label: 'Missing', format: 'T', order: 1 }
+        { name: 'name', label: 'Place', show: true, format: 'T', order: 0 },
+        { name: 'missing-attr', label: 'Missing', show: true, format: 'T', order: 1 }
       ],
       'en'
     );
@@ -127,7 +127,8 @@ describe('feature info formats', () => {
     const field = (name: string): FeatureInfoField => ({
       name,
       label: name,
-      format: 'AUTO'
+      format: 'AUTO',
+      show: true
     });
     const data = {
       amount: 1234.5,
@@ -157,7 +158,7 @@ describe('feature info formats', () => {
   it('T keeps the original string', () => {
     const rows = buildFeatureInfoRows(
       { when: '2024-01-02' },
-      [{ name: 'when', label: 'When', format: 'T' }],
+      [{ name: 'when', label: 'When', show: true, format: 'T' }],
       'es'
     );
     expect(rows[0].cell).toEqual({ kind: 'text', text: '2024-01-02' });
@@ -190,7 +191,7 @@ describe('feature info formats', () => {
   it('U links the original value', () => {
     const rows = buildFeatureInfoRows(
       { site: 'https://example.test/a' },
-      [{ name: 'site', label: 'Site', format: 'U' }],
+      [{ name: 'site', label: 'Site', show: true, format: 'U' }],
       'en'
     );
     expect(rows[0].cell).toEqual({
@@ -214,10 +215,22 @@ describe('feature info formats', () => {
   it('I uses the original string as the image address', () => {
     const rows = buildFeatureInfoRows(
       { photo: 'photos/a.jpg' },
-      [{ name: 'photo', label: 'Photo', format: 'I' }],
+      [{ name: 'photo', label: 'Photo', show: true, format: 'I' }],
       'en'
     );
     expect(rows[0].cell).toEqual({ kind: 'image', src: 'photos/a.jpg' });
+  });
+
+  it('keeps only the fields marked show', () => {
+    const rows = buildFeatureInfoRows(
+      { code: 'A1', secret: 'x' },
+      [
+        { name: 'code', label: 'Code', format: 'T', show: true },
+        { name: 'secret', label: 'Secret', format: 'T' }
+      ],
+      'en'
+    );
+    expect(rows.map((row) => row.label)).toEqual(['Code']);
   });
 });
 
@@ -233,6 +246,7 @@ function numberCell(
       {
         name: 'amount',
         label: 'Amount',
+        show: true,
         format: 'N',
         fractionDigits: digits,
         padFractionDigits: pad
@@ -259,6 +273,7 @@ function percentCell(
       {
         name: 'ratio',
         label: 'Ratio',
+        show: true,
         format: 'P',
         fractionDigits: digits,
         padFractionDigits: pad
@@ -280,7 +295,7 @@ function dateCell(
 ): string {
   const rows = buildFeatureInfoRows(
     { when: value },
-    [{ name: 'when', label: 'When', format: 'F', dateStyle }],
+    [{ name: 'when', label: 'When', show: true, format: 'F', dateStyle }],
     locale
   );
   const cell = rows[0].cell;
