@@ -15,6 +15,4 @@ When a layer reaches a user through several permissions, the highest level wins.
 |---|---|---|
 | Proxy | A WFS `Transaction` on the layer path `/proxy/{app}/{territory}/WFS/{service}/{layer}` is refused unless a role of the user in that application and territory reaches the layer with `readWrite`. A `Transaction` on the service path is refused for everyone, as before | `ServiceResourceAccessValidator`, `OgcLayerAccess.allowCartography` |
 | Profile | A layer the user reaches with `readWrite` has `"editable": true`. Others omit the key | `AuthorizationService.buildProfile`, `ProfileMapper.completeLayers` |
-| Viewer | WFS Edit hides its edit toggle, and selects no layer, for a profile layer that is not `editable`. This is feedback only: the proxy is the boundary | `wfs-edit-control.handler.ts` |
-
-Gap (inferred, not verified in a browser): the admin offers for WFS Edit a layer whose WFS is its spatial selection service while its own service is a WMS. The proxy matches a layer path only to the layer's own service (`ServiceResourceAccessValidator`), so a `Transaction` for that layer through the spatial selection service is refused even with `readWrite`.
+| Viewer | WFS Edit lists, selects and shows the edit toggle only for loaded profile layers marked `editable`. This is feedback only: the proxy is the boundary | `wfs-edit-control.handler.ts` |

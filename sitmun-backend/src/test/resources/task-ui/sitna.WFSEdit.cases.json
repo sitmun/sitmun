@@ -12,13 +12,5 @@
   { "reason": "styles is not declared", "valid": false, "invalid": ["styles"], "rows": [
     { "name": "styles", "type": "object", "value": "{\"point\":{\"radius\":4}}" } ] },
   { "reason": "boolean stored as a number", "valid": false, "invalid": ["snapping"], "rows": [
-    { "name": "snapping", "type": "boolean", "value": "1" } ] },
-  { "reason": "layer names a cartography", "valid": true, "rows": [
-    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"cartography\",\"id\":42}" } ] },
-  { "reason": "layer without an id", "valid": false, "invalid": ["layer"], "rows": [
-    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"cartography\"}" } ] },
-  { "reason": "layer refers to the application logo", "valid": false, "invalid": ["layer"], "rows": [
-    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"application.logo\"}" } ] },
-  { "reason": "layer stored as a profile layer id", "valid": false, "invalid": ["layer"], "rows": [
-    { "name": "layer", "type": "string", "value": "layer/42" } ] }
+    { "name": "snapping", "type": "boolean", "value": "1" } ] }
 ]

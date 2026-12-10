@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.service.Service;
 
 class ProfileReferencesTest {
@@ -17,12 +16,9 @@ class ProfileReferencesTest {
     Service unset = Service.builder().id(2).build();
     Service proxied = Service.builder().id(3).isProxied(true).build();
     Service blocked = Service.builder().id(4).blocked(true).build();
-    Cartography layer = Cartography.builder().id(10).service(proxied).build();
 
-    ProfileReferences references =
-        ProfileReferences.of(List.of(layer), List.of(direct, unset, proxied, blocked));
+    ProfileReferences references = ProfileReferences.of(List.of(direct, unset, proxied, blocked));
 
-    assertThat(references.layerIds()).containsExactly(10);
     assertThat(references.directServiceIds()).containsExactlyInAnyOrder(1, 2);
   }
 }

@@ -137,26 +137,8 @@ class TaskBasicServiceTest {
         .isEqualTo(Map.of("orientationDefault", "landscape", "legend", Map.of("visible", true)));
   }
 
-  @Test
-  @DisplayName("Resolves a layer to its profile layer id only when the layer is in the profile")
-  void resolvesLayerInProfile() throws IOException {
-    Task task =
-        task(
-            schema("sitna.WFSEdit"),
-            List.of(row("layer", "sitmun", "{\"sitmunRef\":\"cartography\",\"id\":42}")));
-    Application application = Application.builder().id(1).build();
-
-    assertThat(service.map(task, application, null, layers(42)).getParameters())
-        .isEqualTo(Map.of("layer", "layer/42"));
-    assertThat(service.map(task, application, null, layers(7)).getParameters()).isNull();
-  }
-
-  private static ProfileReferences layers(Integer... ids) {
-    return new ProfileReferences(Set.of(ids), Set.of());
-  }
-
   private static ProfileReferences services(Integer... ids) {
-    return new ProfileReferences(Set.of(), Set.of(ids));
+    return new ProfileReferences(Set.of(ids));
   }
 
   private static final String SUGGESTIONS =
@@ -192,14 +174,14 @@ class TaskBasicServiceTest {
   }
 
   @Test
-  @DisplayName("A layer id is not a service id")
-  void serviceReferenceNeedsService() throws IOException {
+  @DisplayName("Drops every suggestion whose service is not in the profile")
+  void dropsSuggestionsOutsideProfile() throws IOException {
     Task task =
         task(schema("sitna.dataLoader"), List.of(row("wmsSuggestions", "array", SUGGESTIONS)));
     Application application = Application.builder().id(1).build();
 
     Object suggestions =
-        service.map(task, application, null, layers(7, 8, 9)).getParameters().get("wmsSuggestions");
+        service.map(task, application, null, services()).getParameters().get("wmsSuggestions");
     assertThat(suggestions)
         .isEqualTo(
             List.of(Map.of("group", "Nacional", "items", List.of()), Map.of("items", List.of())));

@@ -1,32 +1,8 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "x-sitmun": { "owner": "sitmun", "version": 2, "order": ["layer", "div", "downloadElevation", "highlightChanges", "showOriginalFeatures", "snapping"] },
-  "$defs": {
-    "cartography": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["sitmunRef", "id"],
-      "properties": {
-        "sitmunRef": { "enum": ["cartography"] },
-        "id": { "type": "integer", "minimum": 1 }
-      }
-    }
-  },
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "downloadElevation", "highlightChanges", "showOriginalFeatures", "snapping"] },
   "properties": {
-    "layer": {
-      "title": "entity.task.option.layer",
-      "description": "entity.task.option.layer.hint",
-      "x-sitmun-types": ["sitmun"],
-      "x-sitmun-refs": ["cartography"],
-      "oneOf": [
-        {
-          "title": "entity.task.option.layer.cartography",
-          "description": "entity.task.option.layer.cartography.hint",
-          "$ref": "#/$defs/cartography"
-        }
-      ]
-    },
     "div": {
       "title": "entity.task.option.div",
       "description": "entity.task.option.div.hint",

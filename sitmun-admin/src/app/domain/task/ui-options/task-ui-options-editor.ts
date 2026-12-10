@@ -58,8 +58,7 @@ export type Choice =
   | { kind: 'default'; key: 'default' }
   | { kind: 'text'; key: string; option: OptionSchema }
   | { kind: 'null'; key: string; option: OptionSchema }
-  /** A SITMUN reference; with `id`, the reference names one record, such as a layer. */
-  | { kind: 'ref'; key: string; ref: string; description?: string; id: boolean }
+  | { kind: 'ref'; key: string; ref: string; description?: string }
   /** A branch with a single enum value, such as `false`: choosing it stores that value. */
   | { kind: 'value'; key: string; option: OptionSchema; value: unknown }
   /** An object branch: its properties are fields, and the row stores those that are set. */
@@ -68,8 +67,6 @@ export type Choice =
 export interface ChoiceState {
   choice: string;
   text: string;
-  /** The record a reference with an id names. */
-  id?: number | null;
   /** Typed text of an object branch's fields, by property name. */
   fields?: Record<string, string>;
 }
@@ -196,7 +193,7 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
       const target = branch.$ref ? schema.$defs?.[branch.$ref.replace('#/$defs/', '')] : branch;
       if (branch.$ref && target?.properties?.['sitmunRef']) {
         for (const ref of option['x-sitmun-refs'] ?? []) {
-          choices.push({ kind: 'ref', key: ref.split('.')[0], ref, description: branch.description, id: !!target?.properties?.['id'] });
+          choices.push({ kind: 'ref', key: ref.split('.')[0], ref, description: branch.description });
         }
       } else if (branch.enum?.length === 1) {
         // A value equal to the default would repeat the Viewer default choice.
@@ -395,12 +392,9 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       return rowsState(field, value);
     case 'choice': {
       if (row.type === ROW_TYPE_SITMUN) {
-        const { sitmunRef, id } = value as { sitmunRef?: string; id?: unknown };
-        const choice = field.choices.find((c) => c.kind === 'ref' && c.ref === sitmunRef);
-        if (!choice) return undefined;
-        return choice.kind === 'ref' && choice.id
-          ? { choice: choice.key, text: '', id: typeof id === 'number' ? id : null }
-          : { choice: choice.key, text: '' };
+        const ref = (value as { sitmunRef?: string }).sitmunRef;
+        const choice = field.choices.find((c) => c.kind === 'ref' && c.ref === ref);
+        return choice ? { choice: choice.key, text: '' } : undefined;
       }
       // A boolean or number equal to the default has no choice of its own (see fieldFor).
       if ((typeof value === 'boolean' || typeof value === 'number') && value === field.option.default) {
@@ -467,11 +461,7 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
         case 'null':
           return { name, type: 'null', value: null };
         case 'ref':
-          return {
-            name,
-            type: ROW_TYPE_SITMUN,
-            value: JSON.stringify(choice.id ? { sitmunRef: choice.ref, id: current?.id ?? null } : { sitmunRef: choice.ref })
-          };
+          return { name, type: ROW_TYPE_SITMUN, value: JSON.stringify({ sitmunRef: choice.ref }) };
         case 'value':
           return { name, type: typeof choice.value, value: JSON.stringify(choice.value) };
         case 'object':

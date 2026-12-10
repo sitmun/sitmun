@@ -10,7 +10,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Layer permissions**: The **Roles** tab of a layer permission has an **Access** column, **Read** or **Read and write**. A role added from the picker starts with **Read**.
-- **Basic tasks**: WFS Edit tasks have a **Layer** option: **None**, or a layer chosen from those whose service, or spatial selection service, is a WFS.
 - **Basic tasks**: Data Loader tasks have **Drag and drop files** and **Suggested WMS services**, a table with one row per suggestion: the name shown, a WMS service searched among the SITMUN services, and an optional group. Rows with the same group are stored together, and rows are reordered by dragging. The search lists proxied and blocked services apart, and choosing one shows a warning, as the viewer does not get it. Suggestions stored as typed addresses show under **Not sent to the viewer**.
 - **Basic tasks**: When the task's UI control declares its options, such as `sitna.printMap`, a tab named after the control replaces **Parameters**. Its fields come from the control's schema: for print, **Element id**, **Logo** (viewer default, application logo, image URL or no logo) and the legend page **Orientation**. Values the schema refuses are marked on their field.
 - **Basic tasks**: Stored rows the options tab cannot show are listed under **Not sent to the viewer**, and Save stays off until they are fixed or removed. Rows are still stored as `{name, type, value}`, and rows left untouched keep their order and text.

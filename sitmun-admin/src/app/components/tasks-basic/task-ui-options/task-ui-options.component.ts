@@ -7,8 +7,6 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
-import { CartographyProjection } from '@app/domain/cartography/models/cartography.model';
-import { CartographyService } from '@app/domain/cartography/services/cartography.service';
 import { ServiceService } from '@app/domain/service/services/service.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
@@ -62,33 +60,14 @@ export class TaskUiOptionsComponent implements OnInit {
 
   constructor(
     private readonly translate: TranslateService,
-    private readonly cartographyService: CartographyService,
     private readonly serviceService: ServiceService,
     private readonly changeDetector: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    const refs = this.editor.fields.flatMap((field) =>
-      field.kind === 'choice' ? field.choices.filter((c) => c.kind === 'ref' && c.id).map((c) => (c as { ref: string }).ref) : []);
-    if (refs.includes('cartography')) {
-      void this.loadLayers();
-    }
     if (this.editor.fields.some((field) => field.kind === 'rows' && field.columns.some((c) => c.kind === 'ref' && c.ref === 'service'))) {
       void this.loadServices();
     }
-  }
-
-  /**
-   * Layers WFS Edit can edit: those with a WFS, their own service or their spatial selection
-   * service. The backend checks the same on save.
-   */
-  private async loadLayers(): Promise<void> {
-    const layers = await firstValueFrom(this.cartographyService.fetchProjectionItems(CartographyProjection));
-    this.targets['cartography'] = layers
-      .filter((layer) => layer.serviceType === 'WFS' || layer.spatialSelectionServiceType === 'WFS')
-      .map((layer) => ({ id: layer.id, name: layer.name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    this.changeDetector.markForCheck();
   }
 
   /**
@@ -194,13 +173,6 @@ export class TaskUiOptionsComponent implements OnInit {
     rows.removeAt(event.previousIndex, { emitEvent: false });
     rows.insert(event.currentIndex, row);
     rows.markAsDirty();
-  }
-
-  /** The records a reference can name, with the stored one first when it is not among them. */
-  referenceTargets(field: OptionField, ref: string): ReferenceTarget[] {
-    const targets = this.targets[ref] ?? [];
-    const stored = this.form.get([field.name, 'id'])?.value as number | null;
-    return stored == null || targets.some((t) => t.id === stored) ? targets : [{ id: stored, name: `#${stored}` }, ...targets];
   }
 
   remove(entry: NotSentRow): void {

@@ -179,7 +179,6 @@ export class CartographyProjection extends Resource {
   public serviceType: string
   public spatialSelectionServiceId: number
   public spatialSelectionServiceName: string
-  public spatialSelectionServiceType: string
   public useAllStyles: boolean
   public stylesNames: string[]
   public spatialSelectionConnectionId: number
@@ -202,7 +201,7 @@ export class CartographyProjection extends Resource {
       'applyFilterToSpatialSelection', 'legendType', 'legendURL', 'createdDate',
       'metadataURL', 'datasetURL', 'thematic', 'geometryType', 'source',
       'blocked', 'serviceId', 'serviceName', 'serviceType', 'spatialSelectionServiceId',
-      'spatialSelectionServiceName', 'spatialSelectionServiceType', 'useAllStyles', 'stylesNames',
+      'spatialSelectionServiceName', 'useAllStyles', 'stylesNames',
       'spatialSelectionConnectionId', 'spatialSelectionConnectionName'
     ];
     propertiesToCopy.forEach(prop => {

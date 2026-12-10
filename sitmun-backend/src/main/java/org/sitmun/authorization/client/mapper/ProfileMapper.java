@@ -616,7 +616,7 @@ public abstract class ProfileMapper {
     layers.stream().filter(it -> editable.contains(it.getId())).forEach(it -> it.setEditable(true));
   }
 
-  /** Tasks, with layer and service references resolved against those left in the profile. */
+  /** Tasks, with service references resolved against the services left in the profile. */
   final void completeTasks(
       Profile profile,
       ProfileDto.ProfileDtoBuilder builder,
@@ -625,7 +625,7 @@ public abstract class ProfileMapper {
     if (profile.getTasks() == null) {
       return;
     }
-    ProfileReferences references = ProfileReferences.of(profile.getLayers(), profile.getServices());
+    ProfileReferences references = ProfileReferences.of(profile.getServices());
     builder.tasks(
         profile.getTasks().stream()
             .map(task -> map(task, application, territory, references))

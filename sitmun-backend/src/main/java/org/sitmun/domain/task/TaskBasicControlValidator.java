@@ -3,11 +3,8 @@ package org.sitmun.domain.task;
 import static org.sitmun.domain.DomainConstants.Tasks.*;
 
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.sitmun.domain.DomainConstants.Services;
-import org.sitmun.domain.cartography.Cartography;
-import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.ui.SitmunReferences;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
@@ -28,7 +25,6 @@ import org.springframework.validation.Errors;
 public class TaskBasicControlValidator implements TaskValidator {
 
   private final TaskUiOptionsChecker checker;
-  private final CartographyRepository cartographyRepository;
   private final ServiceRepository serviceRepository;
 
   @Override
@@ -52,14 +48,6 @@ public class TaskBasicControlValidator implements TaskValidator {
             new Object[] {result.name(), task.getUi().getName()},
             String.format(
                 "[%s] %s for %s", result.name(), result.problem(), task.getUi().getName()));
-      } else if (TaskUiOptionsChecker.REF_CARTOGRAPHY.equals(result.reference())
-          && !namesLayerWithWfs(result.value())) {
-        errors.rejectValue(
-            "properties",
-            "parameters.layerWithoutWfs",
-            new Object[] {result.name(), task.getUi().getName()},
-            String.format(
-                "[%s] names a layer without a WFS for %s", result.name(), task.getUi().getName()));
       } else {
         for (Integer id : SitmunReferences.ids(result.value(), TaskUiOptionsChecker.REF_SERVICE)) {
           if (!namesWmsService(id)) {
@@ -79,28 +67,11 @@ public class TaskBasicControlValidator implements TaskValidator {
     }
   }
 
-  /** The layer exists and has a WFS: its own service, or its spatial selection service. */
-  private boolean namesLayerWithWfs(Object value) {
-    if (!(value instanceof Map<?, ?> ref) || !(ref.get("id") instanceof Number id)) {
-      return false;
-    }
-    return cartographyRepository
-        .findById(id.intValue())
-        .filter(TaskBasicControlValidator::hasWfs)
-        .isPresent();
-  }
-
   /** The service exists and is a WMS: dataLoader suggestions add WMS layers. */
   private boolean namesWmsService(Integer id) {
     return serviceRepository
         .findById(id)
         .filter(service -> Services.TYPE_WMS.equalsIgnoreCase(service.getType()))
         .isPresent();
-  }
-
-  @SuppressWarnings("deprecation")
-  private static boolean hasWfs(Cartography cartography) {
-    return Services.isWfsService(cartography.getService())
-        || Services.isWfsService(cartography.getSpatialSelectionService());
   }
 }

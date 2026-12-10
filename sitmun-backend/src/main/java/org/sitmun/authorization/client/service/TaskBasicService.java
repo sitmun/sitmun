@@ -128,11 +128,6 @@ public class TaskBasicService implements TaskMapper {
     Object kind = reference.get(SitmunReferences.SITMUN_REF);
     Integer id =
         reference.get(SitmunReferences.ID) instanceof Number n ? (Integer) n.intValue() : null;
-    if (TaskUiOptionsChecker.REF_CARTOGRAPHY.equals(kind)
-        && id != null
-        && profile.layerIds().contains(id)) {
-      return Optional.of(PROFILE_LAYER_ID_PREFIX + id);
-    }
     if (TaskUiOptionsChecker.REF_SERVICE.equals(kind)
         && id != null
         && profile.directServiceIds().contains(id)) {

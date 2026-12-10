@@ -18,8 +18,8 @@ import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEdit
  * Reactive controls for the options of a UI control, one per option, with validators taken from
  * the schema. The validators decide validity; OptionErrorStateMatcher decides when it shows.
  *
- * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, a
- * chosen reference with no record picked, or a chosen object branch with no field set),
+ * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, or a
+ * chosen object branch with no field set),
  * `schema` (any other way the value fails the option's schema).
  */
 export function buildOptionsForm(editor: UiOptionsEditor): FormGroup {
@@ -70,10 +70,6 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
         nonNullable: true,
         validators: branch?.kind === 'text' ? whenChosen(branch.key, [Validators.required, ...patternValidators(branch.option)]) : []
       });
-      const refBranch = field.choices.find((c) => c.kind === 'ref' && c.id);
-      const id = new FormControl<number | null>(state.id ?? null, {
-        validators: refBranch ? whenChosen(refBranch.key, [Validators.required]) : []
-      });
       const objectBranch = field.choices.find((c) => c.kind === 'object');
       const fields = new FormGroup<Record<string, AbstractControl>>({});
       if (objectBranch?.kind === 'object') {
@@ -89,12 +85,11 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       }
       const revalidate = (options = {}) => {
         text.updateValueAndValidity(options);
-        id.updateValueAndValidity(options);
         Object.values(fields.controls).forEach((c) => c.updateValueAndValidity(options));
         fields.updateValueAndValidity(options);
       };
       choice.valueChanges.subscribe(() => revalidate());
-      const choiceGroup = new FormGroup({ choice, text, id, fields });
+      const choiceGroup = new FormGroup({ choice, text, fields });
       // The validators read the chosen branch, which they can see only now.
       revalidate({ emitEvent: false });
       return choiceGroup;

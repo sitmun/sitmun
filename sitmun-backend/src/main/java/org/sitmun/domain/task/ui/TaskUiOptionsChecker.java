@@ -55,9 +55,6 @@ public class TaskUiOptionsChecker {
   private static final String REFS = "x-sitmun-refs";
   private static final String SITMUN_REF = SitmunReferences.SITMUN_REF;
 
-  /** {@code sitmunRef} of a layer; the value's {@code id} is the cartography id. */
-  public static final String REF_CARTOGRAPHY = "cartography";
-
   /** {@code sitmunRef} of a service; the value's {@code id} is the service id. */
   public static final String REF_SERVICE = "service";
 

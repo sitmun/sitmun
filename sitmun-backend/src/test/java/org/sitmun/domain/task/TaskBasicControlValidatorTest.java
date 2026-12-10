@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.sitmun.domain.cartography.Cartography;
-import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.type.TaskType;
@@ -29,11 +27,10 @@ import tools.jackson.databind.ObjectMapper;
 @DisplayName("Basic task rows checked against the UI control's options schema")
 class TaskBasicControlValidatorTest {
 
-  private final CartographyRepository cartographies = mock(CartographyRepository.class);
   private final ServiceRepository services = mock(ServiceRepository.class);
 
   private final TaskBasicControlValidator validator =
-      new TaskBasicControlValidator(new TaskUiOptionsChecker(), cartographies, services);
+      new TaskBasicControlValidator(new TaskUiOptionsChecker(), services);
 
   private static Map<String, Object> printMapSchema() throws IOException {
     return schema("sitna.printMap");
@@ -104,37 +101,20 @@ class TaskBasicControlValidatorTest {
   }
 
   @Test
-  @DisplayName("WFS Edit accepts a layer with a WFS and rejects a WMS or missing layer")
-  void wfsEditLayerNeedsWfs() throws IOException {
-    Service wfs = Service.builder().id(1).type("WFS").build();
-    Service wms = Service.builder().id(2).type("WMS").build();
-    when(cartographies.findById(10))
-        .thenReturn(Optional.of(Cartography.builder().id(10).service(wfs).build()));
-    when(cartographies.findById(11))
-        .thenReturn(Optional.of(Cartography.builder().id(11).service(wms).build()));
-    when(cartographies.findById(12))
-        .thenReturn(
-            Optional.of(
-                Cartography.builder().id(12).service(wms).spatialSelectionService(wfs).build()));
-    when(cartographies.findById(13)).thenReturn(Optional.empty());
+  @DisplayName("WFS Edit declares no layer: the viewer lists the loaded layers the user may edit")
+  void wfsEditTakesNoLayer() throws IOException {
+    Task task = task(schema("sitna.WFSEdit"), List.of(layerRow(10)));
 
-    Map<String, Object> schema = schema("sitna.WFSEdit");
-    for (int id : List.of(10, 12)) {
-      assertThatCode(() -> validator.validate(task(schema, List.of(layerRow(id)))))
-          .as("layer %d", id)
-          .doesNotThrowAnyException();
-    }
-    for (int id : List.of(11, 13)) {
-      assertThatThrownBy(() -> validator.validate(task(schema, List.of(layerRow(id)))))
-          .as("layer %d", id)
-          .isInstanceOf(RepositoryConstraintViolationException.class)
-          .satisfies(
-              e ->
-                  assertThat(
-                          ((RepositoryConstraintViolationException) e).getErrors().getFieldErrors())
-                      .extracting(FieldError::getDefaultMessage)
-                      .containsExactly("[layer] names a layer without a WFS for sitna.printMap"));
-    }
+    assertThatThrownBy(() -> validator.validate(task))
+        .isInstanceOf(RepositoryConstraintViolationException.class)
+        .satisfies(
+            e ->
+                assertThat(
+                        ((RepositoryConstraintViolationException) e).getErrors().getFieldErrors())
+                    .extracting(FieldError::getDefaultMessage)
+                    .singleElement()
+                    .asString()
+                    .startsWith("[layer] "));
   }
 
   @Test

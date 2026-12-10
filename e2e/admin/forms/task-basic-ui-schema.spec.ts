@@ -276,61 +276,13 @@ test.describe('Basic task options declared by the UI control', () => {
     await resetTask(request, WFS_EDIT_TASK_ID);
   });
 
-  test('WFS Edit names its layer from the layers with a WFS', async ({ page, request }, testInfo) => {
-    const stamp = Date.now();
-    const service = await request.post('/backend/api/services', {
-      headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
-      data: { name: `e2e-wfs-edit-${stamp}`, type: 'WFS', serviceURL: 'http://localhost/wfs', isProxied: false, blocked: false },
-    });
-    expect(service.ok(), await service.text()).toBeTruthy();
-    const serviceId = Number((service.headers().location ?? '').match(/\/services\/(\d+)/)?.[1]);
-    const layerName = `E2E WFS edit layer ${stamp}`;
-    const layer = await request.post('/backend/api/cartographies', {
-      headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
-      data: {
-        name: layerName,
-        layers: ['e2e_wfs_point'],
-        queryableFeatureAvailable: false,
-        queryableFeatureEnabled: false,
-        useAllStyles: false,
-        blocked: false,
-        service: `http://localhost/api/services/${serviceId}`,
-      },
-    });
-    expect(layer.ok(), await layer.text()).toBeTruthy();
-    const layerId = Number((layer.headers().location ?? '').match(/\/cartographies\/(\d+)/)?.[1]);
-    // Seed cartography 10005 is a WMS layer with no WFS: not a layer WFS Edit can edit.
-    const wms = (await (await request.get('/backend/api/cartographies/10005', { headers: { 'X-SITMUN-Client': 'admin' } })).json()) as { name: string };
-    try {
-      await gotoFormRoute(page, basicTaskPath(WFS_EDIT_TASK_ID), 'name');
-      await waitForFormReady(page, 'name');
-      await page.getByRole('tab', { name: /^WFS Edit/ }).click();
-      await shot(page, testInfo, 'wfs-edit-layer-before');
-
-      await expect(page.getByTestId('ui-option-layer-choice-default').locator('input')).toBeChecked();
-      await page.getByTestId('ui-option-layer-choice-cartography').click();
-      const picker = page.getByTestId('ui-option-layer-cartography');
-      await picker.click();
-      await expect(page.getByRole('option', { name: wms.name, exact: true })).toHaveCount(0);
-      await page.getByRole('option', { name: layerName }).click();
-      await expect(picker).toContainText(layerName);
-      await expect(page.locator('.cdk-overlay-pane mat-option')).toHaveCount(0);
-      await shot(page, testInfo, 'wfs-edit-layer-after');
-
-      await saveUpdate(page, 'tasks', WFS_EDIT_TASK_ID);
-      expect(await storedRows(request, WFS_EDIT_TASK_ID)).toEqual([
-        { name: 'layer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'cartography', id: layerId }) },
-      ]);
-
-      await page.reload();
-      await waitForFormReady(page, 'name');
-      await page.getByRole('tab', { name: /^WFS Edit/ }).click();
-      await expect(page.getByTestId('ui-option-layer-cartography')).toContainText(layerName);
-    } finally {
-      await resetTask(request, WFS_EDIT_TASK_ID);
-      await request.delete(`/backend/api/cartographies/${layerId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
-      await request.delete(`/backend/api/services/${serviceId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
-    }
+  test('WFS Edit names no layer: the viewer lists the loaded layers the user may edit', async ({ page }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(WFS_EDIT_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await page.getByRole('tab', { name: /^WFS Edit/ }).click();
+    await expect(page.getByTestId('ui-option-div')).toBeVisible({ timeout: 15_000 });
+    await shot(page, testInfo, 'wfs-edit-options');
+    await expect(page.locator('[data-testid^="ui-option-layer"]')).toHaveCount(0);
   });
 
   test('dataLoader suggestions are table rows: searched WMS service, group, drag to reorder', async ({ page, request }, testInfo) => {

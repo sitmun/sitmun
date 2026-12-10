@@ -20,7 +20,7 @@
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
  * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
- * /wfs-t: the /wfs feature type with Transaction advertised; a POST Transaction answers a
+ * /wfs-t: the /wfs feature type with Transaction advertised and a DescribeFeatureType schema; a POST Transaction answers a
  *   TransactionResponse and is counted in /wfs-t/transactions (WFS Edit write access).
  * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
@@ -170,6 +170,11 @@ const INSPIRE_SCHEMA_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </complexType>
 </schema>
 `;
+
+/** DescribeFeatureType of the /wfs-t feature type, which WFS Edit reads to open an edit session. */
+const WFS_T_SCHEMA_XML = INSPIRE_SCHEMA_XML.replaceAll(INSPIRE_TYPE_NAME, WFS_TYPE_NAME)
+  .replaceAll('http://e2e.sitmun/inspire', 'http://e2e.sitmun/wfs')
+  .replace('<element name="place" type="string"/>', '<element name="place" type="string"/>\n          <element name="secret" type="string"/>');
 
 const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
 <wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:app="http://e2e.sitmun/wfs">
@@ -787,10 +792,15 @@ const server = createServer((req, res) => {
     const requestName = requestNameOf(url);
     console.error(`[e2e-wms-stub] GET /wfs-t request=${requestName || 'capabilities'}`);
     rememberQuery(url);
-    const body = requestName === 'getfeature' ? WFS_GML : WFS_T_CAPABILITIES_XML;
+    const [body, upstream] =
+      requestName === 'getfeature'
+        ? [WFS_GML, 'wfs-t-feature']
+        : requestName === 'describefeaturetype'
+          ? [WFS_T_SCHEMA_XML, 'wfs-t-schema']
+          : [WFS_T_CAPABILITIES_XML, 'wfs-t-capabilities'];
     res.writeHead(200, {
       'Content-Type': 'text/xml',
-      'X-E2E-Upstream': requestName === 'getfeature' ? 'wfs-t-feature' : 'wfs-t-capabilities',
+      'X-E2E-Upstream': upstream,
       'Access-Control-Allow-Origin': '*',
     });
     res.end(body);

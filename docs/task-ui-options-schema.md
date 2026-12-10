@@ -16,7 +16,7 @@ The canonical file for `sitna.printMap` is `sitmun-backend/src/main/resources/ta
 - The top level is `type: object`, `additionalProperties: false`. Each property is one option, that is, one row name.
 - `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, and `order`, the order the admin shows the options in.
 - `x-sitmun-types` on each option: the row types it may be stored as.
-- `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo`, `cartography` or `service`.
+- `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo` or `service`.
 - `x-sitmun-editor` (optional): how the admin edits the option, when its shape alone does not say. `{"kind":"groupedRows","groupBy":"group","rows":"items"}` edits an array of groups as one table: a row per item of each group's `rows` array, with a column for the group's `groupBy` text. Rows with the same text are stored in one group, in the order the group first appears.
 - Value keywords: `type`, `enum`, `pattern`, `minimum`, `maximum`, `items`, `minItems`, `uniqueItems`, `properties`, `additionalProperties: false`, `required`, `oneOf`, `$ref` to `#/$defs/…`, `default`, `title`, `description`. `format` is not allowed, so the backend (networknt) and the admin (ajv) apply the same rules.
 - `title` and `description` hold admin translation keys.
@@ -36,8 +36,6 @@ The cases both implementations are tested against are in `sitmun-backend/src/tes
 ## The `sitmun` row type
 
 `{"name":"logo","type":"sitmun","value":"{\"sitmunRef\":\"application.logo\"}"}` asks the backend for a value at profile time. `application.logo` becomes the application's logo URL. When the application has none, the option is left out and the viewer's default applies.
-
-`{"name":"layer","type":"sitmun","value":"{\"sitmunRef\":\"cartography\",\"id\":42}"}` names layer 42. Saving the task answers 400 when the layer does not exist or has no WFS: neither its own service nor its spatial selection service is a WFS (`TaskBasicControlValidator`). The profile sends `layer/42` when layer 42 is in the user's profile, and leaves the option out otherwise (`TaskBasicService`).
 
 A reference can also sit inside an `array` or `object` row, as `{"sitmunRef":"service","id":7}` does in each dataLoader suggestion. The profile replaces each one by its value; one that does not resolve takes with it the array element that holds it, or the whole option when no array holds it (`SitmunReferences`).
 
@@ -98,7 +96,7 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 |---|---|---|
 | `sitna.measure` | `div`, `displayElevation` | `tc-slot-measure`, `{"resolution": 100}` |
 | `sitna.drawMeasureModify` | `div`, `displayElevation` | `tc-slot-drawmeasuremodify`, `{"resolution": 100}` |
-| `sitna.WFSEdit` | `layer` (`sitmun`, `cartography`), `div`, `downloadElevation`, `highlightChanges`, `showOriginalFeatures`, `snapping` (booleans) | none for `layer`; `tc-slot-wfsedit`, `true`; the three booleans have none |
+| `sitna.WFSEdit` | `div`, `downloadElevation`, `highlightChanges`, `showOriginalFeatures`, `snapping` (booleans) | `tc-slot-wfsedit`, `true`; the three booleans have none |
 
 `styles`, `layer`, `mode` and `snapping` of the measure controls are not declared: `controlDefaults` sets none of them.
 
@@ -124,11 +122,9 @@ An option's `default` is the value used when the task stores none. The admin sho
 
 A top-level option's `default` is the control's entry in `controlDefaults` of `sitmun-viewer/src/assets/config/app-config.json`, and `TaskUiSchemaViewerDefaultsTest` fails when the two differ. A sub-option's `default` is SITNA's own, as `legend.orientation` is in `TC/control/PrintMap.js`.
 
-## sitna.WFSEdit layer
+## sitna.WFSEdit layers
 
-Schema version 2 adds `layer` (changeset `1.3.1-task-ui-schema-wfs-edit-layer-*`; it replaces version 1 or an empty schema). The admin lists the layers whose service, or spatial selection service, is a WFS.
-
-The viewer does not pass `layer` to SITNA and does not add the layer. When the user adds it from the catalog, WFS Edit selects it if the profile marks it `editable` and its WFS capabilities list `Transaction` (`wfs-edit-control.handler.ts`). See [Layer write access](layer-write-access.md).
+`sitna.WFSEdit` declares no layer. The viewer's layer list holds the loaded layers the profile marks `editable` (`wfs-edit-control.handler.ts`). See [Layer write access](layer-write-access.md).
 
 ## sitna.dataLoader
 
