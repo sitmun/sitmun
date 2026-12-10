@@ -74,9 +74,17 @@ test.describe('Layer permission access level', () => {
 
       await page.getByTestId('form-save').click();
       await expect(page.getByTestId('form-save')).toBeDisabled({ timeout: 30_000 });
-      const link = await request.get(`/backend/api/cartography-group-roles/${permission}-${ROLE_ID}`, { headers: ADMIN });
-      expect(link.ok(), await link.text()).toBeTruthy();
-      expect(((await link.json()) as { access: string }).access).toBe('readWrite');
+      // The save button disables before the link request finishes.
+      const linkUrl = `/backend/api/cartography-group-roles/${permission}-${ROLE_ID}`;
+      await expect
+        .poll(
+          async () => {
+            const link = await request.get(linkUrl, { headers: ADMIN });
+            return link.ok() ? ((await link.json()) as { access: string }).access : link.status();
+          },
+          { timeout: 15_000 },
+        )
+        .toBe('readWrite');
 
       await page.reload();
       await waitForFormReady(page, 'name');
