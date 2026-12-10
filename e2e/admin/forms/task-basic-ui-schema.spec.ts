@@ -8,6 +8,8 @@ const PRINT_MAP_UI_PATH = '/#/task-ui/20/taskUIForm';
 const STORED_ROWS_TASK_ID = 9040;
 // Seeded basic task on sitna.dataLoader, a UI control without a schema.
 const DATA_LOADER_TASK_ID = 5;
+// Seeded basic task on sitna.scaleBar, a control whose only option is div.
+const SCALE_BAR_TASK_ID = 22;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
 
@@ -112,6 +114,30 @@ test.describe('Basic task options declared by the UI control', () => {
     await page.getByRole('tab', { name: /^Print Map/ }).click();
     await expect(page.getByTestId('ui-option-div')).toHaveValue('print');
     await expect(page.getByTestId('ui-option-logo-choice-application').locator('input')).toBeChecked();
+  });
+
+  test('a control whose only option is div gets an Element id field', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(SCALE_BAR_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'div-only-control-before');
+
+    await page.getByRole('tab', { name: /^Scale Bar/ }).click();
+    const div = page.getByTestId('ui-option-div');
+    await expect(div).toHaveValue('tc-slot-scalebar');
+    await expect(page.getByTestId('ui-option-logo-url')).toHaveCount(0);
+    await shot(page, testInfo, 'div-only-control-after');
+
+    await div.fill('scalebar');
+    await saveUpdate(page, 'tasks', SCALE_BAR_TASK_ID);
+    expect(await storedRows(request, SCALE_BAR_TASK_ID)).toEqual([
+      { name: 'div', type: 'string', value: 'scalebar' },
+    ]);
+
+    const reset = await request.patch(`/backend/api/tasks/${SCALE_BAR_TASK_ID}`, {
+      headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
+      data: { properties: null },
+    });
+    expect(reset.ok(), await reset.text()).toBeTruthy();
   });
 
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {

@@ -46,6 +46,24 @@ The cases both implementations are tested against are in `sitmun-backend/src/tes
 
 `legend.visible` is not declared: SITNA 4.10 does not read it, and prints the legend page whenever a visible WMS layer has a legend.
 
+## Controls whose only option is `div`
+
+SITNA 4.10 documents only `ControlOptions.div` for these controls (`TC/Cfg.js`, `MapControlsOptions`), and `controlDefaults` sets only `div`. Each schema declares `div` as `sitna.printMap` does, with that control's default:
+
+| Control | `div` default |
+|---|---|
+| `sitna.basemapSelector` | `tc-slot-bms` |
+| `sitna.fullScreen` | `tc-slot-fullscreen` |
+| `sitna.legend` | `tc-slot-legend` |
+| `sitna.navBar` | `tc-slot-nav` |
+| `sitna.scale` | `tc-slot-scale` |
+| `sitna.scaleBar` | `tc-slot-scalebar` |
+| `sitna.scaleSelector` | `tc-slot-scaleselector` |
+| `sitna.share` | `tc-slot-share` |
+| `sitna.workLayerManager` | `tc-slot-wlm` |
+
+The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
+
 An option's `default` is the value used when the task stores none. The admin shows it and never stores it:
 - as a text field's starting value; left on its default, or emptied, the field stores no row;
 - as the hint of the **Viewer default** choice;

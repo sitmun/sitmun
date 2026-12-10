@@ -1,0 +1,35 @@
+package org.sitmun.domain.task.ui;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * UI controls whose schema ships in {@code task-ui/<control>.schema.json} and a 1.3.1 changeset.
+ */
+final class ShippedTaskUiSchemas {
+
+  static final String PRINT_MAP = "sitna.printMap";
+
+  /** Controls whose only SITNA option is {@code ControlOptions.div}. */
+  static final List<String> DIV_ONLY =
+      List.of(
+          "sitna.basemapSelector",
+          "sitna.fullScreen",
+          "sitna.legend",
+          "sitna.navBar",
+          "sitna.scale",
+          "sitna.scaleBar",
+          "sitna.scaleSelector",
+          "sitna.share",
+          "sitna.workLayerManager");
+
+  private ShippedTaskUiSchemas() {}
+
+  static Stream<String> divOnly() {
+    return DIV_ONLY.stream();
+  }
+
+  static Stream<String> all() {
+    return Stream.concat(Stream.of(PRINT_MAP), DIV_ONLY.stream());
+  }
+}

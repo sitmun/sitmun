@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -29,7 +29,7 @@ class TaskUiSchemaViewerDefaultsTest {
       Path.of("..", "sitmun-viewer", "src", "assets", "config", "app-config.json");
 
   @ParameterizedTest
-  @ValueSource(strings = {"sitna.printMap"})
+  @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
   @SuppressWarnings("unchecked")
   void schemaDefaultsAreTheViewerDefaults(String control) throws IOException {
     Map<String, Object> schema;

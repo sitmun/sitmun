@@ -58,10 +58,31 @@ class TaskUiOptionsCheckerTest {
     }
   }
 
-  @Test
-  @DisplayName("Shipped printMap schema meets the SITMUN meta-schema")
-  void shippedSchemaMeetsMetaSchema() throws IOException {
-    assertThat(checker.metaSchemaErrors(printMapSchema())).isEmpty();
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
+  @DisplayName("Shipped schema meets the SITMUN meta-schema")
+  void shippedSchemaMeetsMetaSchema(String control) throws IOException {
+    Map<String, Object> schema =
+        read("/task-ui/" + control + ".schema.json", new TypeReference<>() {});
+    assertThat(checker.metaSchemaErrors(schema)).isEmpty();
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#divOnly")
+  @DisplayName("A div-only schema accepts an element id and nothing else")
+  void divOnlySchemaAcceptsOnlyDiv(String control) throws IOException {
+    Map<String, Object> schema =
+        read("/task-ui/" + control + ".schema.json", new TypeReference<>() {});
+    List<RowResult> results =
+        checker.check(
+            schema,
+            List.of(
+                Map.of("name", "div", "type", "string", "value", "slot-1"),
+                Map.of("name", "div", "type", "string", "value", "1 slot"),
+                Map.of("name", "enableSearch", "type", "boolean", "value", "true"),
+                Map.of("variable", "columnA", "optional", true)));
+
+    assertThat(results).extracting(RowResult::accepted).containsExactly(true, false, false, false);
   }
 
   @Test

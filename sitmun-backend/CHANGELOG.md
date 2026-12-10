@@ -17,10 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Database**: A database installed at 1.1.1, 1.2.0, or 1.2.1 upgrades to the current version, on PostgreSQL and Oracle 23ai. `releases/1.2.2.yaml` converts it to the 1.2.2 layout first: column rules, keys, task-type names, and changelog rows. It stops before changing anything, naming the columns, when a column that becomes required is empty. Tested on installs of those versions' demo data only.
 - **Database**: A database installed at 1.2.2 to 1.2.7 upgrades to the current version in one start. `releases/1.2.8.yaml` adds the four built-in rows it lacks and runs the 1.2.8 changesets before the version check. It loads no seed file, so the default language, built-in task settings, and built-in users keep the installation's values. A 1.1.0 to 1.2.1 database is still refused and left unchanged.
 - **Basic tasks**: A UI control can declare the options its basic tasks may store, as a closed JSON Schema in the new column `STM_TSK_UI.TUI_SCHEMA`. `sitna.printMap` declares `div`, `logo` and `legend.orientation`. For a task on such a control:
-  - saving it answers 400 when a row is undeclared, stored twice, of a type the option does not list, or has a value the schema refuses; linking the control with `PUT /api/tasks/{id}/ui` is checked the same way;
+  - saving it answers 400 when a row is undeclared, stored twice, of a type the option does not list, or has a value the schema refuses; linking a control with `PUT /api/tasks/{id}/ui` is checked alike;
   - the profile sends only rows the schema accepts.
-
-  `GET /api/task-uis/{id}` returns the schema read-only; only database upgrades write it. Controls without a schema keep their rows unchecked.
+- **Basic tasks**: `GET /api/task-uis/{id}` returns the schema read-only; only database upgrades write it. Controls without a schema keep their rows unchecked.
+- **Basic tasks**: `sitna.basemapSelector`, `fullScreen`, `legend`, `navBar`, `scale`, `scaleBar`, `scaleSelector`, `share` and `workLayerManager` declare one option, `div`. For their tasks the profile sends only a valid `div` row.
 - **Basic tasks**: A new row type, `sitmun`, stores a reference such as `{"sitmunRef":"application.logo"}`. The profile replaces it with the application's logo, and leaves the option out when the application has none. A `null` row on a control with a schema is sent as `null`; elsewhere such rows are still not sent.
 - **MIA**: `POST /api/tasks/template/more-info-advanced/render` accepts `clickCoordinates` `[x, y]` and maps them as `clickX` and `clickY`, ahead of feature attributes of those names ([#359](https://github.com/sitmun/sitmun/issues/359)).
 
