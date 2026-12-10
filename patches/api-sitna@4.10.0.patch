@@ -1,3 +1,19 @@
+diff --git a/SITNA/layer/Vector.js b/SITNA/layer/Vector.js
+index a061e9ff388b1875f198a24120f7be9a234f1469..d1cd26e1e8960dd9ea9cc45a0960a61e13310f2f 100644
+--- a/SITNA/layer/Vector.js
++++ b/SITNA/layer/Vector.js
+@@ -880,6 +880,11 @@ class Vector extends Layer {
+         const version = this.options.version || this.capabilities.version || '1.1.0';
+         let featureType = layerNames || this.featureType;
+         featureType = Array.isArray(featureType) ? featureType : [featureType];
++        // SITMUN patch: qualify bare names with the layer prefix, as GetFeature does.
++        const prefix = this.options.featurePrefix ?? this.options.featureNS;
++        if (prefix) {
++            featureType = featureType.map((name) => name.includes(':') ? name : `${prefix}:${name}`);
++        }
+         const urlParams = {
+             service: 'WFS',
+             version,
 diff --git a/TC/Control.js b/TC/Control.js
 index 7d9e224a573445fdf1a1fc8c82eddc0e19cfe88b..f018adc22942285c95a64285028b241b2433cd18 100644
 --- a/TC/Control.js
@@ -79,6 +95,30 @@ index 84beb2ef4b81f259d38f2b300aa74c4366700508..7ac67709d3d347cf9470eee6e14b81af
          if (!this.map) {
              throw Error('ScaleSelector no registrado');
          }
+diff --git a/TC/control/WFSEdit.js b/TC/control/WFSEdit.js
+index 27be299c2df4e04048a5ae8c1f98faf1790d6291..8fd26230f3e04b070253d15e554b4c75036200d6 100644
+--- a/TC/control/WFSEdit.js
++++ b/TC/control/WFSEdit.js
+@@ -128,14 +128,17 @@ const readFeature = async function (key) {
+ };
+ 
+ const getLayerStoreID = function (layer) {
+-    let featureType = layer.options.featureType[0];
++    // SITMUN patch: featureType may be a string.
++    let featureType = [].concat(layer.options.featureType)[0];
+     if (featureType.indexOf(':') < 0) {
+         featureType = layer.options.featureNS + ':' + featureType;
+     }
+     return featureType + '@' + layer.options.url;
+ };
+ 
+ const getLayerTitle = function (layer) {
+-    return layer.getPath ? layer.getPath().join(' • ') : layer.title || layer.id;
++    // SITMUN patch: a WFS layer's path is empty, which left its option and prompts unnamed.
++    const path = layer.getPath ? layer.getPath() : [];
++    return path.length ? path.join(' • ') : layer.title || layer.id;
+ };
+ 
 diff --git a/TC/control/WebComponentControl.js b/TC/control/WebComponentControl.js
 index 174fbe13fa876abf3d19fb54f525ad6fc6ed4375..6b8839b25fdd354c41c4c486ab1cd76d7af43f23 100644
 --- a/TC/control/WebComponentControl.js
@@ -144,6 +184,52 @@ index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc
                      const legendElm = {
                          src: _textarea.textContent
                      };
+diff --git a/TC/ol/layer/Vector.js b/TC/ol/layer/Vector.js
+index 62c80556dfc75f749051834681710f0b5822c144..e03f68d0cd6693e8033078e530e61f9f7948743b 100644
+--- a/TC/ol/layer/Vector.js
++++ b/TC/ol/layer/Vector.js
+@@ -1124,18 +1124,37 @@ export default class VectorWrapper extends LayerWrapper {
+         const getNativeFeature = function (feat) {
+             return feat.wrap.feature;
+         };
++        // SITMUN patch: the GML envelope read with the feature is not one of its attributes.
++        const getWritableFeature = function (feat) {
++            const olFeat = getNativeFeature(feat);
++            const boundedBy = olFeat.getKeys().filter((key) => /(^|:)boundedBy$/.test(key));
++            if (!boundedBy.length) {
++                return olFeat;
++            }
++            const copy = olFeat.clone();
++            copy.setId(olFeat.getId());
++            boundedBy.forEach((key) => copy.unset(key, true));
++            return copy;
++        };
+         return new Promise(function (resolve, reject) {
+-            const olInserts = inserts.map(getNativeFeature);
+-            const olUpdates = updates.map(getNativeFeature);
++            const olInserts = inserts.map(getWritableFeature);
++            const olUpdates = updates.map(getWritableFeature);
+             const olDeletes = deletes.map(getNativeFeature);
+             if (inserts.length || updates.length || deletes.length) {
+                 self.getLayer().then(function () {
+                     var format = new WFS();
+                     var options = self.parent.options;
++                    // SITMUN patch: write the qualified name, so an Insert element carries the prefix
++                    // and Update/Delete name the feature type instead of OpenLayers' default prefix.
++                    var featurePrefix = options.featurePrefix ?? options.featureNS;
++                    var featureType = Array.isArray(options.featureType) ? options.featureType[0] : options.featureType;
++                    if (featurePrefix && featureType.indexOf(':') < 0) {
++                        featureType = featurePrefix + ':' + featureType;
++                    }
+                     var transaction = format.writeTransaction(olInserts, olUpdates, olDeletes, {
+-                        featurePrefix: options.featurePrefix,
++                        featurePrefix: featurePrefix,
+                         featureNS: options.featureNS,
+-                        featureType: options.featureType[0]
++                        featureType: featureType
+                     });
+                     var ajaxOptions = {
+                         url: self.parent.url,
 diff --git a/TC/templates/tc-ctl-cbms.mjs b/TC/templates/tc-ctl-cbms.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..7a12af8590fedf2b3f946473eb1d3680d954b0a5

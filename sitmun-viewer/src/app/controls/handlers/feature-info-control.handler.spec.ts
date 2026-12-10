@@ -487,6 +487,69 @@ describe('FeatureInfoControlHandler', () => {
       expect(feature.data).toEqual(original);
     });
 
+    it('matches a prefixed WFS layer through its featureNS', async () => {
+      class Feature {
+        data: Record<string, unknown> = { name: 'A', gid: 1 };
+        layer: unknown;
+        infoControl?: { getContainerElement: () => HTMLElement };
+        async showInfo(): Promise<void> {
+          const table = document.createElement('table');
+          const body = document.createElement('tbody');
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.textContent = 'gid';
+          const td = document.createElement('td');
+          td.textContent = '1';
+          tr.append(th, td);
+          body.append(tr);
+          table.append(body);
+          const div = document.createElement('div');
+          div.append(table);
+          this.infoControl = { getContainerElement: () => div };
+        }
+      }
+      TC.feature = { Feature };
+      await handler.loadPatches({
+        layers: [
+          {
+            id: 'layer/1',
+            title: 'Parcels',
+            layers: ['app:parcels'],
+            service: 'service/1',
+            featureInfoFields: [
+              { name: 'name', label: 'Name', format: 'T', order: 0 }
+            ]
+          }
+        ],
+        trees: [
+          {
+            id: 'tree/1',
+            title: 'Tree',
+            image: null,
+            rootNode: 'n',
+            nodes: {
+              n: { title: 'Parcels', resource: 'layer/1', children: [] }
+            }
+          }
+        ]
+      } as AppCfg);
+
+      const feature = new Feature();
+      feature.layer = {
+        type: 'WFS',
+        featureType: 'parcels',
+        options: { type: 'WFS', featureNS: 'app', nodeId: 'n' }
+      };
+      const original = { ...feature.data };
+      await feature.showInfo();
+
+      const headers = Array.from(
+        feature.infoControl!.getContainerElement().querySelectorAll('th')
+      ).map((cell) => cell.textContent);
+      expect(headers).toEqual(['Name']);
+      expect(feature.data).toEqual(original);
+    });
+
     it('leaves the SITNA table when featureInfoFields is empty', async () => {
       class Feature {
         data: Record<string, unknown> = { name: 'A', gid: 1 };

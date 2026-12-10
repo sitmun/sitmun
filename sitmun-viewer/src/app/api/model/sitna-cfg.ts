@@ -12,6 +12,7 @@ export interface SitnaBaseLayer {
   type?: string;
   isBase?: boolean;
   featureType?: string;
+  featureNS?: string;
   geometryName?: string;
   geometryType?: string;
   outputFormat?: string;
@@ -42,6 +43,7 @@ export interface SitnaLayerOptions {
   type?: string;
   url?: string;
   featureType?: string;
+  featureNS?: string;
   geometryName?: string;
   geometryType?: string;
   outputFormat?: string;
