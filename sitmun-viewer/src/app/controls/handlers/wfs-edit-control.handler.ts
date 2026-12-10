@@ -11,7 +11,6 @@ declare function require(module: string): unknown;
 const meld = require('meld') as Meld;
 
 const CONTROL = 'sitna.WFSEdit';
-const EDIT_TOGGLE_CLASS = 'tc-ctl-wfsedit-btn-edit';
 
 /** Profile layer id of a SITNA layer, or of the WMS layer an editing WFS layer stands for. */
 export function profileLayerIdOf(layer: any): string | undefined {
@@ -35,9 +34,7 @@ export class WFSEditAccess {
     const layer = task?.parameters?.layer;
     return new WFSEditAccess(
       typeof layer === 'string' ? layer : undefined,
-      new Set(
-        (context.layers ?? []).filter((l) => l.editable).map((l) => l.id)
-      )
+      new Set((context.layers ?? []).filter((l) => l.editable).map((l) => l.id))
     );
   }
 
@@ -49,9 +46,7 @@ export class WFSEditAccess {
 
   isTaskLayer(layer: any): boolean {
     const id = profileLayerIdOf(layer);
-    return (
-      id !== undefined && id === this.taskLayer && this.editable.has(id)
-    );
+    return id !== undefined && id === this.taskLayer && this.editable.has(id);
   }
 }
 
@@ -117,17 +112,20 @@ export class WFSEditControlHandler extends ControlHandlerBase {
   override async loadPatches(context: AppCfg): Promise<void> {
     this.access = WFSEditAccess.from(context);
     this.withTC((TC) => {
-      this.patchRegister(
-        TC?.control?.WFSEdit?.prototype,
-        TC?.Consts?.event?.LAYERADD ?? 'sitna:layeradd'
+      const wfsEdit = TC?.control?.WFSEdit?.prototype;
+      this.patchRegister(wfsEdit, TC?.Consts?.event?.LAYERADD);
+      this.patchSetLayer(wfsEdit);
+      // SITNA names the edit toggle `${WFSEdit CLASS}-btn-edit`.
+      this.patchItemTools(
+        TC?.control?.WorkLayerManager?.prototype,
+        `${wfsEdit?.CLASS}-btn-edit`,
+        TC?.Consts?.classes?.HIDDEN
       );
-      this.patchSetLayer(TC?.control?.WFSEdit?.prototype);
-      this.patchItemTools(TC?.control?.WorkLayerManager?.prototype);
     });
   }
 
-  private patchRegister(proto: any, layerAdd: string): void {
-    if (!proto?.register || proto.__sitmunWfsEditRegister) {
+  private patchRegister(proto: any, layerAdd: string | undefined): void {
+    if (!proto?.register || !layerAdd || proto.__sitmunWfsEditRegister) {
       return;
     }
     const advice = meld.around(proto, 'register', (jp: MeldJoinPoint) => {
@@ -174,33 +172,41 @@ export class WFSEditControlHandler extends ControlHandlerBase {
     });
   }
 
-  private patchItemTools(proto: any): void {
-    if (!proto?.addItemTool || proto.__sitmunWfsEditItemTool) {
+  private patchItemTools(
+    proto: any,
+    editToggleClass: string,
+    hiddenClass: string | undefined
+  ): void {
+    if (!proto?.addItemTool || !hiddenClass || proto.__sitmunWfsEditItemTool) {
       return;
     }
     const access = () => this.access;
-    const advice = meld.around(proto, 'addItemTool', function (jp: MeldJoinPoint) {
-      const wlm = jp.target as any;
-      const [tool] = jp.args as [any];
-      const render = tool?.renderFn;
-      if (typeof render !== 'function') {
-        return jp.proceed();
-      }
-      const wrapped = {
-        ...tool,
-        renderFn: function (this: any, container: any, layerId: string) {
-          const element = render.call(this, container, layerId);
-          if (
-            element?.classList?.contains(EDIT_TOGGLE_CLASS) &&
-            !access().allows(wlm.map?.getLayer?.(layerId))
-          ) {
-            element.classList.add('tc-hidden');
-          }
-          return element;
+    const advice = meld.around(
+      proto,
+      'addItemTool',
+      function (jp: MeldJoinPoint) {
+        const wlm = jp.target as any;
+        const [tool] = jp.args as [any];
+        const render = tool?.renderFn;
+        if (typeof render !== 'function') {
+          return jp.proceed();
         }
-      };
-      return jp.proceedApply([wrapped]);
-    });
+        const wrapped = {
+          ...tool,
+          renderFn: function (this: any, container: any, layerId: string) {
+            const element = render.call(this, container, layerId);
+            if (
+              element?.classList?.contains(editToggleClass) &&
+              !access().allows(wlm.map?.getLayer?.(layerId))
+            ) {
+              element.classList.add(hiddenClass);
+            }
+            return element;
+          }
+        };
+        return jp.proceedApply([wrapped]);
+      }
+    );
     proto.__sitmunWfsEditItemTool = true;
     this.patchManager.add(() => {
       advice.remove();

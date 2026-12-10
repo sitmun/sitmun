@@ -397,6 +397,7 @@ describe('WFSEditControlHandler', () => {
           return Promise.resolve();
         }
       }
+      (WFSEdit.prototype as any).CLASS = 'tc-ctl-wfsedit';
       class WorkLayerManager {
         map: any;
         tools: any[] = [];
@@ -405,7 +406,7 @@ describe('WFSEditControlHandler', () => {
         }
       }
       return {
-        Consts: { event: { LAYERADD: 'sitna:layeradd' } },
+        Consts: { event: { LAYERADD: 'sitna:layeradd' }, classes: { HIDDEN: 'tc-hidden' } },
         control: { WFSEdit, WorkLayerManager }
       };
     }

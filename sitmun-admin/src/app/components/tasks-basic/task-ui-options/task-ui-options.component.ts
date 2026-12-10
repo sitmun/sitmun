@@ -21,7 +21,6 @@ const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
 const DEFAULT_CHOICE = 'entity.task.option.defaultChoice';
 const YES = 'entity.task.option.yes';
 const NO = 'entity.task.option.no';
-const WFS = 'WFS';
 
 /** A record a SITMUN reference with an id can name. */
 export interface ReferenceTarget {
@@ -72,7 +71,7 @@ export class TaskUiOptionsComponent implements OnInit {
   private async loadLayers(): Promise<void> {
     const layers = await firstValueFrom(this.cartographyService.fetchProjectionItems(CartographyProjection));
     this.targets['cartography'] = layers
-      .filter((layer) => layer.serviceType === WFS || layer.spatialSelectionServiceType === WFS)
+      .filter((layer) => layer.serviceType === 'WFS' || layer.spatialSelectionServiceType === 'WFS')
       .map((layer) => ({ id: layer.id, name: layer.name }))
       .sort((a, b) => a.name.localeCompare(b.name));
     this.changeDetector.markForCheck();

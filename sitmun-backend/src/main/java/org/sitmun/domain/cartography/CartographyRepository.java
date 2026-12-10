@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.sitmun.domain.cartography.permission.CartographyPermissionRole;
 import org.sitmun.domain.role.Role;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -97,13 +98,10 @@ public interface CartographyRepository extends JpaRepository<Cartography, Intege
    */
   @RestResource(exported = false)
   @Query(
-      """
-      SELECT DISTINCT car.id
-      FROM CartographyPermission cp
-      JOIN cp.members car
-      JOIN cp.roleLinks link
-      JOIN car.availabilities cav
-      WHERE link.role in ?1 AND link.access = 'readWrite' AND cav.territory.id = ?2
-      """)
+      "SELECT DISTINCT car.id FROM CartographyPermission cp"
+          + " JOIN cp.members car JOIN cp.roleLinks link JOIN car.availabilities cav"
+          + " WHERE link.role in ?1 AND link.access = '"
+          + CartographyPermissionRole.READ_WRITE
+          + "' AND cav.territory.id = ?2")
   Set<Integer> findReadWriteIdsByRolesAndTerritory(List<Role> roles, Integer territoryId);
 }
