@@ -112,4 +112,18 @@ class CartographyParametersRepositoryDataRestTest {
     mvc.perform(post("/api/cartography-parameters").content(template.formatted("fixed", "always")))
         .andExpect(status().isBadRequest());
   }
+
+  @Test
+  @DisplayName("GET: field settings, defaults included, are for admins only")
+  @WithMockUser(roles = "USER")
+  void fieldSettingsAreHiddenFromUsers() throws Exception {
+    mvc.perform(get("/api/cartography-parameters")).andExpect(status().isForbidden());
+    mvc.perform(get("/api/cartographies/10001/parameters")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("GET: field settings are hidden from anonymous requests")
+  void fieldSettingsAreHiddenFromAnonymous() throws Exception {
+    mvc.perform(get("/api/cartography-parameters")).andExpect(status().isUnauthorized());
+  }
 }
