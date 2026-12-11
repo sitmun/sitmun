@@ -10,11 +10,15 @@ import {
   readViewerCredentials,
 } from '../fixtures';
 
-/** Proxied WFS layers on the stub's /wfs-t (feature type e2e_wfs_point), published to the viewer role. */
+/** Proxied WFS layers on the stub's /wfs-t (feature type app:e2e_wfs_point), published to the viewer role. */
 export const API = 'http://localhost/api';
 export const ADMIN_JSON = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' };
 export const ADMIN = { 'X-SITMUN-Client': 'admin' };
-export const TYPE_NAME = 'e2e_wfs_point';
+/** The stub's feature type namespace, bound to the {@link TYPE_NAME} prefix. */
+export const NAMESPACE = 'http://e2e.sitmun/wfs';
+// Saved with its prefix, as GeoServer names layers: OpenLayers always writes a prefixed type name,
+// and the proxy matches it against the saved name.
+export const TYPE_NAME = 'app:e2e_wfs_point';
 
 export type Seed = {
   service: number;

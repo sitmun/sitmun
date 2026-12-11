@@ -132,11 +132,10 @@ test.describe('Layer field settings on GeoServer', () => {
 
         // Refused before anything reaches GeoServer.
         expect((await send(insert(''))).status).toBe(403);
-        expect((await send(insert(`<cat:codimuni>${code}</cat:codimuni><cat:nommuni>x</cat:nommuni>`))).status).toBe(403);
-        expect((await send(insert(`<cat:codimuni>${code}</cat:codimuni><cat:nomcomar>me</cat:nomcomar>`))).status).toBe(403);
         expect((await send(insert(`<cat:codimuni>${code}</cat:codimuni><cat:aream5000>1</cat:aream5000>`))).status).toBe(403);
 
-        const inserted = await send(insert(`<cat:codimuni>${code}</cat:codimuni>`));
+        // nommuni is read-only and nomcomar is written by the proxy: their values are dropped.
+        const inserted = await send(insert(`<cat:codimuni>${code}</cat:codimuni><cat:nommuni>x</cat:nommuni><cat:nomcomar>me</cat:nomcomar>`));
         expect(inserted.status, inserted.body).toBe(200);
         expect(inserted.body).toContain('totalInserted>1<');
         const fid = inserted.body.match(wfs.fid)?.[1];
@@ -148,6 +147,7 @@ test.describe('Layer field settings on GeoServer', () => {
           const feature = await stored.text();
           expect(feature).toContain(`<cat:codimuni>${code}</cat:codimuni>`);
           expect(feature).toContain(`<cat:nomcomar>${username}</cat:nomcomar>`);
+          expect(feature).not.toContain('<cat:nommuni>x</cat:nommuni>');
 
           expect((await send(update('nommuni', 'moved', fid!))).status).toBe(403);
           expect((await send(update('nomcomar', 'me', fid!))).status).toBe(403);
@@ -155,6 +155,19 @@ test.describe('Layer field settings on GeoServer', () => {
           const updated = await send(update('codimuni', `${code}U`, fid!));
           expect(updated.status, updated.body).toBe(200);
           expect(updated.body).toContain('totalUpdated>1<');
+
+          // As OpenLayers writes it: bare names, with a read-only field the proxy drops.
+          const bare = await send(
+            `<wfs:Update typeName="${TYPE_NAME}"><wfs:Property><wfs:${wfs.reference}>codimuni</wfs:${wfs.reference}><wfs:Value>${code}B</wfs:Value></wfs:Property>` +
+              `<wfs:Property><wfs:${wfs.reference}>nommuni</wfs:${wfs.reference}><wfs:Value>moved</wfs:Value></wfs:Property>${wfs.filter(fid!)}</wfs:Update>`,
+          );
+          expect(bare.status, bare.body).toBe(200);
+          expect(bare.body).toContain('totalUpdated>1<');
+          const after = await (
+            await viewer.get(`${GEOSERVER}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${TYPE_NAME}&resourceId=${fid}`)
+          ).text();
+          expect(after).toContain(`<cat:codimuni>${code}B</cat:codimuni>`);
+          expect(after).not.toContain('<cat:nommuni>moved</cat:nommuni>');
         } finally {
           const deleted = await send(`<wfs:Delete typeName="${TYPE_NAME}">${wfs.filter(fid!)}</wfs:Delete>`);
           expect(deleted.body).toContain('totalDeleted>1<');

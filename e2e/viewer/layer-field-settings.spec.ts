@@ -12,6 +12,7 @@ import {
   removeAccess,
   seedLayer,
   setAccess,
+  NAMESPACE,
   TYPE_NAME,
   upstreamTransactions,
   viewerSession,
@@ -28,7 +29,6 @@ import {
  */
 const WFS_EDIT_TASK_ID = 28;
 const WFS_QUERY_TASK_ID = 29;
-const NAMESPACE = 'http://e2e.sitmun/wfs';
 const WFS = 'xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:fes="http://www.opengis.net/fes/2.0"';
 
 const FIELDS = [
@@ -42,7 +42,7 @@ function insert(feature: string, extraNamespaces = `xmlns:app="${NAMESPACE}"`): 
 }
 
 function update(property: string, value: string): string {
-  return `<wfs:Transaction service="WFS" version="2.0.0" ${WFS} xmlns:app="${NAMESPACE}"><wfs:Update typeName="${TYPE_NAME}" xmlns="${NAMESPACE}"><wfs:Property><wfs:ValueReference>${property}</wfs:ValueReference><wfs:Value>${value}</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="${TYPE_NAME}.1"/></fes:Filter></wfs:Update></wfs:Transaction>`;
+  return `<wfs:Transaction service="WFS" version="2.0.0" ${WFS} xmlns:app="${NAMESPACE}"><wfs:Update typeName="${TYPE_NAME}"><wfs:Property><wfs:ValueReference>${property}</wfs:ValueReference><wfs:Value>${value}</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="e2e_wfs_point.1"/></fes:Filter></wfs:Update></wfs:Transaction>`;
 }
 
 async function addFields(admin: APIRequestContext, cartography: number): Promise<void> {
@@ -72,6 +72,52 @@ async function shot(target: Locator | Page, testInfo: TestInfo, name: string): P
   const path = testInfo.outputPath(`${name}.png`);
   await target.screenshot({ path });
   await testInfo.attach(name, { path, contentType: 'image/png' });
+}
+
+/** Opens WFS Edit on the seeded layer, as a user does from the Tools tab. */
+async function openWfsEdit(page: Page, title: string): Promise<Locator> {
+  await page.locator('#tools-tab').click();
+  const wfsEdit = page.locator('#tc-slot-wfsedit');
+  await expect(wfsEdit).toBeVisible({ timeout: 30_000 });
+  if (await wfsEdit.evaluate((el) => el.classList.contains('tc-collapsed'))) {
+    await wfsEdit.locator('h2').first().click();
+  }
+  const select = wfsEdit.locator('select.tc-ctl-wfsedit-layer-sel');
+  await expect(select.locator('option').filter({ hasText: title })).toHaveCount(1, { timeout: 30_000 });
+  await select.selectOption({ label: title });
+  return wfsEdit;
+}
+
+/** Centers the map on a map coordinate and returns that page point. */
+async function centerOn(page: Page, coordinate: number[]): Promise<{ x: number; y: number }> {
+  return page.evaluate((coord) => {
+    type OlMap = {
+      getView: () => { setCenter: (c: number[]) => void };
+      renderSync: () => void;
+      getPixelFromCoordinate: (c: number[]) => number[];
+      getViewport: () => HTMLElement;
+    };
+    const tc = (window as unknown as { TC: { Map: { get: (el: Element) => { wrap: { map: OlMap } } } } }).TC;
+    const map = tc.Map.get(document.querySelector('.tc-map')!).wrap.map;
+    map.getView().setCenter(coord);
+    map.renderSync();
+    const [px, py] = map.getPixelFromCoordinate(coord);
+    const rect = map.getViewport().getBoundingClientRect();
+    return { x: rect.left + px, y: rect.top + py };
+  }, coordinate);
+}
+
+/** Presses Sync changes and returns the Transaction the viewer sent through the proxy and its status. */
+async function sync(page: Page, wfsEdit: Locator): Promise<{ status: number; body: string }> {
+  const sent = page.context().waitForEvent('response', {
+    predicate: (response) => response.request().method() === 'POST' && /Transaction/.test(response.request().postData() ?? ''),
+    timeout: 30_000,
+  });
+  // SITNA asks with a native confirm, which Playwright dismisses unless the test accepts it.
+  page.once('dialog', (dialog) => void dialog.accept());
+  await wfsEdit.getByRole('button', { name: 'Sync changes' }).click();
+  const response = await sent;
+  return { status: response.status(), body: response.request().postData() ?? '' };
 }
 
 test.describe('Layer field settings', () => {
@@ -124,13 +170,12 @@ test.describe('Layer field settings', () => {
     }
   });
 
-  test('the proxy writes the default and refuses an insert that breaks the field settings', async ({ playwright }) => {
+  test('the proxy writes the default, drops locked values and refuses an insert that breaks the field settings', async ({ playwright }) => {
     const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
     try {
       const { username } = await readViewerCredentials();
       const token = await viewerSession(viewer);
-      // The layer name has no prefix, so the feature type is in the default namespace.
-      const feature = (body: string) => `<${TYPE_NAME} xmlns="${NAMESPACE}">${body}</${TYPE_NAME}>`;
+      const feature = (body: string) => `<${TYPE_NAME}>${body}</${TYPE_NAME}>`;
 
       const before = await upstreamTransactions(viewer);
       expect(await post(viewer, token, seed!, insert(feature('<app:code>E2E-3</app:code>')))).toBe(200);
@@ -141,10 +186,14 @@ test.describe('Layer field settings', () => {
 
       // Required code missing.
       expect(await post(viewer, token, seed!, insert(feature('<app:place></app:place>')))).toBe(403);
-      // A value for a field the user may not edit.
-      expect(await post(viewer, token, seed!, insert(feature('<app:code>E2E-4</app:code><app:place>x</app:place>')))).toBe(403);
-      // The proxy writes secret; the user may not.
-      expect(await post(viewer, token, seed!, insert(feature('<app:code>E2E-5</app:code><app:secret>me</app:secret>')))).toBe(403);
+      // Values for a field the user may not edit and for one the proxy writes are dropped.
+      expect(
+        await post(viewer, token, seed!, insert(feature('<app:code>E2E-4</app:code><app:place>x</app:place><app:secret>me</app:secret>'))),
+      ).toBe(200);
+      const dropped = await lastUpstream(viewer);
+      expect(dropped).toContain('E2E-4');
+      expect(dropped).toMatch(new RegExp(`<[^>]*secret[^>]*>${username}</`));
+      expect(dropped).not.toMatch(/>x<|>me</);
       // Names must resolve to the feature type's namespace.
       expect(await post(viewer, token, seed!, insert(feature('<code xmlns="">E2E-6</code>')))).toBe(403);
       expect(
@@ -157,11 +206,12 @@ test.describe('Layer field settings', () => {
       ).toBe(403);
       // A field the layer does not list.
       expect(await post(viewer, token, seed!, insert(feature('<app:code>E2E-8</app:code><app:unknown>u</app:unknown>')))).toBe(403);
-      expect(await upstreamTransactions(viewer)).toBe(before + 1);
+      expect(await upstreamTransactions(viewer)).toBe(before + 2);
     } finally {
       await viewer.dispose();
     }
   });
+
 
   test('the proxy passes an update of an editable field and refuses any other', async ({ playwright }) => {
     const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
@@ -171,13 +221,16 @@ test.describe('Layer field settings', () => {
       expect(await post(viewer, token, seed!, update('app:code', 'E2E-9'))).toBe(200);
       expect(await upstreamTransactions(viewer)).toBe(before + 1);
       expect(await lastUpstream(viewer)).not.toContain('secret');
+      // A bare name, as OpenLayers writes it, is a property of the feature type.
+      expect(await post(viewer, token, seed!, update('code', 'E2E-12'))).toBe(200);
+      expect(await lastUpstream(viewer)).toContain('E2E-12');
 
       expect(await post(viewer, token, seed!, update('app:place', 'moved'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:secret', 'me'))).toBe(403);
       expect(await post(viewer, token, seed!, update('none:code', 'E2E-10'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:code/app:part', 'E2E-11'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:code', ''))).toBe(403);
-      expect(await upstreamTransactions(viewer)).toBe(before + 1);
+      expect(await upstreamTransactions(viewer)).toBe(before + 2);
     } finally {
       await viewer.dispose();
     }
@@ -187,15 +240,7 @@ test.describe('Layer field settings', () => {
     test.setTimeout(180_000);
     await loginAndOpenMap(page);
     await addLeaf(page, seed!.node);
-    await page.locator('#tools-tab').click();
-    const wfsEdit = page.locator('#tc-slot-wfsedit');
-    await expect(wfsEdit).toBeVisible({ timeout: 30_000 });
-    if (await wfsEdit.evaluate((el) => el.classList.contains('tc-collapsed'))) {
-      await wfsEdit.locator('h2').first().click();
-    }
-    const select = wfsEdit.locator('select.tc-ctl-wfsedit-layer-sel');
-    await expect(select.locator('option').filter({ hasText: seed!.title })).toHaveCount(1, { timeout: 30_000 });
-    await select.selectOption({ label: seed!.title });
+    const wfsEdit = await openWfsEdit(page, seed!.title);
     const pointButton = wfsEdit.locator('.tc-ctl-edit-btn-point');
     await expect(pointButton).toBeVisible({ timeout: 30_000 });
     await pointButton.click();
@@ -245,4 +290,69 @@ test.describe('Layer field settings', () => {
       { value: 'place', text: 'Place label' },
     ]);
   });
+
+  test('WFS Edit: Sync changes saves a new feature through the proxy with its default', async ({ page, playwright }, testInfo) => {
+    test.setTimeout(180_000);
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+    try {
+      const { username } = await readViewerCredentials();
+      const before = await upstreamTransactions(viewer);
+      await loginAndOpenMap(page);
+      await addLeaf(page, seed!.node);
+      const wfsEdit = await openWfsEdit(page, seed!.title);
+      await wfsEdit.locator('.tc-ctl-edit-btn-point').click();
+      const map = (await page.locator('.tc-map').first().boundingBox())!;
+      await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+      const code = wfsEdit.locator('.tc-ctl-edit-point sitna-attributes-edit tr[data-attribute-name$="code"] input');
+      await expect(code).toBeVisible({ timeout: 30_000 });
+      await code.fill('E2E-SYNC-NEW');
+      await code.press('Tab');
+
+      await shot(wfsEdit, testInfo, 'wfs-edit-sync-new-before');
+      const sent = await sync(page, wfsEdit);
+      expect(sent.status, sent.body).toBe(200);
+      await expect(wfsEdit.getByRole('button', { name: 'Sync changes' })).toBeDisabled();
+      await shot(wfsEdit, testInfo, 'wfs-edit-sync-new-after');
+      expect(await upstreamTransactions(viewer)).toBe(before + 1);
+      const upstream = await lastUpstream(viewer);
+      expect(upstream).toContain('E2E-SYNC-NEW');
+      expect(upstream).toContain(`>${username}<`);
+      expect(upstream).not.toContain('e2e-wfs-place');
+      expect(upstream).not.toContain('hidden-extra');
+    } finally {
+      await viewer.dispose();
+    }
+  });
+
+  test('WFS Edit: Sync changes saves an edited feature through the proxy', async ({ page, playwright }, testInfo) => {
+    test.setTimeout(180_000);
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+    try {
+      const before = await upstreamTransactions(viewer);
+      await loginAndOpenMap(page);
+      await addLeaf(page, seed!.node);
+      const wfsEdit = await openWfsEdit(page, seed!.title);
+      await wfsEdit.locator('.tc-ctl-edit-btn-modify').click();
+      const point = await centerOn(page, [422500, 4608500]);
+      await page.mouse.click(point.x, point.y);
+      const code = wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit tr[data-attribute-name$="code"] input');
+      await expect(code).toBeVisible({ timeout: 30_000 });
+      await code.fill('E2E-SYNC-EDIT');
+      await code.press('Tab');
+
+      await shot(wfsEdit, testInfo, 'wfs-edit-sync-edit-before');
+      const sent = await sync(page, wfsEdit);
+      expect(sent.status, sent.body).toBe(200);
+      await expect(wfsEdit.getByRole('button', { name: 'Sync changes' })).toBeDisabled();
+      await shot(wfsEdit, testInfo, 'wfs-edit-sync-edit-after');
+      expect(await upstreamTransactions(viewer)).toBe(before + 1);
+      const upstream = await lastUpstream(viewer);
+      expect(upstream).toContain('E2E-SYNC-EDIT');
+      expect(upstream).not.toContain('e2e-wfs-place');
+      expect(upstream).not.toContain('hidden-extra');
+    } finally {
+      await viewer.dispose();
+    }
+  });
+
 });

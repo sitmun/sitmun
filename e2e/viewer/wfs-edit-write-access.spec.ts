@@ -9,6 +9,7 @@ import {
   profile,
   seedLayer,
   setAccess,
+  NAMESPACE,
   TYPE_NAME,
   upstreamTransactions,
   viewerSession,
@@ -28,7 +29,7 @@ import {
  */
 // Seeded basic task on sitna.WFSEdit.
 const WFS_EDIT_TASK_ID = 28;
-const TRANSACTION = `<wfs:Transaction service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0"><wfs:Insert><${TYPE_NAME}><code>E2E-2</code></${TYPE_NAME}></wfs:Insert></wfs:Transaction>`;
+const TRANSACTION = `<wfs:Transaction service="WFS" version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:app="${NAMESPACE}"><wfs:Insert><${TYPE_NAME}><app:code>E2E-2</app:code></${TYPE_NAME}></wfs:Insert></wfs:Transaction>`;
 
 async function saveTaskRows(admin: APIRequestContext, parameters: unknown[]): Promise<number> {
   const response = await admin.patch(`/backend/api/tasks/${WFS_EDIT_TASK_ID}`, {
