@@ -71,6 +71,12 @@ export interface FeatureInfoField {
   dateStyle?: string | null;
   maxWidth?: number | null;
   maxHeight?: number | null;
+  /** Shown by GetFeatureInfo, WFS Query and WFS Edit. */
+  show?: boolean | null;
+  /** Editable in WFS Edit; a shown field without it is read only. */
+  edit?: boolean | null;
+  /** The user must give a value when creating a feature. */
+  required?: boolean | null;
 }
 
 export interface AppGroup {

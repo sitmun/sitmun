@@ -148,6 +148,12 @@ public abstract class ProfileMapper {
                       .dateStyle(options == null ? null : blankToNull(options.getDateStyle()))
                       .maxWidth(options == null ? null : positiveOrNull(options.getMaxWidth()))
                       .maxHeight(options == null ? null : positiveOrNull(options.getMaxHeight()))
+                      .show(options == null ? null : trueOrNull(options.getShow()))
+                      .edit(options == null ? null : trueOrNull(options.getEdit()))
+                      .required(
+                          options == null || options.getDefaultValue() != null
+                              ? null
+                              : trueOrNull(options.getRequired()))
                       .build();
                 })
             .toList();
@@ -159,6 +165,10 @@ public abstract class ProfileMapper {
       return "Geometry";
     }
     return blankToNull(parameter.getFormat());
+  }
+
+  private static Boolean trueOrNull(Boolean value) {
+    return Boolean.TRUE.equals(value) ? true : null;
   }
 
   private static String blankToNull(String value) {

@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
 
-import type { AppCfg } from '@api/model/app-cfg';
+import type { AppCfg, FeatureInfoField } from '@api/model/app-cfg';
 
 import { SitnaApiService } from '../../services/sitna-api.service';
 import type { Meld, MeldJoinPoint } from '../../types/meld.types';
 import { ControlHandlerBase } from '../control-handler-base';
+import { localName } from './feature-info-fields';
 
 declare function require(module: string): unknown;
 const meld = require('meld') as Meld;
@@ -39,13 +40,38 @@ export class WFSEditAccess {
 }
 
 /**
+ * The edit form rows of a layer with field settings: fields with show or edit, in the profile's
+ * order; a field without edit is read only. Undefined when the layer lists no fields.
+ */
+export function editFormAttributes(
+  attributes: any[],
+  fields: FeatureInfoField[] | null | undefined
+): any[] | undefined {
+  if (!fields?.length) {
+    return undefined;
+  }
+  const byName = new Map(attributes.map((a) => [localName(String(a?.name)), a]));
+  return fields
+    .filter((field) => field.show === true || field.edit === true)
+    .flatMap((field) => {
+      const attribute = byName.get(field.name);
+      if (!attribute) {
+        return [];
+      }
+      return field.edit === true
+        ? [attribute]
+        : [{ ...attribute, readOnly: true, optional: false }];
+    });
+}
+
+/**
  * Handler for the native SITNA WFSEdit control.
  * Allows users to edit WFS layer features (create, modify, delete).
  *
  * Control Type: sitna.WFSEdit
  * Patches: WFSEdit.addLayer and WFSEdit.render (the layer list holds only loaded layers the
  * profile marks editable), WFSEdit.setLayer and WorkLayerManager.addItemTool (no edit of any
- * other layer)
+ * other layer), AttributesEdit.renderData (the form follows the layer's field settings)
  * Configuration: div + optional parameters
  *
  * Supported options (from SITNA 4.8):
@@ -65,6 +91,7 @@ export class WFSEditControlHandler extends ControlHandlerBase {
   readonly requiredPatches = undefined;
 
   private access = new WFSEditAccess(new Set());
+  private fields = new Map<string, FeatureInfoField[]>();
 
   constructor(sitnaApi: SitnaApiService) {
     super(sitnaApi);
@@ -72,7 +99,13 @@ export class WFSEditControlHandler extends ControlHandlerBase {
 
   override async loadPatches(context: AppCfg): Promise<void> {
     this.access = WFSEditAccess.from(context);
+    this.fields = new Map(
+      (context.layers ?? [])
+        .filter((layer) => layer.featureInfoFields?.length)
+        .map((layer) => [layer.id, layer.featureInfoFields!])
+    );
     this.withTC((TC) => {
+      this.patchAttributesForm(TC?.control?.AttributesEdit?.prototype);
       const wfsEdit = TC?.control?.WFSEdit?.prototype;
       this.patchAddLayer(wfsEdit);
       this.patchRender(wfsEdit);
@@ -83,6 +116,52 @@ export class WFSEditControlHandler extends ControlHandlerBase {
         `${wfsEdit?.CLASS}-btn-edit`,
         TC?.Consts?.classes?.HIDDEN
       );
+    });
+  }
+
+  /**
+   * SITNA merges the feature's own keys into the form, so the rows are filtered at render. The
+   * proxy refuses a Transaction that breaks the settings; this keeps the form from offering one.
+   */
+  private patchAttributesForm(proto: any): void {
+    if (!proto?.renderData || proto.__sitmunWfsEditFields) {
+      return;
+    }
+    const fieldsOf = (control: any) => {
+      const id = profileLayerIdOf(control?.feature?.layer);
+      return id === undefined ? undefined : this.fields.get(id);
+    };
+    const advice = meld.around(proto, 'renderData', function (jp: MeldJoinPoint) {
+      const control = jp.target as any;
+      const [data, callback] = jp.args as [any, (() => void) | undefined];
+      const fields = fieldsOf(control);
+      const value = Array.isArray(data?.value)
+        ? editFormAttributes(data.value, fields)
+        : undefined;
+      if (!fields || !value) {
+        return jp.proceed();
+      }
+      const labels = new Map(fields.map((field) => [field.name, field.label]));
+      return jp.proceedApply([
+        { ...data, value, sealed: true },
+        function (this: unknown) {
+          control
+            .querySelectorAll?.('tr[data-attribute-name]')
+            .forEach((row: HTMLElement) => {
+              const label = labels.get(localName(row.dataset['attributeName'] ?? ''));
+              const header = row.querySelector(':scope > th');
+              if (label && header) {
+                header.textContent = label;
+              }
+            });
+          return callback?.apply(this);
+        }
+      ]);
+    });
+    proto.__sitmunWfsEditFields = true;
+    this.patchManager.add(() => {
+      advice.remove();
+      delete proto.__sitmunWfsEditFields;
     });
   }
 

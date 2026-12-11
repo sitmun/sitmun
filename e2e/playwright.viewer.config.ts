@@ -172,7 +172,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-wfs-edit',
-      testMatch: /wfs-edit-write-access\.spec\.ts/,
+      testMatch: /(?:wfs-edit-write-access|layer-field-settings(?:-geoserver)?)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

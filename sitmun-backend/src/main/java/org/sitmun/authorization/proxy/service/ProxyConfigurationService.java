@@ -18,6 +18,7 @@ import org.sitmun.authorization.proxy.dto.HttpSecurityDto;
 import org.sitmun.authorization.proxy.dto.PayloadDto;
 import org.sitmun.authorization.proxy.exception.BadRequestException;
 import org.sitmun.authorization.proxy.ogc.OgcRequestNames;
+import org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy;
 import org.sitmun.authorization.proxy.parameter.NamedParameter;
 import org.sitmun.authorization.proxy.parameter.ParameterScopes;
 import org.sitmun.authorization.proxy.protocols.jdbc.JdbcPayloadDto;
@@ -91,6 +92,8 @@ public class ProxyConfigurationService {
 
   private final SqlTaskBinder sqlTaskBinder;
 
+  private final TransactionFieldPolicy transactionFieldPolicy;
+
   @Value("${sitmun.proxy-middleware.config-response-validity-in-seconds:3600}")
   private int responseValidityTime;
 
@@ -115,7 +118,8 @@ public class ProxyConfigurationService {
       TaskParameterProcessor taskParameterProcessor,
       UserApplicationAccessPolicy userApplicationAccessPolicy,
       CartographyRepository cartographyRepository,
-      CartographyServiceParameterRepository cartographyServiceParameterRepository) {
+      CartographyServiceParameterRepository cartographyServiceParameterRepository,
+      TransactionFieldPolicy transactionFieldPolicy) {
     this.serviceRepository = serviceRepository;
     this.taskRepository = taskRepository;
     this.userRepository = userRepository;
@@ -132,6 +136,7 @@ public class ProxyConfigurationService {
     this.cartographyRepository = cartographyRepository;
     this.cartographyServiceParameterRepository = cartographyServiceParameterRepository;
     this.sqlTaskBinder = new SqlTaskBinder(systemVariableResolver);
+    this.transactionFieldPolicy = transactionFieldPolicy;
   }
 
   private WmsPayloadDto getOgcWmsConfiguration(
@@ -177,10 +182,12 @@ public class ProxyConfigurationService {
         }
       }
     }
+    OgcRequestNames.Operation operation =
+        OgcRequestNames.parse(parameters, configProxyRequestDto.getRequestBody()).operation();
     Map<String, String> fixed =
         ParameterScopes.fixedParameters(
             service.getType(),
-            OgcRequestNames.parse(parameters, configProxyRequestDto.getRequestBody()).operation(),
+            operation,
             serviceRows,
             layerParameters(service, configProxyRequestDto, coordinates));
     fixed.forEach((name, value) -> ParameterMaps.put(parameters, name, value));
@@ -192,7 +199,7 @@ public class ProxyConfigurationService {
             .method(configProxyRequestDto.getMethod())
             .vary(varyParameters)
             .parameters(parameters)
-            .body(configProxyRequestDto.getRequestBody())
+            .body(transactionBody(service, configProxyRequestDto, operation, coordinates))
             .security(security)
             .build();
     log.debug(
@@ -201,6 +208,31 @@ public class ProxyConfigurationService {
         configProxyRequestDto.getMethod(),
         security == null ? "none" : security.describeForLog());
     return ogcPayload;
+  }
+
+  /** A Transaction body with the layer's field defaults written; the validator checked it. */
+  private String transactionBody(
+      Service service,
+      ConfigProxyRequestDto request,
+      OgcRequestNames.Operation operation,
+      RequestCoordinates coordinates) {
+    String body = request.getRequestBody();
+    if (operation != OgcRequestNames.Operation.TRANSACTION || request.getCartographyId() == null) {
+      return body;
+    }
+    return cartographyRepository
+        .findById(request.getCartographyId())
+        .filter(
+            cartography ->
+                cartography.getService() != null
+                    && service.getId().equals(cartography.getService().getId()))
+        .map(
+            cartography ->
+                transactionFieldPolicy
+                    .apply(cartography, body, coordinates)
+                    .orElseThrow(
+                        () -> new BadRequestException("Transaction breaks field settings")))
+        .orElse(body);
   }
 
   private List<NamedParameter> layerParameters(

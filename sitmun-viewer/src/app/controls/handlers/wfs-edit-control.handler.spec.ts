@@ -7,6 +7,7 @@ import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import {
+  editFormAttributes,
   WFSEditAccess,
   WFSEditControlHandler
 } from './wfs-edit-control.handler';
@@ -456,5 +457,31 @@ describe('WFSEditControlHandler', () => {
       );
       expect(wlm.tools[0].renderFn(null, 'c').classList).toContain('tc-hidden');
     });
+  });
+});
+
+describe('editFormAttributes', () => {
+  const attributes = [
+    { name: 'secret', type: 'string', value: 'x' },
+    { name: 'app:place', type: 'string', value: 'p', optional: true },
+    { name: 'code', type: 'string', value: 'c' }
+  ];
+
+  it('keeps fields with show or edit in profile order; fields without edit are read only', () => {
+    expect(
+      editFormAttributes(attributes, [
+        { name: 'code', label: 'Code', show: true, edit: true },
+        { name: 'place', label: 'Place', show: true },
+        { name: 'secret', label: 'Secret' }
+      ])
+    ).toEqual([
+      { name: 'code', type: 'string', value: 'c' },
+      { name: 'app:place', type: 'string', value: 'p', optional: false, readOnly: true }
+    ]);
+  });
+
+  it('leaves the form alone when the layer lists no fields', () => {
+    expect(editFormAttributes(attributes, [])).toBeUndefined();
+    expect(editFormAttributes(attributes, undefined)).toBeUndefined();
   });
 });

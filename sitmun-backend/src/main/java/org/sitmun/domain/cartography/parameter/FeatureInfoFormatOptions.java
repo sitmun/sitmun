@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Min;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,11 +12,17 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Format options stored as JSON in {@code PGI_OPTIONS}. */
+/**
+ * Format options and field settings stored as JSON in {@code PGI_OPTIONS}. An absent field setting
+ * is off: {@code show}, {@code edit} and {@code required} are stored only when true.
+ */
 @Getter
 @Setter
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@ValidFieldSettings
 public class FeatureInfoFormatOptions {
+
+  public static final String SET_ON_CREATE = "create";
 
   /** Fraction digits for N and P. Empty means 7. */
   @Min(0)
@@ -47,10 +54,31 @@ public class FeatureInfoFormatOptions {
    */
   private String preferredGeometryType;
 
+  /** Shown by the viewer when it queries or edits the layer. */
+  private Boolean show;
+
+  /** The user may change the field when editing. */
+  private Boolean edit;
+
+  /** A new feature needs a value. */
+  private Boolean required;
+
+  /** Fixed value or system variables such as {@code #{USER_NAME}}, written by the proxy. */
+  @JsonProperty("default")
+  private String defaultValue;
+
+  /** When the proxy writes {@code default}: {@code create} or {@code createAndUpdate}. */
+  private String setOn;
+
   @JsonIgnore
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
   private final Map<String, Object> additionalProperties = new LinkedHashMap<>();
+
+  @JsonProperty("default")
+  public void setDefaultValue(String value) {
+    defaultValue = value == null || value.isBlank() ? null : value;
+  }
 
   @JsonAnySetter
   public void putAdditionalProperty(String name, Object value) {
@@ -72,6 +100,11 @@ public class FeatureInfoFormatOptions {
         && (geometryKind == null || geometryKind.isBlank())
         && !Boolean.TRUE.equals(layerGeometry)
         && (preferredGeometryType == null || preferredGeometryType.isBlank())
+        && !Boolean.TRUE.equals(show)
+        && !Boolean.TRUE.equals(edit)
+        && !Boolean.TRUE.equals(required)
+        && defaultValue == null
+        && setOn == null
         && additionalProperties.isEmpty();
   }
 

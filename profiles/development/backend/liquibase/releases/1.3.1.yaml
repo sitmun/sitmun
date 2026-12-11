@@ -1,0 +1,16 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1.3.1-layer-field-settings-show-dev
+      logicalFilePath: master.xml
+      author: sitmun
+      context: dev
+      comment: >
+        The development feature information rows (75, 76, 77, 85) run after the 1.3.1 upgrade
+        that declares show on existing rows, so they get it here.
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_par_gi SET pgi_options = '{"show":true,' || SUBSTR(pgi_options, 2)
+              WHERE pgi_type = 'INFO' AND pgi_options LIKE '{"%' AND pgi_options NOT LIKE '%"show":%';
+              UPDATE stm_par_gi SET pgi_options = '{"show":true}'
+              WHERE pgi_type = 'INFO' AND pgi_options IS NULL;
