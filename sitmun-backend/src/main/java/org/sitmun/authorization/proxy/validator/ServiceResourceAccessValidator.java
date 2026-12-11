@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
 import org.sitmun.authorization.proxy.ogc.CartographyGrant;
+import org.sitmun.authorization.proxy.ogc.FieldReads;
 import org.sitmun.authorization.proxy.ogc.OgcLayerAccess;
 import org.sitmun.authorization.proxy.ogc.OgcRequestNames;
 import org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy;
@@ -47,7 +48,9 @@ import org.springframework.stereotype.Component;
  *   <li>GetMap requires the full layer set. GetFeatureInfo and DescribeLayer may name a subset
  *   <li>On the service path, each name must belong to some accessible cartography. A transaction is
  *       denied. GetMap, GetFeatureInfo, GetFeature, and DescribeLayer are denied when a cartography
- *       involved has its own service parameters
+ *       involved has its own service parameters; reads of field values when it has field rules
+ *   <li>On a cartography path with {@code INFO} rows, reads name only readable fields ({@link
+ *       FieldReads}) and a Transaction keeps the field settings ({@link TransactionFieldPolicy})
  * </ul>
  *
  * <p>The authorization model follows this hierarchy:
@@ -175,8 +178,12 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
             ? cartographyRepository.findReadWriteIdsByRolesAndTerritory(
                 userRoles, request.getTerId())
             : Set.of();
+    boolean fieldRulesApply =
+        request.getCartographyId() == null && OgcLayerAccess.readsFields(names.operation());
     List<CartographyGrant> grants =
-        serviceCartographies.stream().map(cartography -> grant(cartography, writable)).toList();
+        serviceCartographies.stream()
+            .map(cartography -> grant(cartography, writable, fieldRulesApply))
+            .toList();
     boolean allowed =
         request.getCartographyId() == null
             ? OgcLayerAccess.allowService(names, grants)
@@ -205,24 +212,37 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
         .orElse(false);
   }
 
-  /** A Transaction must keep the layer's field settings; see {@link TransactionFieldPolicy}. */
+  /**
+   * A Transaction must keep the layer's field settings ({@link TransactionFieldPolicy}); a read may
+   * name only readable fields ({@link FieldReads}).
+   */
   private boolean allowFields(
       ConfigProxyRequestDto request, OgcRequestNames.View names, List<Cartography> cartographies) {
-    if (names.operation() != OgcRequestNames.Operation.TRANSACTION) {
-      return true;
-    }
+    OgcRequestNames.Operation operation = names.operation();
     return cartographies.stream()
         .filter(cartography -> Objects.equals(cartography.getId(), request.getCartographyId()))
         .findFirst()
         .map(
             cartography ->
-                transactionFieldPolicy
-                    .apply(cartography, request.getRequestBody(), null)
-                    .isPresent())
+                operation == OgcRequestNames.Operation.TRANSACTION
+                    ? transactionFieldPolicy
+                        .apply(cartography, request.getRequestBody(), null)
+                        .isPresent()
+                    : transactionFieldPolicy
+                        .readable(cartography, FieldReads.needsSchema(operation))
+                        .map(
+                            readable ->
+                                FieldReads.allowed(
+                                    operation,
+                                    request.getParameters(),
+                                    request.getRequestBody(),
+                                    Set.copyOf(readable)))
+                        .orElse(true))
         .orElse(false);
   }
 
-  private CartographyGrant grant(Cartography cartography, Set<Integer> writable) {
+  private CartographyGrant grant(
+      Cartography cartography, Set<Integer> writable, boolean fieldRulesApply) {
     Set<String> layers = new LinkedHashSet<>();
     if (cartography.getLayers() != null) {
       cartography.getLayers().stream()
@@ -234,6 +254,11 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
     Integer id = cartography.getId();
     boolean hasParameters =
         id != null && cartographyServiceParameterRepository.existsByCartography_Id(id);
-    return new CartographyGrant(id, layers, hasParameters, id != null && writable.contains(id));
+    return new CartographyGrant(
+        id,
+        layers,
+        hasParameters,
+        id != null && writable.contains(id),
+        fieldRulesApply && transactionFieldPolicy.hasRules(cartography));
   }
 }

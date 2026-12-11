@@ -17,6 +17,8 @@ import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
 import org.sitmun.authorization.proxy.dto.HttpSecurityDto;
 import org.sitmun.authorization.proxy.dto.PayloadDto;
 import org.sitmun.authorization.proxy.exception.BadRequestException;
+import org.sitmun.authorization.proxy.ogc.FieldReads;
+import org.sitmun.authorization.proxy.ogc.OgcLayerAccess;
 import org.sitmun.authorization.proxy.ogc.OgcRequestNames;
 import org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy;
 import org.sitmun.authorization.proxy.parameter.NamedParameter;
@@ -191,6 +193,13 @@ public class ProxyConfigurationService {
             serviceRows,
             layerParameters(service, configProxyRequestDto, coordinates));
     fixed.forEach((name, value) -> ParameterMaps.put(parameters, name, value));
+    Optional<List<String>> readable = readableFields(service, configProxyRequestDto, operation);
+    readable
+        .flatMap(
+            fields ->
+                FieldReads.propertyName(
+                    operation, parameters, configProxyRequestDto.getRequestBody(), fields))
+        .ifPresent(value -> ParameterMaps.put(parameters, "PROPERTYNAME", value));
 
     final String resolvedUrl = systemVariableResolver.resolve(service.getServiceURL(), coordinates);
     WmsPayloadDto ogcPayload =
@@ -199,9 +208,21 @@ public class ProxyConfigurationService {
             .method(configProxyRequestDto.getMethod())
             .vary(varyParameters)
             .parameters(parameters)
-            .body(transactionBody(service, configProxyRequestDto, operation, coordinates))
+            .body(
+                readable
+                    .filter(fields -> operation == OgcRequestNames.Operation.GET_FEATURE)
+                    .map(
+                        fields ->
+                            FieldReads.project(configProxyRequestDto.getRequestBody(), fields))
+                    .orElseGet(
+                        () ->
+                            transactionBody(
+                                service, configProxyRequestDto, operation, coordinates)))
             .security(security)
             .build();
+    if (operation == OgcRequestNames.Operation.GET_FEATURE_INFO) {
+      readable.ifPresent(ogcPayload::setFields);
+    }
     log.debug(
         "OGC/WMS proxy payload: uri={} method={} security={}",
         resolvedUrl,
@@ -233,6 +254,26 @@ public class ProxyConfigurationService {
                     .orElseThrow(
                         () -> new BadRequestException("Transaction breaks field settings")))
         .orElse(body);
+  }
+
+  /**
+   * The readable fields of the requested cartography for a read of field values; see {@link
+   * FieldReads}.
+   */
+  private Optional<List<String>> readableFields(
+      Service service, ConfigProxyRequestDto request, OgcRequestNames.Operation operation) {
+    if (request.getCartographyId() == null || !OgcLayerAccess.readsFields(operation)) {
+      return Optional.empty();
+    }
+    return cartographyRepository
+        .findById(request.getCartographyId())
+        .filter(
+            cartography ->
+                cartography.getService() != null
+                    && service.getId().equals(cartography.getService().getId()))
+        .flatMap(
+            cartography ->
+                transactionFieldPolicy.readable(cartography, FieldReads.needsSchema(operation)));
   }
 
   private List<NamedParameter> layerParameters(

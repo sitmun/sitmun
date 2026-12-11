@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -56,6 +57,32 @@ public class TransactionFieldPolicy {
 
   public boolean hasRules(Cartography cartography) {
     return !infoRows(cartography).isEmpty();
+  }
+
+  /**
+   * The fields a read may return, in the layer's order: those with {@code show}, then the geometry.
+   * Empty when the layer has no rules. With {@code schema}, the geometry names come also from
+   * DescribeFeatureType, when it can be read.
+   */
+  public Optional<List<String>> readable(Cartography cartography, boolean schema) {
+    List<CartographyParameter> rows = infoRows(cartography);
+    if (rows.isEmpty()) {
+      return Optional.empty();
+    }
+    Set<String> geometries =
+        schema
+            ? featureType(cartography).map(FeatureType::geometryNames).orElse(Set.of())
+            : Set.of();
+    Set<String> names = new LinkedHashSet<>();
+    rows.stream()
+        .filter(
+            row ->
+                (row.getOptions() != null && Boolean.TRUE.equals(row.getOptions().getShow()))
+                    || field(row, geometries.contains(row.getName()), null).geometry())
+        .map(CartographyParameter::getName)
+        .forEach(names::add);
+    geometries.stream().sorted().forEach(names::add);
+    return Optional.of(List.copyOf(names));
   }
 
   /**

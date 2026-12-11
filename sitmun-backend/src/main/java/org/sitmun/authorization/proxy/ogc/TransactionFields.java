@@ -28,7 +28,8 @@ import org.xml.sax.InputSource;
  * feature type. Values of fields without {@code edit} or with a default are dropped. Insert:
  * required fields need a value and defaults are written. Update: a required field may not be
  * emptied, {@code createAndUpdate} defaults are written, and an Update left with no property is
- * refused. Delete passes. Anything else is refused.
+ * refused. An Update or Delete picks its features by id only: a filter on a field's value would
+ * tell the caller about fields it may not read. Anything else is refused.
  */
 public final class TransactionFields {
 
@@ -48,6 +49,8 @@ public final class TransactionFields {
 
   private static final Set<String> WFS_NAMESPACES =
       Set.of("http://www.opengis.net/wfs", "http://www.opengis.net/wfs/2.0");
+
+  private static final Set<String> ID_FILTERS = Set.of("ResourceId", "FeatureId", "GmlObjectId");
 
   private static final Pattern PLAIN_NAME =
       Pattern.compile("^(?:([A-Za-z_][\\w.-]*):)?([A-Za-z_][\\w.-]*)$");
@@ -75,7 +78,7 @@ public final class TransactionFields {
             switch (wfsName(action)) {
               case "Insert" -> insert(action, namespace, byName);
               case "Update" -> update(action, namespace, byName);
-              case "Delete" -> true;
+              case "Delete" -> byId(action);
               default -> false;
             };
         if (!valid) {
@@ -123,7 +126,7 @@ public final class TransactionFields {
 
   private static boolean update(Element update, String namespace, Map<String, Field> fields) {
     Optional<String> typeName = resolve(update, update.getAttribute("typeName"), namespace);
-    if (typeName.isEmpty()) {
+    if (typeName.isEmpty() || !byId(update)) {
       return false;
     }
     List<String> changed = new ArrayList<>();
@@ -240,6 +243,17 @@ public final class TransactionFields {
     property.appendChild(name);
     property.appendChild(value);
     return property;
+  }
+
+  /** One filter that names features by id and nothing else. */
+  private static boolean byId(Element action) {
+    List<Element> filters =
+        children(action).stream().filter(child -> "Filter".equals(child.getLocalName())).toList();
+    if (filters.size() != 1) {
+      return false;
+    }
+    List<Element> ids = children(filters.get(0));
+    return !ids.isEmpty() && ids.stream().allMatch(id -> ID_FILTERS.contains(id.getLocalName()));
   }
 
   private static Node firstFilter(Element update) {

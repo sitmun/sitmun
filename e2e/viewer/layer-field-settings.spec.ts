@@ -45,6 +45,14 @@ function update(property: string, value: string): string {
   return `<wfs:Transaction service="WFS" version="2.0.0" ${WFS} xmlns:app="${NAMESPACE}"><wfs:Update typeName="${TYPE_NAME}"><wfs:Property><wfs:ValueReference>${property}</wfs:ValueReference><wfs:Value>${value}</wfs:Value></wfs:Property><fes:Filter><fes:ResourceId rid="e2e_wfs_point.1"/></fes:Filter></wfs:Update></wfs:Transaction>`;
 }
 
+function getFeature(query: string): string {
+  return `<wfs:GetFeature service="WFS" version="2.0.0" outputFormat="application/json" ${WFS} xmlns:app="${NAMESPACE}"><wfs:Query typeNames="${TYPE_NAME}">${query}</wfs:Query></wfs:GetFeature>`;
+}
+
+function like(property: string): string {
+  return `<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsLike wildCard="*" singleChar="." escapeChar="!"><fes:ValueReference>${property}</fes:ValueReference><fes:Literal>h*</fes:Literal></fes:PropertyIsLike></fes:Filter>`;
+}
+
 async function addFields(admin: APIRequestContext, cartography: number): Promise<void> {
   for (const field of FIELDS) {
     const response = await admin.post('/backend/api/cartography-parameters', {
@@ -234,6 +242,91 @@ test.describe('Layer field settings', () => {
       expect(await post(viewer, token, seed!, update('app:code/app:part', 'E2E-11'))).toBe(403);
       expect(await post(viewer, token, seed!, update('app:code', ''))).toBe(403);
       expect(await upstreamTransactions(viewer)).toBe(before + 2);
+    } finally {
+      await viewer.dispose();
+    }
+  });
+
+  test('reads through the proxy return only shown fields and may not name another', async ({ playwright }) => {
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+    try {
+      const token = await viewerSession(viewer);
+      const headers = { Authorization: `Bearer ${token}` };
+      const layerPath = `/middleware/proxy/${APP_ID}/${TERRITORY_ID}/WFS/${seed!.service}/${seed!.cartography}`;
+      const get = (params: Record<string, string>, path = layerPath) => viewer.get(path, { headers, params });
+      const postBody = (body: string) =>
+        viewer.post(layerPath, { headers: { ...headers, 'Content-Type': 'application/xml' }, data: body });
+      const lastPost = async () =>
+        ((await (await viewer.get(`${urls.wmsStub}/wfs-t/transactions`)).json()) as { lastPost: string }).lastPost;
+      const feature = { SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: TYPE_NAME };
+
+      // GetFeature returns the shown fields and never the hidden one, GET or POST.
+      const all = await get(feature);
+      expect(all.status()).toBe(200);
+      const gml = await all.text();
+      expect(gml).toContain('E2E-1');
+      expect(gml).toContain('e2e-wfs-place');
+      expect(gml).not.toContain('hidden-extra');
+      const posted = await postBody(getFeature(like('code')));
+      expect(posted.status()).toBe(200);
+      expect(await posted.text()).not.toContain('hidden-extra');
+      expect(await lastPost()).toMatch(/<wfs:PropertyName>code<\/wfs:PropertyName>/);
+      expect(await lastPost()).not.toMatch(/PropertyName>[^<]*secret/);
+
+      // A read may name a shown field, never the hidden one.
+      expect((await get({ ...feature, PROPERTYNAME: 'code' })).status()).toBe(200);
+      expect((await get({ ...feature, PROPERTYNAME: 'secret' })).status()).toBe(403);
+      expect((await get({ ...feature, SORTBY: 'code DESC' })).status()).toBe(200);
+      expect((await get({ ...feature, SORTBY: 'secret DESC' })).status()).toBe(403);
+      expect((await get({ ...feature, FILTER: like('code') })).status()).toBe(200);
+      expect((await get({ ...feature, FILTER: like('secret') })).status()).toBe(403);
+      expect((await get({ ...feature, CQL_FILTER: "secret LIKE 'h%'" })).status()).toBe(403);
+      expect((await postBody(getFeature(like('secret')))).status()).toBe(403);
+      expect((await postBody(getFeature('<wfs:PropertyName>secret</wfs:PropertyName>'))).status()).toBe(403);
+      const value = { SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetPropertyValue', TYPENAMES: TYPE_NAME };
+      expect((await get({ ...value, VALUEREFERENCE: 'code' })).status()).toBe(200);
+      expect((await get({ ...value, VALUEREFERENCE: 'secret' })).status()).toBe(403);
+      expect((await get({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'LockFeature', TYPENAMES: TYPE_NAME })).status()).toBe(403);
+
+      // GetFeatureInfo answers in a format the proxy can strip, without the hidden field.
+      const info = {
+        SERVICE: 'WMS',
+        VERSION: '1.3.0',
+        REQUEST: 'GetFeatureInfo',
+        LAYERS: TYPE_NAME,
+        QUERY_LAYERS: TYPE_NAME,
+        CRS: 'EPSG:25831',
+        BBOX: '422000,4608000,423000,4609000',
+        WIDTH: '101',
+        HEIGHT: '101',
+        I: '50',
+        J: '50',
+      };
+      const json = await get({ ...info, INFO_FORMAT: 'application/json' });
+      expect(json.status()).toBe(200);
+      const properties = ((await json.json()) as { features: Array<{ properties: Record<string, unknown> }> }).features[0]
+        .properties;
+      expect(properties).toEqual({ code: 'E2E-1', place: 'e2e-wfs-place' });
+      expect((await get({ ...info, INFO_FORMAT: 'text/html' })).status()).toBe(403);
+
+      // The service path, which skips the layer's rules, may not read the layer.
+      const servicePath = `/middleware/proxy/${APP_ID}/${TERRITORY_ID}/WFS/${seed!.service}`;
+      expect((await get(feature, servicePath)).status()).toBe(403);
+
+      // An update or delete picks its features by id, not by a field's value.
+      const before = await upstreamTransactions(viewer);
+      const where = (action: string) =>
+        `<wfs:Transaction service="WFS" version="2.0.0" ${WFS} xmlns:app="${NAMESPACE}">${action}</wfs:Transaction>`;
+      expect(
+        await post(
+          viewer,
+          token,
+          seed!,
+          where(`<wfs:Update typeName="${TYPE_NAME}"><wfs:Property><wfs:ValueReference>code</wfs:ValueReference><wfs:Value>E2E-13</wfs:Value></wfs:Property>${like('secret')}</wfs:Update>`),
+        ),
+      ).toBe(403);
+      expect(await post(viewer, token, seed!, where(`<wfs:Delete typeName="${TYPE_NAME}">${like('secret')}</wfs:Delete>`))).toBe(403);
+      expect(await upstreamTransactions(viewer)).toBe(before);
     } finally {
       await viewer.dispose();
     }

@@ -14,6 +14,12 @@ import org.sitmun.authorization.proxy.dto.HttpSecurityDto;
 @JsonTypeName("OgcWmsPayload")
 public class WmsPayloadDto extends HttpPayloadDto {
 
+  /**
+   * The fields a GetFeatureInfo response may keep, besides the geometry; null when the layer has no
+   * field rules. The middleware strips every other property.
+   */
+  private List<String> fields;
+
   public WmsPayloadDto() {}
 
   @Builder

@@ -176,4 +176,34 @@ class TransactionFieldsTest {
                 insert("<app:point><app:code>A</app:code></app:point>"), null, FIELDS))
         .isEmpty();
   }
+
+  @Test
+  @DisplayName("an update or delete must pick its features by id")
+  void filtersById() {
+    String byValue =
+        "<fes:Filter><fes:PropertyIsEqualTo><fes:ValueReference>place</fes:ValueReference>"
+            + "<fes:Literal>x</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>";
+    String delete =
+        "<wfs:Transaction service=\"WFS\" version=\"2.0.0\" "
+            + WFS
+            + "><wfs:Delete typeName=\"point\">"
+            + byValue
+            + "</wfs:Delete></wfs:Transaction>";
+    assertThat(TransactionFields.apply(delete, NS, FIELDS)).isEmpty();
+    assertThat(
+            TransactionFields.apply(
+                update("app:code", "x")
+                    .replace("<fes:ResourceId rid=\"point.1\"/>", "")
+                    .replace("<fes:Filter></fes:Filter>", byValue),
+                NS,
+                FIELDS))
+        .isEmpty();
+    assertThat(
+            TransactionFields.apply(
+                update("app:code", "x")
+                    .replace("<fes:Filter><fes:ResourceId rid=\"point.1\"/></fes:Filter>", ""),
+                NS,
+                FIELDS))
+        .isEmpty();
+  }
 }

@@ -46,7 +46,15 @@ public final class OgcLayerAccess {
     if (failClosed(view) && involved.stream().anyMatch(CartographyGrant::hasParameters)) {
       return false;
     }
-    return true;
+    return !readsFields(view.operation())
+        || involved.stream().noneMatch(CartographyGrant::hasFieldRules);
+  }
+
+  /** Operations that return field values; see {@link FieldReads}. */
+  public static boolean readsFields(Operation operation) {
+    return operation == Operation.GET_FEATURE_INFO
+        || operation == Operation.GET_FEATURE
+        || operation == Operation.OTHER;
   }
 
   public static boolean allowCartography(View view, CartographyGrant grant) {
