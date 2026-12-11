@@ -114,10 +114,14 @@ test.describe('Layer field settings', () => {
     // The feature type's namespace, for display only.
     await expect(panel.getByText(NAMESPACE, { exact: true })).toBeVisible({ timeout: 15_000 });
 
-    // Show hides a field in the viewer; the note says it is not removed from the service.
-    await expect(panel.locator('.sitmun-field-settings-note')).toHaveText(
-      'Show only hides a field in the viewer. It does not remove it: a user who can read the layer can still get its value from the service.',
-    );
+    // The notes say what the proxy does with each option.
+    await expect(panel.locator('.sitmun-field-settings-note li')).toHaveText([
+      /^Show: .*the proxy removes the field from every GetFeature and GetFeatureInfo answer/,
+      /^Edit: .*Edit without Show lets users write a value they cannot read back\.$/,
+      /^Default: the proxy writes this value .*even with Edit\.$/,
+      /^The geometry is always returned\. A field not listed is never returned/,
+    ]);
+    await shot(panel.locator('.sitmun-field-settings-note'), testInfo, 'layer-field-settings-notes');
 
     // DescribeFeatureType requires `code`: Required is on and locked.
     const codeRequired = row('code').locator('[col-id="required"] input[type="checkbox"]');

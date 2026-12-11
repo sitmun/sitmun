@@ -148,6 +148,14 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   featureInfoSeedMessage = '';
   /** targetNamespace of the layer's feature type, for display only. */
   featureTypeNamespace = '';
+
+  /** What the proxy does with each field option, shown above the Feature information table. */
+  readonly fieldSettingsNotes = [
+    'entity.cartography.parameters.showNote',
+    'entity.cartography.parameters.editNote',
+    'entity.cartography.parameters.defaultNote',
+    'entity.cartography.parameters.rulesNote',
+  ];
   /** Properties DescribeFeatureType requires; their Required setting is locked on. */
   private schemaRequired = new Set<string>();
   private systemVariables: string[] = [];
