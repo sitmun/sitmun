@@ -80,7 +80,13 @@ class ProxyValidateUserAccessGateTest {
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
                     .class),
-            roleRepository);
+            roleRepository,
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
     TaskParameterProcessor taskParameterProcessor =
         new TaskParameterProcessor(systemVariableResolver);
@@ -102,7 +108,13 @@ class ProxyValidateUserAccessGateTest {
             cartographyRepository,
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
-                    .class));
+                    .class),
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
     accessibleService = Service.builder().id(SERVICE_ID).blocked(false).build();
     when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(accessibleService));

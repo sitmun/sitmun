@@ -1,5 +1,6 @@
 import {
   AbstractControl,
+  FormArray,
   FormControl,
   FormGroup,
   FormGroupDirective,
@@ -11,7 +12,7 @@ import {
 import { ErrorStateMatcher } from '@angular/material/core';
 
 import { checkOption, checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
-import { ChoiceState, OptionField, UiOptionsEditor } from './task-ui-options-editor';
+import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
 
 /**
  * Reactive controls for the options of a UI control, one per option, with validators taken from
@@ -93,6 +94,9 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       revalidate({ emitEvent: false });
       return choiceGroup;
     }
+    case 'rows':
+      // No rows store no row, so it starts with none.
+      return new FormArray(((value as RowState[] | undefined) ?? []).map((row) => rowControl(field, row)));
     case 'group': {
       const current = (value as Record<string, unknown> | undefined) ?? {};
       const controls: Record<string, AbstractControl> = {};
@@ -104,6 +108,50 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       return new FormGroup(controls);
     }
   }
+}
+
+/** Controls for one item: text or a record id, by property name; a required property is required. */
+function itemControl(columns: ItemField[], state: ItemState): FormGroup {
+  const controls: Record<string, AbstractControl> = {};
+  for (const field of columns) {
+    const value = state[field.name];
+    switch (field.kind) {
+      case 'text':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: [...(field.required ? [Validators.required] : []), ...patternValidators(field.option)]
+        });
+        break;
+      case 'ref':
+        controls[field.name] = new FormControl<number | string | null>((value as number | undefined) ?? null, {
+          validators: [pickedRecord(field.required)]
+        });
+        break;
+    }
+  }
+  return new FormGroup(controls);
+}
+
+/** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */
+export function rowControl(field: Extract<OptionField, { kind: 'rows' }>, state: RowState = {}): FormGroup {
+  const row = itemControl(field.columns, state);
+  row.addControl(field.groupBy.name, new FormControl((state[field.groupBy.name] as string | undefined) ?? '', {
+    nonNullable: true,
+    validators: patternValidators(field.groupBy.option)
+  }));
+  return row;
+}
+
+/**
+ * A reference holds a record id; text typed in its search field is not one yet. Reported as
+ * `required` when the reference is required or holds text.
+ */
+function pickedRecord(required: boolean): ValidatorFn {
+  return (control) => {
+    const value = control.value;
+    if (typeof value === 'number') return null;
+    return required || (typeof value === 'string' && value.trim() !== '') ? { required: true } : null;
+  };
 }
 
 /** A field starts on the stored value, else on the schema default, else empty. */

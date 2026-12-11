@@ -171,6 +171,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      name: 'viewer-wfs-edit',
+      testMatch: /(?:wfs-edit-write-access|layer-field-settings(?:-geoserver)?)\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'viewer-gfi',
       testMatch: /gfi-html-embed\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
@@ -196,6 +202,12 @@ export default defineConfig({
     {
       name: 'viewer-shapefile',
       testMatch: /shapefile-import\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'viewer-data-loader',
+      testMatch: /data-loader-suggestions\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

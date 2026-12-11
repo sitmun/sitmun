@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.sitmun.authorization.client.dto.TaskDto;
@@ -35,8 +36,12 @@ class TaskBasicServiceTest {
           new TaskUiOptionsChecker());
 
   private static Map<String, Object> printMapSchema() throws IOException {
+    return schema("sitna.printMap");
+  }
+
+  private static Map<String, Object> schema(String control) throws IOException {
     try (InputStream in =
-        TaskBasicServiceTest.class.getResourceAsStream("/task-ui/sitna.printMap.schema.json")) {
+        TaskBasicServiceTest.class.getResourceAsStream("/task-ui/" + control + ".schema.json")) {
       return new ObjectMapper().readValue(in, new TypeReference<>() {});
     }
   }
@@ -130,5 +135,55 @@ class TaskBasicServiceTest {
 
     assertThat(parameters(task, LOGO))
         .isEqualTo(Map.of("orientationDefault", "landscape", "legend", Map.of("visible", true)));
+  }
+
+  private static ProfileReferences services(Integer... ids) {
+    return new ProfileReferences(Set.of(ids));
+  }
+
+  private static final String SUGGESTIONS =
+      "[{\"group\":\"Nacional\",\"items\":["
+          + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},"
+          + "{\"name\":\"Ortofotos\",\"url\":{\"sitmunRef\":\"service\",\"id\":8}}]},"
+          + "{\"items\":[{\"name\":\"Catastro\",\"url\":{\"sitmunRef\":\"service\",\"id\":9}}]}]";
+
+  @Test
+  @DisplayName("Resolves suggested services to profile ids and drops those not in the profile")
+  void resolvesSuggestedServices() throws IOException {
+    Task task =
+        task(
+            schema("sitna.dataLoader"),
+            List.of(
+                row("wmsSuggestions", "array", SUGGESTIONS),
+                row("enableDragAndDrop", "boolean", "false")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, services(7, 9)).getParameters())
+        .isEqualTo(
+            Map.of(
+                "enableDragAndDrop",
+                false,
+                "wmsSuggestions",
+                List.of(
+                    Map.of(
+                        "group",
+                        "Nacional",
+                        "items",
+                        List.of(Map.of("name", "Mapa base", "url", "service/7"))),
+                    Map.of("items", List.of(Map.of("name", "Catastro", "url", "service/9"))))));
+  }
+
+  @Test
+  @DisplayName("Drops every suggestion whose service is not in the profile")
+  void dropsSuggestionsOutsideProfile() throws IOException {
+    Task task =
+        task(schema("sitna.dataLoader"), List.of(row("wmsSuggestions", "array", SUGGESTIONS)));
+    Application application = Application.builder().id(1).build();
+
+    Object suggestions =
+        service.map(task, application, null, services()).getParameters().get("wmsSuggestions");
+    assertThat(suggestions)
+        .isEqualTo(
+            List.of(Map.of("group", "Nacional", "items", List.of()), Map.of("items", List.of())));
   }
 }

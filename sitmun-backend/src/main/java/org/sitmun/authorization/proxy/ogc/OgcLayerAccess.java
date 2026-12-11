@@ -74,7 +74,7 @@ public final class OgcLayerAccess {
       return false;
     }
     if (view.operation() == Operation.TRANSACTION) {
-      return !view.typeNames().isEmpty() && owned.containsAll(view.typeNames());
+      return grant.writable() && !view.typeNames().isEmpty() && owned.containsAll(view.typeNames());
     }
     return view.typeNames().isEmpty() || owned.containsAll(view.typeNames());
   }

@@ -17,7 +17,8 @@ import { CatalogSwitchingService } from '../../services/catalog-switching.servic
 import { ConfigLookupService } from '../../services/config-lookup.service';
 import {
   featureTypeLayerTitle,
-  featureTypeNames
+  featureTypeNames,
+  wfsFeatureTypeOptions
 } from '../../services/feature-type-names';
 import {
   findCapabilitiesLayerByTitle,
@@ -689,7 +690,7 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
                     layerNames: featureType ? [featureType] : layerOptions.layerNames
                   };
                   if (featureType) {
-                    options.featureType = featureType;
+                    Object.assign(options, wfsFeatureTypeOptions(featureType));
                   }
                   const added = await handler.catalogSelection.runWithSelfCommit(
                     self.map,

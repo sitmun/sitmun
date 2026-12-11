@@ -89,7 +89,13 @@ class ProxyConfigurationServicePaginationParameterRegressionTest {
             mock(org.sitmun.domain.cartography.CartographyRepository.class),
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
-                    .class));
+                    .class),
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(service, "responseValidityTime", 3600);
   }
 

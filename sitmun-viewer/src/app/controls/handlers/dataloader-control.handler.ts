@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
-import type { AppCfg, AppTasks } from '@api/model/app-cfg';
+import type { AppCfg, AppService, AppTasks } from '@api/model/app-cfg';
+import type { SitnaWmsGroupOptions } from '@api/model/sitna-cfg';
 
 import { SitnaApiService } from '../../services/sitna-api.service';
 import { UIStateService } from '../../services/ui-state.service';
@@ -8,11 +9,39 @@ import { ControlHandlerBase } from '../control-handler-base';
 import { SitnaControlConfig } from '../control-handler.interface';
 
 /**
+ * Suggestions as SITNA takes them. The profile names each suggested service by its profile id
+ * (`service/<id>`); the item gets that service's profile address, which is the proxy address when
+ * the service is proxied. An item whose service the profile lacks, or that holds anything else, is
+ * left out, and so is a group left with no items.
+ */
+export function suggestionsWithAddresses(
+  suggestions: unknown,
+  services: AppService[]
+): SitnaWmsGroupOptions[] {
+  if (!Array.isArray(suggestions)) {
+    return [];
+  }
+  const addresses = new Map(services.map((service) => [service.id, service.url]));
+  return suggestions.flatMap((group: { group?: string; items?: unknown }) => {
+    const items = (Array.isArray(group?.items) ? group.items : []).flatMap(
+      (item: { name?: string; url?: unknown }) => {
+        const url = typeof item?.url === 'string' ? addresses.get(item.url) : undefined;
+        return url && item.name ? [{ name: item.name, url }] : [];
+      }
+    );
+    if (!items.length) {
+      return [];
+    }
+    return [group.group ? { group: group.group, items } : { items }];
+  });
+}
+
+/**
  * Handler for the native SITNA dataLoader control.
  * Allows users to load data layers via WMS suggestions and drag-and-drop.
  *
  * Control Type: sitna.dataLoader
- * Configuration: div, wmsSuggestions, and enableDragAndDrop.
+ * Configuration: div, wmsSuggestions (suggested SITMUN services), and enableDragAndDrop.
  * Nullish modern options are filled in so DataLoader does not read the obsolete
  * externalWMS / fileImport children.
  */
@@ -37,14 +66,15 @@ export class DataLoaderControlHandler extends ControlHandlerBase {
    */
   override buildConfiguration(
     task: AppTasks,
-    _context: AppCfg
+    context: AppCfg
   ): SitnaControlConfig | null {
     const config: SitnaControlConfig = {
       ...this.mergeWithParameters(this.getDefaultConfig(), task.parameters)
     };
-    if (config['wmsSuggestions'] == null) {
-      config['wmsSuggestions'] = [];
-    }
+    config['wmsSuggestions'] = suggestionsWithAddresses(
+      config['wmsSuggestions'],
+      context.services ?? []
+    );
     if (config['enableDragAndDrop'] == null) {
       config['enableDragAndDrop'] = false;
     }

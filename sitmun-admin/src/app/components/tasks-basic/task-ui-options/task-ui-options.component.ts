@@ -1,8 +1,13 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { ErrorStateMatcher } from '@angular/material/core';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom } from 'rxjs';
 
+import { ServiceService } from '@app/domain/service/services/service.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
   Choice,
@@ -10,7 +15,7 @@ import {
   OptionField,
   UiOptionsEditor
 } from '@app/domain/task/ui-options/task-ui-options-editor';
-import { OptionErrorStateMatcher } from '@app/domain/task/ui-options/task-ui-options-form';
+import { OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
 import { MaterialModule } from '@app/material-module';
 
 const GENERIC_ERROR = 'entity.task.option.error';
@@ -18,6 +23,14 @@ const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
 const DEFAULT_CHOICE = 'entity.task.option.defaultChoice';
 const YES = 'entity.task.option.yes';
 const NO = 'entity.task.option.no';
+
+/** A record a SITMUN reference with an id can name. */
+export interface ReferenceTarget {
+  id: number;
+  name: string;
+  /** Translation key of a warning shown when this record is chosen. */
+  warning?: string;
+}
 
 /**
  * Fields generated from a UI control's options schema. The task form owns `form` (its `options`
@@ -31,21 +44,143 @@ const NO = 'entity.task.option.no';
   styleUrls: ['./task-ui-options.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class TaskUiOptionsComponent {
+export class TaskUiOptionsComponent implements OnInit {
   @Input({ required: true }) editor!: UiOptionsEditor;
   @Input({ required: true }) form!: FormGroup;
 
   readonly matcher = new OptionErrorStateMatcher();
+  /** A search field shows its error once left, not while the user types a search. */
+  readonly searchMatcher: ErrorStateMatcher = {
+    isErrorState: (control, form) => !!(control && control.invalid && (control.touched || form?.submitted))
+  };
   readonly booleans = [true, false];
 
-  constructor(private readonly translate: TranslateService) {}
+  /** Records each reference kind offers, by kind; loaded when a field needs them. */
+  readonly targets: Record<string, ReferenceTarget[]> = {};
+
+  constructor(
+    private readonly translate: TranslateService,
+    private readonly serviceService: ServiceService,
+    private readonly changeDetector: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    if (this.editor.fields.some((field) => field.kind === 'rows' && field.columns.some((c) => c.kind === 'ref' && c.ref === 'service'))) {
+      void this.loadServices();
+    }
+  }
+
+  /**
+   * WMS services a dataLoader suggestion can name. The backend checks the same on save. A proxied
+   * or blocked service is not sent to the viewer, so choosing one warns; it is not refused, as
+   * either can be turned off later.
+   */
+  private async loadServices(): Promise<void> {
+    const services = await firstValueFrom(this.serviceService.fetchWmsItems());
+    this.targets['service'] = services
+      .map((service) => ({
+        id: service.id,
+        name: service.name,
+        ...serviceWarning(service),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.redisplayReferences('service');
+    this.changeDetector.markForCheck();
+  }
+
+  /**
+   * Writes each row's record id back into its search field, so a field shown before the records
+   * loaded displays the record's name instead of its id.
+   */
+  private redisplayReferences(ref: string): void {
+    for (const field of this.editor.fields) {
+      if (field.kind !== 'rows') continue;
+      const columns = field.columns.filter((c) => c.kind === 'ref' && c.ref === ref);
+      for (const row of this.rowsArray(field).controls) {
+        for (const column of columns) {
+          const control = row.get(column.name);
+          control?.setValue(control.value, { emitEvent: false });
+        }
+      }
+    }
+  }
+
+  /**
+   * Records a row's reference can name that match the text typed in its search field, split into
+   * those the viewer gets and those it does not (with a warning), each sorted by name.
+   */
+  searchTargets(ref: string, typed: unknown): { sent: ReferenceTarget[]; notSent: ReferenceTarget[] } {
+    const text = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
+    const matches = (this.targets[ref] ?? []).filter((t) => t.name.toLowerCase().includes(text));
+    return { sent: matches.filter((t) => !t.warning), notSent: matches.filter((t) => t.warning) };
+  }
+
+  /** Shows a picked record by its name; a record not loaded (yet) by its id. */
+  displayTarget(ref: string): (value: unknown) => string {
+    return (value) => typeof value === 'number'
+      ? this.targets[ref]?.find((t) => t.id === value)?.name ?? `#${value}`
+      : String(value ?? '');
+  }
+
+  /** The warning of the record a row's reference names, if any. */
+  targetWarning(ref: string, stored: unknown): string | undefined {
+    return typeof stored === 'number' ? this.targets[ref]?.find((t) => t.id === stored)?.warning : undefined;
+  }
+
+  /** A record picked for a row: an empty first text column takes its name. */
+  picked(field: Extract<OptionField, { kind: 'rows' }>, row: FormGroup, event: MatAutocompleteSelectedEvent, ref: string): void {
+    const name = field.columns.find((c) => c.kind === 'text');
+    const control = name ? row.get(name.name) : null;
+    const target = this.targets[ref]?.find((t) => t.id === event.option.value);
+    if (control && target && !String(control.value ?? '').trim()) {
+      control.setValue(target.name);
+    }
+  }
+
+  /** The rows of a `rows` field, as a form array, for the template. */
+  rowsArray(field: OptionField): FormArray<FormGroup> {
+    return this.form.get(field.name) as FormArray<FormGroup>;
+  }
+
+  /** Group texts already used, matching what is typed, in the order they first appear. */
+  groupNames(field: Extract<OptionField, { kind: 'rows' }>, typed: unknown): string[] {
+    const text = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
+    const names = this.rowsArray(field).controls
+      .map((row) => String(row.get(field.groupBy.name)?.value ?? '').trim())
+      .filter((name) => name !== '' && name.toLowerCase().includes(text));
+    return [...new Set(names)].filter((name) => name.toLowerCase() !== text);
+  }
+
+  addRow(field: Extract<OptionField, { kind: 'rows' }>): void {
+    const rows = this.rowsArray(field);
+    rows.push(rowControl(field));
+    rows.markAsDirty();
+  }
+
+  removeRow(field: OptionField, index: number): void {
+    const rows = this.rowsArray(field);
+    rows.removeAt(index);
+    rows.markAsDirty();
+  }
+
+  /** Moves a dragged row; the stored order, and the order of groups, follow the table. */
+  moveRow(field: OptionField, event: CdkDragDrop<unknown>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+    const rows = this.rowsArray(field);
+    const row = rows.at(event.previousIndex);
+    rows.removeAt(event.previousIndex, { emitEvent: false });
+    rows.insert(event.currentIndex, row);
+    rows.markAsDirty();
+  }
 
   remove(entry: NotSentRow): void {
     this.editor.remove(entry);
     this.form.markAsDirty();
   }
 
-  label(field: OptionField): string {
+  label(field: { name: string; option: OptionSchema }): string {
     return field.option.title ?? field.name;
   }
 
@@ -114,4 +249,15 @@ export class TaskUiOptionsComponent {
     const row = entry.row as { type?: unknown; value?: unknown } | null;
     return row && typeof row === 'object' ? `${String(row.type)} · ${String(row.value)}` : JSON.stringify(entry.row);
   }
+}
+
+/** Why the viewer would not get a suggested service, as a target warning. */
+function serviceWarning(service: { isProxied?: boolean; blocked?: boolean }): { warning?: string } {
+  if (service.blocked) {
+    return { warning: 'entity.task.option.wmsSuggestions.service.blocked' };
+  }
+  if (service.isProxied) {
+    return { warning: 'entity.task.option.wmsSuggestions.service.proxied' };
+  }
+  return {};
 }

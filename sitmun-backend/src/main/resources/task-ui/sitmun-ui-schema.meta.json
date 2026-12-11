@@ -34,13 +34,25 @@
       "additionalProperties": false,
       "properties": {
         "x-sitmun-types": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/rowType" } },
-        "x-sitmun-refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["application.logo"] } },
+        "x-sitmun-refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["application.logo", "service"] } },
+        "x-sitmun-editor": {
+          "description": "How the admin edits the option. groupedRows: an array of groups, each with an optional groupBy text and a rows array, edited as one table of rows with a group column.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "groupBy", "rows"],
+          "properties": {
+            "kind": { "enum": ["groupedRows"] },
+            "groupBy": { "type": "string" },
+            "rows": { "type": "string" }
+          }
+        },
         "type": { "enum": ["string", "number", "integer", "boolean", "array", "object", "null"] },
         "enum": { "type": "array", "minItems": 1 },
         "pattern": { "type": "string" },
         "minimum": { "type": "number" },
         "maximum": { "type": "number" },
         "items": { "$ref": "#/$defs/node" },
+        "minItems": { "type": "integer", "minimum": 0 },
         "uniqueItems": { "type": "boolean" },
         "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
         "additionalProperties": { "const": false },

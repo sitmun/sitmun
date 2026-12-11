@@ -36,6 +36,9 @@ final class ShippedTaskUiSchemas {
   static final List<String> ELEVATION =
       List.of("sitna.measure", "sitna.drawMeasureModify", "sitna.WFSEdit");
 
+  /** Controls whose options refer to SITMUN services. */
+  static final List<String> SERVICE_REFERENCES = List.of("sitna.dataLoader");
+
   /** Feature info controls: highlights, sharing, elevation and, for multiFeatureInfo, modes. */
   static final List<String> FEATURE_INFO = List.of("sitna.featureInfo", "sitna.multiFeatureInfo");
 
@@ -51,6 +54,7 @@ final class ShippedTaskUiSchemas {
             DIV_ONLY.stream(),
             BOOLEAN_NUMBER.stream(),
             ELEVATION.stream(),
+            SERVICE_REFERENCES.stream(),
             FEATURE_INFO.stream())
         .flatMap(s -> s);
   }

@@ -102,6 +102,15 @@ public class CartographyPermission {
   @Builder.Default
   private Set<Role> roles = new HashSet<>();
 
+  /**
+   * The same roles as {@link #roles}, each with its access level. A link added through {@link
+   * #roles} gets the column default, {@code read}.
+   */
+  @OneToMany(mappedBy = "permission")
+  @BatchSize(size = 50)
+  @Builder.Default
+  private Set<CartographyPermissionRole> roleLinks = new HashSet<>();
+
   @OneToMany(mappedBy = "cartographyGroup")
   @Builder.Default
   private Set<Background> backgrounds = new HashSet<>();

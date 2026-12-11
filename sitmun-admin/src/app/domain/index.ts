@@ -47,6 +47,7 @@ export { ServiceParameterService } from './service/services/service-parameter.se
 // Cartography
 export { CartographyService } from './cartography/services/cartography.service';
 export { CartographyGroupService } from './cartography/services/cartography-group.service';
+export { CartographyGroupRoleService } from './cartography/services/cartography-group-role.service';
 export { CartographyAvailabilityService } from './cartography/services/cartography-availability.service';
 export { CartographyFilterService } from './cartography/services/cartography-filter.service';
 export { CartographyParameterService } from './cartography/services/cartography-parameter.service';

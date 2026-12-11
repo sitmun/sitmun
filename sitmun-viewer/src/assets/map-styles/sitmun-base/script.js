@@ -503,7 +503,9 @@ document.querySelectorAll('.tc-map').forEach(function (elm) {
         } else {
           element = self.div;
         }
-        if (!collapseExceptions.includes(self.id)) {
+        // A control nested in another (WFS Edit's attribute form) follows its host, not the accordion.
+        const nested = element.parentElement?.closest('.tc-ctl');
+        if (!nested && !collapseExceptions.includes(self.id)) {
           element.classList.toggle(SITNA.Consts.classes.COLLAPSED, value);
         }
       };

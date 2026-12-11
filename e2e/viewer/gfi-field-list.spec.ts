@@ -10,7 +10,7 @@ import {
 const LAYER_NAME = '34_TOPO_TX';
 const TASK_NAME = 'E2E extra field';
 
-type FieldSeed = { name: string; label: string; format: 'T'; order: number };
+type FieldSeed = { name: string; label: string; format: 'T'; order: number; show?: boolean };
 
 type ProfileBody = {
   layers?: Array<{
@@ -93,7 +93,7 @@ async function identifyWithFieldList(page: Page, featureInfoFields: FieldSeed[])
 test.describe('GetFeatureInfo include list and more-info', () => {
   test('more-info adds a row while omitted properties stay hidden', async ({ page }) => {
     const { profileBody, table } = await identifyWithFieldList(page, [
-      { name: 'name', label: 'Place', format: 'T', order: 0 },
+      { name: 'name', label: 'Place', format: 'T', order: 0, show: true },
     ]);
     const seeded = profileBody.layers?.find((item) => item.layers?.includes(LAYER_NAME));
     expect(seeded?.featureInfoFields?.some((field) => field.label === 'Place')).toBeTruthy();
@@ -134,8 +134,8 @@ test.describe('GetFeatureInfo include list and more-info', () => {
 
   test('listed fields stay when one name misses the feature', async ({ page }) => {
     const { profileBody, table } = await identifyWithFieldList(page, [
-      { name: 'name', label: 'Place', format: 'T', order: 0 },
-      { name: 'missing-attr', label: 'Missing', format: 'T', order: 1 },
+      { name: 'name', label: 'Place', format: 'T', order: 0, show: true },
+      { name: 'missing-attr', label: 'Missing', format: 'T', order: 1, show: true },
     ]);
     const seeded = profileBody.layers?.find((item) => item.layers?.includes(LAYER_NAME));
     const labels = seeded?.featureInfoFields?.map((field) => field.label) ?? [];
@@ -154,5 +154,18 @@ test.describe('GetFeatureInfo include list and more-info', () => {
       'https://example.org/item/1',
     );
     await expect(table.locator('tr')).toHaveCount(3);
+  });
+
+  test('a listed field without show stays hidden', async ({ page }, testInfo) => {
+    const { table } = await identifyWithFieldList(page, [
+      { name: 'name', label: 'Place', format: 'T', order: 0, show: true },
+      { name: 'id', label: 'Identifier', format: 'T', order: 1 },
+    ]);
+    await expect(table.locator('th', { hasText: /^Place$/ })).toBeVisible();
+    const path = testInfo.outputPath('gfi-field-without-show.png');
+    await table.screenshot({ path });
+    await testInfo.attach('gfi-field-without-show', { path, contentType: 'image/png' });
+    await expect(table.locator('th', { hasText: /^Identifier$/ })).toHaveCount(0);
+    await expect(table.locator('th', { hasText: /^id$/ })).toHaveCount(0);
   });
 });

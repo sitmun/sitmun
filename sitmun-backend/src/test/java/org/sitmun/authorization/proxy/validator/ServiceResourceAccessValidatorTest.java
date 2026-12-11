@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,13 @@ class ServiceResourceAccessValidatorTest {
             territoryRepository,
             cartographyRepository,
             cartographyServiceParameterRepository,
-            roleRepository);
+            roleRepository,
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
   }
 
   @Test
@@ -916,6 +923,8 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Cartography path allows a transaction whose type name it owns and denies the rest")
   void cartographyPathChecksTransactionTypeNames() {
     stubAccess(List.of(cartography(42, List.of("ns:roads"))));
+    when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
+        .thenReturn(Set.of(42));
     String inside =
         "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ns=\"http://example.com\"><wfs:Update typeName=\"ns:roads\"/></wfs:Transaction>";
     String outside =
@@ -924,6 +933,26 @@ class ServiceResourceAccessValidatorTest {
     assertTrue(validator.validate(request(Map.of(), 42, inside), "testuser"));
     assertFalse(validator.validate(request(Map.of(), 42, outside), "testuser"));
     assertFalse(validator.validate(request(Map.of(), 42, "<not-xml"), "testuser"));
+  }
+
+  @Test
+  @DisplayName(
+      "Cartography path allows a transaction with read/write access and denies it with read")
+  void cartographyPathTransactionNeedsReadWrite() {
+    stubAccess(List.of(cartography(42, List.of("ns:roads"))));
+    String body =
+        "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ns=\"http://example.com\"><wfs:Update typeName=\"ns:roads\"/></wfs:Transaction>";
+    when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
+        .thenReturn(Set.of(42));
+    assertTrue(validator.validate(request(Map.of(), 42, body), "testuser"));
+
+    when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
+        .thenReturn(Set.of());
+    assertFalse(validator.validate(request(Map.of(), 42, body), "testuser"));
+    assertTrue(
+        validator.validate(
+            request(Map.of("REQUEST", "GetFeature", "typename", "ns:roads"), 42, null),
+            "testuser"));
   }
 
   @Test

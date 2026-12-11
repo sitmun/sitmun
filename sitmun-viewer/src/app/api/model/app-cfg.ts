@@ -71,6 +71,12 @@ export interface FeatureInfoField {
   dateStyle?: string | null;
   maxWidth?: number | null;
   maxHeight?: number | null;
+  /** Shown by GetFeatureInfo, WFS Query and WFS Edit. */
+  show?: boolean | null;
+  /** Editable in WFS Edit; a shown field without it is read only. */
+  edit?: boolean | null;
+  /** The user must give a value when creating a feature. */
+  required?: boolean | null;
 }
 
 export interface AppGroup {
@@ -131,6 +137,11 @@ export interface AppLayer {
   legendType?: string;
   /** Image address used when legendType is LINK. */
   legendURL?: string;
+  /**
+   * True when a role of the user reaches the layer through a read/write permission. Omitted
+   * otherwise. The proxy refuses a WFS Transaction without it.
+   */
+  editable?: boolean;
   /**
    * Default style, sent as WMS `STYLES` once per name in `layers`, or as the WMTS GetTile `Style`
    * of a background. Omitted when unset.

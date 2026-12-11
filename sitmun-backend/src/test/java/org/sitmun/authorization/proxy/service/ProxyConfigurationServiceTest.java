@@ -99,7 +99,13 @@ class ProxyConfigurationServiceTest {
             mock(org.sitmun.domain.cartography.CartographyRepository.class),
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
-                    .class));
+                    .class),
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(service, "responseValidityTime", 3600);
   }
 
@@ -133,7 +139,13 @@ class ProxyConfigurationServiceTest {
             mock(org.sitmun.domain.cartography.CartographyRepository.class),
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
-                    .class));
+                    .class),
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(serviceWithValidator, "responseValidityTime", 3600);
     return serviceWithValidator;
   }
@@ -328,7 +340,13 @@ class ProxyConfigurationServiceTest {
             new org.sitmun.domain.task.parameter.TaskParameterProcessor(systemVariableResolver),
             new UserApplicationAccessPolicy(userRepository, applicationRepository),
             cartographies,
-            layerParameters);
+            layerParameters,
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(configured, "responseValidityTime", 3600);
 
     Map<String, String> requestParams = new HashMap<>();
@@ -491,7 +509,13 @@ class ProxyConfigurationServiceTest {
             new TaskParameterProcessor(systemVariableResolver),
             new UserApplicationAccessPolicy(userRepository, applicationRepository),
             cartographies,
-            layerParameters);
+            layerParameters,
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                null,
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(configured, "responseValidityTime", 3600);
 
     Map<String, String> requestParams = new HashMap<>();

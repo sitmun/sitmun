@@ -80,7 +80,7 @@ export function buildFeatureInfoRows(
       }));
   }
   return fields
-    .filter((field) => field.format !== 'Geometry')
+    .filter((field) => field.show === true && field.format !== 'Geometry')
     .map((field, index) => ({ field, index }))
     .sort((left, right) => compareOrder(left, right))
     .map(({ field }) => ({

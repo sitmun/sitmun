@@ -69,6 +69,16 @@ class TaskUiSchemaChangelogTest {
         Arguments.of(H2, "1.3.1-task-ui-schema-elevation-h2", ShippedTaskUiSchemas.ELEVATION),
         Arguments.of(
             MAIN,
+            "1.3.1-task-ui-schema-data-loader-postgresql",
+            ShippedTaskUiSchemas.SERVICE_REFERENCES),
+        Arguments.of(
+            MAIN,
+            "1.3.1-task-ui-schema-data-loader-oracle",
+            ShippedTaskUiSchemas.SERVICE_REFERENCES),
+        Arguments.of(
+            H2, "1.3.1-task-ui-schema-data-loader-h2", ShippedTaskUiSchemas.SERVICE_REFERENCES),
+        Arguments.of(
+            MAIN,
             "1.3.1-task-ui-schema-feature-info-postgresql",
             ShippedTaskUiSchemas.FEATURE_INFO),
         Arguments.of(

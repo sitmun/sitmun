@@ -165,6 +165,10 @@ export type FeatureTypeDocument = {
 export type FeatureTypeResolution = {
   names: string[];
   geometryProperties: FeatureTypeGeometryProperty[];
+  /** Properties a feature must have: minOccurs is not 0 and nillable is not true. */
+  requiredNames?: string[];
+  /** targetNamespace of the schema that declares the feature type. */
+  namespace?: string;
   /** Schemas still needed to finish the requested feature type, resolved against the document that cites them. */
   pendingSchemas: string[];
 };
@@ -196,8 +200,9 @@ const GML_NAMESPACE = /^http:\/\/www\.opengis\.net\/gml(?:\/|$)/;
 export function resolveFeatureType(documents: FeatureTypeDocument[]): FeatureTypeResolution {
   const first = documents[0];
   const fallback = (): FeatureTypeResolution => {
-    const { names, geometryProperties } = readFeatureTypeElements(first?.asJson);
-    return { names, geometryProperties, pendingSchemas: [] };
+    const { names, geometryProperties, requiredNames } = readFeatureTypeElements(first?.asJson);
+    const namespace = textValue(schemaRecord(first?.asJson)?.['targetNamespace']);
+    return { names, geometryProperties, requiredNames, namespace, pendingSchemas: [] };
   };
   const schemas = documents.flatMap((document): Schema[] => {
     const record = schemaRecord(document.asJson);
@@ -243,8 +248,17 @@ export function resolveFeatureType(documents: FeatureTypeDocument[]): FeatureTyp
   const names: string[] = [];
   const geometryKinds: string[] = [];
   const geometryProperties: FeatureTypeGeometryProperty[] = [];
-  levels.forEach((level) => collectElementNames(level.record, names, geometryKinds, geometryProperties));
-  return { names, geometryProperties, pendingSchemas };
+  const requiredNames: string[] = [];
+  levels.forEach((level) =>
+    collectElementNames(level.record, names, geometryKinds, geometryProperties, requiredNames)
+  );
+  return {
+    names,
+    geometryProperties,
+    requiredNames,
+    namespace: element.schema.targetNamespace,
+    pendingSchemas
+  };
 }
 
 function requestedTypeName(requestUrl: string | undefined): string | undefined {
@@ -358,16 +372,18 @@ function readFeatureTypeElements(asJson: unknown): {
   names: string[];
   geometryKinds: string[];
   geometryProperties: FeatureTypeGeometryProperty[];
+  requiredNames: string[];
 } {
   const names: string[] = [];
   const geometryKinds: string[] = [];
   const geometryProperties: FeatureTypeGeometryProperty[] = [];
+  const requiredNames: string[] = [];
   const extensions: Record<string, unknown>[] = [];
   findFeatureExtensions(asJson, extensions);
   extensions.forEach((extension) =>
-    collectElementNames(extension, names, geometryKinds, geometryProperties)
+    collectElementNames(extension, names, geometryKinds, geometryProperties, requiredNames)
   );
-  return { names, geometryKinds, geometryProperties };
+  return { names, geometryKinds, geometryProperties, requiredNames };
 }
 
 function findFeatureExtensions(node: unknown, found: Record<string, unknown>[]): void {
@@ -389,13 +405,16 @@ function collectElementNames(
   node: unknown,
   names: string[],
   geometryKinds: string[],
-  geometryProperties: FeatureTypeGeometryProperty[]
+  geometryProperties: FeatureTypeGeometryProperty[],
+  requiredNames: string[] = []
 ): void {
   if (!node || typeof node !== 'object') {
     return;
   }
   if (Array.isArray(node)) {
-    node.forEach((child) => collectElementNames(child, names, geometryKinds, geometryProperties));
+    node.forEach((child) =>
+      collectElementNames(child, names, geometryKinds, geometryProperties, requiredNames)
+    );
     return;
   }
   const record = node as Record<string, unknown>;
@@ -412,6 +431,9 @@ function collectElementNames(
         if (typeof name !== 'string') {
           return;
         }
+        if (isRequiredElement(element as Record<string, unknown>)) {
+          requiredNames.push(name);
+        }
         if (kind) {
           geometryKinds.push(kind);
           geometryProperties.push({ name, kind });
@@ -422,9 +444,14 @@ function collectElementNames(
       return;
     }
     if (isContainerKey(key)) {
-      collectElementNames(value, names, geometryKinds, geometryProperties);
+      collectElementNames(value, names, geometryKinds, geometryProperties, requiredNames);
     }
   });
+}
+
+/** XML Schema defaults: minOccurs 1, nillable false. */
+function isRequiredElement(element: Record<string, unknown>): boolean {
+  return String(element['minOccurs'] ?? '1') !== '0' && String(element['nillable'] ?? 'false') !== 'true';
 }
 
 function isElementKey(key: string): boolean {

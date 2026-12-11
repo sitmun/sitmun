@@ -18,6 +18,7 @@ import org.sitmun.authorization.client.dto.*;
 import org.sitmun.authorization.client.service.ApplicationBackgroundView;
 import org.sitmun.authorization.client.service.ApplicationTreeView;
 import org.sitmun.authorization.client.service.Profile;
+import org.sitmun.authorization.client.service.ProfileReferences;
 import org.sitmun.authorization.client.service.TaskMapper;
 import org.sitmun.authorization.proxy.parameter.ParameterScopes;
 import org.sitmun.domain.application.Application;
@@ -48,6 +49,7 @@ public abstract class ProfileMapper {
 
   @Autowired private List<TaskMapper> taskMappers;
 
+  @Mapping(target = "tasks", ignore = true)
   public abstract ProfileDto map(
       Profile profile, @Context Application application, @Context Territory territory);
 
@@ -146,6 +148,12 @@ public abstract class ProfileMapper {
                       .dateStyle(options == null ? null : blankToNull(options.getDateStyle()))
                       .maxWidth(options == null ? null : positiveOrNull(options.getMaxWidth()))
                       .maxHeight(options == null ? null : positiveOrNull(options.getMaxHeight()))
+                      .show(options == null ? null : trueOrNull(options.getShow()))
+                      .edit(options == null ? null : trueOrNull(options.getEdit()))
+                      .required(
+                          options == null || options.getDefaultValue() != null
+                              ? null
+                              : trueOrNull(options.getRequired()))
                       .build();
                 })
             .toList();
@@ -157,6 +165,10 @@ public abstract class ProfileMapper {
       return "Geometry";
     }
     return blankToNull(parameter.getFormat());
+  }
+
+  private static Boolean trueOrNull(Boolean value) {
+    return Boolean.TRUE.equals(value) ? true : null;
   }
 
   private static String blankToNull(String value) {
@@ -340,12 +352,12 @@ public abstract class ProfileMapper {
    * @param task the Task entity to map
    * @return the mapped TaskDto
    */
-  TaskDto map(Task task, @Context Application application, @Context Territory territory) {
+  TaskDto map(Task task, Application application, Territory territory, ProfileReferences profile) {
     Optional<TaskDto> taskDto =
         taskMappers.stream()
             .filter(taskMapper -> taskMapper.accept(task))
             .findFirst()
-            .map(taskMapper -> taskMapper.map(task, application, territory));
+            .map(taskMapper -> taskMapper.map(task, application, territory, profile));
     if (taskDto.isPresent()) {
       return taskDto.get();
     } else {
@@ -590,9 +602,44 @@ public abstract class ProfileMapper {
   }
 
   @AfterMapping
-  void completeProfile(Profile profile, @MappingTarget ProfileDto.ProfileDtoBuilder builder) {
+  void completeProfile(
+      Profile profile,
+      @MappingTarget ProfileDto.ProfileDtoBuilder builder,
+      @Context Application application,
+      @Context Territory territory) {
     completeApplicationDto(profile, builder);
     completeTreeDto(profile, builder);
+    completeLayers(profile, builder);
+    completeTasks(profile, builder, application, territory);
+  }
+
+  /** Marks the layers the user may edit; the proxy checks the same grant on a Transaction. */
+  final void completeLayers(Profile profile, ProfileDto.ProfileDtoBuilder builder) {
+    List<CartographyDto> layers = builder.build().getLayers();
+    if (layers == null) {
+      return;
+    }
+    Set<String> editable =
+        profile.getEditableLayerIds().stream()
+            .map(id -> PROFILE_LAYER_ID_PREFIX + id)
+            .collect(Collectors.toSet());
+    layers.stream().filter(it -> editable.contains(it.getId())).forEach(it -> it.setEditable(true));
+  }
+
+  /** Tasks, with service references resolved against the services left in the profile. */
+  final void completeTasks(
+      Profile profile,
+      ProfileDto.ProfileDtoBuilder builder,
+      Application application,
+      Territory territory) {
+    if (profile.getTasks() == null) {
+      return;
+    }
+    ProfileReferences references = ProfileReferences.of(profile.getServices());
+    builder.tasks(
+        profile.getTasks().stream()
+            .map(task -> map(task, application, territory, references))
+            .collect(Collectors.toList()));
   }
 
   String mapCartographyPermissionToString(CartographyPermission value) {

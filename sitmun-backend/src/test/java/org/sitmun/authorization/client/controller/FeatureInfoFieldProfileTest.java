@@ -140,4 +140,53 @@ class FeatureInfoFieldProfileTest {
       cartographyParameterRepository.delete(photo);
     }
   }
+
+  @Test
+  @DisplayName(
+      "GET: field settings publish show, edit and required, and keep the default on the server")
+  void fieldSettingsArePublished() throws Exception {
+    var cartography = cartographyRepository.findById(10001).orElseThrow();
+    var typed = new FeatureInfoFormatOptions();
+    typed.setShow(true);
+    typed.setEdit(true);
+    typed.setRequired(true);
+    var filled = new FeatureInfoFormatOptions();
+    filled.setRequired(true);
+    filled.setDefaultValue("#{USER_NAME}");
+    filled.setSetOn("create");
+    var code = save(cartography, "code", 0, typed);
+    var owner = save(cartography, "owner", 1, filled);
+    String layer = "$.layers[?(@.id=='layer/10001')].featureInfoFields";
+    try {
+      mvc.perform(get(CONFIG_CLIENT_PROFILE_URI, 10001, 10001))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath(layer + "[0].show", hasItem(true)))
+          .andExpect(jsonPath(layer + "[0].edit", hasItem(true)))
+          .andExpect(jsonPath(layer + "[0].required", hasItem(true)))
+          .andExpect(jsonPath(layer + "[1].name", hasItem("owner")))
+          .andExpect(jsonPath(layer + "[1].show").isEmpty())
+          .andExpect(jsonPath(layer + "[1].required").isEmpty())
+          .andExpect(jsonPath(layer + "[1].default").isEmpty())
+          .andExpect(jsonPath(layer + "[1].setOn").isEmpty());
+    } finally {
+      cartographyParameterRepository.delete(code);
+      cartographyParameterRepository.delete(owner);
+    }
+  }
+
+  private CartographyParameter save(
+      org.sitmun.domain.cartography.Cartography cartography,
+      String name,
+      int order,
+      FeatureInfoFormatOptions options) {
+    return cartographyParameterRepository.saveAndFlush(
+        CartographyParameter.builder()
+            .cartography(cartography)
+            .name(name)
+            .value(name)
+            .type("INFO")
+            .order(order)
+            .options(options)
+            .build());
+  }
 }
