@@ -80,6 +80,23 @@ index febfe87d22e6ed821fedf7b8081e3ce2ce1841af..80eb2cf6fa9bc436494438171f20e22f
          self.defaultSelection = 0;
          self.model = new DataloaderModel();
      }
+diff --git a/TC/control/Edit.js b/TC/control/Edit.js
+index 54bd0fc3f740911b1929a559edd7ba90120d0e62..69af4e32579faf84f715f33eb03fdc93f5e4f86e 100644
+--- a/TC/control/Edit.js
++++ b/TC/control/Edit.js
+@@ -577,6 +577,12 @@ class Edit extends WebComponentControl {
+             .on(Consts.event.FEATUREMODIFY, async function onFeatureModify(e) {
+                 self.trigger(Consts.event.FEATUREMODIFY, { ...e });
+             });
++        // SITMUN patch: values typed in a Draw form change the new feature too, and WFSEdit
++        // stores a feature's values only on this event.
++        [self.pointDrawControlAttributesEditor, self.lineDrawControlAttributesEditor, self.polygonDrawControlAttributesEditor]
++            .forEach((editor) => editor.on(Consts.event.FEATUREMODIFY, function (e) {
++                self.trigger(Consts.event.FEATUREMODIFY, { ...e });
++            }));
+ 
+         //control de renderizado en función del modo de edicion
+         if (Array.isArray(self.options.modes) && self.options.modes.length > 0) {
 diff --git a/TC/control/PrintMap.js b/TC/control/PrintMap.js
 index af35b69d8494ae9dd9d5fd86377d5cc7deb9d744..ba01e27a86c42b4b9a8fda438dc7eb7d67e04dc8 100644
 --- a/TC/control/PrintMap.js
@@ -227,10 +244,10 @@ index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc
                          src: _textarea.textContent
                      };
 diff --git a/TC/ol/layer/Vector.js b/TC/ol/layer/Vector.js
-index 62c80556dfc75f749051834681710f0b5822c144..e03f68d0cd6693e8033078e530e61f9f7948743b 100644
+index 62c80556dfc75f749051834681710f0b5822c144..5602b8d3de8f295f2f35865e571c7404e1d91be5 100644
 --- a/TC/ol/layer/Vector.js
 +++ b/TC/ol/layer/Vector.js
-@@ -1124,18 +1124,37 @@ export default class VectorWrapper extends LayerWrapper {
+@@ -1124,18 +1124,44 @@ export default class VectorWrapper extends LayerWrapper {
          const getNativeFeature = function (feat) {
              return feat.wrap.feature;
          };
@@ -253,25 +270,43 @@ index 62c80556dfc75f749051834681710f0b5822c144..e03f68d0cd6693e8033078e530e61f9f
 +            const olUpdates = updates.map(getWritableFeature);
              const olDeletes = deletes.map(getNativeFeature);
              if (inserts.length || updates.length || deletes.length) {
-                 self.getLayer().then(function () {
+-                self.getLayer().then(function () {
++                self.getLayer().then(async function () {
                      var format = new WFS();
                      var options = self.parent.options;
++                    // SITMUN patch: featureNS holds the prefix, but WFS-T needs the namespace URI that
++                    // DescribeFeatureType declares. Without it OpenLayers cannot write an unprefixed
++                    // layer and GeoServer cannot find the feature type of an Update.
++                    self.parent.sitmunFeatureNamespace ??= self.parent.proxificationTool
++                        .fetchXML(self.parent.getDescribeFeatureTypeUrl())
++                        .then((xsd) => xsd.documentElement.getAttribute('targetNamespace') || options.featureNS, () => options.featureNS);
++                    var featureNS = await self.parent.sitmunFeatureNamespace;
 +                    // SITMUN patch: write the qualified name, so an Insert element carries the prefix
 +                    // and Update/Delete name the feature type instead of OpenLayers' default prefix.
-+                    var featurePrefix = options.featurePrefix ?? options.featureNS;
++                    var featurePrefix = options.featurePrefix ?? options.featureNS ?? 'feature';
 +                    var featureType = Array.isArray(options.featureType) ? options.featureType[0] : options.featureType;
 +                    if (featurePrefix && featureType.indexOf(':') < 0) {
 +                        featureType = featurePrefix + ':' + featureType;
 +                    }
                      var transaction = format.writeTransaction(olInserts, olUpdates, olDeletes, {
 -                        featurePrefix: options.featurePrefix,
-+                        featurePrefix: featurePrefix,
-                         featureNS: options.featureNS,
+-                        featureNS: options.featureNS,
 -                        featureType: options.featureType[0]
++                        featurePrefix: featurePrefix,
++                        featureNS: featureNS,
 +                        featureType: featureType
                      });
                      var ajaxOptions = {
                          url: self.parent.url,
+@@ -1175,7 +1201,7 @@ export default class VectorWrapper extends LayerWrapper {
+                             };
+                             reject(errObj);
+                         });
+-                });
++                }).catch(reject);
+             }
+             else {
+                 resolve(self.parent);
 diff --git a/TC/templates/tc-ctl-cbms.mjs b/TC/templates/tc-ctl-cbms.mjs
 new file mode 100644
 index 0000000000000000000000000000000000000000..7a12af8590fedf2b3f946473eb1d3680d954b0a5
