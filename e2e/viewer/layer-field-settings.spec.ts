@@ -114,8 +114,11 @@ async function sync(page: Page, wfsEdit: Locator): Promise<{ status: number; bod
     timeout: 30_000,
   });
   // SITNA asks with a native confirm, which Playwright dismisses unless the test accepts it.
-  page.once('dialog', (dialog) => void dialog.accept());
-  await wfsEdit.getByRole('button', { name: 'Sync changes' }).click();
+  page.once('dialog', (dialog) => void dialog.accept().catch(() => undefined));
+  const button = wfsEdit.getByRole('button', { name: 'Sync changes' });
+  // WFS Edit stores each change before it enables Sync.
+  await expect(button).toBeEnabled({ timeout: 30_000 });
+  await button.click();
   const response = await sent;
   return { status: response.status(), body: response.request().postData() ?? '' };
 }
@@ -321,6 +324,7 @@ test.describe('Layer field settings', () => {
       await shot(wfsEdit, testInfo, 'wfs-edit-sync-new-after');
       expect(await upstreamTransactions(viewer)).toBe(before + 1);
       const upstream = await lastUpstream(viewer);
+      expect(upstream).toMatch(/<(\w+:)?Insert[\s>]/);
       expect(upstream).toContain('E2E-SYNC-NEW');
       expect(upstream).toContain(`>${username}<`);
       expect(upstream).not.toContain('e2e-wfs-place');
@@ -353,9 +357,51 @@ test.describe('Layer field settings', () => {
       await shot(wfsEdit, testInfo, 'wfs-edit-sync-edit-after');
       expect(await upstreamTransactions(viewer)).toBe(before + 1);
       const upstream = await lastUpstream(viewer);
+      expect(upstream).toMatch(/<(\w+:)?Update[\s>]/);
       expect(upstream).toContain('E2E-SYNC-EDIT');
       expect(upstream).not.toContain('e2e-wfs-place');
       expect(upstream).not.toContain('hidden-extra');
+    } finally {
+      await viewer.dispose();
+    }
+  });
+
+
+  test('WFS Edit: Sync changes deletes a feature through the proxy', async ({ page, playwright }, testInfo) => {
+    test.setTimeout(180_000);
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+    try {
+      const before = await upstreamTransactions(viewer);
+      await loginAndOpenMap(page);
+      await addLeaf(page, seed!.node);
+      const wfsEdit = await openWfsEdit(page, seed!.title);
+      await wfsEdit.locator('.tc-ctl-edit-btn-modify').click();
+      const point = await centerOn(page, [422500, 4608500]);
+      await page.mouse.click(point.x, point.y);
+      // The delete button is enabled before the selection settles; the form shows when it has.
+      await expect(wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit tr[data-attribute-name$="code"] input')).toHaveValue(
+        'E2E-1',
+        { timeout: 30_000 },
+      );
+      const remove = wfsEdit.locator('.tc-ctl-mod-btn-delete');
+      await expect(remove).toBeEnabled();
+      // SITNA may confirm the removal as well as the Sync.
+      page.on('dialog', (dialog) => void dialog.accept().catch(() => undefined));
+      await page.evaluate(() => { const w = window as any; const ctl = w.TC.Map.get(document.querySelector('.tc-map')).controls.find((c: any) => typeof c.getLayerEditData === 'function'); w.__dbg = { selected: ctl.editControl.modifyControl.getSelectedFeatures().length, events: [] }; ctl.editControl.modifyControl.on('featureremove.tc', () => w.__dbg.events.push('modify')); ctl.editControl.on('featureremove.tc', () => w.__dbg.events.push('edit')); }); // DBG_EB20FB2C
+      await remove.click();
+      await page.waitForTimeout(1000); // DBG_EB20FB2C
+      require('fs').appendFileSync('/Users/javier/GitHub/SITMUN/sitmun/.claude/worktrees/fervent-snyder-c6672d/.debug-mode/20261211-092956/debug.log', JSON.stringify({ h: 'H1-3', tag: 'after-delete', data: await page.evaluate(() => { const w = window as any; const ctl = w.TC.Map.get(document.querySelector('.tc-map')).controls.find((c: any) => typeof c.getLayerEditData === 'function'); const d = ctl.getLayerEditData(); return { ...w.__dbg, removed: d.removedFeaturesLayer.features.length, serializable: d.serializable }; }) }) + '\n'); // DBG_EB20FB2C
+      await shot(wfsEdit, testInfo, 'wfs-edit-sync-delete-before');
+
+      const sent = await sync(page, wfsEdit);
+      expect(sent.status, sent.body).toBe(200);
+      await expect(wfsEdit.getByRole('button', { name: 'Sync changes' })).toBeDisabled();
+      await shot(wfsEdit, testInfo, 'wfs-edit-sync-delete-after');
+      expect(await upstreamTransactions(viewer)).toBe(before + 1);
+      const upstream = await lastUpstream(viewer);
+      expect(upstream).toMatch(/<(\w+:)?Delete[\s>]/);
+      expect(upstream).toContain('e2e_wfs_point.1');
+      expect(upstream).not.toMatch(/<(\w+:)?(Insert|Update)[\s>]/);
     } finally {
       await viewer.dispose();
     }
