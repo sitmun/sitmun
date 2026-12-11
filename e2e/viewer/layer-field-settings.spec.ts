@@ -305,6 +305,12 @@ test.describe('Layer field settings', () => {
       await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
       const code = wfsEdit.locator('.tc-ctl-edit-point sitna-attributes-edit tr[data-attribute-name$="code"] input');
       await expect(code).toBeVisible({ timeout: 30_000 });
+      // A new feature starts empty: the form does not copy the values of the layer's features.
+      await shot(wfsEdit, testInfo, 'wfs-edit-new-feature-form');
+      await expect(code).toHaveValue('');
+      await expect(wfsEdit.locator('.tc-ctl-edit-point sitna-attributes-edit tr[data-attribute-name$="place"]')).toHaveText(
+        'Place label',
+      );
       await code.fill('E2E-SYNC-NEW');
       await code.press('Tab');
 
