@@ -24,10 +24,11 @@ import org.xml.sax.InputSource;
 /**
  * Applies a layer's field settings to a WFS Transaction body. Every name in the body must resolve
  * to the feature type's namespace and a field the layer lists (an allow-list); a name that is not a
- * plain {@code prefix:local} path is refused. Insert: fields without {@code edit} may only be
- * empty, required fields need a value, and defaults are written. Update: only fields with {@code
- * edit} may change, a required field may not be emptied, and {@code createAndUpdate} defaults are
- * written. Delete passes. Anything else is refused.
+ * plain {@code prefix:local} path is refused; an Update property may also be a bare name of the
+ * feature type. Values of fields without {@code edit} or with a default are dropped. Insert:
+ * required fields need a value and defaults are written. Update: a required field may not be
+ * emptied, {@code createAndUpdate} defaults are written, and an Update left with no property is
+ * refused. Delete passes. Anything else is refused.
  */
 public final class TransactionFields {
 
@@ -101,11 +102,7 @@ public final class TransactionFields {
         if (field.geometry()) {
           continue;
         }
-        boolean empty = isEmpty(property);
         if (field.filledByProxy() || !field.edit()) {
-          if (!empty) {
-            return false;
-          }
           feature.removeChild(property);
           continue;
         }
@@ -130,6 +127,7 @@ public final class TransactionFields {
       return false;
     }
     List<String> changed = new ArrayList<>();
+    boolean kept = false;
     for (Element child : children(update)) {
       if ("Filter".equals(child.getLocalName())) {
         continue;
@@ -141,22 +139,28 @@ public final class TransactionFields {
       Optional<String> name =
           reference == null
               ? Optional.empty()
-              : resolve(reference, reference.getTextContent().trim(), namespace);
+              : resolveProperty(reference, reference.getTextContent().trim(), namespace);
       Field field = name.map(fields::get).orElse(null);
       if (field == null) {
         return false;
       }
       if (field.geometry()) {
+        kept = true;
         continue;
       }
       if (!field.edit() || field.filledByProxy()) {
-        return false;
+        update.removeChild(child);
+        continue;
       }
       Element value = firstWfsChild(child, "Value");
       if (field.required() && (value == null || isEmpty(value))) {
         return false;
       }
       changed.add(field.name());
+      kept = true;
+    }
+    if (!kept) {
+      return false;
     }
     for (Field field : fields.values()) {
       if (field.filledByProxy() && field.defaultOnUpdate() && !changed.contains(field.name())) {
@@ -164,6 +168,21 @@ public final class TransactionFields {
       }
     }
     return true;
+  }
+
+  /**
+   * A property of the Update's feature type: a bare name is one of its properties, as GeoServer and
+   * OpenLayers read it; a prefixed name must resolve to the feature type's namespace.
+   */
+  private static Optional<String> resolveProperty(
+      Element scope, String qualified, String namespace) {
+    Matcher matcher = PLAIN_NAME.matcher(qualified == null ? "" : qualified);
+    if (!matcher.matches()) {
+      return Optional.empty();
+    }
+    return matcher.group(1) == null
+        ? Optional.of(matcher.group(2))
+        : resolve(scope, qualified, namespace);
   }
 
   /** {@code prefix:local} resolved in scope; the namespace must be the feature type's. */

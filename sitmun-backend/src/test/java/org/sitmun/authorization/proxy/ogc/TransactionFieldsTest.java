@@ -44,6 +44,19 @@ class TransactionFieldsTest {
         + "</wfs:Update></wfs:Transaction>";
   }
 
+  /**
+   * A WFS 1.1 Update as OpenLayers writes it: unprefixed property names, WFS as default namespace.
+   */
+  private static String openLayersUpdate(String properties) {
+    return "<Transaction xmlns=\"http://www.opengis.net/wfs\" service=\"WFS\" version=\"1.1.0\">"
+        + "<Update typeName=\"feature:point\" xmlns:feature=\""
+        + NS
+        + "\"><Property>"
+        + properties
+        + "<Value>B</Value></Property><Filter xmlns=\"http://www.opengis.net/ogc\">"
+        + "<FeatureId fid=\"point.1\"/></Filter></Update></Transaction>";
+  }
+
   @Test
   @DisplayName("an insert gets the defaults in layer order and loses empty read-only fields")
   void insertWritesDefaults() {
@@ -62,21 +75,26 @@ class TransactionFieldsTest {
   }
 
   @Test
-  @DisplayName("an insert is refused when it breaks a field setting or names an unknown field")
+  @DisplayName("an insert loses the values of read-only and proxy-filled fields")
+  void insertDropsLockedValues() {
+    String body =
+        TransactionFields.apply(
+                insert(
+                    "<app:point><app:code>A</app:code><app:place>x</app:place>"
+                        + "<app:owner>me</app:owner></app:point>"),
+                NS,
+                FIELDS)
+            .orElseThrow();
+    assertThat(body)
+        .contains("<app:code>A</app:code><app:owner>alice</app:owner>")
+        .doesNotContain("app:place")
+        .doesNotContain(">me<");
+  }
+
+  @Test
+  @DisplayName("an insert is refused when it misses a required field or names an unknown field")
   void insertRefusals() {
     assertThat(TransactionFields.apply(insert("<app:point><app:place/></app:point>"), NS, FIELDS))
-        .isEmpty();
-    assertThat(
-            TransactionFields.apply(
-                insert("<app:point><app:code>A</app:code><app:place>x</app:place></app:point>"),
-                NS,
-                FIELDS))
-        .isEmpty();
-    assertThat(
-            TransactionFields.apply(
-                insert("<app:point><app:code>A</app:code><app:owner>me</app:owner></app:point>"),
-                NS,
-                FIELDS))
         .isEmpty();
     assertThat(
             TransactionFields.apply(
@@ -101,12 +119,41 @@ class TransactionFieldsTest {
   }
 
   @Test
+  @DisplayName("an update names properties without a prefix, as OpenLayers writes them")
+  void updateWithUnprefixedNames() {
+    String body =
+        TransactionFields.apply(openLayersUpdate("<Name>code</Name>"), NS, FIELDS).orElseThrow();
+    assertThat(body)
+        .contains("<Name>code</Name><Value>B</Value>")
+        .contains("<Name>feature:stamp</Name>");
+    assertThat(body.indexOf("feature:stamp")).isLessThan(body.indexOf("<Filter"));
+  }
+
+  @Test
+  @DisplayName("an update loses read-only and proxy-filled properties and keeps the others")
+  void updateDropsLockedProperties() {
+    String body =
+        TransactionFields.apply(
+                openLayersUpdate(
+                    "<Name>geom</Name><Value>G</Value></Property><Property><Name>code</Name><Value>B</Value>"
+                        + "</Property><Property><Name>place</Name><Value>x</Value></Property>"
+                        + "<Property><Name>owner</Name>"),
+                NS,
+                FIELDS)
+            .orElseThrow();
+    assertThat(body)
+        .contains("<Name>geom</Name>")
+        .contains("<Name>code</Name>")
+        .doesNotContain("<Name>place</Name>")
+        .doesNotContain("<Name>owner</Name>");
+  }
+
+  @Test
   @DisplayName("an update is refused for a read-only, defaulted, emptied or unresolved field")
   void updateRefusals() {
     assertThat(TransactionFields.apply(update("app:place", "x"), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("app:owner", "x"), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("app:code", ""), NS, FIELDS)).isEmpty();
-    assertThat(TransactionFields.apply(update("code", "x"), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("app:code/app:part", "x"), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("other:code", "x"), NS, FIELDS)).isEmpty();
   }
