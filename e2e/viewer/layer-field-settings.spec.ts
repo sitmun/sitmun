@@ -98,22 +98,23 @@ async function openWfsEdit(page: Page, title: string): Promise<Locator> {
   return wfsEdit;
 }
 
-/** Centers the map on a map coordinate and returns that page point. */
+/**
+ * Centers the map on a map coordinate and returns its pixel in the map viewport. Click it through the
+ * viewport locator: the viewport may move on the page between this call and the click.
+ */
 async function centerOn(page: Page, coordinate: number[]): Promise<{ x: number; y: number }> {
   return page.evaluate((coord) => {
     type OlMap = {
       getView: () => { setCenter: (c: number[]) => void };
       renderSync: () => void;
       getPixelFromCoordinate: (c: number[]) => number[];
-      getViewport: () => HTMLElement;
     };
     const tc = (window as unknown as { TC: { Map: { get: (el: Element) => { wrap: { map: OlMap } } } } }).TC;
     const map = tc.Map.get(document.querySelector('.tc-map')!).wrap.map;
     map.getView().setCenter(coord);
     map.renderSync();
-    const [px, py] = map.getPixelFromCoordinate(coord);
-    const rect = map.getViewport().getBoundingClientRect();
-    return { x: rect.left + px, y: rect.top + py };
+    const [x, y] = map.getPixelFromCoordinate(coord);
+    return { x, y };
   }, coordinate);
 }
 
@@ -440,7 +441,7 @@ test.describe('Layer field settings', () => {
       const wfsEdit = await openWfsEdit(page, seed!.title);
       await wfsEdit.locator('.tc-ctl-edit-btn-modify').click();
       const point = await centerOn(page, [422500, 4608500]);
-      await page.mouse.click(point.x, point.y);
+      await page.locator('.tc-map').first().locator(':scope > .ol-viewport').click({ position: point });
       const code = wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit tr[data-attribute-name$="code"] input');
       await expect(code).toBeVisible({ timeout: 30_000 });
       await code.fill('E2E-SYNC-EDIT');
@@ -473,7 +474,7 @@ test.describe('Layer field settings', () => {
       const wfsEdit = await openWfsEdit(page, seed!.title);
       await wfsEdit.locator('.tc-ctl-edit-btn-modify').click();
       const point = await centerOn(page, [422500, 4608500]);
-      await page.mouse.click(point.x, point.y);
+      await page.locator('.tc-map').first().locator(':scope > .ol-viewport').click({ position: point });
       // The delete button is enabled before the selection settles; the form shows when it has.
       await expect(wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit tr[data-attribute-name$="code"] input')).toHaveValue(
         'E2E-1',
@@ -483,10 +484,7 @@ test.describe('Layer field settings', () => {
       await expect(remove).toBeEnabled();
       // SITNA may confirm the removal as well as the Sync.
       page.on('dialog', (dialog) => void dialog.accept().catch(() => undefined));
-      await page.evaluate(() => { const w = window as any; const ctl = w.TC.Map.get(document.querySelector('.tc-map')).controls.find((c: any) => typeof c.getLayerEditData === 'function'); w.__dbg = { selected: ctl.editControl.modifyControl.getSelectedFeatures().length, events: [] }; ctl.editControl.modifyControl.on('featureremove.tc', () => w.__dbg.events.push('modify')); ctl.editControl.on('featureremove.tc', () => w.__dbg.events.push('edit')); }); // DBG_EB20FB2C
       await remove.click();
-      await page.waitForTimeout(1000); // DBG_EB20FB2C
-      require('fs').appendFileSync('/Users/javier/GitHub/SITMUN/sitmun/.claude/worktrees/fervent-snyder-c6672d/.debug-mode/20261211-092956/debug.log', JSON.stringify({ h: 'H1-3', tag: 'after-delete', data: await page.evaluate(() => { const w = window as any; const ctl = w.TC.Map.get(document.querySelector('.tc-map')).controls.find((c: any) => typeof c.getLayerEditData === 'function'); const d = ctl.getLayerEditData(); return { ...w.__dbg, removed: d.removedFeaturesLayer.features.length, serializable: d.serializable }; }) }) + '\n'); // DBG_EB20FB2C
       await shot(wfsEdit, testInfo, 'wfs-edit-sync-delete-before');
 
       const sent = await sync(page, wfsEdit);
