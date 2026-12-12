@@ -71,9 +71,6 @@ public class FeatureInfoFormatOptionsConverter
     }
     copy.setShow(Boolean.TRUE.equals(source.getShow()) ? true : null);
     copy.setEdit(Boolean.TRUE.equals(source.getEdit()) ? true : null);
-    copy.setRequired(Boolean.TRUE.equals(source.getRequired()) ? true : null);
-    copy.setDefaultValue(source.getDefaultValue());
-    copy.setSetOn(source.getDefaultValue() == null ? null : source.getSetOn());
     source.additionalProperties().forEach(copy::putAdditionalProperty);
     return copy;
   }

@@ -79,19 +79,17 @@ class CartographyParametersRepositoryDataRestTest {
   }
 
   @Test
-  @DisplayName("POST: field settings round-trip; an unknown variable or set on is refused")
+  @DisplayName("POST: field settings round-trip, keeping true flags only")
   @WithMockUser(roles = "ADMIN")
-  void fieldSettingsAreValidated() throws Exception {
-    String template =
-        """
-        {"value":"Owner","name":"owner","type":"INFO",
-         "options":{"show":true,"edit":false,"default":"%s","setOn":"%s"},
-         "cartography":"http://localhost/api/cartographies/10001"}""";
-
+  void fieldSettingsRoundTrip() throws Exception {
     String location =
         mvc.perform(
                 post("/api/cartography-parameters")
-                    .content(template.formatted("#{USER_NAME}", "createAndUpdate")))
+                    .content(
+                        """
+                        {"value":"Owner","name":"owner","type":"INFO",
+                         "options":{"show":true,"edit":false},
+                         "cartography":"http://localhost/api/cartographies/10001"}"""))
             .andExpect(status().isCreated())
             .andReturn()
             .getResponse()
@@ -100,21 +98,12 @@ class CartographyParametersRepositoryDataRestTest {
     mvc.perform(get(location))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.options.show").value(true))
-        .andExpect(jsonPath("$.options.edit").doesNotExist())
-        .andExpect(jsonPath("$.options.default").value("#{USER_NAME}"))
-        .andExpect(jsonPath("$.options.setOn").value("createAndUpdate"));
+        .andExpect(jsonPath("$.options.edit").doesNotExist());
     mvc.perform(delete(location)).andExpect(status().isNoContent());
-
-    mvc.perform(
-            post("/api/cartography-parameters")
-                .content(template.formatted("#{NO_SUCH_VARIABLE}", "create")))
-        .andExpect(status().isBadRequest());
-    mvc.perform(post("/api/cartography-parameters").content(template.formatted("fixed", "always")))
-        .andExpect(status().isBadRequest());
   }
 
   @Test
-  @DisplayName("GET: field settings, defaults included, are for admins only")
+  @DisplayName("GET: field settings are for admins only")
   @WithMockUser(roles = "USER")
   void fieldSettingsAreHiddenFromUsers() throws Exception {
     mvc.perform(get("/api/cartography-parameters")).andExpect(status().isForbidden());

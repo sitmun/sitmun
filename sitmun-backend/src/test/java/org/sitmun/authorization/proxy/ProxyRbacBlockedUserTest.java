@@ -81,7 +81,6 @@ class ProxyRbacBlockedUserTest {
             new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
                 org.mockito.Mockito.mock(
                     org.sitmun.administration.service.extractor.HttpClientFactory.class),
-                null,
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
@@ -109,7 +108,6 @@ class ProxyRbacBlockedUserTest {
             new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
                 org.mockito.Mockito.mock(
                     org.sitmun.administration.service.extractor.HttpClientFactory.class),
-                null,
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 

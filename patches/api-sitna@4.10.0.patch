@@ -40,9 +40,31 @@ diff --git a/TC/Map.js b/TC/Map.js
                  }
                  ctl = new TC.control[ctorName](undefined, options);
 diff --git a/TC/control/AttributesEdit.js b/TC/control/AttributesEdit.js
+index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb019304283 100644
 --- a/TC/control/AttributesEdit.js
 +++ b/TC/control/AttributesEdit.js
-@@ -746,7 +746,7 @@
+@@ -312,6 +312,9 @@ class AttributesEdit extends WebComponentControl {
+                 catch (_e) { }
+ 
+                 const featuresToCheck = layer.features;
++                const autofill = this.autofill;
++                const withoutValues = (metadata) => metadata.map((item) =>
++                    ({ ...item, value: Array.isArray(item.value) ? withoutValues(item.value) : undefined }));
+                 // Inferimos estructura de atributos de otras entidades del mismo tipo
+                 const getCommonAttributeData = function (features) {
+                     return features
+@@ -324,7 +327,9 @@ class AttributesEdit extends WebComponentControl {
+                                 }
+                                 return getCommonFeatureMetadata(accAttributeMetadata, currentAttributeMetadata);
+                             }
+-                            return currentAttributeMetadata;
++                            // SITMUN patch: without autofill, the first feature gives the structure, not its
++                            // values; otherwise a layer with one feature copies them into every new one.
++                            return autofill ? currentAttributeMetadata : withoutValues(currentAttributeMetadata);
+                         }, null);
+                 };
+                 // Para obtener la estructura de atributos primero miramos en todas las entidades de la capa
+@@ -746,7 +751,7 @@ class AttributesEdit extends WebComponentControl {
          else if (this.#clientControl instanceof Draw) {
              const onDrawEnd = (e) => {
                  setTimeout(() => {

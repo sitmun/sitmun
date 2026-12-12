@@ -65,26 +65,15 @@ describe('cartography parameter format options', () => {
   it('round-trips field settings through options and keeps only true flags', () => {
     const row = withEditableFormatOptions(Object.assign(new CartographyParameter(), {
       name: 'owner',
-      options: { show: true, required: true, default: '#{USER_NAME}', setOn: 'createAndUpdate', layerGeometry: false }
+      options: { show: true, layerGeometry: false }
     }));
     expect(row.show).toBe(true);
     expect(row.edit).toBe(false);
-    expect(row.defaultValue).toBe('#{USER_NAME}');
-    expect(row.setOn).toBe('createAndUpdate');
 
     row.edit = true;
     row.show = false;
-    expect(persistedCartographyParameter(row).options).toEqual({
-      edit: true,
-      required: true,
-      default: '#{USER_NAME}',
-      setOn: 'createAndUpdate',
-      layerGeometry: false
-    });
-
-    row.defaultValue = '  ';
-    const cleared = persistedCartographyParameter(row);
-    expect(cleared.options).toEqual({ edit: true, required: true, layerGeometry: false });
-    expect(cleared).not.toHaveProperty('defaultValue');
+    const saved = persistedCartographyParameter(row);
+    expect(saved.options).toEqual({ edit: true, layerGeometry: false });
+    expect(saved).not.toHaveProperty('edit');
   });
 });

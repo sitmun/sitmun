@@ -92,30 +92,17 @@ class FeatureInfoFormatOptionsConverterTest {
   }
 
   @Test
-  @DisplayName("field settings keep true flags, the default and set on; a blank default is dropped")
+  @DisplayName("field settings keep true flags only")
   void fieldSettingsRoundTrip() {
     FeatureInfoFormatOptions options = new FeatureInfoFormatOptions();
     options.setShow(true);
     options.setEdit(false);
-    options.setRequired(true);
-    options.setDefaultValue("#{USER_NAME}");
-    options.setSetOn("create");
 
     String json = converter.convertToDatabaseColumn(options);
 
-    assertThat(json)
-        .contains("\"show\":true")
-        .contains("\"required\":true")
-        .contains("\"default\":\"#{USER_NAME}\"")
-        .contains("\"setOn\":\"create\"")
-        .doesNotContain("edit");
+    assertThat(json).isEqualTo("{\"show\":true}");
     FeatureInfoFormatOptions read = converter.convertToEntityAttribute(json);
-    assertThat(read.getDefaultValue()).isEqualTo("#{USER_NAME}");
+    assertThat(read.getShow()).isTrue();
     assertThat(read.getEdit()).isNull();
-
-    FeatureInfoFormatOptions blank = new FeatureInfoFormatOptions();
-    blank.setDefaultValue("  ");
-    blank.setSetOn("create");
-    assertThat(converter.convertToDatabaseColumn(blank)).isNull();
   }
 }

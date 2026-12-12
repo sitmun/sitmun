@@ -23,6 +23,18 @@ public class WmsPayloadDto extends PayloadDto implements HttpContext {
   private HttpSecurityDto security;
   private String body;
 
+  /**
+   * The fields a GetFeatureInfo response may keep, besides the geometry; null when the layer has no
+   * field rules. See {@link FeatureInfoFieldsResponseDecorator}.
+   */
+  private List<String> fields;
+
+  /**
+   * The fields a DescribeFeatureType response may list, besides the geometry; null when the layer
+   * has no field rules. See {@link FeatureTypeFieldsResponseDecorator}.
+   */
+  private List<String> schemaFields;
+
   @Builder
   public WmsPayloadDto(
       List<String> vary,

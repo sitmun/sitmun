@@ -25,7 +25,4 @@ public class FeatureInfoFieldDto {
 
   /** The user may change the field when editing. Sent only when true. */
   Boolean edit;
-
-  /** A new feature needs a value from the user: required, with no default. Sent only when true. */
-  Boolean required;
 }
