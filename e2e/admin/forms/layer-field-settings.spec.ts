@@ -104,7 +104,7 @@ test.describe('Layer field settings', () => {
       'Show',
       'Edit',
       'Format',
-      'Options',
+      'Format options',
       'Order',
     ]);
 

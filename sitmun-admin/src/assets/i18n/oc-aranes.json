@@ -441,7 +441,7 @@
   "entity.cartography.parameters.dateStyle.datetime": "Data e ora",
   "entity.cartography.parameters.maxWidth": "Amplada maximala",
   "entity.cartography.parameters.maxHeight": "Nautor maximala",
-  "entity.cartography.parameters.options": "Opcions",
+  "entity.cartography.parameters.options": "Opcions de format",
   "entity.cartography.parameters.preview": "Previsualizacion",
   "entity.cartography.parameters.seed": "Cargar es proprietats deth servici",
   "entity.cartography.parameters.seedConfirm": "S'apondran ara taula es proprietats deth servici que encara non i siguin. Vòs seguir?",

@@ -441,7 +441,7 @@
   "entity.cartography.parameters.dateStyle.datetime": "Fecha y hora",
   "entity.cartography.parameters.maxWidth": "Ancho máximo",
   "entity.cartography.parameters.maxHeight": "Alto máximo",
-  "entity.cartography.parameters.options": "Opciones",
+  "entity.cartography.parameters.options": "Opciones de formato",
   "entity.cartography.parameters.preview": "Vista previa",
   "entity.cartography.parameters.seed": "Cargar propiedades del servicio",
   "entity.cartography.parameters.seedConfirm": "Se añadirán a la tabla las propiedades del servicio que aún no estén. ¿Quieres continuar?",

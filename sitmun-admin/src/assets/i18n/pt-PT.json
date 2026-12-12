@@ -447,7 +447,7 @@
   "entity.cartography.parameters.fractionDigits": "Decimais",
   "entity.cartography.parameters.header": "Parâmetros",
   "entity.cartography.parameters.name": "Nome",
-  "entity.cartography.parameters.options": "Opções",
+  "entity.cartography.parameters.options": "Opções de formato",
   "entity.cartography.parameters.order": "Ordem",
   "entity.cartography.parameters.padFractionDigits": "Preencha com zeros",
   "entity.cartography.parameters.preview": "Visualização",

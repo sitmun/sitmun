@@ -441,7 +441,7 @@
   "entity.cartography.parameters.dateStyle.datetime": "Date and time",
   "entity.cartography.parameters.maxWidth": "Max width",
   "entity.cartography.parameters.maxHeight": "Max height",
-  "entity.cartography.parameters.options": "Options",
+  "entity.cartography.parameters.options": "Format options",
   "entity.cartography.parameters.preview": "Preview",
   "entity.cartography.parameters.seed": "Load properties from the service",
   "entity.cartography.parameters.seedConfirm": "Properties that are not already in the table will be added from the service. Do you want to continue?",
