@@ -142,32 +142,26 @@ class FeatureInfoFieldProfileTest {
   }
 
   @Test
-  @DisplayName(
-      "GET: field settings publish show, edit and required, and keep the default on the server")
+  @DisplayName("GET: field settings publish show and edit when true")
   void fieldSettingsArePublished() throws Exception {
     var cartography = cartographyRepository.findById(10001).orElseThrow();
-    var typed = new FeatureInfoFormatOptions();
-    typed.setShow(true);
-    typed.setEdit(true);
-    typed.setRequired(true);
-    var filled = new FeatureInfoFormatOptions();
-    filled.setRequired(true);
-    filled.setDefaultValue("#{USER_NAME}");
-    filled.setSetOn("create");
-    var code = save(cartography, "code", 0, typed);
-    var owner = save(cartography, "owner", 1, filled);
+    var editable = new FeatureInfoFormatOptions();
+    editable.setShow(true);
+    editable.setEdit(true);
+    var readOnly = new FeatureInfoFormatOptions();
+    readOnly.setShow(true);
+    var code = save(cartography, "code", 0, editable);
+    var owner = save(cartography, "owner", 1, readOnly);
     String layer = "$.layers[?(@.id=='layer/10001')].featureInfoFields";
     try {
       mvc.perform(get(CONFIG_CLIENT_PROFILE_URI, 10001, 10001))
           .andExpect(status().isOk())
           .andExpect(jsonPath(layer + "[0].show", hasItem(true)))
           .andExpect(jsonPath(layer + "[0].edit", hasItem(true)))
-          .andExpect(jsonPath(layer + "[0].required", hasItem(true)))
+          .andExpect(jsonPath(layer + "[0].required").isEmpty())
           .andExpect(jsonPath(layer + "[1].name", hasItem("owner")))
-          .andExpect(jsonPath(layer + "[1].show").isEmpty())
-          .andExpect(jsonPath(layer + "[1].required").isEmpty())
-          .andExpect(jsonPath(layer + "[1].default").isEmpty())
-          .andExpect(jsonPath(layer + "[1].setOn").isEmpty());
+          .andExpect(jsonPath(layer + "[1].show", hasItem(true)))
+          .andExpect(jsonPath(layer + "[1].edit").isEmpty());
     } finally {
       cartographyParameterRepository.delete(code);
       cartographyParameterRepository.delete(owner);

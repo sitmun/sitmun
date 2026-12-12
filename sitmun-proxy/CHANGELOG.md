@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **GetFeatureInfo**: On a layer with field rules, the response keeps only the fields the backend lists and the geometry. A body that is not a GeoJSON or GML feature collection, or an exception report, becomes a 502.
+- **DescribeFeatureType**: On a layer with field rules, the schema keeps only the properties the backend lists and the geometry. A body that is not an XML Schema, or an exception report, becomes a 502.
+
 ### Fixed
 
 - **WMS**: A proxied WMS whose URL redirects (300, 301, 302, 303, 307 or 308), such as AMB `topografia_1000`, draws through the proxy with its service parameters ([#502](https://github.com/sitmun/sitmun/issues/502)).

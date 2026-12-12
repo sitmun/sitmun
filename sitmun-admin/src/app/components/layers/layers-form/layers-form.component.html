@@ -305,7 +305,11 @@
       </mat-card>
       <mat-card appearance="outlined">
         <mat-card-content>
-          <p class="sitmun-field-settings-note">{{ 'entity.cartography.parameters.showNote' | translate }}</p>
+          <ul class="sitmun-field-settings-note">
+            @for (note of fieldSettingsNotes; track note) {
+              <li>{{ note | translate }}</li>
+            }
+          </ul>
           @if (featureTypeNamespace) {
             <p class="sitmun-feature-type-namespace">
               {{ 'entity.cartography.parameters.namespace' | translate }}

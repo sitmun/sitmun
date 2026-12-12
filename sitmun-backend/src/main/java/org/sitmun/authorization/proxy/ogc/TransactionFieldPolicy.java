@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -20,13 +22,11 @@ import okhttp3.HttpUrl;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.sitmun.administration.service.extractor.HttpClientFactory;
-import org.sitmun.authorization.proxy.service.RequestCoordinates;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.parameter.CartographyParameter;
 import org.sitmun.domain.cartography.parameter.CartographyParameterRepository;
 import org.sitmun.domain.cartography.parameter.FeatureInfoFormatOptions;
 import org.sitmun.domain.service.Service;
-import org.sitmun.infrastructure.variables.SystemVariableResolver;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -48,7 +48,6 @@ public class TransactionFieldPolicy {
   private static final List<String> WFS_VERSIONS = List.of("2.0.0", "1.1.0", "1.0.0");
 
   private final HttpClientFactory httpClientFactory;
-  private final SystemVariableResolver systemVariableResolver;
   private final CartographyParameterRepository cartographyParameterRepository;
   private final Map<String, FeatureType> featureTypes = new ConcurrentHashMap<>();
 
@@ -59,11 +58,50 @@ public class TransactionFieldPolicy {
   }
 
   /**
-   * The body to send upstream, or empty when it breaks the field settings. With {@code coordinates}
-   * null, defaults are not resolved: the result only says whether the body passes.
+   * The fields a read may return, in the layer's order: those with {@code show}, then the geometry.
+   * Empty when the layer has no rules. With {@code schema}, the geometry names come also from
+   * DescribeFeatureType, when it can be read.
    */
-  public Optional<String> apply(
-      Cartography cartography, String body, RequestCoordinates coordinates) {
+  public Optional<List<String>> readable(Cartography cartography, boolean schema) {
+    return fields(cartography, schema, options -> Boolean.TRUE.equals(options.getShow()));
+  }
+
+  /**
+   * The fields a DescribeFeatureType may list, in the layer's order: those with {@code show} or
+   * {@code edit}, then the geometry. Empty when the layer has no rules.
+   */
+  public Optional<List<String>> describable(Cartography cartography) {
+    return fields(
+        cartography,
+        true,
+        options ->
+            Boolean.TRUE.equals(options.getShow()) || Boolean.TRUE.equals(options.getEdit()));
+  }
+
+  private Optional<List<String>> fields(
+      Cartography cartography, boolean schema, Predicate<FeatureInfoFormatOptions> listed) {
+    List<CartographyParameter> rows = infoRows(cartography);
+    if (rows.isEmpty()) {
+      return Optional.empty();
+    }
+    Set<String> geometries =
+        schema
+            ? featureType(cartography).map(FeatureType::geometryNames).orElse(Set.of())
+            : Set.of();
+    Set<String> names = new LinkedHashSet<>();
+    rows.stream()
+        .filter(
+            row ->
+                (row.getOptions() != null && listed.test(row.getOptions()))
+                    || field(row, geometries.contains(row.getName())).geometry())
+        .map(CartographyParameter::getName)
+        .forEach(names::add);
+    geometries.stream().sorted().forEach(names::add);
+    return Optional.of(List.copyOf(names));
+  }
+
+  /** The body to send upstream, or empty when it breaks the field settings. */
+  public Optional<String> apply(Cartography cartography, String body) {
     List<CartographyParameter> rows = infoRows(cartography);
     if (rows.isEmpty()) {
       return Optional.ofNullable(body);
@@ -75,41 +113,26 @@ public class TransactionFieldPolicy {
     }
     Set<String> geometries = featureType.get().geometryNames();
     List<TransactionFields.Field> fields =
-        rows.stream()
-            .map(row -> field(row, geometries.contains(row.getName()), coordinates))
-            .toList();
+        rows.stream().map(row -> field(row, geometries.contains(row.getName()))).toList();
     List<String> listed = rows.stream().map(CartographyParameter::getName).toList();
     List<TransactionFields.Field> all =
         Stream.concat(
                 fields.stream(),
                 geometries.stream()
                     .filter(name -> !listed.contains(name))
-                    .map(name -> new TransactionFields.Field(name, true, false, true, null, false)))
+                    .map(name -> new TransactionFields.Field(name, true, true)))
             .toList();
     return TransactionFields.apply(body, featureType.get().namespace(), all);
   }
 
-  private TransactionFields.Field field(
-      CartographyParameter row, boolean schemaGeometry, RequestCoordinates coordinates) {
+  private static TransactionFields.Field field(CartographyParameter row, boolean schemaGeometry) {
     FeatureInfoFormatOptions options = row.getOptions();
     boolean geometry =
         schemaGeometry
             || "Geometry".equals(row.getFormat())
             || (options != null && options.getGeometryKind() != null);
-    if (options == null) {
-      return new TransactionFields.Field(row.getName(), false, false, geometry, null, false);
-    }
-    String defaultValue = options.getDefaultValue();
-    if (defaultValue != null && coordinates != null) {
-      defaultValue = systemVariableResolver.resolve(defaultValue, coordinates);
-    }
     return new TransactionFields.Field(
-        row.getName(),
-        Boolean.TRUE.equals(options.getEdit()),
-        Boolean.TRUE.equals(options.getRequired()),
-        geometry,
-        defaultValue,
-        defaultValue != null && !FeatureInfoFormatOptions.SET_ON_CREATE.equals(options.getSetOn()));
+        row.getName(), options != null && Boolean.TRUE.equals(options.getEdit()), geometry);
   }
 
   private List<CartographyParameter> infoRows(Cartography cartography) {
