@@ -39,6 +39,9 @@ public class CartographyDto {
   String legendType;
   String legendURL;
 
+  /** True when a role of the user reaches the layer through a read/write permission. */
+  Boolean editable;
+
   /** WMS only: the default style name, sent as {@code STYLES} once per name in {@link #layers}. */
   String style;
 

@@ -13,7 +13,7 @@ const layer = {
   layers: ['tu007rts_ccavalls'],
   service: 'service/153',
   featureInfoFields: [
-    { name: 'nomruta', label: 'Route', format: 'T', order: 0 }
+    { name: 'nomruta', label: 'Route', show: true, format: 'T', order: 0 }
   ]
 } as AppLayer;
 
@@ -67,7 +67,7 @@ describe('feature info overlay headings', () => {
       title: 'RPT Sòl Rústic',
       layers: ['OR007RPT_solrustic'],
       featureInfoFields: [
-        { name: 'Classe_de_sòl', label: 'Soil class', format: 'T', order: 0 }
+        { name: 'Classe_de_sòl', label: 'Soil class', show: true, format: 'T', order: 0 }
       ]
     } as AppLayer;
     const revision = {
@@ -76,7 +76,7 @@ describe('feature info overlay headings', () => {
       title: 'Revisió PTI. 01 Sòl Rústic',
       layers: ['OR007RPT_solrustic'],
       featureInfoFields: [
-        { name: 'layer', label: 'Revision layer', format: 'T', order: 0 }
+        { name: 'layer', label: 'Revision layer', show: true, format: 'T', order: 0 }
       ]
     } as AppLayer;
     const services = [
@@ -305,6 +305,7 @@ describe('feature info overlay headings', () => {
         {
           name: 'lnkimatge',
           label: 'lnkimatge',
+          show: true,
           format: 'I',
           maxWidth: 240,
           maxHeight: 160

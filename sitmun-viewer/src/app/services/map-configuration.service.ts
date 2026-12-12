@@ -18,7 +18,8 @@ import { ConfigLookupService } from './config-lookup.service';
 import { ControlRegistryService } from './control-registry.service';
 import {
   featureTypeLayerTitle,
-  featureTypeNames
+  featureTypeNames,
+  wfsFeatureTypeOptions
 } from './feature-type-names';
 import { wfsLayerGeometryOptions } from './wfs-layer-geometry';
 
@@ -168,7 +169,7 @@ export class MapConfigurationService {
                   layerNames: featureType ? [featureType] : a.layerNames
                 };
                 if (featureType) {
-                  entry.featureType = featureType;
+                  Object.assign(entry, wfsFeatureTypeOptions(featureType));
                 }
                 Object.assign(entry, wfsLayerGeometryOptions(layer));
                 const minResolution = resolutionFromScaleDenominator(

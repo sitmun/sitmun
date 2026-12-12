@@ -162,6 +162,7 @@ public class WebSecurityConfigurer {
     config.addAllowedMethod("GET");
     config.addAllowedMethod("POST");
     config.addAllowedMethod("PUT");
+    config.addAllowedMethod("PATCH");
     config.addAllowedMethod("DELETE");
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", config);

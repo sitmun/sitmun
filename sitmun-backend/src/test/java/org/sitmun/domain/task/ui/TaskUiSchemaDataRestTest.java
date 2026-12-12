@@ -39,8 +39,13 @@ class TaskUiSchemaDataRestTest extends BaseTest {
   @Autowired TaskTypeRepository taskTypeRepository;
 
   private static Map<String, Object> printMapSchema() throws IOException {
+    return schema("sitna.printMap");
+  }
+
+  private static Map<String, Object> schema(String control) throws IOException {
     try (InputStream in =
-        TaskUiSchemaDataRestTest.class.getResourceAsStream("/task-ui/sitna.printMap.schema.json")) {
+        TaskUiSchemaDataRestTest.class.getResourceAsStream(
+            "/task-ui/" + control + ".schema.json")) {
       return MAPPER.readValue(in, new TypeReference<>() {});
     }
   }
@@ -78,8 +83,8 @@ class TaskUiSchemaDataRestTest extends BaseTest {
     taskUIRepository.flush();
     assertThat(taskUIRepository.findById(PRINT_MAP_UI).orElseThrow().getSchema())
         .isEqualTo(printMapSchema());
-    mvc.perform(get("/api/task-uis/{id}", DATA_LOADER_UI))
-        .andExpect(jsonPath("$.schema").doesNotExist());
+    assertThat(taskUIRepository.findById(DATA_LOADER_UI).orElseThrow().getSchema())
+        .isEqualTo(schema("sitna.dataLoader"));
   }
 
   @Test

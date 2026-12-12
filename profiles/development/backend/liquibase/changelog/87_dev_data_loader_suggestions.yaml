@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: 87-dev-data-loader-suggestions-postgresql
+      author: sitmun
+      context: dev
+      dbms: postgresql
+      comment: >
+        Data Loader (task 5) suggests the IGN WMS services as SITMUN services: the TUI_SCHEMA of
+        sitna.dataLoader accepts only service references, not typed addresses. Service 2 (IGN - PNOA)
+        is already registered; the other three are added.
+      preConditions:
+        - onFail: MARK_RAN
+          sqlCheck:
+            expectedResult: 1
+            sql: >
+              SELECT CASE
+                WHEN (SELECT COUNT(*) FROM STM_SERVICE WHERE SER_ID IN (9501, 9502, 9503)) = 0
+                 AND (SELECT COUNT(*) FROM STM_SERVICE WHERE SER_ID = 2 AND SER_PROTOCOL = 'WMS') = 1
+                 AND (SELECT COUNT(*) FROM STM_TASK WHERE TAS_ID = 5 AND TAS_PARAMS LIKE '%wms-inspire%') = 1
+                THEN 1 ELSE 0 END
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO STM_SERVICE (SER_ID, SER_BLOCKED, SER_PROXIED, SER_CREATED, SER_NAME, SER_URL, SER_PROTOCOL) VALUES
+                (9501, FALSE, FALSE, CURRENT_TIMESTAMP, 'IGN - Mapa base', 'https://www.ign.es/wms-inspire/ign-base', 'WMS'),
+                (9502, FALSE, FALSE, CURRENT_TIMESTAMP, 'IGN - Unidades administrativas', 'https://www.ign.es/wms-inspire/unidades-administrativas', 'WMS'),
+                (9503, FALSE, FALSE, CURRENT_TIMESTAMP, 'IGN - Cartografía topográfica', 'https://www.ign.es/wms-inspire/mapa-raster', 'WMS');
+              UPDATE STM_TASK SET TAS_PARAMS = '{"parameters":[{"type":"array","name":"wmsSuggestions","value":"[{\"group\":\"Nacional\",\"items\":[{\"name\":\"Mapa Base (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":9501}},{\"name\":\"Unidades Administrativas (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":9502}},{\"name\":\"Cartografía Topográfica (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":9503}},{\"name\":\"Ortofotos PNOA Máxima Actualidad (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":2}}]}]"}]}'
+              WHERE TAS_ID = 5;
+              UPDATE STM_SEQUENCE
+              SET SEQ_COUNT = GREATEST(SEQ_COUNT, (SELECT COALESCE(MAX(SER_ID), 0) + 1 FROM STM_SERVICE))
+              WHERE SEQ_NAME = 'SER_ID';
+  - changeSet:
+      id: 87-dev-data-loader-suggestions-oracle
+      author: sitmun
+      context: dev
+      dbms: oracle
+      comment: >
+        Data Loader (task 5) suggests the IGN WMS services as SITMUN services: the TUI_SCHEMA of
+        sitna.dataLoader accepts only service references, not typed addresses. Service 2 (IGN - PNOA)
+        is already registered; the other three are added.
+      preConditions:
+        - onFail: MARK_RAN
+          sqlCheck:
+            expectedResult: 1
+            sql: >
+              SELECT CASE
+                WHEN (SELECT COUNT(*) FROM STM_SERVICE WHERE SER_ID IN (9501, 9502, 9503)) = 0
+                 AND (SELECT COUNT(*) FROM STM_SERVICE WHERE SER_ID = 2 AND SER_PROTOCOL = 'WMS') = 1
+                 AND (SELECT COUNT(*) FROM STM_TASK WHERE TAS_ID = 5 AND DBMS_LOB.INSTR(TAS_PARAMS, 'wms-inspire') > 0) = 1
+                THEN 1 ELSE 0 END FROM DUAL
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO STM_SERVICE (SER_ID, SER_BLOCKED, SER_PROXIED, SER_CREATED, SER_NAME, SER_URL, SER_PROTOCOL)
+                VALUES (9501, 0, 0, CURRENT_TIMESTAMP, 'IGN - Mapa base', 'https://www.ign.es/wms-inspire/ign-base', 'WMS');
+              INSERT INTO STM_SERVICE (SER_ID, SER_BLOCKED, SER_PROXIED, SER_CREATED, SER_NAME, SER_URL, SER_PROTOCOL)
+                VALUES (9502, 0, 0, CURRENT_TIMESTAMP, 'IGN - Unidades administrativas', 'https://www.ign.es/wms-inspire/unidades-administrativas', 'WMS');
+              INSERT INTO STM_SERVICE (SER_ID, SER_BLOCKED, SER_PROXIED, SER_CREATED, SER_NAME, SER_URL, SER_PROTOCOL)
+                VALUES (9503, 0, 0, CURRENT_TIMESTAMP, 'IGN - Cartografía topográfica', 'https://www.ign.es/wms-inspire/mapa-raster', 'WMS');
+              UPDATE STM_TASK SET TAS_PARAMS = TO_CLOB('{"parameters":[{"type":"array","name":"wmsSuggestions","value":"[{\"group\":\"Nacional\",\"items\":[{\"name\":\"Mapa Base (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":9501}},{\"name\":\"Unidades Administrativas (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":9502}},{\"name\":\"Cartografía Topográfica (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":9503}},{\"name\":\"Ortofotos PNOA Máxima Actualidad (IGN)\",\"url\":{\"sitmunRef\":\"service\",\"id\":2}}]}]"}]}')
+              WHERE TAS_ID = 5;
+              UPDATE STM_SEQUENCE
+              SET SEQ_COUNT = GREATEST(SEQ_COUNT, (SELECT COALESCE(MAX(SER_ID), 0) + 1 FROM STM_SERVICE))
+              WHERE SEQ_NAME = 'SER_ID';

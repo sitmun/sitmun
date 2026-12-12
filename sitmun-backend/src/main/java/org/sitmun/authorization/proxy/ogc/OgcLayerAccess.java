@@ -46,7 +46,20 @@ public final class OgcLayerAccess {
     if (failClosed(view) && involved.stream().anyMatch(CartographyGrant::hasParameters)) {
       return false;
     }
-    return true;
+    return !exposesFields(view.operation())
+        || involved.stream().noneMatch(CartographyGrant::hasFieldRules);
+  }
+
+  /** Operations that name fields: those returning their values and DescribeFeatureType. */
+  public static boolean exposesFields(Operation operation) {
+    return readsFields(operation) || operation == Operation.DESCRIBE_FEATURE_TYPE;
+  }
+
+  /** Operations that return field values; see {@link FieldReads}. */
+  public static boolean readsFields(Operation operation) {
+    return operation == Operation.GET_FEATURE_INFO
+        || operation == Operation.GET_FEATURE
+        || operation == Operation.OTHER;
   }
 
   public static boolean allowCartography(View view, CartographyGrant grant) {
@@ -74,7 +87,7 @@ public final class OgcLayerAccess {
       return false;
     }
     if (view.operation() == Operation.TRANSACTION) {
-      return !view.typeNames().isEmpty() && owned.containsAll(view.typeNames());
+      return grant.writable() && !view.typeNames().isEmpty() && owned.containsAll(view.typeNames());
     }
     return view.typeNames().isEmpty() || owned.containsAll(view.typeNames());
   }

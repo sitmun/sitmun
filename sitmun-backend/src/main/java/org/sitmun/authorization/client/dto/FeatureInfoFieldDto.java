@@ -19,4 +19,10 @@ public class FeatureInfoFieldDto {
   String dateStyle;
   Integer maxWidth;
   Integer maxHeight;
+
+  /** Shown when the viewer queries or edits the layer. Sent only when true. */
+  Boolean show;
+
+  /** The user may change the field when editing. Sent only when true. */
+  Boolean edit;
 }

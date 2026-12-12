@@ -165,6 +165,8 @@ export type FeatureTypeDocument = {
 export type FeatureTypeResolution = {
   names: string[];
   geometryProperties: FeatureTypeGeometryProperty[];
+  /** targetNamespace of the schema that declares the feature type. */
+  namespace?: string;
   /** Schemas still needed to finish the requested feature type, resolved against the document that cites them. */
   pendingSchemas: string[];
 };
@@ -197,7 +199,8 @@ export function resolveFeatureType(documents: FeatureTypeDocument[]): FeatureTyp
   const first = documents[0];
   const fallback = (): FeatureTypeResolution => {
     const { names, geometryProperties } = readFeatureTypeElements(first?.asJson);
-    return { names, geometryProperties, pendingSchemas: [] };
+    const namespace = textValue(schemaRecord(first?.asJson)?.['targetNamespace']);
+    return { names, geometryProperties, namespace, pendingSchemas: [] };
   };
   const schemas = documents.flatMap((document): Schema[] => {
     const record = schemaRecord(document.asJson);
@@ -244,7 +247,7 @@ export function resolveFeatureType(documents: FeatureTypeDocument[]): FeatureTyp
   const geometryKinds: string[] = [];
   const geometryProperties: FeatureTypeGeometryProperty[] = [];
   levels.forEach((level) => collectElementNames(level.record, names, geometryKinds, geometryProperties));
-  return { names, geometryProperties, pendingSchemas };
+  return { names, geometryProperties, namespace: element.schema.targetNamespace, pendingSchemas };
 }
 
 function requestedTypeName(requestUrl: string | undefined): string | undefined {

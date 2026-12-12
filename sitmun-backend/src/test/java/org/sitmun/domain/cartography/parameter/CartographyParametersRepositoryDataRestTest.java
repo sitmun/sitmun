@@ -77,4 +77,42 @@ class CartographyParametersRepositoryDataRestTest {
         .andExpect(jsonPath("$.errors[0].field").value("cartography"))
         .andExpect(jsonPath("$.errors[0].message").value("must not be null"));
   }
+
+  @Test
+  @DisplayName("POST: field settings round-trip, keeping true flags only")
+  @WithMockUser(roles = "ADMIN")
+  void fieldSettingsRoundTrip() throws Exception {
+    String location =
+        mvc.perform(
+                post("/api/cartography-parameters")
+                    .content(
+                        """
+                        {"value":"Owner","name":"owner","type":"INFO",
+                         "options":{"show":true,"edit":false},
+                         "cartography":"http://localhost/api/cartographies/10001"}"""))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getHeader("Location");
+    assertNotNull(location);
+    mvc.perform(get(location))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.options.show").value(true))
+        .andExpect(jsonPath("$.options.edit").doesNotExist());
+    mvc.perform(delete(location)).andExpect(status().isNoContent());
+  }
+
+  @Test
+  @DisplayName("GET: field settings are for admins only")
+  @WithMockUser(roles = "USER")
+  void fieldSettingsAreHiddenFromUsers() throws Exception {
+    mvc.perform(get("/api/cartography-parameters")).andExpect(status().isForbidden());
+    mvc.perform(get("/api/cartographies/10001/parameters")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  @DisplayName("GET: field settings are hidden from anonymous requests")
+  void fieldSettingsAreHiddenFromAnonymous() throws Exception {
+    mvc.perform(get("/api/cartography-parameters")).andExpect(status().isUnauthorized());
+  }
 }

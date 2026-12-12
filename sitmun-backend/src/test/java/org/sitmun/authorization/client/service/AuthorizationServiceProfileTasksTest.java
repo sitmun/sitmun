@@ -20,10 +20,13 @@ import org.sitmun.domain.cartography.permission.CartographyPermissionRepository;
 import org.sitmun.domain.configuration.ConfigurationParameterRepository;
 import org.sitmun.domain.role.Role;
 import org.sitmun.domain.role.RoleRepository;
+import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.service.usage.ViewerUsage;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
 import org.sitmun.domain.task.type.TaskType;
+import org.sitmun.domain.task.ui.TaskOptionReferences;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.domain.territory.TerritoryRepository;
 import org.sitmun.domain.tree.node.TreeNodeRepository;
@@ -77,7 +80,9 @@ class AuthorizationServiceProfileTasksTest {
             treeNodeRepository,
             mock(TranslationService.class),
             accessPolicy,
-            mock(ViewerUsage.class));
+            mock(ViewerUsage.class),
+            mock(ServiceRepository.class),
+            new TaskOptionReferences(new TaskUiOptionsChecker()));
 
     ProfileContext context =
         ProfileContext.builder()

@@ -90,4 +90,19 @@ class FeatureInfoFormatOptionsConverterTest {
     assertThat(converter.convertToDatabaseColumn(options))
         .isEqualTo("{\"fractionDigits\":1,\"width\":12}");
   }
+
+  @Test
+  @DisplayName("field settings keep true flags only")
+  void fieldSettingsRoundTrip() {
+    FeatureInfoFormatOptions options = new FeatureInfoFormatOptions();
+    options.setShow(true);
+    options.setEdit(false);
+
+    String json = converter.convertToDatabaseColumn(options);
+
+    assertThat(json).isEqualTo("{\"show\":true}");
+    FeatureInfoFormatOptions read = converter.convertToEntityAttribute(json);
+    assertThat(read.getShow()).isTrue();
+    assertThat(read.getEdit()).isNull();
+  }
 }

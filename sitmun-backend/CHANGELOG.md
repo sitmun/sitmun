@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Layer permissions**: Each role on a layer permission has an access level, `read` or `readWrite`, in the new column `STM_ROL_GGI.RGG_ACCESS`. Existing links become `read`. `/api/cartography-group-roles` (id `<permission>-<role>`) reads and sets it. When several permissions reach a layer, the highest level wins.
+- **Proxy**: A WFS `Transaction` on a layer path is refused with 403 unless a role of the user reaches the layer with `readWrite`.
+- **Profile**: A layer the user reaches with `readWrite` has `"editable": true`; others omit the key.
+- **Layer field settings**: A layer's `INFO` rows take `show` and `edit` in their options. Upgrade: `releases/1.3.1.yaml` adds `"show":true` to every existing `INFO` row, so GetFeatureInfo is unchanged.
+- **Profile**: Each layer field publishes `show` and `edit` when true.
+- **Proxy**: A WFS `Transaction` on a layer with `INFO` rows must keep its field settings (WFS 1.1, 2.0). Values for a field without `edit` are dropped; an update left with none is refused. Names must resolve to the feature type's namespace and a listed field or the geometry; an update's property names need no prefix.
+- **Proxy**: On a layer with `INFO` rows, reads return only fields with `show` and the geometry. GetFeature gets a projection when it has none. A projection, filter, sort or `valueReference` naming another field is refused, as are `CQL_FILTER`, other WFS operations, GetFeatureInfo not in JSON or GML, and these reads on the service path. DescribeFeatureType lists only fields with `show` or `edit` and the geometry. An update or delete must pick features by id.
+- **Basic tasks**: `sitna.dataLoader` suggests SITMUN WMS services, saved as references; saving refuses a missing or non-WMS service. The profile sends only suggested services that are neither proxied nor blocked, and drops suggestions stored as typed addresses.
 - **Capabilities**: `POST /api/helpers/capabilities` accepts `type` `WMTS` ([#553](https://github.com/sitmun/sitmun/issues/553)). It sends KVP `service=WMTS&request=GetCapabilities` and, if that fails, reads `<url>/1.0.0/WMTSCapabilities.xml` with the same credentials, as the access check does. A WMTS 1.0.0 document reports type `OGC:WMTS 1.0.0`.
 - **Profile**: A WMS or WMTS layer publishes `style`, the name of the style marked **Default style** on its **Styles** tab. The viewer sends it as `STYLES` in GetMap, or as `Style` in WMTS GetTile ([#502](https://github.com/sitmun/sitmun/issues/502)). WFS layers, and layers with no default style, publish none.
 - **Profile**: A tree node on a WMS or WMTS layer publishes `style`, the style picked in its **Style** field. Blank nodes, nodes on WFS layers, and nodes whose style their layer no longer lists, publish none ([#502](https://github.com/sitmun/sitmun/issues/502)).
@@ -35,6 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Services**: The supported SRS list accepts OGC URNs such as `urn:ogc:def:crs:EPSG::25831`, as WFS 2.0 capabilities give them, besides codes such as `EPSG:25831`. A URN without a code is still refused.
 - **Translations**: Deleting a translatable entity, such as a layer, layer style, task or tree, deletes its translations, including those of the styles, parameters and nodes deleted with it. They stayed in `STM_TRANSLATION`. `1.3.1-orphan-translations` deletes the ones earlier deletes left behind.
 - **Translations**: Translating an entity outside a `?lang=` request no longer fails when a row of an entity with a longer name, such as `CartographyStyle` for `Cartography`, has the same id.
 - **Layer styles**: A style a tree node uses can no longer be moved to another layer or unlinked from its own. `PATCH /api/cartography-styles/{id}` with a new `cartography`, and `PUT` or `DELETE` on `/api/cartography-styles/{id}/cartography`, answer 422 and keep the style. A style no node uses still moves, but the link routes now refuse a name the new layer already has, as `PATCH` does ([#502](https://github.com/sitmun/sitmun/issues/502)).

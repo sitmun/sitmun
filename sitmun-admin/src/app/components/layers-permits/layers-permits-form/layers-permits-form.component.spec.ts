@@ -16,6 +16,7 @@ import {FormToolbarComponent} from '@app/components/shared/form-toolbar/form-too
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import {ExternalService, ResourceService} from '@app/core/hal';
 import {
+  CartographyGroupRoleService,
   CartographyGroupService,
   CartographyService,
   CodeList,
@@ -63,6 +64,7 @@ describe('LayersPermitsFormComponent', () => {
         provideHttpClientTesting(),
         provideErrorHandlerForTests(),
         CartographyGroupService,
+        CartographyGroupRoleService,
         RoleService,
         CartographyService,
         CodeListService,
@@ -175,10 +177,21 @@ describe('LayersPermitsFormComponent', () => {
 
   describe('Picker deduplication', () => {
     it('rolesTable excludes already-added roles from the picker', () => {
-      const relations = [{ id: 10 }, { id: 20 }] as any;
+      const relations = [{ roleId: 10 }, { roleId: 20 }] as any;
       const predicate = (component['rolesTable'] as any).targetIncludeFn(relations);
       expect(predicate({ id: 10 })).toBe(false);
       expect(predicate({ id: 30 })).toBe(true);
+    });
+  });
+
+  describe('Access column', () => {
+    it('has an Access column, and a picked role starts with read', () => {
+      const table = component['rolesTable'] as any;
+      const access = table.relationsColumnsDefs.find((c: any) => c.field === 'access');
+      expect(access).toBeDefined();
+      expect(access.editable).not.toBe(false);
+      const [link] = table.targetToRelationFn([{ id: 10, name: 'R', description: 'D' }]);
+      expect(link).toMatchObject({ roleId: 10, roleName: 'R', access: 'read' });
     });
   });
 

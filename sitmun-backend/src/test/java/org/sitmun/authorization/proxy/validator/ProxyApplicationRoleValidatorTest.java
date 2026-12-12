@@ -73,7 +73,12 @@ class ProxyApplicationRoleValidatorTest {
             territoryRepository,
             cartographyRepository,
             cartographyServiceParameterRepository,
-            roleRepository);
+            roleRepository,
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
     User user = userWithTerritoryRole();
     lenient().when(userRepository.findByUsername(USER)).thenReturn(Optional.of(user));

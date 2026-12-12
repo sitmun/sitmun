@@ -11,7 +11,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Format options stored as JSON in {@code PGI_OPTIONS}. */
+/**
+ * Format options and field settings stored as JSON in {@code PGI_OPTIONS}. An absent field setting
+ * is off: {@code show} and {@code edit} are stored only when true.
+ */
 @Getter
 @Setter
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -47,6 +50,12 @@ public class FeatureInfoFormatOptions {
    */
   private String preferredGeometryType;
 
+  /** Shown by the viewer when it queries or edits the layer. */
+  private Boolean show;
+
+  /** The user may change the field when editing. */
+  private Boolean edit;
+
   @JsonIgnore
   @Getter(AccessLevel.NONE)
   @Setter(AccessLevel.NONE)
@@ -72,6 +81,8 @@ public class FeatureInfoFormatOptions {
         && (geometryKind == null || geometryKind.isBlank())
         && !Boolean.TRUE.equals(layerGeometry)
         && (preferredGeometryType == null || preferredGeometryType.isBlank())
+        && !Boolean.TRUE.equals(show)
+        && !Boolean.TRUE.equals(edit)
         && additionalProperties.isEmpty();
   }
 

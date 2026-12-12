@@ -91,3 +91,78 @@
     color: #b71c1c;
   }
 }
+
+.ui-option-rows {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-option-rows-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8px;
+
+  th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.6);
+    padding: 4px 8px;
+  }
+
+  td {
+    padding: 6px 8px;
+    vertical-align: top;
+  }
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.ui-option-rows-handle {
+  width: 24px;
+
+  mat-icon {
+    cursor: grab;
+    color: rgba(0, 0, 0, 0.45);
+    margin-top: 16px;
+  }
+}
+
+.ui-option-rows-remove {
+  width: 40px;
+
+  button {
+    margin-top: 4px;
+  }
+}
+
+.cdk-drag-preview {
+  background: #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.ui-option-rows-add {
+  margin-bottom: 8px;
+}
+
+::ng-deep .ui-option-targets-panel {
+  min-width: 320px;
+}
+
+.ui-option-target-warned small {
+  display: block;
+  color: var(--mat-sys-error, #b3261e);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.ui-option-warning {
+  color: var(--mat-sys-error, #b3261e);
+}

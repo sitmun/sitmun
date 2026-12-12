@@ -8,6 +8,8 @@ const PRINT_MAP_UI_PATH = '/#/task-ui/20/taskUIForm';
 const STORED_ROWS_TASK_ID = 9040;
 // Seeded basic task on sitna.dataLoader, a UI control without a schema.
 const DATA_LOADER_TASK_ID = 5;
+// Overview Map: a seed UI control that still declares no options.
+const OVERVIEW_MAP_TASK_ID = 18;
 // Seeded basic task on sitna.scaleBar, a control whose only option is div.
 const SCALE_BAR_TASK_ID = 22;
 // Seeded basic tasks on sitna.layerCatalog (boolean enableSearch) and sitna.offlineMapMaker (number averageTileSize).
@@ -274,6 +276,128 @@ test.describe('Basic task options declared by the UI control', () => {
     await resetTask(request, WFS_EDIT_TASK_ID);
   });
 
+  test('WFS Edit names no layer: the viewer lists the loaded layers the user may edit', async ({ page }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(WFS_EDIT_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await page.getByRole('tab', { name: /^WFS Edit/ }).click();
+    await expect(page.getByTestId('ui-option-div')).toBeVisible({ timeout: 15_000 });
+    await shot(page, testInfo, 'wfs-edit-options');
+    await expect(page.locator('[data-testid^="ui-option-layer"]')).toHaveCount(0);
+  });
+
+  test('dataLoader suggestions are table rows: searched WMS service, group, drag to reorder', async ({ page, request }, testInfo) => {
+    const stamp = Date.now();
+    const create = async (name: string, type: string, isProxied = false) => {
+      const response = await request.post('/backend/api/services', {
+        headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
+        data: { name, type, serviceURL: `http://localhost/${type.toLowerCase()}`, isProxied, blocked: false },
+      });
+      expect(response.ok(), await response.text()).toBeTruthy();
+      return Number((response.headers().location ?? '').match(/\/services\/(\d+)/)?.[1]);
+    };
+    const wmsName = `E2E suggested WMS ${stamp}`;
+    const wfsName = `E2E not a WMS ${stamp}`;
+    const wmsId = await create(wmsName, 'WMS');
+    const wfsId = await create(wfsName, 'WFS');
+    const proxiedName = `E2E proxied WMS ${stamp}`;
+    const proxiedId = await create(proxiedName, 'WMS', true);
+    try {
+      await gotoFormRoute(page, basicTaskPath(DATA_LOADER_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Data Loader/ }).click();
+      await expect(page.getByTestId('ui-option-enableDragAndDrop')).toContainText('Yes (default)');
+      await shot(page, testInfo, 'data-loader-suggestions-before');
+
+      const add = page.getByTestId('ui-option-wmsSuggestions-add');
+      const name = (i: number) => page.getByTestId(`ui-option-wmsSuggestions-items-name-${i}`);
+      const service = (i: number) => page.getByTestId(`ui-option-wmsSuggestions-items-url-${i}`);
+      const group = (i: number) => page.getByTestId(`ui-option-wmsSuggestions-group-${i}`);
+      const warning = page.getByTestId('ui-option-wmsSuggestions-items-url-0-warning');
+      const panelClosed = () => expect(page.locator('.cdk-overlay-pane mat-option')).toHaveCount(0);
+
+      // Row 0: the search lists WMS services only, the proxied one apart and with a warning.
+      await add.click();
+      await service(0).fill(String(stamp));
+      await expect(page.getByRole('option', { name: wfsName })).toHaveCount(0);
+      await expect(page.getByRole('group', { name: 'Proxied or blocked: not sent to the viewer' }).getByRole('option'))
+        .toHaveText([`${proxiedName}Proxied`]);
+      // The search panel is an overlay outside the tab, so this one is a page screenshot.
+      await expect(page.locator('.ui-option-targets-panel')).toHaveCSS('opacity', '1');
+      await expect(service(0)).not.toHaveAttribute('aria-invalid', 'true');
+      const searchShot = testInfo.outputPath('data-loader-suggestions-search.png');
+      await page.screenshot({ path: searchShot });
+      await testInfo.attach('data-loader-suggestions-search', { path: searchShot, contentType: 'image/png' });
+      await page.getByRole('option', { name: proxiedName }).click();
+      await expect(warning).toContainText('proxied');
+      // Picking a service names an empty row after it.
+      await expect(name(0)).toHaveValue(proxiedName);
+      await panelClosed();
+      await shot(page, testInfo, 'data-loader-suggestions-proxied');
+
+      await service(0).fill(wmsName);
+      await page.getByRole('option', { name: wmsName }).click();
+      await expect(service(0)).toHaveValue(wmsName);
+      await expect(warning).toHaveCount(0);
+      await name(0).fill('Cadastre');
+      await group(0).fill('Intranet');
+
+      // Row 1 joins the group offered by the group search, then is dragged above row 0.
+      await add.click();
+      await service(1).fill(wmsName);
+      await page.getByRole('option', { name: wmsName }).click();
+      await name(1).fill('Topography');
+      await group(1).fill('Int');
+      await page.getByRole('option', { name: 'Intranet' }).click();
+      await expect(group(1)).toHaveValue('Intranet');
+      await panelClosed();
+      const handle = page.getByTestId('ui-option-wmsSuggestions-row-1').locator('[cdkDragHandle], .cdk-drag-handle').first();
+      const target = page.getByTestId('ui-option-wmsSuggestions-row-0');
+      const from = await handle.boundingBox();
+      const to = await target.boundingBox();
+      if (!from || !to) throw new Error('rows not laid out');
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 12 });
+      await page.mouse.up();
+      await expect(name(0)).toHaveValue('Topography');
+      await expect(name(1)).toHaveValue('Cadastre');
+      await shot(page, testInfo, 'data-loader-suggestions-after');
+
+      await saveUpdate(page, 'tasks', DATA_LOADER_TASK_ID);
+      expect(await storedRows(request, DATA_LOADER_TASK_ID)).toEqual([{
+        name: 'wmsSuggestions',
+        type: 'array',
+        value: JSON.stringify([{ group: 'Intranet', items: [
+          { name: 'Topography', url: { sitmunRef: 'service', id: wmsId } },
+          { name: 'Cadastre', url: { sitmunRef: 'service', id: wmsId } },
+        ] }]),
+      }]);
+
+      await page.reload();
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Data Loader/ }).click();
+      await expect(name(0)).toHaveValue('Topography');
+      await expect(group(1)).toHaveValue('Intranet');
+      await expect(service(1)).toHaveValue(wmsName);
+
+      // A WFS service is refused on save too.
+      const refused = await request.patch(`/backend/api/tasks/${DATA_LOADER_TASK_ID}`, {
+        headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/merge-patch+json' },
+        data: { properties: { parameters: [{
+          name: 'wmsSuggestions',
+          type: 'array',
+          value: JSON.stringify([{ items: [{ name: 'Not a WMS', url: { sitmunRef: 'service', id: wfsId } }] }]),
+        }] } },
+      });
+      expect(refused.status()).toBe(400);
+    } finally {
+      await resetTask(request, DATA_LOADER_TASK_ID);
+      await request.delete(`/backend/api/services/${wmsId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
+      await request.delete(`/backend/api/services/${wfsId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
+      await request.delete(`/backend/api/services/${proxiedId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
+    }
+  });
+
   test('feature info offers sharing, highlights and elevation', async ({ page, request }, testInfo) => {
     await gotoFormRoute(page, basicTaskPath(FEATURE_INFO_TASK_ID), 'name');
     await waitForFormReady(page, 'name');
@@ -321,7 +445,7 @@ test.describe('Basic task options declared by the UI control', () => {
   });
 
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {
-    await gotoFormRoute(page, basicTaskPath(DATA_LOADER_TASK_ID), 'name');
+    await gotoFormRoute(page, basicTaskPath(OVERVIEW_MAP_TASK_ID), 'name');
     await waitForFormReady(page, 'name');
     await expect(page.getByRole('tab', { name: /^Parameters/ })).toBeVisible();
     await expect(page.getByTestId('ui-options-form')).toHaveCount(0);

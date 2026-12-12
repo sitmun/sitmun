@@ -17,7 +17,41 @@ export type OptionField =
   | { kind: 'enum'; name: string; option: OptionSchema; key: string; values: unknown[] }
   | { kind: 'choice'; name: string; option: OptionSchema; key: string; choices: Choice[] }
   | { kind: 'group'; name: string; option: OptionSchema; key: string; fields: OptionField[] }
+  /**
+   * An array of groups edited as one table of rows (`x-sitmun-editor` kind `groupedRows`): each
+   * row holds the `columns` of one item and its group's `groupBy` text. Rows with the same group
+   * text are stored in one group, in the order the group first appears; empty stores no row.
+   */
+  | { kind: 'rows'; name: string; option: OptionSchema; key: string; groupBy: GroupByField; rows: string; columns: ItemField[] }
   | { kind: 'raw'; name: string; option: OptionSchema; key: string; rowType: string };
+
+/**
+ * A column of a `rows` field: a property of the items it holds. `required`: the item schema
+ * requires it. A `ref` names one record of a SITMUN reference kind, such as a service.
+ */
+export type ItemField =
+  | { kind: 'text'; name: string; option: OptionSchema; key: string; required: boolean }
+  | { kind: 'ref'; name: string; option: OptionSchema; key: string; required: boolean; ref: string };
+
+/** The optional text that names a group of rows, such as dataLoader's `group`. */
+export interface GroupByField {
+  name: string;
+  option: OptionSchema;
+  key: string;
+}
+
+/** Editor state of one row of a `rows` field: its columns and its group text, by property name. */
+export type RowState = Record<string, string | number | null>;
+
+/** The editor a schema declares for an option with `x-sitmun-editor`. */
+interface EditorDeclaration {
+  kind: 'groupedRows';
+  groupBy: string;
+  rows: string;
+}
+
+/** Editor state of one item: text or a record id, by property name. */
+export type ItemState = Record<string, string | number | null>;
 
 /** One branch of a oneOf option; 'default' stores no row. */
 export type Choice =
@@ -187,6 +221,13 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
       .map(([sub, subOption]) => fieldFor(sub, subOption, schema, `${key}-${sub}`));
     return { kind: 'group', name, option, key, fields };
   }
+  const editor = option['x-sitmun-editor'] as EditorDeclaration | undefined;
+  if (editor?.kind === 'groupedRows') {
+    const rows = groupedRowsField(name, option, schema, key, editor);
+    if (rows) {
+      return rows;
+    }
+  }
   if (option.type === 'string') {
     return { kind: 'text', name, option, key };
   }
@@ -197,6 +238,141 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
     return { kind: 'number', name, option, key };
   }
   return { kind: 'raw', name, option, key, rowType: option['x-sitmun-types']?.[0] ?? 'string' };
+}
+
+/** The subschema a local `$ref` names, or the schema itself. */
+function resolveRef(option: OptionSchema | undefined, schema: UiOptionsSchema): OptionSchema | undefined {
+  return option?.$ref ? schema.$defs?.[option.$ref.replace('#/$defs/', '')] : option;
+}
+
+/**
+ * Columns for the objects a `rows` field holds, or null when a property has a shape the table
+ * cannot show; the option then falls back to its raw text.
+ */
+function itemFields(object: OptionSchema | undefined, schema: UiOptionsSchema, key: string): ItemField[] | null {
+  if (object?.type !== 'object' || !object.properties) {
+    return null;
+  }
+  const required = (object['required'] as string[] | undefined) ?? [];
+  const fields: ItemField[] = [];
+  for (const [name, property] of Object.entries(object.properties)) {
+    const target = resolveRef(property, schema);
+    const subKey = `${key}-${name}`;
+    const isRequired = required.includes(name);
+    const ref = (target?.properties?.['sitmunRef']?.enum as string[] | undefined)?.[0];
+    if (ref && target?.properties?.['id']) {
+      fields.push({ kind: 'ref', name, option: property, key: subKey, required: isRequired, ref });
+    } else if (target?.type === 'string') {
+      fields.push({ kind: 'text', name, option: target, key: subKey, required: isRequired });
+    } else {
+      return null;
+    }
+  }
+  return fields;
+}
+
+/**
+ * The `rows` field a `groupedRows` declaration names, or null when the groups or their rows have a
+ * shape the table cannot show; the option then falls back to the list editor.
+ */
+function groupedRowsField(
+  name: string, option: OptionSchema, schema: UiOptionsSchema, key: string, editor: EditorDeclaration
+): OptionField | null {
+  const group = resolveRef(option['items'] as OptionSchema | undefined, schema);
+  const groupBy = resolveRef(group?.properties?.[editor.groupBy], schema);
+  const rows = resolveRef(group?.properties?.[editor.rows], schema);
+  if (group?.type !== 'object' || groupBy?.type !== 'string' || rows?.type !== 'array') {
+    return null;
+  }
+  const columns = itemFields(resolveRef(rows['items'] as OptionSchema | undefined, schema), schema, `${key}-${editor.rows}`);
+  if (!columns || columns.some((c) => c.name === editor.groupBy)) {
+    return null;
+  }
+  return {
+    kind: 'rows', name, option, key, rows: editor.rows, columns,
+    groupBy: { name: editor.groupBy, option: groupBy, key: `${key}-${editor.groupBy}` }
+  };
+}
+
+/** Rows of stored groups, in order, or undefined when a group does not fit the table. */
+function rowsState(field: Extract<OptionField, { kind: 'rows' }>, value: unknown): RowState[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: RowState[] = [];
+  for (const group of value) {
+    if (!group || typeof group !== 'object' || Array.isArray(group)) return undefined;
+    const object = group as Record<string, unknown>;
+    if (!Object.keys(object).every((k) => k === field.groupBy.name || k === field.rows)) return undefined;
+    const text = object[field.groupBy.name];
+    if (text !== undefined && typeof text !== 'string') return undefined;
+    const items = listState(field.columns, object[field.rows] ?? []);
+    if (!items) return undefined;
+    for (const item of items) {
+      out.push({ ...(item as RowState), [field.groupBy.name]: (text as string | undefined) ?? '' });
+    }
+  }
+  return out;
+}
+
+/**
+ * The groups the rows store: rows with the same group text in one group, groups in the order they
+ * first appear; a group with empty text stores no group name.
+ */
+function rowsValue(field: Extract<OptionField, { kind: 'rows' }>, rows: RowState[]): Record<string, unknown>[] {
+  const groups = new Map<string, ItemState[]>();
+  for (const row of rows) {
+    const text = String(row[field.groupBy.name] ?? '');
+    const item: ItemState = { ...row };
+    delete item[field.groupBy.name];
+    groups.set(text, [...(groups.get(text) ?? []), item]);
+  }
+  return [...groups.entries()].map(([text, items]) => ({
+    ...(text === '' ? {} : { [field.groupBy.name]: text }),
+    [field.rows]: listValue(field.columns, items)
+  }));
+}
+
+/** Editor state of stored items, or undefined when an item does not fit the columns. */
+function listState(fields: ItemField[], value: unknown): ItemState[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items: ItemState[] = [];
+  for (const element of value) {
+    if (!element || typeof element !== 'object' || Array.isArray(element)) return undefined;
+    const object = element as Record<string, unknown>;
+    if (!Object.keys(object).every((name) => fields.some((f) => f.name === name))) return undefined;
+    const item: ItemState = {};
+    for (const field of fields) {
+      const sub = object[field.name];
+      if (field.kind === 'text') {
+        if (sub !== undefined && typeof sub !== 'string') return undefined;
+        item[field.name] = (sub as string | undefined) ?? '';
+      } else {
+        const ref = sub as { sitmunRef?: unknown; id?: unknown } | undefined;
+        if (sub !== undefined && (ref?.sitmunRef !== field.ref || typeof ref.id !== 'number')) return undefined;
+        item[field.name] = (ref?.id as number | undefined) ?? null;
+      }
+    }
+    items.push(item);
+  }
+  return items;
+}
+
+/**
+ * The array the items store: each with its set properties, a record id as its SITMUN reference.
+ * Unset properties are left out, so the check reports the ones the schema requires.
+ */
+function listValue(fields: ItemField[], items: ItemState[]): Record<string, unknown>[] {
+  return items.map((item) => {
+    const out: Record<string, unknown> = {};
+    for (const field of fields) {
+      const sub = item[field.name];
+      if (field.kind === 'text' && typeof sub === 'string' && sub !== '') {
+        out[field.name] = sub;
+      } else if (field.kind === 'ref' && typeof sub === 'number') {
+        out[field.name] = { sitmunRef: field.ref, id: sub };
+      }
+    }
+    return out;
+  });
 }
 
 /** The editor state for a stored row, or undefined when the field cannot show it. */
@@ -212,6 +388,8 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       return typeof value === 'number' ? row.value : undefined;
     case 'raw':
       return row.value ?? '';
+    case 'rows':
+      return rowsState(field, value);
     case 'choice': {
       if (row.type === ROW_TYPE_SITMUN) {
         const ref = (value as { sitmunRef?: string }).sitmunRef;
@@ -270,6 +448,10 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
       return typeof state === 'string' && state.trim() !== '' ? { name, type: 'number', value: state.trim() } : null;
     case 'raw':
       return typeof state === 'string' && state !== '' ? { name, type: field.rowType, value: state } : null;
+    case 'rows':
+      return Array.isArray(state) && state.length
+        ? { name, type: 'array', value: JSON.stringify(rowsValue(field, state as RowState[])) }
+        : null;
     case 'choice': {
       const current = state as ChoiceState | undefined;
       const choice = field.choices.find((c) => c.key === current?.choice);

@@ -6,7 +6,11 @@ import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
-import { WFSQueryControlHandler } from './wfs-query-control.handler';
+import {
+  queryAttributes,
+  resultRows,
+  WFSQueryControlHandler
+} from './wfs-query-control.handler';
 
 describe('WFSQueryControlHandler', () => {
   let handler: WFSQueryControlHandler;
@@ -274,5 +278,31 @@ describe('WFSQueryControlHandler', () => {
       expect(config?.['styles']).toBeDefined();
       expect(config?.['highlightStyles']).toBeDefined();
     });
+  });
+});
+
+describe('WFS Query field settings', () => {
+  const fields = [
+    { name: 'place', label: 'Place label', show: true },
+    { name: 'code', label: 'Code label', show: true },
+    { name: 'secret', label: 'Secret label' }
+  ];
+
+  it('offers the geometry and the shown fields in profile order', () => {
+    const attributes = {
+      code: { type: 'string' },
+      secret: { type: 'string' },
+      geom: { type: 'gml:PointPropertyType', isGeometry: true },
+      'app:place': { type: 'string' }
+    };
+    expect(Object.keys(queryAttributes(attributes, fields)!)).toEqual(['geom', 'app:place', 'code']);
+    expect(queryAttributes(attributes, [])).toBeUndefined();
+  });
+
+  it('shows only shown fields, named by their labels, after the headings', () => {
+    expect(
+      resultRows([{ secret: 's', code: 'c', h3_Service: 'S', 'app:place': 'p', h4_Layer: 'L' }], fields)
+    ).toEqual([{ h3_Service: 'S', h4_Layer: 'L', 'Place label': 'p', 'Code label': 'c' }]);
+    expect(resultRows([{ code: 'c' }], undefined)).toBeUndefined();
   });
 });

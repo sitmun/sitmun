@@ -18,11 +18,12 @@ public class FeatureInfoFormatOptionsConverter
 
   @Override
   public String convertToDatabaseColumn(FeatureInfoFormatOptions attribute) {
-    if (attribute == null || attribute.isEmpty()) {
+    FeatureInfoFormatOptions stored = attribute == null ? null : stored(attribute);
+    if (stored == null || stored.isEmpty()) {
       return null;
     }
     try {
-      return objectMapper.writeValueAsString(stored(attribute));
+      return objectMapper.writeValueAsString(stored);
     } catch (final JacksonException e) {
       LOGGER.error("JSON writing error", e);
     }
@@ -68,6 +69,8 @@ public class FeatureInfoFormatOptionsConverter
     if (source.getPreferredGeometryType() != null && !source.getPreferredGeometryType().isBlank()) {
       copy.setPreferredGeometryType(source.getPreferredGeometryType());
     }
+    copy.setShow(Boolean.TRUE.equals(source.getShow()) ? true : null);
+    copy.setEdit(Boolean.TRUE.equals(source.getEdit()) ? true : null);
     source.additionalProperties().forEach(copy::putAdditionalProperty);
     return copy;
   }

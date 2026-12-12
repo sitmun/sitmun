@@ -15,6 +15,10 @@ export class FeatureInfoFormatOptions {
   public layerGeometry?: boolean | null;
   /** Preferred geometry id when geometryKind is generic Geometry. */
   public preferredGeometryType?: string | null;
+  /** Shown when the viewer queries or edits the layer. */
+  public show?: boolean | null;
+  /** The user may change the field when editing. */
+  public edit?: boolean | null;
   [key: string]: unknown;
 }
 
@@ -35,6 +39,8 @@ export function withEditableFormatOptions<T extends CartographyParameter>(row: T
   row.dateStyle = typeof options.dateStyle === 'string' && options.dateStyle ? options.dateStyle : null;
   row.maxWidth = imageLimit(options.maxWidth);
   row.maxHeight = imageLimit(options.maxHeight);
+  row.show = options.show === true;
+  row.edit = options.edit === true;
   return row;
 }
 
@@ -70,6 +76,13 @@ export function persistedCartographyParameter<T extends CartographyParameter>(ro
   } else {
     options.maxHeight = maxHeight;
   }
+  for (const flag of ['show', 'edit'] as const) {
+    if (row[flag] === true) {
+      options[flag] = true;
+    } else {
+      delete options[flag];
+    }
+  }
   const copy = Object.assign(new CartographyParameter(), row) as T;
   copy.options = Object.keys(options).length ? options : null;
   delete copy.fractionDigits;
@@ -77,6 +90,8 @@ export function persistedCartographyParameter<T extends CartographyParameter>(ro
   delete copy.dateStyle;
   delete copy.maxWidth;
   delete copy.maxHeight;
+  delete copy.show;
+  delete copy.edit;
   return copy;
 }
 
@@ -116,6 +131,10 @@ export class CartographyParameter extends Resource {
 
   /** maximum image height in pixels for I. Grid field; persisted inside options.*/
   public maxHeight: number | null;
+
+  /** Field settings. Grid fields; persisted inside options.*/
+  public show?: boolean;
+  public edit?: boolean;
 
   /** cartography*/
   public cartography: Cartography;

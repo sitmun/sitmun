@@ -8,7 +8,7 @@ const backend = resolve(__dirname, '../../../../../../sitmun-backend/src');
 const read = (path: string) => JSON.parse(readFileSync(`${backend}/${path}`, 'utf8'));
 const schema: UiOptionsSchema = read('main/resources/task-ui/sitna.printMap.schema.json');
 type Case = { reason: string; valid: boolean; invalid?: string[]; rows: unknown[] };
-const controls = ['sitna.printMap', 'sitna.layerCatalog', 'sitna.offlineMapMaker', 'sitna.measure', 'sitna.WFSEdit', 'sitna.multiFeatureInfo'];
+const controls = ['sitna.printMap', 'sitna.layerCatalog', 'sitna.offlineMapMaker', 'sitna.measure', 'sitna.WFSEdit', 'sitna.dataLoader', 'sitna.multiFeatureInfo'];
 const cases = controls.flatMap((control) => {
   const controlSchema: UiOptionsSchema = read(`main/resources/task-ui/${control}.schema.json`);
   return (read(`test/resources/task-ui/${control}.cases.json`) as Case[])

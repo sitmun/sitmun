@@ -165,6 +165,124 @@
             }
           </fieldset>
         }
+        @case ('rows') {
+          @if (field.kind === 'rows') {
+            <fieldset class="ui-option-rows" [attr.data-testid]="'ui-option-' + field.key">
+              <legend>{{ label(field) | translate }}</legend>
+              @if (field.option.description) {
+                <p class="ui-options-hint"><span>{{ field.option.description | translate }}</span></p>
+              }
+              @let rows = rowsArray(field);
+              @if (rows.length) {
+                <table class="ui-option-rows-table">
+                  <thead>
+                    <tr>
+                      <th class="ui-option-rows-handle"></th>
+                      @for (column of field.columns; track column.name) {
+                        <th>{{ label(column) | translate }}</th>
+                      }
+                      <th>{{ label(field.groupBy) | translate }}</th>
+                      <th class="ui-option-rows-remove"></th>
+                    </tr>
+                  </thead>
+                  <tbody cdkDropList (cdkDropListDropped)="moveRow(field, $event)">
+                    @for (row of rows.controls; track row; let i = $index) {
+                      <tr cdkDrag cdkDragLockAxis="y" [formGroup]="row" [attr.data-testid]="'ui-option-' + field.key + '-row-' + i">
+                        <td class="ui-option-rows-handle">
+                          <mat-icon cdkDragHandle [attr.aria-label]="label(field) + '.move' | translate">drag_indicator</mat-icon>
+                        </td>
+                        @for (column of field.columns; track column.name) {
+                          <td>
+                            @switch (column.kind) {
+                              @case ('text') {
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                  <input matInput [formControlName]="column.name" [errorStateMatcher]="matcher"
+                                    [attr.aria-label]="label(column) | translate"
+                                    [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
+                                  @if (row.get(column.name)?.hasError('required')) {
+                                    <mat-error>{{ 'common.error.required' | translate }}</mat-error>
+                                  } @else if (row.get(column.name)?.invalid) {
+                                    <mat-error>{{ errorText(column.option) }}</mat-error>
+                                  }
+                                </mat-form-field>
+                              }
+                              @case ('ref') {
+                                @if (column.kind === 'ref') {
+                                  @let found = searchTargets(column.ref, row.get(column.name)?.value);
+                                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <input matInput [formControlName]="column.name" [matAutocomplete]="targetsPanel" [errorStateMatcher]="searchMatcher"
+                                      [placeholder]="label(column) + '.search' | translate"
+                                      [attr.aria-label]="label(column) | translate"
+                                      [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
+                                    <mat-autocomplete #targetsPanel="matAutocomplete" panelWidth="auto" class="ui-option-targets-panel" [displayWith]="displayTarget(column.ref)"
+                                      (optionSelected)="picked(field, row, $event, column.ref)">
+                                      @if (found.sent.length) {
+                                        <mat-optgroup [label]="label(column) + '.sent' | translate">
+                                          @for (target of found.sent; track target.id) {
+                                            <mat-option [value]="target.id">{{ target.name }}</mat-option>
+                                          }
+                                        </mat-optgroup>
+                                      }
+                                      @if (found.notSent.length) {
+                                        <mat-optgroup [label]="label(column) + '.notSent' | translate">
+                                          @for (target of found.notSent; track target.id) {
+                                            <mat-option [value]="target.id" class="ui-option-target-warned">
+                                              {{ target.name }}<small>{{ target.warning + '.short' | translate }}</small>
+                                            </mat-option>
+                                          }
+                                        </mat-optgroup>
+                                      }
+                                      @if (targets[column.ref] && !targets[column.ref].length) {
+                                        <mat-option disabled>{{ label(column) + '.empty' | translate }}</mat-option>
+                                      }
+                                    </mat-autocomplete>
+                                    @if (targetWarning(column.ref, row.get(column.name)?.value); as warning) {
+                                      <mat-hint class="ui-option-warning" [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-warning'">{{ warning | translate }}</mat-hint>
+                                    }
+                                    @if (row.get(column.name)?.hasError('required')) {
+                                      <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ label(column) + '.required' | translate }}</mat-error>
+                                    }
+                                  </mat-form-field>
+                                }
+                              }
+                            }
+                          </td>
+                        }
+                        <td>
+                          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                            <input matInput [formControlName]="field.groupBy.name" [matAutocomplete]="groupsPanel" [errorStateMatcher]="matcher"
+                              [placeholder]="label(field.groupBy) + '.none' | translate"
+                              [attr.aria-label]="label(field.groupBy) | translate"
+                              [attr.data-testid]="'ui-option-' + field.groupBy.key + '-' + i" />
+                            <mat-autocomplete #groupsPanel="matAutocomplete">
+                              @for (group of groupNames(field, row.get(field.groupBy.name)?.value); track group) {
+                                <mat-option [value]="group">{{ group }}</mat-option>
+                              }
+                            </mat-autocomplete>
+                            @if (row.get(field.groupBy.name)?.invalid) {
+                              <mat-error>{{ errorText(field.groupBy.option) }}</mat-error>
+                            }
+                          </mat-form-field>
+                        </td>
+                        <td class="ui-option-rows-remove">
+                          <button mat-icon-button type="button" (click)="removeRow(field, i)"
+                            [attr.aria-label]="label(field) + '.remove' | translate"
+                            [attr.data-testid]="'ui-option-' + field.key + '-remove-' + i">
+                            <mat-icon>delete</mat-icon>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              <button mat-stroked-button type="button" class="ui-option-rows-add" (click)="addRow(field)"
+                [attr.data-testid]="'ui-option-' + field.key + '-add'">
+                <mat-icon>add</mat-icon>{{ label(field) + '.add' | translate }}
+              </button>
+            </fieldset>
+          }
+        }
         @default {
           <!-- text: a string option; number: its text; raw: stored text of a type with no field of its own -->
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
@@ -185,3 +303,5 @@
     </section>
   }
 </div>
+
+<!-- The items of a list field, one card each; a nested list renders with this same template. -->
