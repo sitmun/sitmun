@@ -39,8 +39,9 @@ On the layer path of a layer with rules, the proxy returns only the readable fie
 | GetPropertyValue | allowed only for a readable `valueReference`, with the same checks on filters and sort |
 | Other WFS operations (`LockFeature`, `GetFeatureWithLock`…) | refused |
 | GetFeatureInfo | `INFO_FORMAT` (WMTS: `INFOFORMAT`) must be JSON or GML. The middleware keeps the readable properties and the geometry of each feature; a body that is not a GeoJSON or GML feature collection, or an exception report, becomes a 502 |
+| DescribeFeatureType | the middleware keeps only the properties with `show` or `edit` and the geometry properties; a body that is not an XML Schema, or an exception report, becomes a 502 |
 | Any request | `CQL_FILTER` is refused; `FILTER` may name only readable fields |
 | Update, Delete | must pick features by id (`ResourceId`, `FeatureId`, `GmlObjectId`); a filter on a field's value is refused |
-| Service path | GetFeature, GetFeatureInfo and other WFS reads naming a layer with rules are refused: only the layer path applies the rules |
+| Service path | GetFeature, GetFeatureInfo, DescribeFeatureType and other WFS reads naming a layer with rules are refused: only the layer path applies the rules |
 
-Not covered here: DescribeFeatureType still lists every field name, and GetMap styles are served as the upstream defines them. A service that is reachable without the proxy bypasses all of this. Sources: `FieldReads`, `TransactionFieldPolicy.readable`, `OgcLayerAccess.readsFields`, `ProxyConfigurationService.readableFields`, `FeatureInfoFieldsResponseDecorator`.
+Not covered here: GetMap styles are served as the upstream defines them. A service that is reachable without the proxy bypasses all of this. Sources: `FieldReads`, `TransactionFieldPolicy.readable`, `TransactionFieldPolicy.describable`, `OgcLayerAccess.exposesFields`, `ProxyConfigurationService.readableFields`, `FeatureInfoFieldsResponseDecorator`, `FeatureTypeFieldsResponseDecorator`.

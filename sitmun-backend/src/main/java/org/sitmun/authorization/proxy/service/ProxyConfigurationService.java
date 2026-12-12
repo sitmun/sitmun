@@ -220,6 +220,9 @@ public class ProxyConfigurationService {
     if (operation == OgcRequestNames.Operation.GET_FEATURE_INFO) {
       readable.ifPresent(ogcPayload::setFields);
     }
+    if (operation == OgcRequestNames.Operation.DESCRIBE_FEATURE_TYPE) {
+      describableFields(service, configProxyRequestDto).ifPresent(ogcPayload::setSchemaFields);
+    }
     log.debug(
         "OGC/WMS proxy payload: uri={} method={} security={}",
         resolvedUrl,
@@ -268,6 +271,20 @@ public class ProxyConfigurationService {
         .flatMap(
             cartography ->
                 transactionFieldPolicy.readable(cartography, FieldReads.needsSchema(operation)));
+  }
+
+  /** The fields a DescribeFeatureType of the requested cartography may list. */
+  private Optional<List<String>> describableFields(Service service, ConfigProxyRequestDto request) {
+    if (request.getCartographyId() == null) {
+      return Optional.empty();
+    }
+    return cartographyRepository
+        .findById(request.getCartographyId())
+        .filter(
+            cartography ->
+                cartography.getService() != null
+                    && service.getId().equals(cartography.getService().getId()))
+        .flatMap(transactionFieldPolicy::describable);
   }
 
   private List<NamedParameter> layerParameters(

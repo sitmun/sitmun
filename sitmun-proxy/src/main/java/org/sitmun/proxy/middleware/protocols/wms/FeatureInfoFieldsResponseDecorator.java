@@ -159,7 +159,7 @@ public class FeatureInfoFieldsResponseDecorator implements ResponseDecorator {
     return result;
   }
 
-  private static Document parse(String body) throws Exception {
+  static Document parse(String body) throws Exception {
     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
     factory.setNamespaceAware(true);
     factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
@@ -169,7 +169,7 @@ public class FeatureInfoFieldsResponseDecorator implements ResponseDecorator {
     return factory.newDocumentBuilder().parse(new InputSource(new StringReader(body)));
   }
 
-  private static String write(Document document) throws Exception {
+  static String write(Document document) throws Exception {
     TransformerFactory factory = TransformerFactory.newInstance();
     factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
     factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **GetFeatureInfo**: On a layer with field rules, the response keeps only the fields the backend lists and the geometry. A body that is not a GeoJSON or GML feature collection, or an exception report, becomes a 502.
+- **DescribeFeatureType**: On a layer with field rules, the schema keeps only the properties the backend lists and the geometry. A body that is not an XML Schema, or an exception report, becomes a 502.
 
 ### Fixed
 

@@ -46,8 +46,13 @@ public final class OgcLayerAccess {
     if (failClosed(view) && involved.stream().anyMatch(CartographyGrant::hasParameters)) {
       return false;
     }
-    return !readsFields(view.operation())
+    return !exposesFields(view.operation())
         || involved.stream().noneMatch(CartographyGrant::hasFieldRules);
+  }
+
+  /** Operations that name fields: those returning their values and DescribeFeatureType. */
+  public static boolean exposesFields(Operation operation) {
+    return readsFields(operation) || operation == Operation.DESCRIBE_FEATURE_TYPE;
   }
 
   /** Operations that return field values; see {@link FieldReads}. */

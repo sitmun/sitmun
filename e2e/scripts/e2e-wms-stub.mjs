@@ -194,12 +194,15 @@ const INSPIRE_SCHEMA_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </schema>
 `;
 
-/** DescribeFeatureType of the /wfs-t feature type, which WFS Edit reads to open an edit session. `code` is required. */
+/**
+ * DescribeFeatureType of the /wfs-t feature type, which WFS Edit reads to open an edit session. `code` is required;
+ * `note` has no value in any feature.
+ */
 const WFS_T_SCHEMA_XML = INSPIRE_SCHEMA_XML.replaceAll(INSPIRE_TYPE_NAME, WFS_TYPE_NAME)
   .replaceAll('http://e2e.sitmun/inspire', 'http://e2e.sitmun/wfs')
   .replace(
     '<element name="place" type="string"/>',
-    '<element name="place" type="string" minOccurs="0"/>\n          <element name="secret" type="string" minOccurs="0" nillable="true"/>',
+    '<element name="place" type="string" minOccurs="0"/>\n          <element name="secret" type="string" minOccurs="0" nillable="true"/>\n          <element name="note" type="string" minOccurs="0"/>',
   );
 
 const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>

@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -62,6 +63,23 @@ public class TransactionFieldPolicy {
    * DescribeFeatureType, when it can be read.
    */
   public Optional<List<String>> readable(Cartography cartography, boolean schema) {
+    return fields(cartography, schema, options -> Boolean.TRUE.equals(options.getShow()));
+  }
+
+  /**
+   * The fields a DescribeFeatureType may list, in the layer's order: those with {@code show} or
+   * {@code edit}, then the geometry. Empty when the layer has no rules.
+   */
+  public Optional<List<String>> describable(Cartography cartography) {
+    return fields(
+        cartography,
+        true,
+        options ->
+            Boolean.TRUE.equals(options.getShow()) || Boolean.TRUE.equals(options.getEdit()));
+  }
+
+  private Optional<List<String>> fields(
+      Cartography cartography, boolean schema, Predicate<FeatureInfoFormatOptions> listed) {
     List<CartographyParameter> rows = infoRows(cartography);
     if (rows.isEmpty()) {
       return Optional.empty();
@@ -74,7 +92,7 @@ public class TransactionFieldPolicy {
     rows.stream()
         .filter(
             row ->
-                (row.getOptions() != null && Boolean.TRUE.equals(row.getOptions().getShow()))
+                (row.getOptions() != null && listed.test(row.getOptions()))
                     || field(row, geometries.contains(row.getName())).geometry())
         .map(CartographyParameter::getName)
         .forEach(names::add);

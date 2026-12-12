@@ -12,7 +12,8 @@ import { ADMIN, ADMIN_JSON, API, create, publish, removeAccess, setAccess, viewe
  * - codimuni: show, edit
  * - nommuni: show, read only
  * - nomcomar: hidden
- * aream5000 is not listed. Each WFS version sends an insert, an update and a delete through the proxy.
+ * aream5000 is not listed. Each WFS version describes the feature type and sends an insert, an update and a delete
+ * through the proxy.
  */
 const GEOSERVER = process.env.SITMUN_E2E_GEOSERVER_URL;
 const TYPE_NAME = 'cat:municipis';
@@ -110,6 +111,33 @@ test.describe('Layer field settings on GeoServer', () => {
   });
 
   for (const wfs of VERSIONS) {
+    test(`WFS ${wfs.version}: DescribeFeatureType lists only the shown or editable fields and the geometry`, async ({ playwright }) => {
+      const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+      try {
+        const token = await viewerSession(viewer);
+        const response = await viewer.get(
+          `/middleware/proxy/${APP_ID}/${TERRITORY_ID}/WFS/${layer!.service}/${layer!.cartography}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            params: {
+              SERVICE: 'WFS',
+              VERSION: wfs.version,
+              REQUEST: 'DescribeFeatureType',
+              [wfs.version.startsWith('2.') ? 'TYPENAMES' : 'TYPENAME']: TYPE_NAME,
+            },
+          },
+        );
+        const schema = await response.text();
+        expect(response.status(), schema).toBe(200);
+        const names = [...schema.matchAll(/<(?:\w+:)?element\b[^>]*>/g)].map((m) => /name="(\w+)"/.exec(m[0])?.[1]);
+        expect(names).toEqual(expect.arrayContaining(['municipis', 'codimuni', 'nommuni', 'geom']));
+        expect(names).not.toContain('nomcomar');
+        expect(names).not.toContain('aream5000');
+      } finally {
+        await viewer.dispose();
+      }
+    });
+
     test(`WFS ${wfs.version}: the proxy passes allowed changes and refuses the rest`, async ({ playwright }) => {
       const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
       try {

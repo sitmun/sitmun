@@ -179,7 +179,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
                 userRoles, request.getTerId())
             : Set.of();
     boolean fieldRulesApply =
-        request.getCartographyId() == null && OgcLayerAccess.readsFields(names.operation());
+        request.getCartographyId() == null && OgcLayerAccess.exposesFields(names.operation());
     List<CartographyGrant> grants =
         serviceCartographies.stream()
             .map(cartography -> grant(cartography, writable, fieldRulesApply))

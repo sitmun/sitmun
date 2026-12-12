@@ -29,6 +29,12 @@ public class WmsPayloadDto extends PayloadDto implements HttpContext {
    */
   private List<String> fields;
 
+  /**
+   * The fields a DescribeFeatureType response may list, besides the geometry; null when the layer
+   * has no field rules. See {@link FeatureTypeFieldsResponseDecorator}.
+   */
+  private List<String> schemaFields;
+
   @Builder
   public WmsPayloadDto(
       List<String> vary,
