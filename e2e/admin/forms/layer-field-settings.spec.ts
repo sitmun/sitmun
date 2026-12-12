@@ -57,7 +57,7 @@ async function shot(target: Locator | Page, testInfo: TestInfo, name: string): P
 test.describe('Layer field settings', () => {
   test.use({ viewport: { width: 1800, height: 900 } });
 
-  test('the Feature information table edits show and edit per field', async ({
+  test('the Feature information table edits show and edit per field; edit implies show', async ({
     page,
     request,
     createdResources,
@@ -81,8 +81,9 @@ test.describe('Layer field settings', () => {
       service: `${API}/services/${service}`,
     });
     createdResources.push({ collection: 'cartographies', id: layer });
-    await field(request, layer, 'code', 1, { show: true, edit: true });
+    const code = await field(request, layer, 'code', 1, { show: true, edit: true });
     const place = await field(request, layer, 'place', 2, { show: true });
+    const secret = await field(request, layer, 'secret', 3, null);
 
     await page.goto(`/#/layers/${layer}/layersForm`);
     await waitForFormReady(page, 'name');
@@ -114,16 +115,24 @@ test.describe('Layer field settings', () => {
     // The notes say what the proxy does with each option.
     await expect(panel.locator('.sitmun-field-settings-note li')).toHaveText([
       /^Show: .*the proxy removes the field from every GetFeature and GetFeatureInfo answer/,
-      /^Edit: .*Edit without Show lets users write a value they cannot read back\.$/,
+      /^Edit: .*Ticking Edit ticks Show; unticking Show unticks Edit\.$/,
       /^The geometry is always returned\. A field not listed is never returned/,
     ]);
     await shot(panel.locator('.sitmun-field-settings-note'), testInfo, 'layer-field-settings-notes');
 
-    await row('place').locator('[col-id="edit"] input[type="checkbox"]').check();
+    const flag = (name: string, option: 'show' | 'edit') => row(name).locator(`[col-id="${option}"] input[type="checkbox"]`);
+    await flag('place', 'edit').check();
+    // Edit implies Show: a field the user may change is one the user can read.
+    await flag('secret', 'edit').check();
+    await expect(flag('secret', 'show')).toBeChecked();
+    await flag('code', 'show').uncheck();
+    await expect(flag('code', 'edit')).not.toBeChecked();
     await shot(panel, testInfo, 'layer-field-settings-after');
     await page.getByTestId('form-save').click();
     await expect
       .poll(async () => storedOptions(request, place), { timeout: 15_000 })
       .toEqual({ show: true, edit: true });
+    expect(await storedOptions(request, secret)).toEqual({ show: true, edit: true });
+    expect(await storedOptions(request, code)).toEqual({});
   });
 });

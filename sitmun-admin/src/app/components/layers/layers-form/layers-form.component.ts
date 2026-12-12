@@ -13,7 +13,7 @@ import {
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, Router} from '@angular/router';
 
-import {ColDef} from "@ag-grid-community/core";
+import {CellValueChangedEvent, ColDef} from "@ag-grid-community/core";
 import {TranslateService} from '@ngx-translate/core';
 import { firstValueFrom, of, Subscription} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -1732,13 +1732,25 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     grid.gridModified.emit(true);
   }
 
+  /** Edit implies Show: ticking Edit ticks Show, unticking Show unticks Edit. */
   private fieldFlagColumn(field: 'show' | 'edit', header: string): ColDef {
     return {
       ...this.utils.getBooleanColumnDef(header, field, true),
       colId: field,
       flex: 0,
       minWidth: 90,
-      maxWidth: 110
+      maxWidth: 110,
+      onCellValueChanged: (event: CellValueChangedEvent<CartographyParameter>) => {
+        const row = event.data;
+        if (field === 'edit' && row.edit) {
+          row.show = true;
+        } else if (field === 'show' && !row.show) {
+          row.edit = false;
+        } else {
+          return;
+        }
+        event.api.refreshCells({ rowNodes: [event.node], columns: ['show', 'edit'], force: true });
+      }
     };
   }
 
