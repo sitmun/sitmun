@@ -103,7 +103,6 @@ class ProxyConfigurationServiceTest {
             new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
                 org.mockito.Mockito.mock(
                     org.sitmun.administration.service.extractor.HttpClientFactory.class),
-                null,
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(service, "responseValidityTime", 3600);
@@ -143,7 +142,6 @@ class ProxyConfigurationServiceTest {
             new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
                 org.mockito.Mockito.mock(
                     org.sitmun.administration.service.extractor.HttpClientFactory.class),
-                null,
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(serviceWithValidator, "responseValidityTime", 3600);
@@ -344,7 +342,6 @@ class ProxyConfigurationServiceTest {
             new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
                 org.mockito.Mockito.mock(
                     org.sitmun.administration.service.extractor.HttpClientFactory.class),
-                null,
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(configured, "responseValidityTime", 3600);
@@ -513,7 +510,6 @@ class ProxyConfigurationServiceTest {
             new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
                 org.mockito.Mockito.mock(
                     org.sitmun.administration.service.extractor.HttpClientFactory.class),
-                null,
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
     ReflectionTestUtils.setField(configured, "responseValidityTime", 3600);

@@ -150,10 +150,6 @@ public abstract class ProfileMapper {
                       .maxHeight(options == null ? null : positiveOrNull(options.getMaxHeight()))
                       .show(options == null ? null : trueOrNull(options.getShow()))
                       .edit(options == null ? null : trueOrNull(options.getEdit()))
-                      .required(
-                          options == null || options.getDefaultValue() != null
-                              ? null
-                              : trueOrNull(options.getRequired()))
                       .build();
                 })
             .toList();

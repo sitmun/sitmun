@@ -226,7 +226,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
             cartography ->
                 operation == OgcRequestNames.Operation.TRANSACTION
                     ? transactionFieldPolicy
-                        .apply(cartography, request.getRequestBody(), null)
+                        .apply(cartography, request.getRequestBody())
                         .isPresent()
                     : transactionFieldPolicy
                         .readable(cartography, FieldReads.needsSchema(operation))

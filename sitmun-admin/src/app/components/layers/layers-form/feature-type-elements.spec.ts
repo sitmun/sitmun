@@ -397,7 +397,7 @@ describe('feature type seed', () => {
     ).toEqual({ kind: 'notFeatureType' });
   });
 
-  it('reports the properties the feature type requires and its target namespace', () => {
+  it('reports the target namespace of the feature type', () => {
     const url = 'https://example.org/wfs?service=WFS&request=DescribeFeatureType&typeName=app:road';
     const schema = {
       schema: {
@@ -422,7 +422,6 @@ describe('feature type seed', () => {
     };
     expect(resolveFeatureType([{ url, asJson: schema }])).toMatchObject({
       names: ['code', 'note', 'owner'],
-      requiredNames: ['code'],
       namespace: 'http://example.org/app'
     });
   });

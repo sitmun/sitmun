@@ -214,10 +214,7 @@ public class ProxyConfigurationService {
                     .map(
                         fields ->
                             FieldReads.project(configProxyRequestDto.getRequestBody(), fields))
-                    .orElseGet(
-                        () ->
-                            transactionBody(
-                                service, configProxyRequestDto, operation, coordinates)))
+                    .orElseGet(() -> transactionBody(service, configProxyRequestDto, operation)))
             .security(security)
             .build();
     if (operation == OgcRequestNames.Operation.GET_FEATURE_INFO) {
@@ -231,12 +228,9 @@ public class ProxyConfigurationService {
     return ogcPayload;
   }
 
-  /** A Transaction body with the layer's field defaults written; the validator checked it. */
+  /** A Transaction body without the values the layer's field settings drop; validated already. */
   private String transactionBody(
-      Service service,
-      ConfigProxyRequestDto request,
-      OgcRequestNames.Operation operation,
-      RequestCoordinates coordinates) {
+      Service service, ConfigProxyRequestDto request, OgcRequestNames.Operation operation) {
     String body = request.getRequestBody();
     if (operation != OgcRequestNames.Operation.TRANSACTION || request.getCartographyId() == null) {
       return body;
@@ -250,7 +244,7 @@ public class ProxyConfigurationService {
         .map(
             cartography ->
                 transactionFieldPolicy
-                    .apply(cartography, body, coordinates)
+                    .apply(cartography, body)
                     .orElseThrow(
                         () -> new BadRequestException("Transaction breaks field settings")))
         .orElse(body);

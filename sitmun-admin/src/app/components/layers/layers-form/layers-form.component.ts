@@ -42,8 +42,6 @@ import {
   codesInScope,
   parameterLeadProtocol,
   persistedCartographyParameter,
-  SET_ON_CREATE,
-  SET_ON_CREATE_AND_UPDATE,
   withEditableFormatOptions,
   GetInfoService,
   CartographyProjection,
@@ -66,7 +64,6 @@ import {UtilsService} from '@app/services/utils.service';
 import {WMSCapabilitiesService} from '@app/services/wms-capabilities.service';
 import { compareNullableString } from '@app/utils/compare-nullable-string';
 import {constants} from '@environments/constants';
-import {environment} from '@environments/environment';
 
 import { previewFeatureInfoFormat } from './feature-info-preview';
 import {
@@ -153,13 +150,8 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   readonly fieldSettingsNotes = [
     'entity.cartography.parameters.showNote',
     'entity.cartography.parameters.editNote',
-    'entity.cartography.parameters.defaultNote',
     'entity.cartography.parameters.rulesNote',
   ];
-  /** Properties DescribeFeatureType requires; their Required setting is locked on. */
-  private schemaRequired = new Set<string>();
-  private systemVariables: string[] = [];
-  private readonly defaultSuggestionsId = 'sitmun-field-default-suggestions';
   readonly preferredGeometryTypes = [
     this.codeValues.preferredGeometryType.point,
     this.codeValues.preferredGeometryType.multipoint,
@@ -439,7 +431,6 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     }));
     this.syncLegendChoice();
     void this.checkPublishedLayers();
-    void this.loadSystemVariables();
     void this.loadFeatureTypeSettings();
   }
 
@@ -543,11 +534,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     return DataTableDefinition.builder<CartographyParameter, CartographyParameter>(this.dialog, this.errorHandler, this.loadingService)
       .withRelationsColumns([
         this.utils.getSelCheckboxColumnDef(),
-        {
-          ...this.utils.getEditableColumnDef('entity.cartography.parameters.name', 'name', 120),
-          flex: 0,
-          cellRenderer: (params: { value?: string; data?: CartographyParameter }) => this.renderFieldNameCell(params)
-        },
+        {...this.utils.getEditableColumnDef('entity.cartography.parameters.name', 'name', 120), flex: 0},
         {
           ...this.utils.getEditableColumnDef('entity.cartography.parameters.value', 'value', 150),
           headerValueGetter: () => this.parameterLabelHeader(),
@@ -558,32 +545,6 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
         },
         this.fieldFlagColumn('show', 'entity.cartography.parameters.show'),
         this.fieldFlagColumn('edit', 'entity.cartography.parameters.edit'),
-        {
-          ...this.fieldFlagColumn('required', 'entity.cartography.parameters.required'),
-          editable: (params: { data?: CartographyParameter }) => !this.schemaRequired.has(params.data?.name ?? '')
-        },
-        {
-          headerName: this.utils.getTranslate('entity.cartography.parameters.default'),
-          colId: 'default',
-          editable: false,
-          sortable: false,
-          filter: false,
-          flex: 0,
-          minWidth: 180,
-          suppressKeyboardEvent: () => true,
-          cellRenderer: (params: FormatOptionsCellParams) => this.renderDefaultCell(params)
-        },
-        {
-          headerName: this.utils.getTranslate('entity.cartography.parameters.setOn'),
-          colId: 'setOn',
-          editable: false,
-          sortable: false,
-          filter: false,
-          flex: 0,
-          minWidth: 200,
-          suppressKeyboardEvent: () => true,
-          cellRenderer: (params: FormatOptionsCellParams) => this.renderSetOnCell(params)
-        },
         {
           ...this.utils.getSelectColumnDef(
             'entity.cartography.parameters.format',
@@ -1381,10 +1342,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
       maxWidth: null,
       maxHeight: null,
       show: !geometryKind,
-      edit: false,
-      required: this.schemaRequired.has(name),
-      defaultValue: null,
-      setOn: null
+      edit: false
     };
   }
 
@@ -1774,125 +1732,17 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     grid.gridModified.emit(true);
   }
 
-  private fieldFlagColumn(field: 'show' | 'edit' | 'required', header: string): ColDef {
+  private fieldFlagColumn(field: 'show' | 'edit', header: string): ColDef {
     return {
       ...this.utils.getBooleanColumnDef(header, field, true),
       colId: field,
       flex: 0,
       minWidth: 90,
-      maxWidth: 110,
-      onCellValueChanged: (event: { api?: { refreshCells: (params: unknown) => void }; node?: unknown }) =>
-        event.api?.refreshCells({ rowNodes: [event.node], columns: ['name'], force: true })
+      maxWidth: 110
     };
   }
 
-  /** Required, and neither editable nor filled by a default: no feature could be created. */
-  private fieldNeedsValue(row: CartographyParameter | undefined): boolean {
-    return row?.required === true && row.edit !== true && !row.defaultValue;
-  }
-
-  private renderFieldNameCell(params: { value?: string; data?: CartographyParameter }): HTMLElement {
-    const root = document.createElement('span');
-    root.append(document.createTextNode(params.value ?? ''));
-    if (this.fieldNeedsValue(params.data)) {
-      const flag = document.createElement('mat-icon');
-      flag.className = 'mat-icon material-icons sitmun-field-settings-flag';
-      flag.textContent = 'warning';
-      flag.title = this.translateService.instant('entity.cartography.parameters.requiredNeedsValue');
-      flag.setAttribute('aria-label', flag.title);
-      root.append(flag);
-    }
-    return root;
-  }
-
-  private renderDefaultCell(params: FormatOptionsCellParams): HTMLElement {
-    const row = params.data;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'sitmun-field-default';
-    input.setAttribute('list', this.defaultSuggestionsId);
-    input.setAttribute('aria-label', this.translateService.instant('entity.cartography.parameters.default'));
-    if (!row) {
-      return input;
-    }
-    this.ensureDefaultSuggestions();
-    input.value = row.defaultValue ?? '';
-    this.holdGridEvent(input);
-    input.addEventListener('change', () => {
-      const next = input.value.trim() || null;
-      if (next === (row.defaultValue ?? null)) {
-        return;
-      }
-      row.defaultValue = next;
-      row.setOn = next ? row.setOn || SET_ON_CREATE : null;
-      this.markFormatOptionsEdited(row, params);
-      params.api?.refreshCells?.({
-        rowNodes: params.node ? [params.node] : [],
-        columns: ['name', 'setOn'],
-        force: true
-      });
-    });
-    return input;
-  }
-
-  private renderSetOnCell(params: FormatOptionsCellParams): HTMLElement {
-    const row = params.data;
-    const select = document.createElement('select');
-    select.className = 'sitmun-field-set-on';
-    select.setAttribute('aria-label', this.translateService.instant('entity.cartography.parameters.setOn'));
-    for (const value of [SET_ON_CREATE, SET_ON_CREATE_AND_UPDATE]) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = this.translateService.instant(`entity.cartography.parameters.setOn.${value}`);
-      select.append(option);
-    }
-    if (!row) {
-      return select;
-    }
-    select.disabled = !row.defaultValue;
-    select.value = row.setOn || SET_ON_CREATE;
-    this.holdGridEvent(select);
-    select.addEventListener('change', () => {
-      if (select.value === row.setOn) {
-        return;
-      }
-      row.setOn = select.value;
-      this.markFormatOptionsEdited(row, params);
-    });
-    return select;
-  }
-
-  /** One datalist for every Default cell. */
-  private ensureDefaultSuggestions(): void {
-    let list = document.getElementById(this.defaultSuggestionsId);
-    if (!list) {
-      list = document.createElement('datalist');
-      list.id = this.defaultSuggestionsId;
-      document.body.append(list);
-    }
-    if (list.childElementCount === this.systemVariables.length) {
-      return;
-    }
-    list.replaceChildren(...this.systemVariables.map((name) => {
-      const option = document.createElement('option');
-      option.value = `#{${name}}`;
-      return option;
-    }));
-  }
-
-  private async loadSystemVariables(): Promise<void> {
-    try {
-      const variables = await firstValueFrom(
-        this.http.get<Record<string, string>>(`${environment.apiBaseURL}/api/config/system/variables`)
-      );
-      this.systemVariables = Object.keys(variables ?? {}).sort((a, b) => a.localeCompare(b));
-      this.ensureDefaultSuggestions();
-    } catch {
-      this.systemVariables = [];
-    }
-  }
-
-  /** Reads the layer's feature type once: its namespace and the properties it requires. */
+  /** Reads the layer's feature type once, for its namespace. */
   private async loadFeatureTypeSettings(): Promise<void> {
     const service = this.services.find((item) => item.id === this.entityForm.get('serviceId')?.value);
     const layerName = this.parseLayerList(this.entityForm.get('joinedLayers')?.value)[0] ?? '';
@@ -1903,20 +1753,8 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     this.applyFeatureTypeSettings(resolveFeatureType(await this.fetchFeatureTypeSchemas(url)));
   }
 
-  private applyFeatureTypeSettings(resolved: { namespace?: string; requiredNames?: string[] }): void {
+  private applyFeatureTypeSettings(resolved: { namespace?: string }): void {
     this.featureTypeNamespace = resolved.namespace ?? '';
-    this.schemaRequired = new Set(resolved.requiredNames ?? []);
-    const grid = this.parametersGrid?.dataGrid;
-    if (!grid?.gridApi) {
-      return;
-    }
-    for (const row of grid.getAllCurrentData() as (CartographyParameter & Partial<Status>)[]) {
-      if (this.schemaRequired.has(row.name) && row.required !== true) {
-        row.required = true;
-        this.markFormatOptionsEdited(row, { api: grid.gridApi });
-      }
-    }
-    grid.gridApi.refreshCells?.({ force: true });
   }
 
   private holdGridEvent(target: HTMLElement): void {

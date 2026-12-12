@@ -15,11 +15,10 @@ class TransactionFieldsTest {
       "xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:fes=\"http://www.opengis.net/fes/2.0\"";
   private static final List<Field> FIELDS =
       List.of(
-          new Field("code", true, true, false, null, false),
-          new Field("place", false, false, false, null, false),
-          new Field("owner", false, false, false, "alice", false),
-          new Field("stamp", false, false, false, "2026-12-10T10:00:00", true),
-          new Field("geom", false, false, true, null, false));
+          new Field("code", true, false),
+          new Field("place", false, false),
+          new Field("owner", false, false),
+          new Field("geom", false, true));
 
   private static String insert(String feature) {
     return "<wfs:Transaction service=\"WFS\" version=\"2.0.0\" "
@@ -58,44 +57,36 @@ class TransactionFieldsTest {
   }
 
   @Test
-  @DisplayName("an insert gets the defaults in layer order and loses empty read-only fields")
-  void insertWritesDefaults() {
-    String body =
-        TransactionFields.apply(
-                insert(
-                    "<app:point><app:code>A</app:code><app:place/><app:geom><gml:Point"
-                        + " xmlns:gml=\"http://www.opengis.net/gml/3.2\"/></app:geom></app:point>"),
-                NS,
-                FIELDS)
-            .orElseThrow();
-    assertThat(body)
-        .contains("<app:code>A</app:code><app:owner>alice</app:owner>")
-        .contains("<app:stamp>2026-12-10T10:00:00</app:stamp><app:geom>")
-        .doesNotContain("app:place");
-  }
-
-  @Test
-  @DisplayName("an insert loses the values of read-only and proxy-filled fields")
+  @DisplayName("an insert keeps editable values and the geometry and loses the others")
   void insertDropsLockedValues() {
     String body =
         TransactionFields.apply(
                 insert(
                     "<app:point><app:code>A</app:code><app:place>x</app:place>"
-                        + "<app:owner>me</app:owner></app:point>"),
+                        + "<app:owner>me</app:owner><app:geom><gml:Point"
+                        + " xmlns:gml=\"http://www.opengis.net/gml/3.2\"/></app:geom></app:point>"),
                 NS,
                 FIELDS)
             .orElseThrow();
     assertThat(body)
-        .contains("<app:code>A</app:code><app:owner>alice</app:owner>")
+        .contains("<app:code>A</app:code><app:geom>")
         .doesNotContain("app:place")
+        .doesNotContain("app:owner")
         .doesNotContain(">me<");
   }
 
   @Test
-  @DisplayName("an insert is refused when it misses a required field or names an unknown field")
+  @DisplayName("no field is required: an insert without an editable value passes")
+  void insertWithoutValues() {
+    String body =
+        TransactionFields.apply(insert("<app:point><app:place/></app:point>"), NS, FIELDS)
+            .orElseThrow();
+    assertThat(body).doesNotContain("app:place").doesNotContain("app:code");
+  }
+
+  @Test
+  @DisplayName("an insert is refused when it names an unknown field or another namespace")
   void insertRefusals() {
-    assertThat(TransactionFields.apply(insert("<app:point><app:place/></app:point>"), NS, FIELDS))
-        .isEmpty();
     assertThat(
             TransactionFields.apply(
                 insert("<app:point><app:code>A</app:code><app:other>x</app:other></app:point>"),
@@ -111,11 +102,14 @@ class TransactionFieldsTest {
   }
 
   @Test
-  @DisplayName("an update of an editable field passes and gets the create-and-update defaults")
+  @DisplayName("an update of an editable field passes unchanged, emptied or not")
   void updatePasses() {
     String body = TransactionFields.apply(update("app:code", "B"), NS, FIELDS).orElseThrow();
-    assertThat(body).contains("app:code").contains("app:stamp").doesNotContain("app:owner");
-    assertThat(body.indexOf("app:stamp")).isLessThan(body.indexOf("Filter"));
+    assertThat(body)
+        .contains("<wfs:ValueReference>app:code</wfs:ValueReference><wfs:Value>B</wfs:Value>")
+        .doesNotContain("app:owner")
+        .doesNotContain("app:place");
+    assertThat(TransactionFields.apply(update("app:code", ""), NS, FIELDS)).isPresent();
   }
 
   @Test
@@ -123,14 +117,11 @@ class TransactionFieldsTest {
   void updateWithUnprefixedNames() {
     String body =
         TransactionFields.apply(openLayersUpdate("<Name>code</Name>"), NS, FIELDS).orElseThrow();
-    assertThat(body)
-        .contains("<Name>code</Name><Value>B</Value>")
-        .contains("<Name>feature:stamp</Name>");
-    assertThat(body.indexOf("feature:stamp")).isLessThan(body.indexOf("<Filter"));
+    assertThat(body).contains("<Name>code</Name><Value>B</Value>").doesNotContain("<Name>feature:");
   }
 
   @Test
-  @DisplayName("an update loses read-only and proxy-filled properties and keeps the others")
+  @DisplayName("an update loses read-only and hidden properties and keeps the others")
   void updateDropsLockedProperties() {
     String body =
         TransactionFields.apply(
@@ -149,11 +140,10 @@ class TransactionFieldsTest {
   }
 
   @Test
-  @DisplayName("an update is refused for a read-only, defaulted, emptied or unresolved field")
+  @DisplayName("an update is refused for a read-only, hidden or unresolved field")
   void updateRefusals() {
     assertThat(TransactionFields.apply(update("app:place", "x"), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("app:owner", "x"), NS, FIELDS)).isEmpty();
-    assertThat(TransactionFields.apply(update("app:code", ""), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("app:code/app:part", "x"), NS, FIELDS)).isEmpty();
     assertThat(TransactionFields.apply(update("other:code", "x"), NS, FIELDS)).isEmpty();
   }

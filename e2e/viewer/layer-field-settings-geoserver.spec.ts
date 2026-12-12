@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { urls } from '../ports.mjs';
-import { APP_ID, TERRITORY_ID, readViewerCredentials } from './fixtures';
+import { APP_ID, TERRITORY_ID } from './fixtures';
 import { loginAdmin } from './helpers/tasks';
 import { ADMIN, ADMIN_JSON, API, create, publish, removeAccess, setAccess, viewerSession, type Seed } from './helpers/wfs-t';
 
@@ -9,9 +9,9 @@ import { ADMIN, ADMIN_JSON, API, create, publish, removeAccess, setAccess, viewe
  * endpoint of a GeoServer that publishes the Catalonia municipalities GeoPackage as `cat:municipis`
  * (namespace http://sitmun.e2e/catalunya, fields geom, codimuni, nommuni, nomcomar, aream5000) with
  * WFS-T on; SITMUN_E2E_GEOSERVER_USER and SITMUN_E2E_GEOSERVER_PASSWORD are its login. The layer rows:
- * - codimuni: show, edit, required
+ * - codimuni: show, edit
  * - nommuni: show, read only
- * - nomcomar: filled by the proxy with #{USER_NAME} on create
+ * - nomcomar: hidden
  * aream5000 is not listed. Each WFS version sends an insert, an update and a delete through the proxy.
  */
 const GEOSERVER = process.env.SITMUN_E2E_GEOSERVER_URL;
@@ -19,9 +19,9 @@ const TYPE_NAME = 'cat:municipis';
 const NAMESPACE = 'http://sitmun.e2e/catalunya';
 
 const FIELDS = [
-  { name: 'codimuni', value: 'Code', order: 1, options: { show: true, edit: true, required: true } },
+  { name: 'codimuni', value: 'Code', order: 1, options: { show: true, edit: true } },
   { name: 'nommuni', value: 'Name', order: 2, options: { show: true } },
-  { name: 'nomcomar', value: 'County', order: 3, options: { default: '#{USER_NAME}', setOn: 'create' } },
+  { name: 'nomcomar', value: 'County', order: 3, options: null },
 ];
 
 const VERSIONS = [
@@ -110,10 +110,9 @@ test.describe('Layer field settings on GeoServer', () => {
   });
 
   for (const wfs of VERSIONS) {
-    test(`WFS ${wfs.version}: the proxy writes the default, passes allowed changes and refuses the rest`, async ({ playwright }) => {
+    test(`WFS ${wfs.version}: the proxy passes allowed changes and refuses the rest`, async ({ playwright }) => {
       const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
       try {
-        const { username } = await readViewerCredentials();
         const token = await viewerSession(viewer);
         const send = async (action: string) => {
           const response = await viewer.post(
@@ -131,10 +130,9 @@ test.describe('Layer field settings on GeoServer', () => {
         const code = `E2E${wfs.version.replaceAll('.', '')}`;
 
         // Refused before anything reaches GeoServer.
-        expect((await send(insert(''))).status).toBe(403);
         expect((await send(insert(`<cat:codimuni>${code}</cat:codimuni><cat:aream5000>1</cat:aream5000>`))).status).toBe(403);
 
-        // nommuni is read-only and nomcomar is written by the proxy: their values are dropped.
+        // nommuni is read-only and nomcomar is hidden: their values are dropped.
         const inserted = await send(insert(`<cat:codimuni>${code}</cat:codimuni><cat:nommuni>x</cat:nommuni><cat:nomcomar>me</cat:nomcomar>`));
         expect(inserted.status, inserted.body).toBe(200);
         expect(inserted.body).toContain('totalInserted>1<');
@@ -146,12 +144,12 @@ test.describe('Layer field settings on GeoServer', () => {
           );
           const feature = await stored.text();
           expect(feature).toContain(`<cat:codimuni>${code}</cat:codimuni>`);
-          expect(feature).toContain(`<cat:nomcomar>${username}</cat:nomcomar>`);
+          expect(feature).not.toContain('<cat:nomcomar>me</cat:nomcomar>');
           expect(feature).not.toContain('<cat:nommuni>x</cat:nommuni>');
 
           expect((await send(update('nommuni', 'moved', fid!))).status).toBe(403);
           expect((await send(update('nomcomar', 'me', fid!))).status).toBe(403);
-          expect((await send(update('codimuni', '', fid!))).status).toBe(403);
+          expect((await send(update('codimuni', '', fid!))).status).toBe(200);
           const updated = await send(update('codimuni', `${code}U`, fid!));
           expect(updated.status, updated.body).toBe(200);
           expect(updated.body).toContain('totalUpdated>1<');
