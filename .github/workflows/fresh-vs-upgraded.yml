@@ -13,6 +13,8 @@ on:
     paths:
       - 'sitmun-backend/src/main/resources/db/changelog/**'
       - 'tools/scripts/fresh-vs-upgraded.sh'
+      - 'tools/scripts/LiquibaseUpdate.java'
+      - 'sitmun-backend/src/main/java/org/sitmun/infrastructure/persistence/liquibase/**'
       - 'tools/bin/compare_fresh_vs_upgraded.py'
       - 'tools/bin/generate_legacy_upgrade.py'
       - 'tools/tests/test_generate_legacy_upgrade.py'
@@ -46,9 +48,43 @@ jobs:
       - name: Check the version check generator
         run: python3 tools/tests/test_generate_legacy_upgrade.py
 
+  backend-jar:
+    name: Build the backend jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      # The shipped changelog runs Java custom changes, so each comparison applies it with this jar.
+      - name: Cache Gradle dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-fresh-vs-upgraded-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-fresh-vs-upgraded-${{ runner.os }}-
+      - name: Build the jar
+        run: ./gradlew --no-daemon :sitmun-backend:bootJar
+      - name: Upload the jar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-jar
+          path: |
+            sitmun-backend/build/libs/*.jar
+            !sitmun-backend/build/libs/*-plain.jar
+          if-no-files-found: error
+          retention-days: 1
+
   postgres-12:
     name: Fresh versus upgraded PostgreSQL 12
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-12'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -57,6 +93,18 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the comparison at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.9 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.9
       - name: Compare a fresh database with an upgraded 1.2.9 database
@@ -69,6 +117,7 @@ jobs:
   postgres-16:
     name: Fresh versus upgraded PostgreSQL 16
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-16'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -77,6 +126,18 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the comparison at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.9 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.9
       - name: Compare a fresh database with an upgraded 1.2.9 database
@@ -89,6 +150,7 @@ jobs:
   oracle-23:
     name: Fresh versus upgraded Oracle 23ai
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'oracle-23'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -97,6 +159,18 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the comparison at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.9 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.9
       - name: Compare a fresh database with an upgraded 1.2.9 database
@@ -109,6 +183,7 @@ jobs:
   postgres-16-from-128:
     name: Fresh versus upgraded PostgreSQL 16 from 1.2.8
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-16'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -117,6 +192,18 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the comparison at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.8 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.8
       - name: Compare a fresh database with an upgraded 1.2.8 database
@@ -129,6 +216,7 @@ jobs:
   oracle-11-from-128:
     name: Fresh versus upgraded Oracle 11g from 1.2.8
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'oracle-11'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -137,6 +225,18 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the comparison at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.8 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.8
       - name: Compare a fresh database with an upgraded 1.2.8 database
@@ -149,6 +249,7 @@ jobs:
   oracle-19-from-128:
     name: Fresh versus upgraded Oracle 21c (stand-in for 19c) from 1.2.8
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'oracle-19'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -157,6 +258,18 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the comparison at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.8 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.8
       - name: Compare a fresh database with an upgraded 1.2.8 database

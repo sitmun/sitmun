@@ -60,6 +60,32 @@ run_fresh_vs_upgraded() {
     [[ "$ready" == "1" ]] || { echo "$engine did not become ready" >&2; return 1; }
   fi
 
+  # The shipped changelog runs Java custom changes, which the Liquibase image cannot load: it is
+  # applied with the backend's own Liquibase and classes, as the backend applies it at start.
+  local jar="${SITMUN_BACKEND_JAR:-}"
+  if [[ -z "$jar" ]]; then
+    (cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { echo "bootJar failed" >&2; return 1; }
+    jar=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
+  fi
+  local backend="$src/backend"
+  unzip -q -o "$jar" 'BOOT-INF/classes/*' 'BOOT-INF/lib/*' -d "$backend"
+
+  backend_update() {
+    local url
+    if [[ "$kind" == "postgres" ]]; then
+      url="jdbc:postgresql://localhost:${port}/sitmun3"
+    else
+      url="jdbc:oracle:thin:@//localhost:${port}/${service}"
+    fi
+    local -a opts=(-Duser.timezone=Etc/UTC)
+    if [[ "$kind" == "oracle11" ]]; then
+      opts+=(-Doracle.jdbc.timezoneAsRegion=false)
+    fi
+    java "${opts[@]}" -cp "$backend/BOOT-INF/classes:$backend/BOOT-INF/lib/*" \
+      "$REPO_ROOT/tools/scripts/LiquibaseUpdate.java" "$url" sitmun3 sitmun3 \
+      "$shipped" db.changelog-master.yaml upgrade.defaultLanguage=en
+  }
+
   liquibase_on() {
     local dir="$1" file="$2"
     local -a cmd=(command docker run --rm --add-host=host.docker.internal:host-gateway)
@@ -139,14 +165,21 @@ EXIT
     fi
   }
 
+  # A failed update stops here: two sides that stopped at the same changeset still compare equal.
+  migration_failed() {
+    echo "$engine: $1 failed" >&2
+    unset -f docker 2>/dev/null || true
+    return 1
+  }
+
   echo "── $engine fresh 1.3.0 ──"
-  liquibase_on "$shipped" db.changelog-master.yaml
+  backend_update || { migration_failed "fresh update"; return 1; }
   dump_side fresh
 
   echo "── $engine 1.2.9 upgraded ──"
   reset_user_tables
-  liquibase_on "$changelog" master.xml
-  liquibase_on "$shipped" db.changelog-master.yaml
+  liquibase_on "$changelog" master.xml || { migration_failed "${source_tag} changelog"; return 1; }
+  backend_update || { migration_failed "upgrade"; return 1; }
   dump_side upgraded
 
   local rc=0
