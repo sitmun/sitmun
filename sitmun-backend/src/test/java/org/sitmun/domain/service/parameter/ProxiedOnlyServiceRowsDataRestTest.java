@@ -163,7 +163,7 @@ class ProxiedOnlyServiceRowsDataRestTest {
                 """
                         .formatted(notProxied))
                 .stream()
-                .filter(row -> service.getId().equals(row.get("SERVICE")))
+                .filter(row -> ((Number) row.get("SERVICE")).intValue() == service.getId())
                 .map(row -> row.get("NAME")))
         .containsExactlyInAnyOrder("Env", "FORMAT_OPTIONS");
   }

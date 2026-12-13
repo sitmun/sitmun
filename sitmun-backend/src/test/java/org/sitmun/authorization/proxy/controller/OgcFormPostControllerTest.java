@@ -61,7 +61,8 @@ class OgcFormPostControllerTest {
   @DisplayName("With Form POST upstream off, the same request goes upstream as a GET")
   @WithMockUser(roles = "PROXY")
   void getWhenTurnedOff() throws Exception {
-    jdbcTemplate.update("UPDATE stm_service SET ser_form_post = false WHERE ser_id = ?", SERVICE);
+    jdbcTemplate.update(
+        "UPDATE stm_service SET ser_form_post = ? WHERE ser_id = ?", false, SERVICE);
 
     MvcResult result = form("{\"REQUEST\": [\"GetCapabilities\"]}");
 

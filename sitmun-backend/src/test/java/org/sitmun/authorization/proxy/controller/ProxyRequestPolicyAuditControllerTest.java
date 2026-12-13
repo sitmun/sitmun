@@ -47,8 +47,9 @@ class ProxyRequestPolicyAuditControllerTest {
     assertThat(serviceRepository.existsById(id)).isFalse();
     jdbcTemplate.update(
         "INSERT INTO stm_service (ser_id, ser_name, ser_url, ser_protocol, ser_blocked)"
-            + " VALUES (?, 'Blocked WMS sharing a task id', 'https://secret.example/wms', 'WMS', true)",
-        id);
+            + " VALUES (?, 'Blocked WMS sharing a task id', 'https://secret.example/wms', 'WMS', ?)",
+        id,
+        true);
     MvcResult result =
         mvc.perform(
                 post(CONFIG_PROXY_URI)
