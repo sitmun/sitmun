@@ -1,6 +1,9 @@
 # Sourced by compare-schema-drift.sh. Builds a fresh 1.3.0 database and a
 # 1.2.9 database upgraded with the shipped master, then diffs them.
 
+# shellcheck source=SCRIPTDIR/backend-liquibase.sh
+source "$(dirname "${BASH_SOURCE[0]}")/backend-liquibase.sh"
+
 run_fresh_vs_upgraded() {
   local engine="$1"
   local source_tag="${2:-1.2.9}"
@@ -67,8 +70,8 @@ run_fresh_vs_upgraded() {
     (cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { echo "bootJar failed" >&2; return 1; }
     jar=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
   fi
-  local backend="$src/backend"
-  unzip -q -o "$jar" 'BOOT-INF/classes/*' 'BOOT-INF/lib/*' -d "$backend"
+  local classpath
+  classpath=$(backend_classpath "$jar" "$src/backend") || return 1
 
   backend_update() {
     local url
@@ -77,12 +80,9 @@ run_fresh_vs_upgraded() {
     else
       url="jdbc:oracle:thin:@//localhost:${port}/${service}"
     fi
-    local -a opts=(-Duser.timezone=Etc/UTC)
-    if [[ "$kind" == "oracle11" ]]; then
-      opts+=(-Doracle.jdbc.timezoneAsRegion=false)
-    fi
-    java "${opts[@]}" -cp "$backend/BOOT-INF/classes:$backend/BOOT-INF/lib/*" \
-      "$REPO_ROOT/tools/scripts/LiquibaseUpdate.java" "$url" sitmun3 sitmun3 \
+    local tool_options=""
+    [[ "$kind" == "oracle11" ]] && tool_options=-Doracle.jdbc.timezoneAsRegion=false
+    JAVA_TOOL_OPTIONS="$tool_options" backend_liquibase "$classpath" update "$url" sitmun3 sitmun3 \
       "$shipped" db.changelog-master.yaml upgrade.defaultLanguage=en
   }
 

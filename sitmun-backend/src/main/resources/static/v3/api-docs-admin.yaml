@@ -23645,7 +23645,7 @@ components:
           maxLength: 50
         value:
           type: string
-          maxLength: 250
+          maxLength: 4000
         type:
           type: string
           maxLength: 250

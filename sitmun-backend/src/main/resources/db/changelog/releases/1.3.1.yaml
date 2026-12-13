@@ -945,6 +945,7 @@ databaseChangeLog:
       id: 1.3.1-service-transaction
       author: sitmun
       logicalFilePath: master.xml
+      dbms: postgresql,h2
       comment: >-
         Whether an editor may send a WFS Transaction through the proxy. Every existing service starts
         off, so no service accepts a write until an admin opts in. Separate from SER_ACCEPT_POST,
@@ -960,9 +961,24 @@ databaseChangeLog:
                   constraints:
                     nullable: false
   - changeSet:
+      id: 1.3.1-service-transaction-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        As 1.3.1-service-transaction. On Oracle 23ai a boolean column is BOOLEAN, which the backend
+        does not map; every Oracle flag is NUMBER(1,0), as LAN_ENABLED in 1.2.8.
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_service ADD (ser_transaction NUMBER(1,0) DEFAULT 0 NOT NULL)
+      rollback:
+        - sql:
+            sql: ALTER TABLE stm_service DROP COLUMN ser_transaction
+  - changeSet:
       id: 1.3.1-service-form-post
       author: sitmun
       logicalFilePath: master.xml
+      dbms: postgresql,h2
       comment: >-
         How a client's form POST goes to the service once its keys pass the KVP checks: as a form
         POST rebuilt from the checked keys (true) or as a GET (false), for a server that refuses form
@@ -978,6 +994,20 @@ databaseChangeLog:
                   defaultValueBoolean: true
                   constraints:
                     nullable: false
+  - changeSet:
+      id: 1.3.1-service-form-post-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        As 1.3.1-service-form-post. On Oracle 23ai a boolean column is BOOLEAN, which the backend
+        does not map; every Oracle flag is NUMBER(1,0), as LAN_ENABLED in 1.2.8.
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_service ADD (ser_form_post NUMBER(1,0) DEFAULT 1 NOT NULL)
+      rollback:
+        - sql:
+            sql: ALTER TABLE stm_service DROP COLUMN ser_form_post
   - changeSet:
       id: 1.3.1-task-parameter-declarations
       author: sitmun

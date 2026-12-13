@@ -16,6 +16,7 @@ import org.sitmun.domain.service.ServiceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -141,17 +142,26 @@ class ProxiedOnlyServiceRowsDataRestTest {
         "TRANSPARENT",
         "WMS",
         "true");
+    // The query as the upgrade notes give it, with the Oracle form they name for Oracle.
+    boolean oracle =
+        Boolean.TRUE.equals(
+            jdbc.execute(
+                (ConnectionCallback<Boolean>)
+                    connection ->
+                        connection.getMetaData().getDatabaseProductName().startsWith("Oracle")));
+    String notProxied = oracle ? "s.ser_proxied = 0" : "s.ser_proxied = false";
     assertThat(
             jdbc
                 .queryForList(
                     """
                 SELECT p.pse_serid AS service, p.pse_name AS name, p.pse_type AS type
                 FROM stm_par_ser p JOIN stm_service s ON s.ser_id = p.pse_serid
-                WHERE s.ser_proxied = false
+                WHERE %s
                   AND (REPLACE(UPPER(p.pse_name), '_', '') IN
                          ('FILTER', 'CQLFILTER', 'FEATUREID', 'RESOURCEID', 'ENV', 'VIEWPARAMS', 'MAP', 'SLD', 'SLDBODY')
-                       OR p.pse_value LIKE '%#{%')
-                """)
+                       OR p.pse_value LIKE '%%#{%%')
+                """
+                        .formatted(notProxied))
                 .stream()
                 .filter(row -> service.getId().equals(row.get("SERVICE")))
                 .map(row -> row.get("NAME")))

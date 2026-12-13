@@ -305,6 +305,8 @@ assert_hop_executed() {
 }
 
 
+# shellcheck source=SCRIPTDIR/../scripts/backend-liquibase.sh
+source "$REPO_ROOT/tools/scripts/backend-liquibase.sh"
 # SITMUN_BACKEND_JAR: a backend jar built from this checkout, so the run skips bootJar.
 JAR="${SITMUN_BACKEND_JAR:-}"
 if [[ -z "$JAR" ]]; then
@@ -534,19 +536,17 @@ else
 fi
 
 echo "── $ENGINE: liquibase validate ──"
+# With this tree's backend Liquibase: the liquibase/liquibase image cannot load the changelog's
+# Java custom changes.
 if [[ "$KIND" == "postgres" ]]; then
-  VALIDATE_URL="jdbc:postgresql://${CONTAINER}:5432/sitmun3"
+  VALIDATE_URL="jdbc:postgresql://127.0.0.1:${PORT}/sitmun3"
 else
-  VALIDATE_URL="jdbc:oracle:thin:@//${DB_ADDRESS}/sitmun3"
+  VALIDATE_URL="jdbc:oracle:thin:@//127.0.0.1:${PORT}/sitmun3"
 fi
-if "${LIQUIBASE[@]}" \
-  -v "$REPO_ROOT/sitmun-backend/src/main/resources/db/changelog:/liquibase/changelog:ro" \
-  liquibase/liquibase:4.29 \
-  --search-path=/liquibase/changelog \
-  --url="$VALIDATE_URL" --username="$DB_USER" --password="$DB_PASS" \
-  --changeLogFile=db.changelog-master.yaml \
-  validate \
-  -D="upgrade.defaultLanguage=${SITMUN_UPGRADE_DEFAULT_LANGUAGE:-en}"; then
+if VALIDATE_CLASSPATH=$(backend_classpath "$JAR" "$TMP/backend") &&
+  backend_liquibase "$VALIDATE_CLASSPATH" validate "$VALIDATE_URL" "$DB_USER" "$DB_PASS" \
+    "$REPO_ROOT/sitmun-backend/src/main/resources/db/changelog" db.changelog-master.yaml \
+    "upgrade.defaultLanguage=${SITMUN_UPGRADE_DEFAULT_LANGUAGE:-en}"; then
   ok "liquibase validate"
 else
   fail "liquibase validate"

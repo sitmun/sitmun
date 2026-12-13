@@ -23,6 +23,7 @@ from data_dictionary_lib import (
     load_columns,
     open_count,
     parse_liquibase_add_columns,
+    parse_liquibase_column_changes,
     read_dictionary,
     validate_document,
 )
@@ -59,12 +60,21 @@ def main(argv: list[str] | None = None) -> int:
         drifts.extend(check_catalog(document, catalog, prefix=args.prefix))
     added = {}
     changelog = Path("sitmun-backend/src/main/resources/db/changelog/db.changelog-master.yaml")
+    changes: dict = {}
     if args.sql and changelog.is_file():
         added = parse_liquibase_add_columns(changelog.read_text(encoding="utf-8"))
+        # The baseline SQL is 1.3.0 as released; later releases change some of its columns.
+        for release in sorted(changelog.parent.glob("releases/*.yaml")):
+            if release.stem > "1.3.0":
+                changes.update(parse_liquibase_column_changes(release.read_text(encoding="utf-8")))
     for sql_path in args.sql:
         text = sql_path.read_text(encoding="utf-8")
         if re.search(r"CREATE\s+TABLE\b", text, re.I):
-            drifts.extend(check_sql(document, text, consumer=sql_path.name, extra_columns=added))
+            drifts.extend(
+                check_sql(
+                    document, text, consumer=sql_path.name, extra_columns=added, column_changes=changes
+                )
+            )
         else:
             drifts.extend(check_configuration(document, text, consumer=sql_path.name))
     totals = counts(drifts)

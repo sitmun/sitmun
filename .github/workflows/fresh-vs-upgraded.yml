@@ -13,7 +13,8 @@ on:
     paths:
       - 'sitmun-backend/src/main/resources/db/changelog/**'
       - 'tools/scripts/fresh-vs-upgraded.sh'
-      - 'tools/scripts/LiquibaseUpdate.java'
+      - 'tools/scripts/BackendLiquibase.java'
+      - 'tools/scripts/backend-liquibase.sh'
       - 'sitmun-backend/src/main/java/org/sitmun/infrastructure/persistence/liquibase/**'
       - 'tools/bin/compare_fresh_vs_upgraded.py'
       - 'tools/bin/generate_legacy_upgrade.py'
