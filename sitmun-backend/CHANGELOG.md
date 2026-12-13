@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Layer permissions**: Each role on a layer permission has an access level, `read` or `readWrite`, in the new column `STM_ROL_GGI.RGG_ACCESS`. Existing links become `read`. `/api/cartography-group-roles` (id `<permission>-<role>`) reads and sets it. When several permissions reach a layer, the highest level wins.
-- **Proxy**: A WFS `Transaction` on a layer path is refused with 403 unless a role of the user reaches the layer with `readWrite`.
+- **Proxy**: A WFS `Transaction` on a layer path is refused with 403 unless a role of the user reaches the layer with `readWrite`. A feature type with the service's prefix (`ms:roads`) matches a layer named without one (`roads`); a layer named with a prefix needs that prefix.
 - **Profile**: A layer the user reaches with `readWrite` has `"editable": true`; others omit the key.
 - **Layer field settings**: A layer's `INFO` rows take `show` and `edit` in their options. Upgrade: `releases/1.3.1.yaml` adds `"show":true` to every existing `INFO` row, so GetFeatureInfo is unchanged.
 - **Profile**: Each layer field publishes `show` and `edit` when true.

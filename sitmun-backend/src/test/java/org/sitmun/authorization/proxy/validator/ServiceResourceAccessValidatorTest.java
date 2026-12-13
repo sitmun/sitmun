@@ -936,6 +936,43 @@ class ServiceResourceAccessValidatorTest {
 
   @Test
   @DisplayName(
+      "A prefixed feature type matches a layer named without a prefix, and a foreign prefix does not")
+  void prefixedTypeNameMatchesUnprefixedLayer() {
+    stubAccess(List.of(cartography(42, List.of("roads"))));
+    when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
+        .thenReturn(Set.of(42));
+    String insert =
+        "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ms=\"http://example.com\"><wfs:Insert><ms:roads/></wfs:Insert></wfs:Transaction>";
+    String update =
+        "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ms=\"http://example.com\"><wfs:Update typeName=\"ms:roads\"/></wfs:Transaction>";
+    String foreign =
+        "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ms=\"http://example.com\"><wfs:Insert><ms:other/></wfs:Insert></wfs:Transaction>";
+
+    assertTrue(validator.validate(request(Map.of(), 42, insert), "testuser"));
+    assertTrue(validator.validate(request(Map.of(), 42, update), "testuser"));
+    assertTrue(
+        validator.validate(
+            request(Map.of("REQUEST", "GetFeature", "typename", "ms:roads"), 42, null),
+            "testuser"));
+    assertFalse(validator.validate(request(Map.of(), 42, foreign), "testuser"));
+  }
+
+  @Test
+  @DisplayName("A layer named with a prefix does not match another prefix or no prefix")
+  void prefixedLayerNeedsTheSamePrefix() {
+    stubAccess(List.of(cartography(42, List.of("ns:roads"))));
+
+    assertFalse(
+        validator.validate(
+            request(Map.of("REQUEST", "GetFeature", "typename", "other:roads"), 42, null),
+            "testuser"));
+    assertFalse(
+        validator.validate(
+            request(Map.of("REQUEST", "GetFeature", "typename", "roads"), 42, null), "testuser"));
+  }
+
+  @Test
+  @DisplayName(
       "Cartography path allows a transaction with read/write access and denies it with read")
   void cartographyPathTransactionNeedsReadWrite() {
     stubAccess(List.of(cartography(42, List.of("ns:roads"))));
