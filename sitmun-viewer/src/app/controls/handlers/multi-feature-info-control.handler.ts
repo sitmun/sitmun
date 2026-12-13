@@ -32,17 +32,19 @@ export class MultiFeatureInfoControlHandler extends ControlHandlerBase {
 
   /**
    * Build configuration for multiFeatureInfo control.
-   * Uses default div from app-config.json and merges with task parameters.
+   * Uses default div from app-config.json and merges with task parameters; stored modes go over the default modes.
    * Enables tools button when multiFeatureInfo control is configured.
    */
   override buildConfiguration(
     task: AppTasks,
     _context: AppCfg
   ): SitnaControlConfig | null {
-    const config = this.mergeWithParameters(
-      this.getDefaultConfig(),
-      task.parameters
-    );
+    const defaults = this.getDefaultConfig();
+    const config = this.mergeWithParameters(defaults, task.parameters);
+    // The admin stores only the modes it changes; SITNA turns an absent polyline mode off.
+    if (config['modes'] && defaults['modes'] && config['modes'] !== defaults['modes']) {
+      config['modes'] = { ...defaults['modes'], ...config['modes'] };
+    }
     this.uiStateService.enableToolsButton();
     return config;
   }

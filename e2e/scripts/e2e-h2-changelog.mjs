@@ -11,7 +11,11 @@ export function writeH2Changelog(stackRoot, options = {}) {
     stackRoot,
     'sitmun-backend/src/test/resources/db/changelog-test',
   );
-  const fixtures = ['20_menorca_solrustic_mia_e2e.yaml', '30_tree_node_removed_style_e2e.yaml'];
+  const fixtures = [
+    '20_menorca_solrustic_mia_e2e.yaml',
+    '30_tree_node_removed_style_e2e.yaml',
+    '40_task_ui_schema_e2e.yaml',
+  ];
   for (const file of [testDir, ...fixtures.map((name) => join(stackRoot, 'e2e/fixtures', name))]) {
     if (!existsSync(file)) {
       throw new Error(`Liquibase changelog missing at ${file}`);

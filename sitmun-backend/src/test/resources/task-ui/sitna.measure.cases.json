@@ -1,0 +1,21 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "elevation off", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "boolean", "value": "false" } ] },
+  { "reason": "elevation with SITNA settings", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "boolean", "value": "true" } ] },
+  { "reason": "custom resolution", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"resolution\":50}" } ] },
+  { "reason": "custom resolution and number of points", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"resolution\":25.5,\"sampleNumber\":200}" } ] },
+  { "reason": "custom settings with nothing set", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{}" } ] },
+  { "reason": "resolution below the minimum", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"resolution\":0}" } ] },
+  { "reason": "number of points that is not whole", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"sampleNumber\":2.5}" } ] },
+  { "reason": "services is not declared", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[\"elevationServiceIDENA\"]}" } ] },
+  { "reason": "elevation as a number row", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "number", "value": "100" } ] }
+]

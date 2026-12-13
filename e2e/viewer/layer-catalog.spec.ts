@@ -1961,6 +1961,8 @@ async function seedWfsCatalogLeaf(admin: APIRequestContext): Promise<WfsSeed> {
         format: 'T',
         order: field.order,
         type: 'INFO',
+        // A field reaches GetFeatureInfo only when its row says so.
+        options: { show: true },
         cartography,
       },
     });

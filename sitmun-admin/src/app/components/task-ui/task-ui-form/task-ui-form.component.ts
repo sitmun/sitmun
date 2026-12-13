@@ -1,8 +1,12 @@
-import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef, ViewChild} from '@angular/core';
 import {FormControl, FormGroup, Validators} from '@angular/forms';
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, Router} from '@angular/router';
 
+import {json} from '@codemirror/lang-json';
+import {defaultHighlightStyle, syntaxHighlighting} from '@codemirror/language';
+import {EditorState} from '@codemirror/state';
+import {EditorView} from '@codemirror/view';
 import {TranslateService} from '@ngx-translate/core';
 import {firstValueFrom, map} from 'rxjs';
 
@@ -27,8 +31,12 @@ import {UtilsService} from '@app/services/utils.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class TaskUIFormComponent extends BaseFormComponent<TaskUI> {
+export class TaskUIFormComponent extends BaseFormComponent<TaskUI> implements AfterViewChecked {
   readonly config = Configuration.TASK_UI;
+
+  @ViewChild('schemaEditorHost')
+  private schemaEditorHost?: ElementRef<HTMLElement>;
+  private schemaView: EditorView | null = null;
 
   constructor(
     dialog: MatDialog,
@@ -136,7 +144,54 @@ export class TaskUIFormComponent extends BaseFormComponent<TaskUI> {
         id: id
       }
     );
-    return TaskUI.fromObject(safeToEdit);
+    const taskUI = TaskUI.fromObject(safeToEdit);
+    // The schema is written by database upgrades only; the backend ignores it on save.
+    delete taskUI.schema;
+    return taskUI;
+  }
+
+  /** Mounts the read-only schema view once its tab content exists. */
+  ngAfterViewChecked(): void {
+    const host = this.schemaEditorHost?.nativeElement;
+    if (this.schemaView && this.schemaView.dom.parentElement !== host) {
+      this.schemaView.destroy();
+      this.schemaView = null;
+    }
+    if (host && !this.schemaView && this.entityToEdit?.schema) {
+      this.schemaView = new EditorView({
+        parent: host,
+        state: EditorState.create({
+          doc: JSON.stringify(this.entityToEdit.schema, null, 2),
+          extensions: [
+            json(),
+            EditorState.readOnly.of(true),
+            EditorView.editable.of(false),
+            EditorView.lineWrapping,
+            syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+            EditorView.theme({
+              '&': {
+                backgroundColor: '#fafafa',
+                border: '1px solid rgba(0,0,0,0.12)',
+                borderRadius: '4px',
+                maxHeight: '420px'
+              },
+              '.cm-scroller': {
+                overflow: 'auto',
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                fontSize: '13px',
+                lineHeight: '20px'
+              }
+            })
+          ]
+        })
+      });
+    }
+  }
+
+  override ngOnDestroy(): void {
+    this.schemaView?.destroy();
+    this.schemaView = null;
+    super.ngOnDestroy();
   }
 
 

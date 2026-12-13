@@ -40,13 +40,26 @@ public final class OgcLayerAccess {
     if (!view.legendLayers().isEmpty() && !cover(view.legendLayers(), grants, involved)) {
       return false;
     }
-    if (!view.typeNames().isEmpty() && !cover(view.typeNames(), grants, involved)) {
+    if (!view.typeNames().isEmpty() && !coverTypeNames(view.typeNames(), grants, involved)) {
       return false;
     }
     if (failClosed(view) && involved.stream().anyMatch(CartographyGrant::hasParameters)) {
       return false;
     }
-    return true;
+    return !exposesFields(view.operation())
+        || involved.stream().noneMatch(CartographyGrant::hasFieldRules);
+  }
+
+  /** Operations that name fields: those returning their values and DescribeFeatureType. */
+  public static boolean exposesFields(Operation operation) {
+    return readsFields(operation) || operation == Operation.DESCRIBE_FEATURE_TYPE;
+  }
+
+  /** Operations that return field values; see {@link FieldReads}. */
+  public static boolean readsFields(Operation operation) {
+    return operation == Operation.GET_FEATURE_INFO
+        || operation == Operation.GET_FEATURE
+        || operation == Operation.OTHER;
   }
 
   public static boolean allowCartography(View view, CartographyGrant grant) {
@@ -74,9 +87,11 @@ public final class OgcLayerAccess {
       return false;
     }
     if (view.operation() == Operation.TRANSACTION) {
-      return !view.typeNames().isEmpty() && owned.containsAll(view.typeNames());
+      return grant.writable()
+          && !view.typeNames().isEmpty()
+          && ownsTypeNames(owned, view.typeNames());
     }
-    return view.typeNames().isEmpty() || owned.containsAll(view.typeNames());
+    return view.typeNames().isEmpty() || ownsTypeNames(owned, view.typeNames());
   }
 
   private static boolean allowsSubset(Operation operation) {
@@ -102,6 +117,37 @@ public final class OgcLayerAccess {
       involved.addAll(owners);
     }
     return true;
+  }
+
+  private static boolean coverTypeNames(
+      Set<String> names, List<CartographyGrant> grants, Set<CartographyGrant> involved) {
+    for (String name : names) {
+      List<CartographyGrant> owners =
+          grants.stream().filter(grant -> ownsTypeName(grant.layers(), name)).toList();
+      if (owners.isEmpty()) {
+        return false;
+      }
+      involved.addAll(owners);
+    }
+    return true;
+  }
+
+  private static boolean ownsTypeNames(Set<String> owned, Set<String> names) {
+    return names.stream().allMatch(name -> ownsTypeName(owned, name));
+  }
+
+  /**
+   * Tells whether a requested feature type name is one of the owned layer names. The name matches
+   * an equal owned name, and a prefixed name also matches an owned name equal to its local part:
+   * {@code ms:roads} matches a layer named {@code roads}. This assumes that a service naming its
+   * layers without a prefix serves a single namespace.
+   */
+  private static boolean ownsTypeName(Set<String> owned, String name) {
+    if (owned.contains(name)) {
+      return true;
+    }
+    int separator = name.indexOf(':');
+    return separator > 0 && owned.contains(name.substring(separator + 1));
   }
 
   private static CartographyGrant exact(Set<String> names, List<CartographyGrant> grants) {

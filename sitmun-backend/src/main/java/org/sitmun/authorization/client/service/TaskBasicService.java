@@ -5,6 +5,7 @@ import static org.sitmun.domain.DomainConstants.Tasks.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.Nullable;
@@ -15,6 +16,9 @@ import org.sitmun.domain.application.Application;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.parameter.TaskParameter;
 import org.sitmun.domain.task.parameter.TaskParameterProcessor;
+import org.sitmun.domain.task.ui.SitmunReferences;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.infrastructure.util.ParameterValidator;
 import org.springframework.stereotype.Component;
@@ -28,8 +32,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TaskBasicService implements TaskMapper {
 
+  private static final String APPLICATION_LOGO = "application.logo";
+
   private final TaskParameterProcessor taskParameterProcessor;
   private final BasicParameterValueConverter parameterValueConverter;
+  private final TaskUiOptionsChecker optionsChecker;
 
   /**
    * Checks if the task is a basic task type.
@@ -50,6 +57,17 @@ public class TaskBasicService implements TaskMapper {
    * @return TaskDto with mapped properties
    */
   public TaskDto map(Task task, Application application, Territory territory) {
+    return map(task, application, territory, ProfileReferences.NONE);
+  }
+
+  /**
+   * Maps a Task to its DTO representation. A layer or service reference resolves to its profile id
+   * ({@code layer/<id>}, {@code service/<id>}) when the profile publishes it, and is left out
+   * otherwise.
+   */
+  @Override
+  public TaskDto map(
+      Task task, Application application, Territory territory, ProfileReferences profile) {
     String control = null;
     if (task.getUi() != null) {
       control = task.getUi().getName();
@@ -57,7 +75,9 @@ public class TaskBasicService implements TaskMapper {
 
     Map<String, Object> parameters = new HashMap<>();
     Map<String, Object> properties = task.getProperties();
-    if (properties != null) {
+    if (properties != null && task.getUi() != null && task.getUi().getSchema() != null) {
+      parameters = declaredParameters(task, application, profile);
+    } else if (properties != null) {
       List<TaskParameter> taskParameters = taskParameterProcessor.parse(task);
       ParameterValidator.validateNoProvidedVariables(taskParameters, "Basic");
       parameters = convertToJsonObject(taskParameters);
@@ -68,6 +88,56 @@ public class TaskBasicService implements TaskMapper {
         .typeId(task.getType() != null ? task.getType().getId() : null)
         .parameters(parameters)
         .build();
+  }
+
+  /**
+   * Parameters of a task whose UI control declares its options: only rows the schema accepts, with
+   * {@code sitmun} references resolved. Rejected rows are left out; an unresolved reference takes
+   * with it the array element that holds it, or the whole row (see {@link SitmunReferences}).
+   */
+  @Nullable
+  private Map<String, Object> declaredParameters(
+      Task task, Application application, ProfileReferences profile) {
+    Object rows = task.getProperties().get(PROPERTY_PARAMETERS);
+    if (!(rows instanceof List<?> list)) {
+      return null;
+    }
+    Map<String, Object> parameters = new HashMap<>();
+    for (RowResult row : optionsChecker.check(task.getUi().getSchema(), list)) {
+      if (!row.accepted()) {
+        log.warn(
+            "Task {}: row {} not sent to the viewer: {}", task.getId(), row.name(), row.problem());
+      } else if (SitmunReferences.find(row.value()).isEmpty()) {
+        parameters.put(row.name(), row.value());
+      } else {
+        SitmunReferences.resolve(row.value(), ref -> resolve(ref, application, profile))
+            .ifPresentOrElse(
+                resolved -> parameters.put(row.name(), resolved),
+                () ->
+                    log.info(
+                        "Task {}: {} left out, its reference does not resolve",
+                        task.getId(),
+                        row.name()));
+      }
+    }
+    return parameters.isEmpty() ? null : parameters;
+  }
+
+  private static Optional<Object> resolve(
+      Map<?, ?> reference, Application application, ProfileReferences profile) {
+    Object kind = reference.get(SitmunReferences.SITMUN_REF);
+    Integer id =
+        reference.get(SitmunReferences.ID) instanceof Number n ? (Integer) n.intValue() : null;
+    if (TaskUiOptionsChecker.REF_SERVICE.equals(kind)
+        && id != null
+        && profile.directServiceIds().contains(id)) {
+      return Optional.of(PROFILE_SERVICE_ID_PREFIX + id);
+    }
+    if (APPLICATION_LOGO.equals(kind) && application != null) {
+      String logo = application.getLogo();
+      return logo == null || logo.isBlank() ? Optional.empty() : Optional.of(logo);
+    }
+    return Optional.empty();
   }
 
   /**

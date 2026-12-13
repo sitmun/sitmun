@@ -1,0 +1,143 @@
+# UI control options schema
+
+A basic task stores its options as rows `{name, type, value}` in `STM_TASK.TAS_PARAMS`. Since 1.3.1, the UI control the task uses (`STM_TSK_UI`) can declare which rows it accepts, as a closed JSON Schema in `TUI_SCHEMA`.
+
+| `TUI_SCHEMA` | Admin | Backend on save | Client profile |
+|---|---|---|---|
+| `NULL` | **Parameters** grid, free rows | type and value checks only | every row with a value |
+| set | a tab named after the control, fields generated from the schema | rows checked against the schema; 400 on any problem | only rows the schema accepts |
+
+Only database upgrades write the column. The REST API returns it read-only (`GET /api/task-uis/{id}`), and the admin shows it on the control's **Options schema** tab.
+
+## Shape
+
+The canonical file for `sitna.printMap` is `sitmun-backend/src/main/resources/task-ui/sitna.printMap.schema.json`; the changesets in `releases/1.3.1.yaml` carry a minified copy, and `TaskUiSchemaChangelogTest` keeps them equal. Every schema must meet `task-ui/sitmun-ui-schema.meta.json`. A schema that does not is treated as accepting no row.
+
+- The top level is `type: object`, `additionalProperties: false`. Each property is one option, that is, one row name.
+- `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, and `order`, the order the admin shows the options in.
+- `x-sitmun-types` on each option: the row types it may be stored as.
+- `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo` or `service`.
+- `x-sitmun-editor` (optional): how the admin edits the option, when its shape alone does not say. `{"kind":"groupedRows","groupBy":"group","rows":"items"}` edits an array of groups as one table: a row per item of each group's `rows` array, with a column for the group's `groupBy` text. Rows with the same text are stored in one group, in the order the group first appears.
+- Value keywords: `type`, `enum`, `pattern`, `minimum`, `maximum`, `items`, `minItems`, `uniqueItems`, `properties`, `additionalProperties: false`, `required`, `oneOf`, `$ref` to `#/$defs/…`, `default`, `title`, `description`. `format` is not allowed, so the backend (networknt) and the admin (ajv) apply the same rules.
+- `title` and `description` hold admin translation keys.
+
+## Checks per row
+
+A row is accepted when:
+
+1. its name is a declared option, and no earlier row has the same name;
+2. its type is listed in the option's `x-sitmun-types`;
+3. its value reads as that type (a `null` row stores JSON `null`, not the text `"null"`);
+4. every `sitmunRef` in the value, the value itself for a `sitmun` row or nested at any depth, is listed in `x-sitmun-refs`;
+5. the value meets the option's schema.
+
+The cases both implementations are tested against are in `sitmun-backend/src/test/resources/task-ui/sitna.printMap.cases.json`.
+
+## The `sitmun` row type
+
+`{"name":"logo","type":"sitmun","value":"{\"sitmunRef\":\"application.logo\"}"}` asks the backend for a value at profile time. `application.logo` becomes the application's logo URL. When the application has none, the option is left out and the viewer's default applies.
+
+A reference can also sit inside an `array` or `object` row, as `{"sitmunRef":"service","id":7}` does in each dataLoader suggestion. The profile replaces each one by its value; one that does not resolve takes with it the array element that holds it, or the whole option when no array holds it (`SitmunReferences`).
+
+## sitna.printMap
+
+| Option | Row types | Accepted values |
+|---|---|---|
+| `div` | `string` | an element id, `^[A-Za-z][A-Za-z0-9_:.-]{0,99}$`; default `tc-slot-print` |
+| `logo` | `string`, `null`, `sitmun` | an http(s) URL or a path relative to the viewer; `null` for no logo; `application.logo`; default `assets/logos/logo_orange.png` |
+| `legend` | `object` | `{"orientation": "portrait" \| "landscape"}`; `orientation` default `portrait` |
+
+`legend.visible` is not declared: SITNA 4.10 does not read it, and prints the legend page whenever a visible WMS layer has a legend.
+
+## Controls whose only option is `div`
+
+SITNA 4.10 documents only `ControlOptions.div` for these controls (`TC/Cfg.js`, `MapControlsOptions`), and `controlDefaults` sets only `div`. Each schema declares `div` as `sitna.printMap` does, with that control's default:
+
+| Control | `div` default |
+|---|---|
+| `sitna.basemapSelector` | `tc-slot-bms` |
+| `sitna.fullScreen` | `tc-slot-fullscreen` |
+| `sitna.legend` | `tc-slot-legend` |
+| `sitna.navBar` | `tc-slot-nav` |
+| `sitna.scale` | `tc-slot-scale` |
+| `sitna.scaleBar` | `tc-slot-scalebar` |
+| `sitna.scaleSelector` | `tc-slot-scaleselector` |
+| `sitna.share` | `tc-slot-share` |
+| `sitna.workLayerManager` | `tc-slot-wlm` |
+
+## Controls with boolean and number options
+
+These schemas declare `div` with the control's default, plus the options below. A `default` comes from `controlDefaults`; an option with none there has none in the schema, and the admin offers **Not set** for it.
+
+| Control | Option | Row type | Accepted values |
+|---|---|---|---|
+| `sitna.coordinates` | `showGeo` | `boolean` | `true`, `false`; no default |
+| `sitna.layerCatalog` | `enableSearch` | `boolean` | default `true` |
+| `sitna.download` | `deselectableTabs` | `boolean` | default `false` |
+| `sitna.geolocation` | `displayElevation` | `boolean` | default `true` |
+| `sitna.offlineMapMaker` | `offlineMapHintDiv` | `string` | an element id, as `div`; no default |
+| `sitna.offlineMapMaker` | `averageTileSize` | `number` | 1 or more; no default |
+
+A `boolean` or `number` row stores its value as JSON text (`"false"`, `"31000"`). The checker reads the whole text as JSON, so `yes` is not a boolean and `12kb` not a number; the admin reads it the same way. The admin shows a boolean as a Yes/No select and a number as a text field.
+
+## Controls with elevation options
+
+SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and `downloadElevation` (`sitna.WFSEdit`) as a boolean or as `ElevationOptions` (`TC/control/Measure.js`, `TC/control/WFSEdit.js`, `TC/tool/Elevation.js`). The schema declares them as `oneOf`:
+
+| Branch | Row | Admin choice |
+|---|---|---|
+| `false` | `boolean` `"false"` | **Off** |
+| `true` | `boolean` `"true"` | **SITNA settings**; not offered when `true` is the default (`downloadElevation`) |
+| object with `resolution` (number, 1 or more) and `sampleNumber` (integer, 1 or more), at least one set | `object` | **Custom**, a field for each |
+
+`ElevationOptions.services` is not declared. The viewer merges a stored row over `controlDefaults` key by key, so a stored `displayElevation` replaces the default `{"resolution": 100}` whole (`control-handler-base.ts`, `mergeWithParameters`).
+
+| Control | Options | Defaults |
+|---|---|---|
+| `sitna.measure` | `div`, `displayElevation` | `tc-slot-measure`, `{"resolution": 100}` |
+| `sitna.drawMeasureModify` | `div`, `displayElevation` | `tc-slot-drawmeasuremodify`, `{"resolution": 100}` |
+| `sitna.WFSEdit` | `div`, `downloadElevation`, `highlightChanges`, `showOriginalFeatures`, `snapping` (booleans) | `tc-slot-wfsedit`, `true`; the three booleans have none |
+
+`styles`, `layer`, `mode` and `snapping` of the measure controls are not declared: `controlDefaults` sets none of them.
+
+## Feature info controls
+
+`sitna.featureInfo` and `sitna.multiFeatureInfo` declare `active` and `persistentHighlights` (documented in `TC/control/FeatureInfo.js` and `MultiFeatureInfo.js`), and `share` and `displayElevation`, which SITNA reads but does not document (`FeatureInfoCommons.js`, `MultiFeatureInfo.js`). `displayElevation` uses the elevation `oneOf` above. `sitna.featureInfo` has no `div`: `controlDefaults` sets none.
+
+`modes` (`multiFeatureInfo`) is an object of three booleans, `point`, `polyline` and `polygon`, at least one set. The admin shows each as **Not set**, **Yes** or **No** and stores only the modes set. The viewer merges a stored `modes` over the default `modes` (`multi-feature-info-control.handler.ts`): SITNA turns an absent `polyline` off, so without the merge storing `point: false` would also drop the line mode. A mode as an options object (`active`, `filterStyle`) is not declared, so such a row is listed under **Not sent to the viewer**. The `modes` default, `{"point": {"active": true}, …}`, is the viewer's own value and is not one the admin offers.
+
+| Control | Options | Defaults |
+|---|---|---|
+| `sitna.featureInfo` | `active`, `persistentHighlights`, `share`, `displayElevation` | none, `false`, none, `{"resolution": 100}` |
+| `sitna.multiFeatureInfo` | `div`, `active`, `persistentHighlights`, `share`, `displayElevation`, `modes` | `tc-slot-multifeatureinfo`, `true`, `false`, `true`, `{"resolution": 100}`, every mode `{"active": true}` |
+
+`displayMode`, `styles`, `featureCount` and the other `FeatureInfoCommons` options are not declared: `controlDefaults` sets none of them.
+
+The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
+
+An option's `default` is the value used when the task stores none. The admin shows it and never stores it:
+- as a text field's starting value; left on its default, or emptied, the field stores no row;
+- as the hint of the **Viewer default** choice;
+- as a select's starting value, named for example "Portrait (default)". A select left on, or set back to, its default stores no row.
+
+A top-level option's `default` is the control's entry in `controlDefaults` of `sitmun-viewer/src/assets/config/app-config.json`, and `TaskUiSchemaViewerDefaultsTest` fails when the two differ. A sub-option's `default` is SITNA's own, as `legend.orientation` is in `TC/control/PrintMap.js`.
+
+## sitna.WFSEdit layers
+
+`sitna.WFSEdit` declares no layer. The viewer's layer list holds the loaded layers the profile marks `editable` (`wfs-edit-control.handler.ts`). See [Layer write access](layer-write-access.md).
+
+## sitna.dataLoader
+
+| Option | Row type | Accepted values |
+|---|---|---|
+| `div` | `string` | an element id; default `tc-slot-xdata` |
+| `enableDragAndDrop` | `boolean` | default `true` |
+| `wmsSuggestions` | `array` | one or more groups `{"group"?: text, "items": [{"name": text, "url": {"sitmunRef":"service","id":N}}, …]}`, each with one or more items |
+
+A suggestion names a SITMUN service, never a typed address. Saving answers 400 when the service does not exist or is not a WMS. The admin edits the suggestions as a table (`x-sitmun-editor` `groupedRows`): one row per suggestion, with the name shown, the service, searched among the WMS services, and an optional group; rows are reordered by dragging. The search lists proxied and blocked services apart, and the admin warns when one is chosen.
+
+Only direct services are suggested: services neither proxied nor blocked (`ProfileReferences.isDirect`). A task brings the direct services its suggestions name into the profile, as it brings its own service (`TaskOptionReferences`, `AuthorizationService`), so everyone who has the task gets them. The profile sends `url` as `service/<id>`, and the viewer replaces it with the service's stored URL (`dataloader-control.handler.ts`). A suggestion of a proxied or blocked service is left out of the profile; the viewer also leaves out a group left with none. Saving does not refuse such a suggestion, since the service can be changed later: it is sent again once the service is direct.
+
+A proxied service is not suggested because SITNA's panel lists every layer of the capabilities it reads, while the proxy answers only for the layers the user reaches. Suggesting proxied services, such as intranet ones, needs the proxy to rewrite capabilities to those layers first. The user can still type any WMS address in the panel; suggestions are a list kept by operators, not a limit.
+
+`wmsSuggestions` stored as typed addresses (the 1.3.0 shape) is not sent and shows under **Not sent to the viewer** until removed.

@@ -1,0 +1,77 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "enableDragAndDrop", "wmsSuggestions"] },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sitmunRef", "id"],
+      "properties": {
+        "sitmunRef": { "enum": ["service"] },
+        "id": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "suggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "url"],
+      "properties": {
+        "name": {
+          "title": "entity.task.option.wmsSuggestions.name",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "url": {
+          "title": "entity.task.option.wmsSuggestions.service",
+          "$ref": "#/$defs/service"
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items"],
+      "properties": {
+        "group": {
+          "title": "entity.task.option.wmsSuggestions.group",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "items": {
+          "title": "entity.task.option.wmsSuggestions.items",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/suggestion" }
+        }
+      }
+    }
+  },
+  "properties": {
+    "div": {
+      "title": "entity.task.option.div",
+      "description": "entity.task.option.div.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$",
+      "default": "tc-slot-xdata"
+    },
+    "enableDragAndDrop": {
+      "title": "entity.task.option.enableDragAndDrop",
+      "description": "entity.task.option.enableDragAndDrop.hint",
+      "x-sitmun-types": ["boolean"],
+      "type": "boolean",
+      "default": true
+    },
+    "wmsSuggestions": {
+      "title": "entity.task.option.wmsSuggestions",
+      "description": "entity.task.option.wmsSuggestions.hint",
+      "x-sitmun-types": ["array"],
+      "x-sitmun-refs": ["service"],
+      "x-sitmun-editor": { "kind": "groupedRows", "groupBy": "group", "rows": "items" },
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/group" }
+    }
+  }
+}

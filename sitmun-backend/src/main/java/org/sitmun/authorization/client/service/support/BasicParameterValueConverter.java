@@ -58,7 +58,7 @@ public class BasicParameterValueConverter {
         case NUMBER -> Double.parseDouble(rawValue);
         case BOOLEAN -> Boolean.parseBoolean(rawValue);
         case ARRAY -> objectMapper.readValue(rawValue, ARRAY_TYPE_REFERENCE);
-        case OBJECT -> objectMapper.readValue(rawValue, OBJECT_TYPE_REFERENCE);
+        case OBJECT, SITMUN -> objectMapper.readValue(rawValue, OBJECT_TYPE_REFERENCE);
         case NULL -> null;
       };
     } catch (JacksonException e) {
@@ -95,7 +95,7 @@ public class BasicParameterValueConverter {
       case ARRAY ->
           rejectIfStringDoesNotParseAs(
               name, value, errors, "parameters.array", "array", List.class);
-      case OBJECT ->
+      case OBJECT, SITMUN ->
           rejectIfStringDoesNotParseAs(name, value, errors, "parameters.object", "map", Map.class);
       case NULL -> rejectIfValueNotNull(name, value, errors);
     }

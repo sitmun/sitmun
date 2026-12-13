@@ -81,4 +81,22 @@ class TaskBasicValidatorTest {
 
     assertDoesNotThrow(() -> validator.validate(task));
   }
+
+  @Test
+  @DisplayName("validate passes for a sitmun reference parameter")
+  void validateAcceptsSitmunParameter() {
+    Task task = mock(Task.class);
+
+    Map<String, Object> param =
+        Map.of(
+            PARAMETERS_NAME,
+            "logo",
+            PARAMETERS_TYPE,
+            TYPE_SITMUN,
+            PARAMETERS_VALUE,
+            "{\"sitmunRef\":\"application.logo\"}");
+    when(task.getProperties()).thenReturn(Map.of(PROPERTY_PARAMETERS, List.of(param)));
+
+    assertDoesNotThrow(() -> validator.validate(task));
+  }
 }

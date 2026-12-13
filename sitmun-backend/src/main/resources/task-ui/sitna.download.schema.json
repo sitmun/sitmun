@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "deselectableTabs"] },
+  "properties": {
+    "div": {
+      "title": "entity.task.option.div",
+      "description": "entity.task.option.div.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$",
+      "default": "tc-slot-download"
+    },
+    "deselectableTabs": {
+      "title": "entity.task.option.deselectableTabs",
+      "description": "entity.task.option.deselectableTabs.hint",
+      "x-sitmun-types": ["boolean"],
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

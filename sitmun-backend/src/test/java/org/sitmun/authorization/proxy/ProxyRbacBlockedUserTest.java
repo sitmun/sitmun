@@ -77,7 +77,12 @@ class ProxyRbacBlockedUserTest {
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
                     .class),
-            roleRepository);
+            roleRepository,
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
     TaskParameterProcessor taskParameterProcessor =
         new TaskParameterProcessor(systemVariableResolver);
@@ -99,7 +104,12 @@ class ProxyRbacBlockedUserTest {
             cartographyRepository,
             mock(
                 org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
-                    .class));
+                    .class),
+            new org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy(
+                org.mockito.Mockito.mock(
+                    org.sitmun.administration.service.extractor.HttpClientFactory.class),
+                org.mockito.Mockito.mock(
+                    org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
     blockedUser =
         User.builder().id(42).username(BLOCKED_USERNAME).blocked(true).administrator(false).build();

@@ -1230,9 +1230,11 @@ describe('LayerCatalogControlHandler', () => {
       expect(newLayerInstance.getCapabilitiesPromise).not.toHaveBeenCalled();
       expect(newLayerInstance.isCompatible).not.toHaveBeenCalled();
       expect(addLayer).toHaveBeenCalledTimes(2);
-      expect(addLayer.mock.calls.map((call) => call[0].featureType)).toEqual([
-        'app:parcels',
-        'ignored'
+      expect(
+        addLayer.mock.calls.map((call) => [call[0].featureNS, call[0].featureType])
+      ).toEqual([
+        ['app', 'parcels'],
+        [undefined, 'ignored']
       ]);
       expect(addLayer.mock.calls.map((call) => call[0].layerNames)).toEqual([
         ['app:parcels'],
@@ -1294,7 +1296,8 @@ describe('LayerCatalogControlHandler', () => {
 
       expect(addLayer.mock.calls[0][0]).toMatchObject({
         type: 'WFS',
-        featureType: 'app:mixed',
+        featureNS: 'app',
+        featureType: 'mixed',
         geometryName: 'shape',
         geometryType: 'polygon'
       });

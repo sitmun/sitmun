@@ -13,6 +13,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import org.sitmun.authorization.client.dto.ClientConfigurationViews;
 import org.sitmun.domain.application.Application;
 import org.sitmun.domain.cartography.permission.CartographyPermission;
+import org.sitmun.domain.cartography.permission.CartographyPermissionRole;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.tree.Tree;
 import org.sitmun.domain.user.configuration.UserConfiguration;
@@ -116,6 +117,11 @@ public class Role {
   @Builder.Default
   @JsonView(ClientConfigurationViews.ApplicationTerritory.class)
   private Set<CartographyPermission> permissions = new HashSet<>();
+
+  /** The same permissions as {@link #permissions}, each with its access level. */
+  @OneToMany(mappedBy = "role")
+  @Builder.Default
+  private Set<CartographyPermissionRole> permissionLinks = new HashSet<>();
 
   /** Trees that have this role. */
   @ManyToMany(cascade = {CascadeType.MERGE, CascadeType.PERSIST})

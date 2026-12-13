@@ -20,6 +20,10 @@
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
  * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
+ * /wfs-t: the /wfs feature type with Transaction advertised and a DescribeFeatureType schema; a POST Transaction answers a
+ *   TransactionResponse and is counted in /wfs-t/transactions, which also returns the last body (WFS Edit write access).
+ *   GetFeature (GET or POST) returns only the properties it names, as a WFS does; GetFeatureInfo answers JSON with
+ *   code, place and secret. /wfs-t/transactions also returns the last other POST body as `lastPost`.
  * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
 import { createServer } from 'node:http';
@@ -130,6 +134,46 @@ const WFS_CAPABILITIES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </wfs:WFS_Capabilities>
 `;
 
+const STUB_WFS_T_URL = `${urls.wmsStub}/wfs-t`;
+const WFS_T_CAPABILITIES_XML = WFS_CAPABILITIES_XML.replaceAll(STUB_WFS_URL, STUB_WFS_T_URL).replace(
+  '  </ows:OperationsMetadata>',
+  `    <ows:Operation name="Transaction">
+      <ows:DCP>
+        <ows:HTTP>
+          <ows:Post xlink:href="${STUB_WFS_T_URL}"/>
+        </ows:HTTP>
+      </ows:DCP>
+    </ows:Operation>
+  </ows:OperationsMetadata>`,
+);
+const WFS_TRANSACTION_RESPONSE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<wfs:TransactionResponse version="2.0.0" xmlns:wfs="http://www.opengis.net/wfs/2.0">
+  <wfs:TransactionSummary><wfs:totalInserted>1</wfs:totalInserted></wfs:TransactionSummary>
+</wfs:TransactionResponse>
+`;
+let wfsTransactions = 0;
+let lastWfsTransaction = '';
+let lastWfsPost = '';
+
+/** The feature's GML with only the simple properties a GetFeature names; all of them when it names none. */
+function projectWfsGml(names) {
+  if (names.length === 0) return WFS_T_GML;
+  const local = names.map((name) => name.replace(/^.*:/, ''));
+  return WFS_T_GML.replace(/\n\s*<(code|place|secret|population|surveyed)>[^<]*<\/\1>/g, (line, name) => (local.includes(name) ? line : ''));
+}
+
+const WFS_T_GFI_JSON = JSON.stringify({
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      id: `${WFS_TYPE_NAME}.1`,
+      geometry: { type: 'Point', coordinates: [422500, 4608500] },
+      properties: { code: 'E2E-1', place: 'e2e-wfs-place', secret: 'hidden-extra' },
+    },
+  ],
+});
+
 /** INSPIRE-style DescribeFeatureType: XSD in the default namespace, no `xsd:` prefix (#419). */
 const INSPIRE_TYPE_NAME = 'e2e_inspire_point';
 const INSPIRE_SCHEMA_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -150,6 +194,17 @@ const INSPIRE_SCHEMA_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </schema>
 `;
 
+/**
+ * DescribeFeatureType of the /wfs-t feature type, which WFS Edit reads to open an edit session. `code` is required;
+ * `note` has no value in any feature.
+ */
+const WFS_T_SCHEMA_XML = INSPIRE_SCHEMA_XML.replaceAll(INSPIRE_TYPE_NAME, WFS_TYPE_NAME)
+  .replaceAll('http://e2e.sitmun/inspire', 'http://e2e.sitmun/wfs')
+  .replace(
+    '<element name="place" type="string"/>',
+    '<element name="place" type="string" minOccurs="0"/>\n          <element name="secret" type="string" minOccurs="0" nillable="true"/>\n          <element name="note" type="string" minOccurs="0"/>\n          <element name="population" type="int" minOccurs="0"/>\n          <element name="surveyed" type="date" minOccurs="0"/>',
+  );
+
 const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
 <wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml" xmlns:app="http://e2e.sitmun/wfs">
   <gml:featureMember>
@@ -166,6 +221,24 @@ const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
   </gml:featureMember>
 </wfs:FeatureCollection>
 `;
+
+/** The /wfs-t feature: the /wfs one plus a number and a date, which WFS Query formats by type. */
+const WFS_T_GML = WFS_GML.replace(
+  '<secret>hidden-extra</secret>',
+  '<secret>hidden-extra</secret>\n      <population>79007</population>\n      <surveyed>2026-03-01</surveyed>',
+);
+
+/** The /wfs-t feature as GeoJSON, which WFS Query asks for, with only the properties named. */
+function projectWfsJson(names) {
+  const local = names.map((name) => name.replace(/^.*:/, ''));
+  const all = { code: 'E2E-1', place: 'e2e-wfs-place', secret: 'hidden-extra', population: 79007, surveyed: '2026-03-01' };
+  const properties = Object.fromEntries(Object.entries(all).filter(([name]) => local.length === 0 || local.includes(name)));
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    totalFeatures: 1,
+    features: [{ type: 'Feature', id: `${WFS_TYPE_NAME}.1`, geometry: { type: 'Point', coordinates: [422500, 4608500] }, properties }],
+  });
+}
 
 /** Seed WMS names used by catalog E2E leaves (GEO 4/5/6/7 + situation map). */
 const LAYER_NAMES = [
@@ -734,6 +807,72 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-inspire-schema' });
     res.end(INSPIRE_SCHEMA_XML);
+    return;
+  }
+
+  if (url.pathname === '/wfs-t/transactions') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ count: wfsTransactions, last: lastWfsTransaction, lastPost: lastWfsPost }));
+    return;
+  }
+
+  if (method === 'POST' && url.pathname === '/wfs-t') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      const transaction = /Transaction/.test(body);
+      console.error(`[e2e-wms-stub] POST /wfs-t transaction=${transaction}`);
+      if (transaction) {
+        wfsTransactions += 1;
+        lastWfsTransaction = body;
+      } else {
+        lastWfsPost = body;
+      }
+      if (!transaction && /GetFeature/.test(body)) {
+        const names = [...body.matchAll(/<(?:\w+:)?PropertyName>([^<]*)</g)].map((match) => match[1].trim());
+        const json = /outputFormat="[^"]*json/i.test(body);
+        res.writeHead(200, {
+          'Content-Type': json ? 'application/json' : 'text/xml',
+          'X-E2E-Upstream': 'wfs-t-feature',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(json ? projectWfsJson(names) : projectWfsGml(names));
+        return;
+      }
+      res.writeHead(transaction ? 200 : 400, {
+        'Content-Type': 'text/xml',
+        'X-E2E-Upstream': 'wfs-t-transaction',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(transaction ? WFS_TRANSACTION_RESPONSE_XML : 'only Transaction');
+    });
+    return;
+  }
+
+  if (method === 'GET' && url.pathname === '/wfs-t') {
+    const requestName = requestNameOf(url);
+    console.error(`[e2e-wms-stub] GET /wfs-t request=${requestName || 'capabilities'}`);
+    rememberQuery(url);
+    const propertyName = [...url.searchParams].find(([key]) => key.toLowerCase() === 'propertyname')?.[1] ?? '';
+    const outputFormat = [...url.searchParams].find(([key]) => key.toLowerCase() === 'outputformat')?.[1] ?? '';
+    const json = requestName === 'getfeature' && /json/i.test(outputFormat);
+    const names = propertyName.split(',').filter(Boolean);
+    const [body, upstream] =
+      requestName === 'getfeature'
+        ? [json ? projectWfsJson(names) : projectWfsGml(names), 'wfs-t-feature']
+        : requestName === 'getfeatureinfo'
+          ? [WFS_T_GFI_JSON, 'wfs-t-gfi']
+          : requestName === 'describefeaturetype'
+            ? [WFS_T_SCHEMA_XML, 'wfs-t-schema']
+            : [WFS_T_CAPABILITIES_XML, 'wfs-t-capabilities'];
+    res.writeHead(200, {
+      'Content-Type': requestName === 'getfeatureinfo' || json ? 'application/json' : 'text/xml',
+      'X-E2E-Upstream': upstream,
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
     return;
   }
 

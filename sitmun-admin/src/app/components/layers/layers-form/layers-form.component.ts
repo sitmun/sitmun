@@ -13,6 +13,7 @@ import {
 import {MatDialog} from '@angular/material/dialog';
 import {ActivatedRoute, Router} from '@angular/router';
 
+import {CellValueChangedEvent, ColDef} from "@ag-grid-community/core";
 import {TranslateService} from '@ngx-translate/core';
 import { firstValueFrom, of, Subscription} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -142,6 +143,15 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
 
   territorialTypes: any[] = [];
   featureInfoSeedMessage = '';
+  /** targetNamespace of the layer's feature type, for display only. */
+  featureTypeNamespace = '';
+
+  /** What the proxy does with each field option, shown above the Feature information table. */
+  readonly fieldSettingsNotes = [
+    'entity.cartography.parameters.showNote',
+    'entity.cartography.parameters.editNote',
+    'entity.cartography.parameters.rulesNote',
+  ];
   readonly preferredGeometryTypes = [
     this.codeValues.preferredGeometryType.point,
     this.codeValues.preferredGeometryType.multipoint,
@@ -421,6 +431,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     }));
     this.syncLegendChoice();
     void this.checkPublishedLayers();
+    void this.loadFeatureTypeSettings();
   }
 
   private async checkPublishedLayers(): Promise<void> {
@@ -532,6 +543,8 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
           cellRenderer: (params: { value?: string; data?: CartographyParameter }) =>
             this.renderTranslatableLabelCell(params.value, params.data, (row) => this.translateParameterRow(row))
         },
+        this.fieldFlagColumn('show', 'entity.cartography.parameters.show'),
+        this.fieldFlagColumn('edit', 'entity.cartography.parameters.edit'),
         {
           ...this.utils.getSelectColumnDef(
             'entity.cartography.parameters.format',
@@ -634,6 +647,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
           dateStyle: new FormControl(null, []),
           maxWidth: new FormControl(null, []),
           maxHeight: new FormControl(null, []),
+          show: new FormControl(true, []),
         })).withPreOpenFunction((form: FormGroup) => {
           const defaultFormat = this.defaultValueOrNull('cartographyParameter.format');
           form.reset({
@@ -643,7 +657,8 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
             fractionDigits: null,
             dateStyle: null,
             maxWidth: null,
-            maxHeight: null
+            maxHeight: null,
+            show: true
           });
         }).build())
         .build();
@@ -1325,7 +1340,9 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
       padFractionDigits: false,
       dateStyle: null,
       maxWidth: null,
-      maxHeight: null
+      maxHeight: null,
+      show: !geometryKind,
+      edit: false
     };
   }
 
@@ -1379,7 +1396,9 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   }
 
   private async addFeatureTypeProperties(url: string): Promise<boolean> {
-    const { names, geometryProperties: properties } = resolveFeatureType(await this.fetchFeatureTypeSchemas(url));
+    const resolved = resolveFeatureType(await this.fetchFeatureTypeSchemas(url));
+    const { names, geometryProperties: properties } = resolved;
+    this.applyFeatureTypeSettings(resolved);
     if (names.length === 0 && properties.length === 0) {
       return false;
     }
@@ -1711,6 +1730,43 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
       grid.previousChangeCounter++;
     }
     grid.gridModified.emit(true);
+  }
+
+  /** Edit implies Show: ticking Edit ticks Show, unticking Show unticks Edit. */
+  private fieldFlagColumn(field: 'show' | 'edit', header: string): ColDef {
+    return {
+      ...this.utils.getBooleanColumnDef(header, field, true),
+      colId: field,
+      flex: 0,
+      minWidth: 90,
+      maxWidth: 110,
+      onCellValueChanged: (event: CellValueChangedEvent<CartographyParameter>) => {
+        const row = event.data;
+        if (field === 'edit' && row.edit) {
+          row.show = true;
+        } else if (field === 'show' && !row.show) {
+          row.edit = false;
+        } else {
+          return;
+        }
+        event.api.refreshCells({ rowNodes: [event.node], columns: ['show', 'edit'], force: true });
+      }
+    };
+  }
+
+  /** Reads the layer's feature type once, for its namespace. */
+  private async loadFeatureTypeSettings(): Promise<void> {
+    const service = this.services.find((item) => item.id === this.entityForm.get('serviceId')?.value);
+    const layerName = this.parseLayerList(this.entityForm.get('joinedLayers')?.value)[0] ?? '';
+    const url = describeFeatureTypeRequestUrl(service?.serviceURL, service?.type, layerName);
+    if (!url) {
+      return;
+    }
+    this.applyFeatureTypeSettings(resolveFeatureType(await this.fetchFeatureTypeSchemas(url)));
+  }
+
+  private applyFeatureTypeSettings(resolved: { namespace?: string }): void {
+    this.featureTypeNamespace = resolved.namespace ?? '';
   }
 
   private holdGridEvent(target: HTMLElement): void {

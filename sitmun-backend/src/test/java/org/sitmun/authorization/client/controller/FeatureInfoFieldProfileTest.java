@@ -140,4 +140,47 @@ class FeatureInfoFieldProfileTest {
       cartographyParameterRepository.delete(photo);
     }
   }
+
+  @Test
+  @DisplayName("GET: field settings publish show and edit when true")
+  void fieldSettingsArePublished() throws Exception {
+    var cartography = cartographyRepository.findById(10001).orElseThrow();
+    var editable = new FeatureInfoFormatOptions();
+    editable.setShow(true);
+    editable.setEdit(true);
+    var readOnly = new FeatureInfoFormatOptions();
+    readOnly.setShow(true);
+    var code = save(cartography, "code", 0, editable);
+    var owner = save(cartography, "owner", 1, readOnly);
+    String layer = "$.layers[?(@.id=='layer/10001')].featureInfoFields";
+    try {
+      mvc.perform(get(CONFIG_CLIENT_PROFILE_URI, 10001, 10001))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath(layer + "[0].show", hasItem(true)))
+          .andExpect(jsonPath(layer + "[0].edit", hasItem(true)))
+          .andExpect(jsonPath(layer + "[0].required").isEmpty())
+          .andExpect(jsonPath(layer + "[1].name", hasItem("owner")))
+          .andExpect(jsonPath(layer + "[1].show", hasItem(true)))
+          .andExpect(jsonPath(layer + "[1].edit").isEmpty());
+    } finally {
+      cartographyParameterRepository.delete(code);
+      cartographyParameterRepository.delete(owner);
+    }
+  }
+
+  private CartographyParameter save(
+      org.sitmun.domain.cartography.Cartography cartography,
+      String name,
+      int order,
+      FeatureInfoFormatOptions options) {
+    return cartographyParameterRepository.saveAndFlush(
+        CartographyParameter.builder()
+            .cartography(cartography)
+            .name(name)
+            .value(name)
+            .type("INFO")
+            .order(order)
+            .options(options)
+            .build());
+  }
 }

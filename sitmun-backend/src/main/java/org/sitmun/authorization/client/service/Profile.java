@@ -2,6 +2,7 @@ package org.sitmun.authorization.client.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -30,4 +31,7 @@ public class Profile {
   private Map<Tree, List<TreeNode>> treeNodes;
   private List<ConfigurationParameter> global;
   private ProfileContext context;
+
+  /** Layers a role of the user reaches through a read/write permission. */
+  @Builder.Default private Set<Integer> editableLayerIds = Set.of();
 }

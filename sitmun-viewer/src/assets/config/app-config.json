@@ -55,7 +55,6 @@
     "sitna.loadingIndicator"
   ],
   "disabledControls": [
-    "sitna.WFSEdit",
     "sitna.offlineMapMaker"
   ],
   "controlDefaults": {
@@ -136,10 +135,7 @@
     },
     "sitna.printMap": {
       "div": "tc-slot-print",
-      "logo": "assets/logos/logo_orange.png",
-      "legend": {
-        "visible": true
-      }
+      "logo": "assets/logos/logo_orange.png"
     },
     "sitna.navBar": {
       "div": "tc-slot-nav"

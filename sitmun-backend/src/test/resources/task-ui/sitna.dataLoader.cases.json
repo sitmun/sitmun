@@ -1,0 +1,23 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "drag and drop off", "valid": true, "rows": [
+    { "name": "enableDragAndDrop", "type": "boolean", "value": "false" } ] },
+  { "reason": "a group of services and an item with no group", "valid": true, "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"group\":\"Nacional\",\"items\":[{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},{\"name\":\"Ortofotos\",\"url\":{\"sitmunRef\":\"service\",\"id\":8}}]},{\"items\":[{\"name\":\"Catastro\",\"url\":{\"sitmunRef\":\"service\",\"id\":9}}]}]" } ] },
+  { "reason": "a typed address instead of a service", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"group\":\"Nacional\",\"items\":[{\"name\":\"Mapa base\",\"url\":\"www.ign.es/wms-inspire/ign-base\"}]}]" } ] },
+  { "reason": "a service without an id", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"items\":[{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\"}}]}]" } ] },
+  { "reason": "a layer reference instead of a service", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"items\":[{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"cartography\",\"id\":7}}]}]" } ] },
+  { "reason": "a suggestion without a name", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"items\":[{\"name\":\" \",\"url\":{\"sitmunRef\":\"service\",\"id\":7}}]}]" } ] },
+  { "reason": "a group with no services", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"group\":\"Nacional\",\"items\":[]}]" } ] },
+  { "reason": "no groups", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[]" } ] },
+  { "reason": "suggestions stored as one reference", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "sitmun", "value": "{\"sitmunRef\":\"service\",\"id\":7}" } ] },
+  { "reason": "the legacy externalWMS child is not declared", "valid": false, "invalid": ["controls"], "rows": [
+    { "name": "controls", "type": "array", "value": "[{\"name\":\"externalWMS\",\"options\":{\"suggestions\":[]}}]" } ] }
+]

@@ -29,7 +29,10 @@ public enum BasicParameterValueType {
   OBJECT(TYPE_OBJECT),
 
   /** Null type - value must be null. */
-  NULL(TYPE_NULL);
+  NULL(TYPE_NULL),
+
+  /** SITMUN reference - must parse as a JSON object; resolved before it reaches the viewer. */
+  SITMUN(TYPE_SITMUN);
 
   private final String typeString;
 

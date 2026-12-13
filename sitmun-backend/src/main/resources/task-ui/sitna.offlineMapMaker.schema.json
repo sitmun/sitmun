@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "offlineMapHintDiv", "averageTileSize"] },
+  "properties": {
+    "div": {
+      "title": "entity.task.option.div",
+      "description": "entity.task.option.div.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$",
+      "default": "tc-slot-offline"
+    },
+    "offlineMapHintDiv": {
+      "title": "entity.task.option.offlineMapHintDiv",
+      "description": "entity.task.option.offlineMapHintDiv.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$"
+    },
+    "averageTileSize": {
+      "title": "entity.task.option.averageTileSize",
+      "description": "entity.task.option.averageTileSize.hint",
+      "x-sitmun-types": ["number"],
+      "type": "number",
+      "minimum": 1
+    }
+  }
+}

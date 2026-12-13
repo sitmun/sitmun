@@ -83,6 +83,14 @@ class BasicParameterValueConverterTest {
     }
 
     @Test
+    void sitmunParsesReferenceObject() {
+      assertThat(
+              converter.convert(
+                  BasicParameterValueType.SITMUN, "{\"sitmunRef\":\"application.logo\"}"))
+          .isEqualTo(Map.of("sitmunRef", "application.logo"));
+    }
+
+    @Test
     void nullTypeAlwaysReturnsNull() {
       assertThat(converter.convert(BasicParameterValueType.NULL, "ignored")).isNull();
     }
@@ -155,6 +163,21 @@ class BasicParameterValueConverterTest {
       Errors errors = newErrors();
       converter.validate("p", BasicParameterValueType.NULL, null, errors);
       assertThat(errors.hasErrors()).isFalse();
+    }
+
+    @Test
+    void sitmunAcceptsReferenceObject() {
+      Errors errors = newErrors();
+      converter.validate(
+          "p", BasicParameterValueType.SITMUN, "{\"sitmunRef\":\"application.logo\"}", errors);
+      assertThat(errors.hasErrors()).isFalse();
+    }
+
+    @Test
+    void sitmunRejectsNonObject() {
+      Errors errors = newErrors();
+      converter.validate("p", BasicParameterValueType.SITMUN, "application.logo", errors);
+      assertThat(errors.hasErrors()).isTrue();
     }
 
     private Errors newErrors() {

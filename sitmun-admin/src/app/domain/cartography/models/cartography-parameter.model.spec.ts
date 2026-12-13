@@ -61,4 +61,19 @@ describe('cartography parameter format options', () => {
 
     expect(persistedCartographyParameter(row).options).toBeNull();
   });
+
+  it('round-trips field settings through options and keeps only true flags', () => {
+    const row = withEditableFormatOptions(Object.assign(new CartographyParameter(), {
+      name: 'owner',
+      options: { show: true, layerGeometry: false }
+    }));
+    expect(row.show).toBe(true);
+    expect(row.edit).toBe(false);
+
+    row.edit = true;
+    row.show = false;
+    const saved = persistedCartographyParameter(row);
+    expect(saved.options).toEqual({ edit: true, layerGeometry: false });
+    expect(saved).not.toHaveProperty('edit');
+  });
 });

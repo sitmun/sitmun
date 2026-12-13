@@ -166,7 +166,13 @@ export default defineConfig({
     },
     {
       name: 'viewer-print',
-      testMatch: /print-map\.spec\.ts/,
+      testMatch: /(?:print-map|task-ui-schema-profile)\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'viewer-wfs-edit',
+      testMatch: /(?:wfs-edit-write-access|layer-field-settings(?:-geoserver)?|wfs-query-results)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },
@@ -196,6 +202,12 @@ export default defineConfig({
     {
       name: 'viewer-shapefile',
       testMatch: /shapefile-import\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'viewer-data-loader',
+      testMatch: /data-loader-suggestions\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

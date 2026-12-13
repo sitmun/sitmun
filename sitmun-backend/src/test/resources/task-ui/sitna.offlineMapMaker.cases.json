@@ -1,0 +1,17 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "every option set", "valid": true, "rows": [
+    { "name": "div", "type": "string", "value": "offline" },
+    { "name": "offlineMapHintDiv", "type": "string", "value": "offline-hint" },
+    { "name": "averageTileSize", "type": "number", "value": "31000" } ] },
+  { "reason": "decimal tile size", "valid": true, "rows": [
+    { "name": "averageTileSize", "type": "number", "value": "1.5" } ] },
+  { "reason": "tile size below the minimum", "valid": false, "invalid": ["averageTileSize"], "rows": [
+    { "name": "averageTileSize", "type": "number", "value": "0" } ] },
+  { "reason": "tile size that is not a number", "valid": false, "invalid": ["averageTileSize"], "rows": [
+    { "name": "averageTileSize", "type": "number", "value": "big" } ] },
+  { "reason": "tile size with trailing text", "valid": false, "invalid": ["averageTileSize"], "rows": [
+    { "name": "averageTileSize", "type": "number", "value": "12kb" } ] },
+  { "reason": "hint element id that is not an id", "valid": false, "invalid": ["offlineMapHintDiv"], "rows": [
+    { "name": "offlineMapHintDiv", "type": "string", "value": "1 hint" } ] }
+]

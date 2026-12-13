@@ -1,0 +1,23 @@
+databaseChangeLog:
+  # A basic print task stored before 1.3.1, with options sitna.printMap does not declare.
+  # It is in no application, so the viewer suites do not see it.
+  - changeSet:
+      id: 40_task_ui_schema_print_map
+      author: sitmun
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM STM_TASK WHERE TAS_ID = 9040
+      changes:
+        - insert:
+            tableName: STM_TASK
+            columns:
+              - column: { name: TAS_ID, valueNumeric: 9040 }
+              - column: { name: TAS_NAME, value: "E2E print map with stored rows" }
+              - column: { name: TAS_GTASKID, valueNumeric: 1 }
+              - column: { name: TAS_TTASKID, valueNumeric: 1 }
+              - column: { name: TAS_TUIID, valueNumeric: 20 }
+              - column:
+                  name: TAS_PARAMS
+                  value: '{"parameters":[{"name":"logo","type":"string","value":"file:///C:/logos/sitmun.png"},{"name":"legend","type":"object","value":"{\"visible\":true}"},{"name":"orientationDefault","type":"string","value":"landscape"}]}'
