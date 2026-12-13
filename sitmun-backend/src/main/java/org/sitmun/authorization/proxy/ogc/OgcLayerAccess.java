@@ -137,10 +137,10 @@ public final class OgcLayerAccess {
   }
 
   /**
-   * A WFS client qualifies the feature type with the service's prefix ({@code ms:roads}) even when
-   * the layer is named without one ({@code roads}), as on a MapServer map file or a GeoServer
-   * workspace endpoint. Such a name matches its local part. A layer named with a prefix still needs
-   * that exact prefix.
+   * Tells whether a requested feature type name is one of the owned layer names. The name matches
+   * an equal owned name, and a prefixed name also matches an owned name equal to its local part:
+   * {@code ms:roads} matches a layer named {@code roads}. This assumes that a service naming its
+   * layers without a prefix serves a single namespace.
    */
   private static boolean ownsTypeName(Set<String> owned, String name) {
     if (owned.contains(name)) {
