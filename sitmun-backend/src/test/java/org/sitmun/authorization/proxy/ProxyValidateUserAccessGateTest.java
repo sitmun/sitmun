@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.sitmun.infrastructure.security.core.SecurityConstants.PUBLIC_PRINCIPAL;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -114,7 +115,7 @@ class ProxyValidateUserAccessGateTest {
                 org.mockito.Mockito.mock(
                     org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class)));
 
-    accessibleService = Service.builder().id(SERVICE_ID).blocked(false).build();
+    accessibleService = Service.builder().id(SERVICE_ID).type("WMS").blocked(false).build();
     when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(accessibleService));
     when(applicationRepository.existsById(APP_ID)).thenReturn(true);
     when(territoryRepository.existsByIdAndBlockedFalse(TER_ID)).thenReturn(true);
@@ -203,6 +204,7 @@ class ProxyValidateUserAccessGateTest {
         .terId(TER_ID)
         .type("WMS")
         .typeId(SERVICE_ID)
+        .parameters(Map.of("REQUEST", "GetCapabilities"))
         .build();
   }
 }

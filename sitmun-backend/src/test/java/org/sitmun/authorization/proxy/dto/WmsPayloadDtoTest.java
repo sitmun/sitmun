@@ -2,7 +2,6 @@ package org.sitmun.authorization.proxy.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.sitmun.authorization.proxy.protocols.wms.WmsPayloadDto;
@@ -17,12 +16,11 @@ class WmsPayloadDtoTest {
       JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
   @Test
-  @DisplayName("JSON maps vary, uri, method, parameters, and security")
+  @DisplayName("JSON maps uri, method, parameters, and security")
   void deserializesFromJson() throws JacksonException {
     String json =
         """
         {
-          "vary": ["param1", "param2"],
           "uri": "https://example.com/wms",
           "method": "POST",
           "parameters": {
@@ -40,7 +38,6 @@ class WmsPayloadDtoTest {
 
     WmsPayloadDto dto = objectMapper.readValue(json, WmsPayloadDto.class);
 
-    assertEquals(Arrays.asList("param1", "param2"), dto.getVary());
     assertEquals("https://example.com/wms", dto.getUri());
     assertEquals("POST", dto.getMethod());
     assertEquals("image/jpeg", dto.getParameters().get("format"));

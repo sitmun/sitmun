@@ -85,6 +85,28 @@ describe('TaskLocatorFormComponent', () => {
 
   
 
+  describe('Request keys', () => {
+    const requestRows = () =>
+      component['buildGeocoderParams'](component.entityForm.getRawValue()).filter(p => p.type === 'request');
+
+    it('always declares text', () => {
+      expect(component.requestKeys).toEqual(['text']);
+      expect(requestRows()).toEqual([{variable: 'text', type: 'request'}]);
+    });
+
+    it('declares a filter request parameter while the filter is there', () => {
+      component.addMunicipalityCodeFilter();
+      component.municipalityCodeFiltersArray.at(0).get('requestParam')!.setValue(' municipi ');
+
+      expect(component.requestKeys).toEqual(['text', 'municipi']);
+      expect(requestRows().map(p => p.variable)).toEqual(['text', 'municipi']);
+
+      component.removeMunicipalityCodeFilter(0);
+
+      expect(requestRows().map(p => p.variable)).toEqual(['text']);
+    });
+  });
+
   describe('Grid capability classification', () => {
     it('rolesTable should have picker, updater, and status capabilities', () => {
       const table = component['rolesTable'];

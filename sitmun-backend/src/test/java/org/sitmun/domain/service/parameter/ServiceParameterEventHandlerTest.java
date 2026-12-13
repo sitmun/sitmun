@@ -10,7 +10,16 @@ import org.sitmun.infrastructure.persistence.exception.BusinessRuleException;
 @DisplayName("ServiceParameterEventHandler")
 class ServiceParameterEventHandlerTest {
 
-  private final ServiceParameterEventHandler handler = new ServiceParameterEventHandler();
+  private final ServiceParameterEventHandler handler =
+      new ServiceParameterEventHandler(
+          new ParameterRowValidator(
+              org.mockito.Mockito.mock(ServiceParameterRepository.class),
+              org.mockito.Mockito.mock(
+                  org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository
+                      .class),
+              org.mockito.Mockito.mock(
+                  org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class),
+              new org.sitmun.infrastructure.config.SystemVariableProperties()));
 
   @Test
   @DisplayName("Rejects INFO on a WFS service")

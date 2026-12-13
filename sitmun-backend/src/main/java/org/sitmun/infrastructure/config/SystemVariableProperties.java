@@ -22,4 +22,10 @@ public class SystemVariableProperties {
    * Application entities).
    */
   private Map<String, String> system = new HashMap<>();
+
+  /**
+   * System variables that hold a list, and the separator between items. Only a variable declared
+   * here may stand in a NARROW FILTER row's list term.
+   */
+  private Map<String, String> lists = new HashMap<>();
 }

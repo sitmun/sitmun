@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,7 +88,8 @@ class ProxyApplicationRoleValidatorTest {
     lenient().when(taskRepository.existsById(TASK_ID)).thenReturn(true);
     lenient()
         .when(serviceRepository.findById(SERVICE_ID))
-        .thenReturn(Optional.of(Service.builder().id(SERVICE_ID).blocked(false).build()));
+        .thenReturn(
+            Optional.of(Service.builder().id(SERVICE_ID).type("WMS").blocked(false).build()));
   }
 
   @Test
@@ -169,7 +171,7 @@ class ProxyApplicationRoleValidatorTest {
     Cartography cartography = mock(Cartography.class);
     lenient()
         .when(cartography.getService())
-        .thenReturn(Service.builder().id(SERVICE_ID).blocked(false).build());
+        .thenReturn(Service.builder().id(SERVICE_ID).type("WMS").blocked(false).build());
     return cartography;
   }
 
@@ -188,6 +190,7 @@ class ProxyApplicationRoleValidatorTest {
         .terId(TERRITORY_ID)
         .type("WMS")
         .typeId(SERVICE_ID)
+        .parameters(Map.of("REQUEST", "GetCapabilities"))
         .build();
   }
 }

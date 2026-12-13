@@ -338,17 +338,17 @@ class TaskParameterProcessorTest {
     }
 
     @Test
-    @DisplayName("filters out parameters not in declared list")
-    void filtersOutParametersNotInDeclaredList() {
+    @DisplayName("refuses a parameter not in the declared list")
+    void refusesParameterNotInDeclaredList() {
       List<TaskParameter> params = List.of(createTaskParameter("allowed", "default", false));
 
       Map<String, String> clientParams = new LinkedHashMap<>();
       clientParams.put("allowed", "clientValue");
-      clientParams.put("unknown", "shouldBeDropped");
+      clientParams.put("unknown", "refused");
 
-      Map<String, String> result = processor.filterClientParameters(params, clientParams);
-
-      assertThat(result).containsOnlyKeys("allowed").containsEntry("allowed", "clientValue");
+      assertThatThrownBy(() -> processor.filterClientParameters(params, clientParams))
+          .isInstanceOf(BadRequestException.class)
+          .hasMessage("Undeclared parameter 'unknown'");
     }
 
     @Test

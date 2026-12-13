@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,15 @@ public class SystemVariableResolver {
    * @return template with placeholders replaced where possible
    */
   public String resolve(String template, RequestCoordinates coordinates) {
+    return resolve(template, coordinates, UnaryOperator.identity());
+  }
+
+  /**
+   * As {@link #resolve(String, RequestCoordinates)}, with each resolved value passed through {@code
+   * encode}.
+   */
+  public String resolve(
+      String template, RequestCoordinates coordinates, UnaryOperator<String> encode) {
     if (template == null || template.isEmpty()) {
       return template;
     }
@@ -66,6 +76,9 @@ public class SystemVariableResolver {
     while (matcher.find()) {
       String variableName = matcher.group(1);
       String replacement = resolveVariable(variableName, context);
+      if (!replacement.equals("#{" + variableName + "}")) {
+        replacement = encode.apply(replacement);
+      }
       matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
     }
     matcher.appendTail(result);
@@ -160,6 +173,11 @@ public class SystemVariableResolver {
 
   public Map<String, String> getAvailableVariables() {
     return new HashMap<>(properties.getSystem());
+  }
+
+  /** List variables and the separator between their items ({@code sitmun.variables.lists}). */
+  public Map<String, String> getListSeparators() {
+    return Map.copyOf(properties.getLists());
   }
 
   /**

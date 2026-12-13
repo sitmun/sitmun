@@ -403,6 +403,71 @@ describe('ServiceFormComponent', () => {
     });
   });
 
+  describe('accept POST', () => {
+    const select = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="service-accept-post"]');
+
+    beforeEach(() => {
+      component.dataLoaded = true;
+      component.entityForm.patchValue({name: 'test', type: 'WFS', serviceURL: 'https://example.com/wfs'});
+      fixture.detectChanges();
+    });
+
+    it('starts at OFF on a new service', () => {
+      expect(component.empty().acceptPost).toBe('OFF');
+      expect(component.entityForm.get('acceptPost')!.value).toBe('OFF');
+    });
+
+    it('is shown only on a WFS service', () => {
+      expect(select()).not.toBeNull();
+
+      component.entityForm.patchValue({type: 'WMS'});
+      fixture.detectChanges();
+
+      expect(select()).toBeNull();
+    });
+
+    it('shows Allow Transaction off on WFS only, and resets it when the type leaves WFS', () => {
+      const toggle = () =>
+        (fixture.nativeElement as HTMLElement).querySelector('[data-testid="service-allow-transaction"]');
+      expect(component.empty().allowTransaction).toBe(false);
+      expect(toggle()).not.toBeNull();
+
+      component.entityForm.patchValue({allowTransaction: true});
+      expect(component.createObject().allowTransaction).toBe(true);
+      component.onTypeChange({value: 'WMS'});
+      component.entityForm.patchValue({type: 'WMS'});
+      fixture.detectChanges();
+
+      expect(component.createObject().allowTransaction).toBe(false);
+      expect(toggle()).toBeNull();
+    });
+
+    it('shows Form POST upstream on for every service type, and saves it', () => {
+      const toggle = () =>
+        (fixture.nativeElement as HTMLElement).querySelector('[data-testid="service-form-post-upstream"]');
+      expect(component.empty().formPostUpstream).toBe(true);
+      expect(toggle()).not.toBeNull();
+
+      component.entityForm.patchValue({formPostUpstream: false});
+      component.onTypeChange({value: 'WMS'});
+      component.entityForm.patchValue({type: 'WMS'});
+      fixture.detectChanges();
+
+      expect(toggle()).not.toBeNull();
+      expect(component.createObject().formPostUpstream).toBe(false);
+    });
+
+    it('goes back to OFF when the type leaves WFS, and is saved', () => {
+      component.entityForm.patchValue({acceptPost: 'AUTHENTICATED'});
+      expect(component.createObject().acceptPost).toBe('AUTHENTICATED');
+
+      component.onTypeChange({value: 'WMS'});
+
+      expect(component.createObject().acceptPost).toBe('OFF');
+    });
+  });
+
   describe('auth implies proxy', () => {
     beforeEach(() => {
       component.dataLoaded = true;

@@ -940,6 +940,18 @@ mat-card-content {
   max-width: 56rem;
 }
 
+/* A parameter row that overrides another setting (parameter-rule-columns.ts). */
+.parameter-override {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8a5300;
+}
+
+.ag-cell.parameter-override {
+  display: block;
+}
+
 .sitmun-feature-type-namespace,
 .sitmun-field-settings-note {
   margin: 0 0 0.5rem;

@@ -135,6 +135,12 @@ export class MessagesInterceptor implements HttpInterceptor {
                         translated = this.removeUnreplacedPlaceholders(translated);
                         
                         message = translated;
+
+                        // A business rule's detail is written for the admin, unless a referencing entity names a better message.
+                        if (error.error?.properties?.businessRule === true && !params['referencingEntityName']
+                          && typeof error.error?.detail === 'string' && error.error.detail.trim()) {
+                          message = error.error.detail;
+                        }
                         
                         // Override with field-level validation errors when present
                         const translateFn = (key: string) => this.translateService.instant(key);

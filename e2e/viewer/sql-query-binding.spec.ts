@@ -22,6 +22,25 @@ test.describe('SQL query binding', () => {
     }
   });
 
+  test('a request body is refused', async ({ playwright }) => {
+    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+    try {
+      await loginAdmin(admin);
+      const taskId = await createSqlTask(admin, 'SELECT 1 AS n', []);
+      const token = await proxyToken(viewer);
+      const response = await viewer.post(proxyUrl(taskId, {}), {
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/xml' },
+        data: '<q/>',
+      });
+      expect(response.status()).toBe(400);
+      expect(await response.text()).toContain('this task does not accept a request body');
+    } finally {
+      await admin.dispose();
+      await viewer.dispose();
+    }
+  });
+
   test('territory id, a quoted user, provided and optional values, and the row cap', async ({ playwright }) => {
     const admin = await playwright.request.newContext({ baseURL: urls.viewer });
     const viewer = await playwright.request.newContext({ baseURL: urls.viewer });

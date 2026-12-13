@@ -196,4 +196,23 @@ class TransactionFieldsTest {
                 FIELDS))
         .isEmpty();
   }
+
+  @Test
+  @DisplayName("an update property that names a second field is refused")
+  void secondReference() {
+    String twoNames =
+        update("code", "x")
+            .replace(
+                "<wfs:ValueReference>code</wfs:ValueReference>",
+                "<wfs:ValueReference>code</wfs:ValueReference><wfs:ValueReference>owner</wfs:ValueReference>");
+    String nameThenReference =
+        openLayersUpdate("<Name>code</Name><ValueReference>owner</ValueReference>");
+    String twoOpenLayersNames = openLayersUpdate("<Name>code</Name><Name>owner</Name>");
+
+    assertThat(TransactionFields.apply(twoNames, NS, FIELDS)).isEmpty();
+    assertThat(TransactionFields.apply(nameThenReference, NS, FIELDS)).isEmpty();
+    assertThat(TransactionFields.apply(twoOpenLayersNames, NS, FIELDS)).isEmpty();
+    assertThat(TransactionFields.apply(openLayersUpdate("<Name>code</Name>"), NS, FIELDS))
+        .isPresent();
+  }
 }

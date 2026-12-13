@@ -12,7 +12,14 @@ import org.sitmun.infrastructure.persistence.exception.BusinessRuleException;
 class CartographyServiceParameterEventHandlerTest {
 
   private final CartographyServiceParameterEventHandler handler =
-      new CartographyServiceParameterEventHandler();
+      new CartographyServiceParameterEventHandler(
+          new org.sitmun.domain.service.parameter.ParameterRowValidator(
+              org.mockito.Mockito.mock(
+                  org.sitmun.domain.service.parameter.ServiceParameterRepository.class),
+              org.mockito.Mockito.mock(CartographyServiceParameterRepository.class),
+              org.mockito.Mockito.mock(
+                  org.sitmun.domain.cartography.parameter.CartographyParameterRepository.class),
+              new org.sitmun.infrastructure.config.SystemVariableProperties()));
 
   @Test
   @DisplayName("Rejects a parameter whose service is not proxied")

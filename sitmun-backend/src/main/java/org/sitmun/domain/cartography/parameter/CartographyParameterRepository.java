@@ -15,4 +15,7 @@ public interface CartographyParameterRepository
 
   @RestResource(exported = false)
   List<CartographyParameter> findByCartography_IdAndType(Integer cartographyId, String type);
+
+  @RestResource(exported = false)
+  List<CartographyParameter> findByCartography_Service_IdAndType(Integer serviceId, String type);
 }

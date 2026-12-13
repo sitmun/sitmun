@@ -5,7 +5,6 @@ import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.upstreamAuth
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -117,6 +116,20 @@ public class HttpRequestExecutor implements RequestExecutor {
   public RequestExecutorResponse<?> execute() {
     if (!StringUtils.hasText(url)) {
       throw new IllegalStateException("Url is not set");
+    }
+
+    String upstreamUrl = getUrl();
+    if (hasDotSegment(upstreamUrl)) {
+      log.warn("Refused an upstream URL with a dot segment in its path");
+      ProblemDetail problem =
+          ProblemDetail.builder()
+              .type(ProblemTypes.REQUEST_REFUSED)
+              .status(400)
+              .title("Request Refused")
+              .detail("The upstream path cannot contain a dot segment")
+              .instance("")
+              .build();
+      return new RequestExecutorResponseImpl<>(baseUrl, 400, "application/problem+json", problem);
     }
 
     Request httpRequest = buildRequest();
@@ -235,6 +248,22 @@ public class HttpRequestExecutor implements RequestExecutor {
     return StringUtils.hasText(fromHeader) ? fromHeader : DEFAULT_POST_CONTENT_TYPE;
   }
 
+  /**
+   * The HTTP client resolves {@code .} and {@code ..} path segments, encoded or not, so a dot
+   * segment would move the request outside the configured path.
+   */
+  static boolean hasDotSegment(String url) {
+    return UriComponentsBuilder.fromUriString(url).build().getPathSegments().stream()
+        .anyMatch(
+            segment ->
+                segment.equals(".")
+                    || segment.equals("..")
+                    || segment.equalsIgnoreCase("%2e")
+                    || segment.equalsIgnoreCase("%2e%2e")
+                    || segment.equalsIgnoreCase(".%2e")
+                    || segment.equalsIgnoreCase("%2e."));
+  }
+
   public String getUrl() {
     if (parameters.isEmpty()) {
       return url;
@@ -258,55 +287,53 @@ public class HttpRequestExecutor implements RequestExecutor {
     return rebuildUrlWithMergedQueryParams(components, k -> true);
   }
 
+  /**
+   * The added parameters encoded for a query. Spring leaves a '+' as it is, which an OGC server
+   * reads as a space, so the value checked upstream would not be the value sent. Encoding adds no
+   * '+' of its own, so every one left is from a value.
+   */
+  private static String addedQuery(MultiValueMap<String, String> added) {
+    String query =
+        UriComponentsBuilder.newInstance().queryParams(added).build().encode().getQuery();
+    return query == null ? null : query.replace("+", "%2B");
+  }
+
+  /**
+   * Keeps the configured query as stored: its values are already encoded, so encoding them again
+   * would break an encoded MapServer {@code map=} path. Only the added parameters are encoded.
+   */
   private String rebuildUrlWithMergedQueryParams(
       UriComponents components, Predicate<String> includeParameterKey) {
-    MultiValueMap<String, String> stored = components.getQueryParams();
+    MultiValueMap<String, String> configured = components.getQueryParams();
     MultiValueMap<String, String> added = new LinkedMultiValueMap<>();
     parameters.forEach(
         (k, v) -> {
-          if (!includeParameterKey.test(k)) {
-            return;
-          }
-          List<String> existingValues = stored.get(k);
-          if (existingValues == null || !existingValues.contains(v)) {
+          if (includeParameterKey.test(k)
+              && !configured.getOrDefault(k, List.of()).contains(v)
+              && !added.getOrDefault(k, List.of()).contains(v)) {
             added.add(k, v);
           }
         });
 
-    String path = components.getPath() != null ? components.getPath() : "";
+    log.debug(
+        "Built upstream request with {} configured and {} added query parameter names",
+        configured.size(),
+        added.size());
+
     String base =
         UriComponentsBuilder.newInstance()
             .scheme(components.getScheme())
             .host(components.getHost())
             .port(components.getPort())
-            .path(path)
+            .path(components.getPath() != null ? components.getPath() : "")
+            .build()
+            .encode()
             .toUriString();
-    // Encoding leaves a '+' as it is, which an OGC server reads as a space, so an added value
-    // writes it as %2B. Encoding adds no '+' of its own.
     String query =
-        Stream.concat(pairs(stored), pairs(added).map(pair -> pair.replace("+", "%2B")))
+        Stream.of(components.getQuery(), addedQuery(added))
+            .filter(StringUtils::hasText)
             .collect(Collectors.joining("&"));
-
-    log.debug(
-        "Built upstream request with {} query parameter names",
-        Stream.concat(stored.keySet().stream(), added.keySet().stream()).distinct().count());
-
     return query.isEmpty() ? base : base + "?" + query;
-  }
-
-  private static Stream<String> pairs(MultiValueMap<String, String> params) {
-    return params.entrySet().stream()
-        .flatMap(
-            entry ->
-                entry.getValue().stream()
-                    .map(
-                        value ->
-                            UriUtils.encodeQueryParam(entry.getKey(), StandardCharsets.UTF_8)
-                                + (value == null
-                                    ? ""
-                                    : "="
-                                        + UriUtils.encodeQueryParam(
-                                            value, StandardCharsets.UTF_8))));
   }
 
   public String describe() {

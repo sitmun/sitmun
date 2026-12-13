@@ -80,7 +80,8 @@ export class RequestService {
       requestData.body.forEach(k => {
         body[k] = this.calculateInputs(k, null, mapping, {}, null, {});
       });
-      options.method = 'POST',
+      options.method = 'POST';
+      options.headers = { ...options.headers, 'Content-Type': 'application/json' };
       options['data'] = body;
     }
     const cache = await this.getCache(urlParts[0], JSON.stringify(params));

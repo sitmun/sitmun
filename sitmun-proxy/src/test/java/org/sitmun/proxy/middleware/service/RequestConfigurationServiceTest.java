@@ -9,7 +9,7 @@ import static org.sitmun.proxy.middleware.config.ProxyMiddlewareConstants.TYPE_W
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +33,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 import tools.jackson.databind.ObjectMapper;
@@ -65,8 +67,8 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
-    params.put("param1", "value1");
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+    params.add("param1", "value1");
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -97,7 +99,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(null);
 
@@ -131,7 +133,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     ResponseEntity<ConfigProxyDto> configResponse =
         ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
@@ -157,7 +159,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     HttpClientErrorException exception =
         new HttpClientErrorException(HttpStatus.BAD_REQUEST, "Bad Request");
@@ -221,7 +223,8 @@ class RequestConfigurationServiceTest {
 
     // When
     ResponseEntity<?> result =
-        requestConfigurationService.doRequest(1, 2, TYPE_WMS, 3, "token", Map.of(), TEST_URL, null);
+        requestConfigurationService.doRequest(
+            1, 2, TYPE_WMS, 3, "token", new LinkedMultiValueMap<>(), TEST_URL, null);
 
     // Then
     assertThat(result.getStatusCode().value()).isEqualTo(status);
@@ -244,7 +247,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     RuntimeException exception = new RuntimeException("Network error");
 
@@ -278,9 +281,9 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
-    params.put("param1", "value1");
-    params.put("param2", "value2");
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+    params.add("param1", "value1");
+    params.add("param2", "value2");
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -339,7 +342,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -369,8 +372,8 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
-    params.put("param1", "value1");
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+    params.add("param1", "value1");
     String body = "{\"key\":\"value\",\"data\":\"test\"}";
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
@@ -412,7 +415,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -442,7 +445,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 3;
     String token = "test-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
     String body = "{\"error\":\"test\"}";
 
     HttpClientErrorException exception =
@@ -495,8 +498,8 @@ class RequestConfigurationServiceTest {
     String type = TYPE_WMS;
     Integer typeId = 100;
     String token = "test-jwt-token";
-    Map<String, String> params = new HashMap<>();
-    params.put("LAYERS", "test:layer");
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+    params.add("LAYERS", "test:layer");
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -530,7 +533,7 @@ class RequestConfigurationServiceTest {
     assertThat(requestDto.getTerId()).isEqualTo(terId);
     assertThat(requestDto.getType()).isEqualTo(type);
     assertThat(requestDto.getTypeId()).isEqualTo(typeId);
-    assertThat(requestDto.getParameters()).containsEntry("LAYERS", "test:layer");
+    assertThat(requestDto.getParameters()).containsEntry("LAYERS", List.of("test:layer"));
     assertThat(capturedEntity.getHeaders().getFirst(HttpHeaders.AUTHORIZATION))
         .isEqualTo("Bearer " + token);
   }
@@ -543,7 +546,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 2;
     Integer typeId = 23;
     String token = "user-token";
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -585,7 +588,7 @@ class RequestConfigurationServiceTest {
     Integer terId = 0;
     String type = TYPE_WMTS;
     Integer typeId = 1;
-    Map<String, String> params = new HashMap<>();
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
     ConfigProxyDto configProxyDto = createValidConfigProxyDto();
     ResponseEntity<ConfigProxyDto> configResponse = ResponseEntity.ok(configProxyDto);
@@ -619,5 +622,59 @@ class RequestConfigurationServiceTest {
     assertThat(requestDto.getType()).isEqualTo(type);
     assertThat(requestDto.getTypeId()).isEqualTo(typeId);
     assertThat(capturedEntity.getHeaders().containsHeader(HttpHeaders.AUTHORIZATION)).isFalse();
+  }
+
+  @Test
+  @DisplayName("The backend receives every value of a repeated query key")
+  void sendsEveryValueOfARepeatedKey() {
+    MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+    params.add("REQUEST", "GetMap");
+    params.add("ENV", "a");
+    params.add("ENV", "b");
+    ArgumentCaptor<HttpEntity> sent = ArgumentCaptor.forClass(HttpEntity.class);
+    when(restTemplate.exchange(
+            eq(CONFIG_URL), eq(HttpMethod.POST), sent.capture(), eq(ConfigProxyDto.class)))
+        .thenReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).build());
+
+    requestConfigurationService.doRequest(1, 2, TYPE_WMS, 3, "token", params, TEST_URL, null);
+
+    assertThat(objectMapper.writeValueAsString(sent.getValue().getBody()))
+        .contains("\"parameters\":{\"REQUEST\":[\"GetMap\"],\"ENV\":[\"a\",\"b\"]}");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "https://sitmun.org/problems/request-refused | repeated key ENV | repeated key ENV",
+        "https://sitmun.org/problems/bad-request | Rejected SQL: secret_table"
+            + " | Backend configuration request failed"
+      })
+  @DisplayName("A parameter-rule refusal reaches the client with its reason; other 400s do not")
+  void relaysOnlyRuleRefusals(String type, String detail, String relayed) {
+    String problem =
+        """
+        {"type": "%s", "status": 400, "title": "x", "detail": "%s", "instance": "/api/config/proxy"}
+        """
+            .formatted(type, detail);
+    when(restTemplate.exchange(
+            eq(CONFIG_URL), eq(HttpMethod.POST), any(HttpEntity.class), eq(ConfigProxyDto.class)))
+        .thenThrow(
+            HttpClientErrorException.create(
+                HttpStatus.BAD_REQUEST,
+                "Bad Request",
+                new HttpHeaders(),
+                problem.getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8));
+
+    ResponseEntity<?> result =
+        requestConfigurationService.doRequest(
+            1, 2, TYPE_WMS, 3, "token", new LinkedMultiValueMap<>(), TEST_URL, null);
+
+    assertThat(result.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    ProblemDetail relayedProblem = (ProblemDetail) result.getBody();
+    assertThat(relayedProblem).isNotNull();
+    assertThat(relayedProblem.getDetail()).isEqualTo(relayed);
+    assertThat(relayedProblem.getInstance()).isEqualTo("/proxy");
   }
 }

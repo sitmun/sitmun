@@ -121,7 +121,6 @@ class ProxyConfigurationServicePaginationParameterRegressionTest {
 
     JdbcPayloadDto jdbc =
         JdbcPayloadDto.builder()
-            .vary(null)
             .uri("jdbc:h2:mem:test")
             .user("u")
             .password("p")
@@ -164,7 +163,6 @@ class ProxyConfigurationServicePaginationParameterRegressionTest {
 
     WmsPayloadDto wms =
         WmsPayloadDto.builder()
-            .vary(null)
             .uri("https://example.com/wms")
             .method("GET")
             .parameters(new HashMap<>())

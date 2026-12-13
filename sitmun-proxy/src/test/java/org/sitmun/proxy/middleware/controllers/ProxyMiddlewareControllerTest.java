@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +19,8 @@ import org.sitmun.proxy.middleware.dto.ProblemDetail;
 import org.sitmun.proxy.middleware.service.RequestConfigurationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ProxyMiddlewareController URL decode and forwarding tests")
@@ -40,11 +42,11 @@ class ProxyMiddlewareControllerTest {
     String type = "WMS";
     Integer typeId = 100;
     String token = "Bearer test-jwt-token";
-    Map<String, String> queryParams = new HashMap<>();
-    queryParams.put("SERVICE", "WMS");
-    queryParams.put("VERSION", "1.3.0");
-    queryParams.put("REQUEST", "GetMap");
-    queryParams.put("LAYERS", "test:layer");
+    MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<>();
+    queryParams.add("SERVICE", "WMS");
+    queryParams.add("VERSION", "1.3.0");
+    queryParams.add("REQUEST", "GetMap");
+    queryParams.add("LAYERS", "test:layer");
 
     String requestUrl = "http://localhost:8080/proxy/1/2/WMS/100";
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
@@ -68,7 +70,8 @@ class ProxyMiddlewareControllerTest {
 
     // Then: The service is called with correct parameters
     ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
-    ArgumentCaptor<Map<String, String>> paramsCaptor = ArgumentCaptor.forClass(Map.class);
+    ArgumentCaptor<MultiValueMap<String, String>> paramsCaptor =
+        ArgumentCaptor.forClass(MultiValueMap.class);
     ArgumentCaptor<String> urlCaptor = ArgumentCaptor.forClass(String.class);
 
     verify(requestConfigurationService)
@@ -89,8 +92,8 @@ class ProxyMiddlewareControllerTest {
     assertThat(tokenCaptor.getValue()).isEqualTo("test-jwt-token");
 
     // Verify query parameters are forwarded
-    assertThat(paramsCaptor.getValue()).containsEntry("SERVICE", "WMS");
-    assertThat(paramsCaptor.getValue()).containsEntry("LAYERS", "test:layer");
+    assertThat(paramsCaptor.getValue()).containsEntry("SERVICE", List.of("WMS"));
+    assertThat(paramsCaptor.getValue()).containsEntry("LAYERS", List.of("test:layer"));
 
     // Verify URL is forwarded for backend validation
     assertThat(urlCaptor.getValue()).isEqualTo(requestUrl);
@@ -104,7 +107,7 @@ class ProxyMiddlewareControllerTest {
     Integer terId = 2;
     String type = "SQL";
     Integer typeId = 23;
-    Map<String, String> queryParams = new HashMap<>();
+    MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<>();
 
     String requestUrl = "http://localhost:8080/proxy/1/2/SQL/23";
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
@@ -133,15 +136,15 @@ class ProxyMiddlewareControllerTest {
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
     doReturn(ResponseEntity.ok("success"))
         .when(requestConfigurationService)
-        .doRequest(1, 2, "WMS", 100, "test-token", Map.of(), requestUrl, null);
+        .doRequest(1, 2, "WMS", 100, "test-token", new LinkedMultiValueMap<>(), requestUrl, null);
 
     ResponseEntity<?> result =
         proxyMiddlewareController.getService(
-            1, 2, "WMS", 100, "bEaReR test-token", Map.of(), httpServletRequest);
+            1, 2, "WMS", 100, "bEaReR test-token", new LinkedMultiValueMap<>(), httpServletRequest);
 
     assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
     verify(requestConfigurationService)
-        .doRequest(1, 2, "WMS", 100, "test-token", Map.of(), requestUrl, null);
+        .doRequest(1, 2, "WMS", 100, "test-token", new LinkedMultiValueMap<>(), requestUrl, null);
   }
 
   @Test
@@ -153,7 +156,7 @@ class ProxyMiddlewareControllerTest {
     String type = "WFS";
     Integer typeId = 50;
     String token = "Bearer test-jwt-token";
-    Map<String, String> queryParams = new HashMap<>();
+    MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<>();
     String xmlBody =
         """
         <?xml version="1.0"?>
@@ -207,7 +210,7 @@ class ProxyMiddlewareControllerTest {
     Integer terId = 0;
     String type = "WMTS";
     Integer typeId = 1;
-    Map<String, String> emptyParams = new HashMap<>();
+    MultiValueMap<String, String> emptyParams = new LinkedMultiValueMap<>();
 
     String requestUrl = "http://localhost:8080/proxy/1/0/WMTS/1";
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
@@ -234,10 +237,10 @@ class ProxyMiddlewareControllerTest {
     Integer terId = 2;
     String type = "WMS";
     Integer typeId = 100;
-    Map<String, String> queryParams = new HashMap<>();
-    queryParams.put("BBOX", "41.3,2.1,41.4,2.2");
-    queryParams.put("CRS", "EPSG:4326");
-    queryParams.put("FILTER", "name='Barcelona'");
+    MultiValueMap<String, String> queryParams = new LinkedMultiValueMap<>();
+    queryParams.add("BBOX", "41.3,2.1,41.4,2.2");
+    queryParams.add("CRS", "EPSG:4326");
+    queryParams.add("FILTER", "name='Barcelona'");
 
     String requestUrl = "http://localhost:8080/proxy/1/2/WMS/100";
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
@@ -253,7 +256,8 @@ class ProxyMiddlewareControllerTest {
             appId, terId, type, typeId, null, queryParams, httpServletRequest);
 
     // Then
-    ArgumentCaptor<Map<String, String>> paramsCaptor = ArgumentCaptor.forClass(Map.class);
+    ArgumentCaptor<MultiValueMap<String, String>> paramsCaptor =
+        ArgumentCaptor.forClass(MultiValueMap.class);
     verify(requestConfigurationService)
         .doRequest(
             eq(appId),
@@ -265,9 +269,9 @@ class ProxyMiddlewareControllerTest {
             eq(requestUrl),
             isNull());
 
-    assertThat(paramsCaptor.getValue()).containsEntry("BBOX", "41.3,2.1,41.4,2.2");
-    assertThat(paramsCaptor.getValue()).containsEntry("CRS", "EPSG:4326");
-    assertThat(paramsCaptor.getValue()).containsEntry("FILTER", "name='Barcelona'");
+    assertThat(paramsCaptor.getValue()).containsEntry("BBOX", List.of("41.3,2.1,41.4,2.2"));
+    assertThat(paramsCaptor.getValue()).containsEntry("CRS", List.of("EPSG:4326"));
+    assertThat(paramsCaptor.getValue()).containsEntry("FILTER", List.of("name='Barcelona'"));
     assertThat(result.getStatusCode().value()).isEqualTo(200);
   }
 
@@ -287,7 +291,7 @@ class ProxyMiddlewareControllerTest {
   void getServiceRejectsMalformedAuthorizationHeader(String authorization) {
     ResponseEntity<?> response =
         proxyMiddlewareController.getService(
-            1, 2, "WMS", 100, authorization, Map.of(), httpServletRequest);
+            1, 2, "WMS", 100, authorization, new LinkedMultiValueMap<>(), httpServletRequest);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(response.getBody()).isInstanceOf(ProblemDetail.class);
@@ -302,7 +306,14 @@ class ProxyMiddlewareControllerTest {
   void postServiceRejectsMalformedAuthorizationHeader() {
     ResponseEntity<?> response =
         proxyMiddlewareController.postService(
-            1, 2, "WFS", 50, "Basic abc", Map.of(), httpServletRequest, "<xml/>");
+            1,
+            2,
+            "WFS",
+            50,
+            "Basic abc",
+            new LinkedMultiValueMap<>(),
+            httpServletRequest,
+            "<xml/>");
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     verifyNoInteractions(requestConfigurationService);
@@ -315,7 +326,16 @@ class ProxyMiddlewareControllerTest {
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
     doReturn(ResponseEntity.ok("success"))
         .when(requestConfigurationService)
-        .doRequest(1, 2, "WMS", 100, 7, "test-token", Map.of("LAYERS", "roads"), requestUrl, null);
+        .doRequest(
+            1,
+            2,
+            "WMS",
+            100,
+            7,
+            "test-token",
+            MultiValueMap.fromSingleValue(Map.of("LAYERS", "roads")),
+            requestUrl,
+            null);
 
     ResponseEntity<?> result =
         proxyMiddlewareController.getCartography(
@@ -325,12 +345,21 @@ class ProxyMiddlewareControllerTest {
             100,
             7,
             "Bearer test-token",
-            Map.of("LAYERS", "roads"),
+            MultiValueMap.fromSingleValue(Map.of("LAYERS", "roads")),
             httpServletRequest);
 
     assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
     verify(requestConfigurationService)
-        .doRequest(1, 2, "WMS", 100, 7, "test-token", Map.of("LAYERS", "roads"), requestUrl, null);
+        .doRequest(
+            1,
+            2,
+            "WMS",
+            100,
+            7,
+            "test-token",
+            MultiValueMap.fromSingleValue(Map.of("LAYERS", "roads")),
+            requestUrl,
+            null);
   }
 
   @Test
@@ -340,7 +369,16 @@ class ProxyMiddlewareControllerTest {
     when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(requestUrl));
     doReturn(ResponseEntity.ok("success"))
         .when(requestConfigurationService)
-        .doRequest(1, 2, "WFS", 100, 7, "test-token", Map.of(), requestUrl, "<Transaction/>");
+        .doRequest(
+            1,
+            2,
+            "WFS",
+            100,
+            7,
+            "test-token",
+            new LinkedMultiValueMap<>(),
+            requestUrl,
+            "<Transaction/>");
 
     ResponseEntity<?> result =
         proxyMiddlewareController.postCartography(
@@ -350,12 +388,21 @@ class ProxyMiddlewareControllerTest {
             100,
             7,
             "Bearer test-token",
-            Map.of(),
+            new LinkedMultiValueMap<>(),
             httpServletRequest,
             "<Transaction/>");
 
     assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
     verify(requestConfigurationService)
-        .doRequest(1, 2, "WFS", 100, 7, "test-token", Map.of(), requestUrl, "<Transaction/>");
+        .doRequest(
+            1,
+            2,
+            "WFS",
+            100,
+            7,
+            "test-token",
+            new LinkedMultiValueMap<>(),
+            requestUrl,
+            "<Transaction/>");
   }
 }

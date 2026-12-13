@@ -50,6 +50,12 @@ public final class ProblemTypes {
   /** Malformed or invalid request data. HTTP 400. */
   public static final String BAD_REQUEST = BASE_URI + "bad-request";
 
+  /**
+   * The proxy parameter rules refused the request. HTTP 400. The detail names the key and the rule,
+   * never stored values, so the proxy relays it to the client.
+   */
+  public static final String REQUEST_REFUSED = BASE_URI + "request-refused";
+
   /** Request parameter binding failed. HTTP 400. */
   public static final String BIND_ERROR = BASE_URI + "bind-error";
 

@@ -4,6 +4,9 @@ import {Connection} from '../../connection/models/connection.model';
 import {ServiceParameter} from './service-parameter.model';
 
 
+
+export type AcceptPost = 'OFF' | 'AUTHENTICATED' | 'EVERYONE';
+
 /**
  * Service model
  */
@@ -50,6 +53,15 @@ export class Service extends Resource {
 
   authenticationMode: string;
 
+  /** Who may send a WFS request body: nobody, users with a token, or anyone. */
+  acceptPost: AcceptPost;
+
+  /** Whether an editor may send a WFS Transaction through the proxy. */
+  allowTransaction: boolean;
+
+  /** Whether a client's form request goes to the server as a form POST (true) or a GET (false). */
+  formPostUpstream: boolean;
+
   /**
    * Creates a new Service instance copying only the properties declared in Service and Resource classes
    * @param source The source object to copy properties from
@@ -63,7 +75,8 @@ export class Service extends Resource {
       'id', 'name', 'type', 'serviceURL', 'supportedSRS',
       'legend', 'infoUrl', 'createdDate', 'connection',
       'parameters', 'blocked', 'isProxied', 'description',
-      'getInformationURL', 'user', 'password', 'authenticationMode'
+      'getInformationURL', 'user', 'password', 'authenticationMode', 'acceptPost', 'allowTransaction',
+      'formPostUpstream'
     ];
     propertiesToCopy.forEach(prop => {
       if (source[prop] !== undefined) {

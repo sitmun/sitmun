@@ -7,7 +7,9 @@ import {
   ADMIN,
   ADMIN_JSON,
   API,
+  addLayer,
   addLeaf,
+  create,
   profile,
   removeAccess,
   seedLayer,
@@ -313,12 +315,39 @@ test.describe('Layer field settings', () => {
         I: '50',
         J: '50',
       };
-      const json = await get({ ...info, INFO_FORMAT: 'application/json' });
-      expect(json.status()).toBe(200);
-      const properties = ((await json.json()) as { features: Array<{ properties: Record<string, unknown> }> }).features[0]
-        .properties;
-      expect(properties).toEqual({ code: 'E2E-1', place: 'e2e-wfs-place' });
-      expect((await get({ ...info, INFO_FORMAT: 'text/html' })).status()).toBe(403);
+      // A request reads as its service's type, so the WFS layer refuses a WMS GetFeatureInfo.
+      expect((await get({ ...info, INFO_FORMAT: 'application/json' })).status()).not.toBe(200);
+      // The same feature type behind a WMS service, with the same rows, granted by the same permission.
+      const wms = await create(admin, 'services', 'services', {
+        name: `e2e-wms-fields-${Date.now()}`,
+        type: 'WMS',
+        serviceURL: `${urls.wmsStub}/wfs-t`,
+        isProxied: true,
+        blocked: false,
+      });
+      try {
+        const wmsLayer = await addLayer(admin, wms, `E2E WMS fields ${Date.now()}`);
+        await addFields(admin, wmsLayer);
+        const members = await admin.post(`/backend/api/cartography-groups/${seed!.permission}/members`, {
+          headers: { ...ADMIN, 'Content-Type': 'text/uri-list' },
+          data: `${API}/cartographies/${wmsLayer}`,
+        });
+        expect(members.ok(), `members: ${members.status()}`).toBeTruthy();
+        const availability = await admin.post('/backend/api/cartography-availabilities', {
+          headers: ADMIN_JSON,
+          data: { cartography: `${API}/cartographies/${wmsLayer}`, territory: `${API}/territories/${TERRITORY_ID}` },
+        });
+        expect(availability.status()).toBe(201);
+        const wmsPath = `/middleware/proxy/${APP_ID}/${TERRITORY_ID}/WMS/${wms}/${wmsLayer}`;
+        const json = await get({ ...info, INFO_FORMAT: 'application/json' }, wmsPath);
+        expect(json.status(), await json.text()).toBe(200);
+        const properties = ((await json.json()) as { features: Array<{ properties: Record<string, unknown> }> }).features[0]
+          .properties;
+        expect(properties).toEqual({ code: 'E2E-1', place: 'e2e-wfs-place' });
+        expect((await get({ ...info, INFO_FORMAT: 'text/html' }, wmsPath)).status()).toBe(403);
+      } finally {
+        await admin.delete(`/backend/api/services/${wms}`, { headers: ADMIN }).catch(() => undefined);
+      }
 
       // The service path, which skips the layer's rules, may not read the layer.
       const servicePath = `/middleware/proxy/${APP_ID}/${TERRITORY_ID}/WFS/${seed!.service}`;

@@ -30,8 +30,13 @@ import org.sitmun.authorization.proxy.decorators.SqlUserParametrizationDecorator
 import org.sitmun.authorization.proxy.dto.ConfigProxyDto;
 import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
 import org.sitmun.authorization.proxy.exception.BadRequestException;
+import org.sitmun.authorization.proxy.ogc.OgcRequestNames;
+import org.sitmun.authorization.proxy.parameter.Control;
+import org.sitmun.authorization.proxy.parameter.ParameterResolver;
+import org.sitmun.authorization.proxy.parameter.Use;
 import org.sitmun.authorization.proxy.protocols.jdbc.JdbcPayloadDto;
 import org.sitmun.authorization.proxy.protocols.wms.WmsPayloadDto;
+import org.sitmun.authorization.proxy.validator.OgcParameterResolution;
 import org.sitmun.authorization.proxy.validator.ResourceAccessValidator;
 import org.sitmun.domain.application.ApplicationRepository;
 import org.sitmun.domain.database.DatabaseConnection;
@@ -159,7 +164,7 @@ class ProxyConfigurationServiceTest {
             .type(TYPE_WMS)
             .typeId(1)
             .method("GET")
-            .parameters(new HashMap<>())
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetMap", "LAYERS", "roads")))
             .build();
 
     Service mockService = mock(Service.class);
@@ -171,6 +176,7 @@ class ProxyConfigurationServiceTest {
     when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
 
     // When
+    resolve(request, mockService, List.of());
     ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
 
     // Then
@@ -195,7 +201,7 @@ class ProxyConfigurationServiceTest {
             .type(TYPE_WMS)
             .typeId(1)
             .method("GET")
-            .parameters(new HashMap<>())
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetMap", "LAYERS", "roads")))
             .build();
 
     Service mockService = mock(Service.class);
@@ -209,6 +215,7 @@ class ProxyConfigurationServiceTest {
     when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
 
     // When
+    resolve(request, mockService, List.of());
     ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
 
     // Then
@@ -234,15 +241,19 @@ class ProxyConfigurationServiceTest {
             .type(TYPE_WMS)
             .typeId(1)
             .method("GET")
-            .parameters(new HashMap<>())
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetMap", "LAYERS", "roads")))
             .build();
 
     ServiceParameter param1 = mock(ServiceParameter.class);
+    lenient().when(param1.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(param1.getRule()).thenReturn(Control.FIXED);
     when(param1.getType()).thenReturn("WMS");
     when(param1.getName()).thenReturn("format");
     when(param1.getValue()).thenReturn("image/png");
 
     ServiceParameter param2 = mock(ServiceParameter.class);
+    lenient().when(param2.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(param2.getRule()).thenReturn(Control.FIXED);
     when(param2.getType()).thenReturn("VARY");
     when(param2.getName()).thenReturn("layers");
 
@@ -257,6 +268,7 @@ class ProxyConfigurationServiceTest {
     when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
 
     // When
+    resolve(request, mockService, List.of());
     ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
 
     // Then
@@ -265,7 +277,53 @@ class ProxyConfigurationServiceTest {
 
     WmsPayloadDto payload = (WmsPayloadDto) result.getPayload();
     assertEquals("image/png", payload.getParameters().get("format"));
-    assertEquals(List.of("layers"), payload.getVary());
+    assertFalse(payload.getParameters().containsKey("layers"));
+  }
+
+  @Test
+  @DisplayName("A variable resolved into ENV or VIEWPARAMS is escaped, so it stays in its pair")
+  @SuppressWarnings("unchecked")
+  void pairValuesEscapeResolvedVariables() {
+    ConfigProxyRequestDto request =
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type(TYPE_WMS)
+            .typeId(1)
+            .method("GET")
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetMap", "LAYERS", "roads")))
+            .build();
+    ServiceParameter env = mock(ServiceParameter.class);
+    lenient().when(env.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(env.getRule()).thenReturn(Control.FIXED);
+    when(env.getType()).thenReturn("WMS");
+    when(env.getName()).thenReturn("ENV");
+    when(env.getValue()).thenReturn("name:#{TERR_NAME}");
+    Service mockService = mock(Service.class);
+    when(mockService.getServiceURL()).thenReturn("https://example.com/wms");
+    when(mockService.getType()).thenReturn(TYPE_WMS);
+    when(mockService.getPasswordSet()).thenReturn(false);
+    when(mockService.getParameters()).thenReturn(new HashSet<>(List.of(env)));
+    when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
+    when(systemVariableResolver.resolve(
+            anyString(),
+            any(RequestCoordinates.class),
+            any(java.util.function.UnaryOperator.class)))
+        .thenAnswer(
+            invocation ->
+                invocation
+                    .<String>getArgument(0)
+                    .replace(
+                        "#{TERR_NAME}",
+                        invocation
+                            .<java.util.function.UnaryOperator<String>>getArgument(2)
+                            .apply("Foo;muni:99")));
+
+    resolve(request, mockService, List.of());
+    ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
+
+    assertEquals(
+        "name:Foo\\;muni\\:99", ((WmsPayloadDto) result.getPayload()).getParameters().get("ENV"));
   }
 
   @Test
@@ -273,6 +331,8 @@ class ProxyConfigurationServiceTest {
   void getConfigurationMergesRequestParameters() {
     // Given
     Map<String, String> requestParams = new HashMap<>();
+    requestParams.put("REQUEST", "GetMap");
+    requestParams.put("LAYERS", "roads");
     requestParams.put("bbox", "0,0,1,1");
     requestParams.put("width", "800");
 
@@ -287,6 +347,8 @@ class ProxyConfigurationServiceTest {
             .build();
 
     ServiceParameter serviceParam = mock(ServiceParameter.class);
+    lenient().when(serviceParam.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(serviceParam.getRule()).thenReturn(Control.FIXED);
     when(serviceParam.getType()).thenReturn("WMS");
     when(serviceParam.getName()).thenReturn("format");
     when(serviceParam.getValue()).thenReturn("image/png");
@@ -302,6 +364,7 @@ class ProxyConfigurationServiceTest {
     when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
 
     // When
+    resolve(request, mockService, List.of());
     ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
 
     // Then
@@ -347,6 +410,7 @@ class ProxyConfigurationServiceTest {
     ReflectionTestUtils.setField(configured, "responseValidityTime", 3600);
 
     Map<String, String> requestParams = new HashMap<>();
+    requestParams.put("REQUEST", "GetMap");
     requestParams.put("cql_filter", "1=1");
     requestParams.put("LAYERS", "roads");
     requestParams.put("bbox", "0,0,1,1");
@@ -362,12 +426,14 @@ class ProxyConfigurationServiceTest {
             .build();
 
     ServiceParameter serviceParam = mock(ServiceParameter.class);
+    lenient().when(serviceParam.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(serviceParam.getRule()).thenReturn(Control.FIXED);
     when(serviceParam.getType()).thenReturn("WMS");
     when(serviceParam.getName()).thenReturn("CQL_FILTER");
     when(serviceParam.getValue()).thenReturn("IN(1)");
 
     Service mockService = mock(Service.class);
-    when(mockService.getId()).thenReturn(1);
+    lenient().when(mockService.getId()).thenReturn(1);
     when(mockService.getServiceURL()).thenReturn("https://example.com/wms");
     when(mockService.getType()).thenReturn(TYPE_WMS);
     when(mockService.getPasswordSet()).thenReturn(false);
@@ -376,17 +442,20 @@ class ProxyConfigurationServiceTest {
 
     org.sitmun.domain.cartography.Cartography cartography =
         mock(org.sitmun.domain.cartography.Cartography.class);
-    when(cartography.getId()).thenReturn(42);
-    when(cartography.getService()).thenReturn(mockService);
-    when(cartographies.findById(42)).thenReturn(Optional.of(cartography));
+    lenient().when(cartography.getId()).thenReturn(42);
+    lenient().when(cartography.getService()).thenReturn(mockService);
+    lenient().when(cartographies.findById(42)).thenReturn(Optional.of(cartography));
 
     org.sitmun.domain.cartography.parameter.CartographyServiceParameter layerParam =
         mock(org.sitmun.domain.cartography.parameter.CartographyServiceParameter.class);
+    lenient().when(layerParam.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(layerParam.getRule()).thenReturn(Control.FIXED);
     when(layerParam.getType()).thenReturn("WMS");
     when(layerParam.getName()).thenReturn("CQL_FILTER");
     when(layerParam.getValue()).thenReturn("IN(2)");
-    when(layerParameters.findByCartography_Id(42)).thenReturn(List.of(layerParam));
+    lenient().when(layerParameters.findByCartography_Id(42)).thenReturn(List.of(layerParam));
 
+    resolve(request, mockService, List.of(layerParam));
     RequestCoordinates coordinates = configured.getRequestCoordinates(request, "testuser");
     ConfigProxyDto result = configured.getConfiguration(request, 0L, coordinates);
     configured.applyDecorators(result, request, coordinates);
@@ -517,6 +586,9 @@ class ProxyConfigurationServiceTest {
     Map<String, String> requestParams = new HashMap<>();
     requestParams.put("REQUEST", requestName);
     requestParams.put("LAYERS", "roads");
+    if (requestName.equals("GetFeatureInfo")) {
+      requestParams.put("QUERY_LAYERS", "roads");
+    }
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -538,21 +610,45 @@ class ProxyConfigurationServiceTest {
     if (!layerRows.isEmpty()) {
       org.sitmun.domain.cartography.Cartography cartography =
           mock(org.sitmun.domain.cartography.Cartography.class);
-      when(mockService.getId()).thenReturn(1);
-      when(cartography.getId()).thenReturn(42);
-      when(cartography.getService()).thenReturn(mockService);
-      when(cartographies.findById(42)).thenReturn(Optional.of(cartography));
-      when(layerParameters.findByCartography_Id(42)).thenReturn(layerRows);
+      lenient().when(mockService.getId()).thenReturn(1);
+      lenient().when(cartography.getId()).thenReturn(42);
+      lenient().when(cartography.getService()).thenReturn(mockService);
+      lenient().when(cartographies.findById(42)).thenReturn(Optional.of(cartography));
+      lenient().when(layerParameters.findByCartography_Id(42)).thenReturn(layerRows);
     }
 
+    resolve(request, mockService, layerRows);
     RequestCoordinates coordinates = configured.getRequestCoordinates(request, "testuser");
     ConfigProxyDto result = configured.getConfiguration(request, 0L, coordinates);
     configured.applyDecorators(result, request, coordinates);
     return ((WmsPayloadDto) result.getPayload()).getParameters();
   }
 
+  /** What ServiceResourceAccessValidator does before the payload is built, every layer granted. */
+  private static void resolve(
+      ConfigProxyRequestDto request,
+      Service service,
+      List<org.sitmun.domain.cartography.parameter.CartographyServiceParameter> layerRows) {
+    OgcRequestNames.View view = OgcRequestNames.parse(request.getParameters(), null);
+    Set<String> granted = new HashSet<>(view.layers());
+    granted.addAll(view.queryLayers());
+    granted.addAll(view.legendLayers());
+    granted.addAll(view.typeNames());
+    ParameterResolver.Outcome outcome =
+        OgcParameterResolution.resolve(
+            service, layerRows, request.getParameters(), view, false, granted);
+    if (outcome instanceof ParameterResolver.Outcome.Refuse refuse) {
+      fail(refuse.reason());
+    }
+    request.setUpstreamParameters(((ParameterResolver.Outcome.Forward) outcome).upstream());
+  }
+
   private static ServiceParameter serviceParameter(String type, String name, String value) {
     ServiceParameter parameter = mock(ServiceParameter.class);
+    lenient()
+        .when(parameter.getUse())
+        .thenReturn(Set.of("OLPARAM", "WMTS").contains(type) ? Use.UI : Use.REQUEST);
+    lenient().when(parameter.getRule()).thenReturn(Control.FIXED);
     when(parameter.getType()).thenReturn(type);
     when(parameter.getName()).thenReturn(name);
     when(parameter.getValue()).thenReturn(value);
@@ -563,6 +659,8 @@ class ProxyConfigurationServiceTest {
       String type, String name, String value) {
     org.sitmun.domain.cartography.parameter.CartographyServiceParameter parameter =
         mock(org.sitmun.domain.cartography.parameter.CartographyServiceParameter.class);
+    lenient().when(parameter.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(parameter.getRule()).thenReturn(Control.FIXED);
     when(parameter.getType()).thenReturn(type);
     when(parameter.getName()).thenReturn(name);
     when(parameter.getValue()).thenReturn(value);
@@ -588,25 +686,33 @@ class ProxyConfigurationServiceTest {
             .type(TYPE_WMS)
             .typeId(1)
             .method("GET")
-            .parameters(new HashMap<>())
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetMap", "LAYERS", "roads")))
             .build();
 
     ServiceParameter fixedParam1 = mock(ServiceParameter.class);
+    lenient().when(fixedParam1.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(fixedParam1.getRule()).thenReturn(Control.FIXED);
     when(fixedParam1.getType()).thenReturn("WMS");
     when(fixedParam1.getName()).thenReturn("env1");
     when(fixedParam1.getValue()).thenReturn("munine:#{TERR_ID}");
 
     ServiceParameter fixedParam2 = mock(ServiceParameter.class);
+    lenient().when(fixedParam2.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(fixedParam2.getRule()).thenReturn(Control.FIXED);
     when(fixedParam2.getType()).thenReturn("WMS");
     when(fixedParam2.getName()).thenReturn("env2");
     when(fixedParam2.getValue()).thenReturn("#{TERR_ID}");
 
     ServiceParameter fixedParam3 = mock(ServiceParameter.class);
+    lenient().when(fixedParam3.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(fixedParam3.getRule()).thenReturn(Control.FIXED);
     when(fixedParam3.getType()).thenReturn("WMS");
     when(fixedParam3.getName()).thenReturn("env3");
     when(fixedParam3.getValue()).thenReturn("TERR_ID");
 
     ServiceParameter varyParam = mock(ServiceParameter.class);
+    lenient().when(varyParam.getUse()).thenReturn(Use.REQUEST);
+    lenient().when(varyParam.getRule()).thenReturn(Control.FIXED);
     when(varyParam.getType()).thenReturn("VARY");
     when(varyParam.getName()).thenReturn("layers");
 
@@ -620,6 +726,7 @@ class ProxyConfigurationServiceTest {
     when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
 
     // When
+    resolve(request, mockService, List.of());
     ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
 
     // Then
@@ -631,13 +738,12 @@ class ProxyConfigurationServiceTest {
     assertEquals("munine:99", payload.getParameters().get("env1"));
     assertEquals("99", payload.getParameters().get("env2"));
     assertEquals("TERR_ID", payload.getParameters().get("env3"));
-    assertEquals(List.of("layers"), payload.getVary());
+    assertFalse(payload.getParameters().containsKey("layers"));
   }
 
   @Test
-  @DisplayName("getConfiguration handles null request parameters")
-  void getConfigurationHandlesNullRequestParameters() {
-    // Given
+  @DisplayName("getConfiguration refuses an OGC request the validator did not resolve")
+  void getConfigurationRefusesUnresolvedRequest() {
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -645,27 +751,15 @@ class ProxyConfigurationServiceTest {
             .type(TYPE_WMS)
             .typeId(1)
             .method("GET")
-            .parameters(null)
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetMap", "LAYERS", "roads")))
             .build();
 
     Service mockService = mock(Service.class);
-    when(mockService.getServiceURL()).thenReturn("https://example.com/wms");
-    when(mockService.getType()).thenReturn(TYPE_WMS);
-    when(mockService.getPasswordSet()).thenReturn(false);
-    when(mockService.getParameters()).thenReturn(new HashSet<>());
-
     when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
 
-    // When
-    ConfigProxyDto result = service.getConfiguration(request, 0L, coordinatesFor(request));
-
-    // Then
-    assertNotNull(result);
-    assertInstanceOf(WmsPayloadDto.class, result.getPayload());
-
-    WmsPayloadDto payload = (WmsPayloadDto) result.getPayload();
-    assertNotNull(payload.getParameters());
-    assertTrue(payload.getParameters().isEmpty());
+    assertThrows(
+        BadRequestException.class,
+        () -> service.getConfiguration(request, 0L, coordinatesFor(request)));
   }
 
   @Test
@@ -1437,6 +1531,8 @@ class ProxyConfigurationServiceTest {
     when(serviceRepository.findById(7)).thenReturn(Optional.of(wmts));
 
     Map<String, String> requestParams = new HashMap<>();
+    requestParams.put("REQUEST", "GetTile");
+    requestParams.put("LAYER", "roads");
     requestParams.put("tileSet", "utm");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
@@ -1448,6 +1544,7 @@ class ProxyConfigurationServiceTest {
             .parameters(requestParams)
             .build();
 
+    resolve(request, wmts, List.of());
     RequestCoordinates coordinates = coordinatesFor(request);
     ConfigProxyDto result = service.getConfiguration(request, 0L, coordinates);
     service.applyDecorators(result, request, coordinates);
@@ -2596,5 +2693,68 @@ class ProxyConfigurationServiceTest {
     JdbcPayloadDto payload = (JdbcPayloadDto) result.getPayload();
     assertEquals("SELECT * FROM users", payload.getSql());
     assertTrue(payload.getParameters().isEmpty());
+  }
+
+  private WmsPayloadDto listFilterPayload(int items, Boolean formPostUpstream) {
+    String term =
+        "<fes:Filter xmlns:fes=\"http://www.opengis.net/fes/2.0\"><fes:PropertyIsEqualTo>"
+            + "<fes:ValueReference>MUN_INE</fes:ValueReference><fes:Literal>#{MUN_INES}</fes:Literal>"
+            + "</fes:PropertyIsEqualTo></fes:Filter>";
+    ConfigProxyRequestDto request =
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("wfs")
+            .typeId(1)
+            .method("GET")
+            .parameters(new HashMap<>(Map.of("REQUEST", "GetFeature")))
+            .build();
+    request.setUpstreamParameters(
+        new java.util.LinkedHashMap<>(Map.of("REQUEST", "GetFeature", "FILTER", term)));
+    Service mockService = mock(Service.class);
+    lenient().when(mockService.getServiceURL()).thenReturn("https://example.com/wfs");
+    lenient().when(mockService.getType()).thenReturn("WFS");
+    lenient().when(mockService.getPasswordSet()).thenReturn(false);
+    lenient().when(mockService.getParameters()).thenReturn(new HashSet<>());
+    lenient().when(mockService.getFormPostUpstream()).thenReturn(formPostUpstream);
+    when(serviceRepository.findById(1)).thenReturn(Optional.of(mockService));
+    when(systemVariableResolver.getListSeparators()).thenReturn(Map.of("MUN_INES", ","));
+    when(systemVariableResolver.resolveValue(org.mockito.ArgumentMatchers.eq("MUN_INES"), any()))
+        .thenReturn(
+            String.join(
+                ",",
+                java.util.stream.IntStream.range(0, items)
+                    .mapToObj(i -> String.format("%05d", i))
+                    .toList()));
+    RequestCoordinates coordinates = coordinatesFor(request);
+    ConfigProxyDto result = service.getConfiguration(request, 0L, coordinates);
+    service.applyDecorators(result, request, coordinates);
+    return (WmsPayloadDto) result.getPayload();
+  }
+
+  @Test
+  @DisplayName("A short expanded list stays a GET")
+  void shortListStaysGet() {
+    WmsPayloadDto payload = listFilterPayload(3, true);
+    assertEquals("GET", payload.getMethod());
+    assertTrue(payload.getParameters().get("FILTER").contains("<fes:Or>"));
+  }
+
+  @Test
+  @DisplayName("A list past the GET limit goes as a form POST when the service sends form POSTs")
+  void longListGoesAsFormPost() {
+    WmsPayloadDto payload = listFilterPayload(100, true);
+    assertEquals("POST", payload.getMethod());
+    assertEquals("application/x-www-form-urlencoded", payload.getContentType());
+    assertTrue(payload.getBody().contains("FILTER="));
+    assertTrue(payload.getParameters().isEmpty());
+  }
+
+  @Test
+  @DisplayName("A list past the GET limit is refused when the service sends form requests as GET")
+  void longListRefusedWithoutFormPost() {
+    BadRequestException refused =
+        assertThrows(BadRequestException.class, () -> listFilterPayload(100, false));
+    assertTrue(refused.getMessage().contains("Send form requests as POST"));
   }
 }

@@ -13,6 +13,141 @@ databaseChangeLog:
               ALTER TABLE stm_log DROP CONSTRAINT IF EXISTS stm_log_fk_terid;
               ALTER TABLE stm_log DROP CONSTRAINT IF EXISTS stm_log_fk_userid;
   - changeSet:
+      id: 1.3.1-parameter-rules-fixtures-backfill-postgresql
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: postgresql,h2
+      comment: >-
+        Fills USE and RULE on rows that have neither, so a second run changes nothing and a row a
+        1.3.1 admin set is kept. No name, value or type changes. Rows the service type does not
+        allow (any row on a TC service, a WMS row on a WFS service, VARY) keep both empty, as in
+        1.3.0. SRS and CRS on a proxied service stay published (BOTH). A request row whose name is
+        not an OGC name ([A-Za-z0-9_.:-]+) becomes UI: TRANSLATE maps every OGC name character to A
+        one for one (H2 keeps characters with no counterpart), so such a name differs from a run of
+        A as long as the name.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              UPDATE stm_par_ser SET pse_use = 'UI', pse_rule = 'FIXED'
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(stm_par_ser.pse_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_ser.pse_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_ser SET pse_rule = 'FIXED', pse_use = CASE
+                  WHEN UPPER(TRIM(pse_type)) IN ('WMS', 'WFS') AND UPPER(TRIM(pse_name)) IN ('SRS', 'CRS')
+                    AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid AND s.ser_proxied = TRUE)
+                  THEN 'BOTH' ELSE 'REQUEST' END
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_ser.pse_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_ser.pse_type)) = 'WFS')));
+              UPDATE stm_par_gs SET gs_use = 'UI', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(stm_par_gs.gs_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_gs.gs_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_gs SET gs_use = 'REQUEST', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_gs.gs_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_gs.gs_type)) = 'WFS')));
+              UPDATE stm_par_ser SET pse_use = 'UI'
+              WHERE pse_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(pse_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(pse_name), 'A');
+              UPDATE stm_par_gs SET gs_use = 'UI'
+              WHERE gs_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(gs_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(gs_name), 'A');
+  - changeSet:
+      id: 1.3.1-parameter-rules-fixtures-backfill-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        Fills USE and RULE on rows that have neither, so a second run changes nothing and a row a
+        1.3.1 admin set is kept. No name, value or type changes. Rows the service type does not
+        allow (any row on a TC service, a WMS row on a WFS service, VARY) keep both empty, as in
+        1.3.0. SRS and CRS on a proxied service stay published (BOTH). A request row whose name is
+        not an OGC name ([A-Za-z0-9_.:-]+) becomes UI: TRANSLATE maps every OGC name character to A
+        one for one (H2 keeps characters with no counterpart), so such a name differs from a run of
+        A as long as the name.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              UPDATE stm_par_ser SET pse_use = 'UI', pse_rule = 'FIXED'
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(stm_par_ser.pse_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_ser.pse_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_ser SET pse_rule = 'FIXED', pse_use = CASE
+                  WHEN UPPER(TRIM(pse_type)) IN ('WMS', 'WFS') AND UPPER(TRIM(pse_name)) IN ('SRS', 'CRS')
+                    AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid AND s.ser_proxied = 1)
+                  THEN 'BOTH' ELSE 'REQUEST' END
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_ser.pse_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_ser.pse_type)) = 'WFS')));
+              UPDATE stm_par_gs SET gs_use = 'UI', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(stm_par_gs.gs_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_gs.gs_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_gs SET gs_use = 'REQUEST', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_gs.gs_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_gs.gs_type)) = 'WFS')));
+              UPDATE stm_par_ser SET pse_use = 'UI'
+              WHERE pse_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(pse_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(pse_name), 'A');
+              UPDATE stm_par_gs SET gs_use = 'UI'
+              WHERE gs_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(gs_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(gs_name), 'A');
+  - changeSet:
+      id: 1.3.1-parameter-rules-fixtures-olparam-type
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        OLPARAM leaves the type list: an OLPARAM row the backfill made a UI row takes its service's
+        protocol as type, so it keeps reaching the viewer and still never the request. OLPARAM rows
+        the backfill left inactive (on a TC service) keep their type. A second run changes
+        nothing.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              UPDATE stm_par_ser SET pse_type = (SELECT UPPER(TRIM(s.ser_protocol)) FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid)
+              WHERE UPPER(TRIM(pse_type)) = 'OLPARAM' AND pse_use = 'UI'
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'));
+              UPDATE stm_par_gs SET gs_type = (SELECT UPPER(TRIM(s.ser_protocol)) FROM stm_geoinfo g, stm_service s
+                  WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid)
+              WHERE UPPER(TRIM(gs_type)) = 'OLPARAM' AND gs_use = 'UI'
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'));
+  - changeSet:
+      id: 1.3.1-task-parameter-declarations-fixtures
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        Test fixtures, after their seed. Declares the keys a task takes from a client: a request row on each locator for
+        text and each territory filter requestParam, and a template row on each proxied API task
+        for each URL slot it does not declare. Kept rows stay; a second run changes nothing.
+      changes:
+        - customChange:
+            class: org.sitmun.infrastructure.persistence.liquibase.TaskParameterDeclarations
+  - changeSet:
       id: 1.3.1-task-ui-schema-column-h2
       author: sitmun
       dbms: h2

@@ -22,6 +22,7 @@ public class WmsPayloadDto extends PayloadDto implements HttpContext {
   private Map<String, String> parameters;
   private HttpSecurityDto security;
   private String body;
+  private String contentType;
 
   /**
    * The fields a GetFeatureInfo response may keep, besides the geometry; null when the layer has no
@@ -37,13 +38,11 @@ public class WmsPayloadDto extends PayloadDto implements HttpContext {
 
   @Builder
   public WmsPayloadDto(
-      List<String> vary,
       String uri,
       String method,
       Map<String, String> parameters,
       HttpSecurityDto security,
       String body) {
-    super(vary);
     this.uri = uri;
     this.method = method;
     this.parameters = parameters;
@@ -54,9 +53,7 @@ public class WmsPayloadDto extends PayloadDto implements HttpContext {
   @Override
   public String describe() {
     return "OgcWmsPayloadDto{"
-        + "varyCount="
-        + (getVary() == null ? 0 : getVary().size())
-        + ", method='"
+        + "method='"
         + method
         + '\''
         + ", parameterNames="

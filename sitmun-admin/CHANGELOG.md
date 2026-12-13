@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Services**: A WFS service has **Accept POST**: **No**, **Authenticated users** or **Everyone**. It decides who may send an XML body through the proxy. Changing the type away from WFS sets it back to **No**.
+- **Services**: A WFS service has **Allow Transaction**, off by default. It lets users with **Read and write** access to a layer edit it through the proxy. Changing the type away from WFS turns it off.
+- **Services**: A service has **Send form requests as POST**, on by default. Off, a client's form request reaches the server as a GET.
+- **Parameters**: A `FILTER` row may be **Narrowed by admin** (`NARROW`): the proxy joins its filter to the client's. The rule is offered on rows named `FILTER`, `ENV` and `VIEWPARAMS`.
+- **Parameters**: A **Narrowed by admin** `ENV` or `VIEWPARAMS` row takes **Client values allowed**: the keys, or `key:value` pairs, a client may add to the row's pairs.
+- **Locators**: **Geocoder configuration** lists the keys the viewer sends on a search: `text` and each filter's request parameter. Save stores each as a `request` row, and the backend refuses any other key.
 - **Layer permissions**: The **Roles** tab of a layer permission has an **Access** column, **Read** or **Read and write**. A role added from the picker starts with **Read**.
 - **Layers**: The **Feature information** table has **Show** and **Edit** columns, and its **Options** column is now **Format options**, with the feature type's namespace and a note per option on what the proxy does with it. New rows start with **Show** on, except geometry. Ticking **Edit** ticks **Show**, and unticking **Show** unticks **Edit**.
 - **Basic tasks**: Data Loader tasks have **Drag and drop files** and **Suggested WMS services**, a table with one row per suggestion: the name shown, a WMS service searched among the SITMUN services, and an optional group. Rows with the same group are stored together, and rows are reordered by dragging. The search lists proxied and blocked services apart, and choosing one shows a warning, as the viewer does not get it. Suggestions stored as typed addresses show under **Not sent to the viewer**.
@@ -24,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Applications**: The **Maintenance mode** hint says the backend now refuses the application's map, services and tasks to everyone, while clients still list it with its maintenance message.
 - **i18n**: Messages quote names with each language's marks: “…” in English, «…» in Catalan, Spanish, Aranese and Portuguese, and « … » in French. Some used straight quotes. The Portuguese `language.default` notice named the parameter `idioma.default`.
 - **Build**: Error-panel entry ids are `uuid` v4 instead of a timestamp plus `Math.random`.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`, and no longer uses the deprecated `@angular/animations`. The dashboard fade-in and the staggered KPI cards use CSS ([#159](https://github.com/sitmun/sitmun/issues/159)).
@@ -46,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Errors**: A save the backend refuses for a business rule shows the backend's reason, such as `ENV needs a proxied service`, instead of "Cannot complete this create because of database constraints".
+- **Parameters**: The parameter row editor takes a value of up to 4000 characters, shows the count, and explains a longer value instead of stopping at 250 characters.
 - **Tasks**: The SQL editor of a query task keeps the caret after the first key typed right after focusing it. That key could end up after everything typed next, so `SELECT` became `ELECT …S` ([#573](https://github.com/sitmun/sitmun/issues/573)).
 - **Startup**: When the server answers setup status after the waiting page shows, the app opens the requested page. It opened the login page ([#575](https://github.com/sitmun/sitmun/issues/575)).
 - **Services**: The **Service endpoint** column of the service list links to the URL and opens it in a new tab. It showed plain text.
@@ -69,6 +78,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **More info advanced**: A parameter added on the **Parámetros** tab can be mapped to an included task under **Mapeo de parámetros** before the task is saved ([#373](https://github.com/sitmun/sitmun/issues/373)).
 - **Build**: An admin build, the published `front` image included, no longer ships `assets/i18n/i18n-tree-resize-hint.spec.ts`. The Jest spec that locks the `entity.tree.image.*` wording sat in `src/assets`, which every build copies; it now lives in `src/app/components/trees/trees-form/`. Jest also ignores `<rootDir>/dist/`, so `pnpm test` after `pnpm run build` no longer runs a copied spec twice. `jest/test-layout.spec.ts` checks both ([#428](https://github.com/sitmun/sitmun/issues/428)).
 - **Trees**: Opening and closing branches of a large cartography tree in the tree form no longer lags; folder and layer icons are unchanged ([#73](https://github.com/sitmun/sitmun/issues/73)).
+
+### Added
+
+- **Services, layers**: A `STYLES` or `STYLE` parameter shows ⚠ in the parameter table, and the new-parameter dialog warns that it overrides the layer's style settings.
+- **Services, layers**: The parameter tables show what uses each parameter, who sets it and which client values are allowed, and the new-parameter dialog edits them. A row with no use or rule shows as **Inactive**.
+
+### Removed
+
+- **Services**: A WMS service offers the parameter types `WMS`, `GETMAP` and `INFO` only. `OLPARAM` and `VARY` are no longer offered.
 
 ## [1.3.0] - 2026-11-12
 

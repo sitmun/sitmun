@@ -27,7 +27,6 @@ public class JdbcPayloadDto extends PayloadDto implements JdbcContext {
 
   @Builder
   public JdbcPayloadDto(
-      List<String> vary,
       String uri,
       String user,
       String password,
@@ -36,7 +35,6 @@ public class JdbcPayloadDto extends PayloadDto implements JdbcContext {
       List<JdbcParameter> parameters,
       Integer maxRows,
       Integer timeoutSeconds) {
-    super(vary);
     this.uri = uri;
     this.user = user;
     this.password = password;
@@ -50,9 +48,7 @@ public class JdbcPayloadDto extends PayloadDto implements JdbcContext {
   @Override
   public String describe() {
     return "DatasourcePayloadDto{"
-        + "varyCount="
-        + (getVary() == null ? 0 : getVary().size())
-        + ", parameterCount="
+        + "parameterCount="
         + (parameters != null ? parameters.size() : 0)
         + '}';
   }

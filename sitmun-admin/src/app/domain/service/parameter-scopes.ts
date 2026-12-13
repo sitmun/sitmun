@@ -1,10 +1,10 @@
 import { CodeList } from '@app/domain/codelist/models/codelist.model';
 
-/** Same codes as ParameterScopes, in dropdown order. */
+/** Same codes as the backend's StoredRows, in dropdown order. */
 export const PARAMETER_TYPES_BY_SERVICE_TYPE: Readonly<Record<string, readonly string[]>> = {
-  WMS: ['WMS', 'GETMAP', 'INFO', 'OLPARAM', 'VARY'],
-  WMTS: ['WMTS', 'OLPARAM', 'VARY'],
-  WFS: ['WFS', 'OLPARAM', 'VARY'],
+  WMS: ['WMS', 'GETMAP', 'INFO'],
+  WMTS: ['WMTS'],
+  WFS: ['WFS'],
 };
 
 export type ParameterLeadProtocol = 'WMS' | 'WMTS' | 'WFS';

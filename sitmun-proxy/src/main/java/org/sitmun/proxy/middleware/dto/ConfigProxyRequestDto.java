@@ -1,6 +1,7 @@
 package org.sitmun.proxy.middleware.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -28,12 +29,20 @@ public class ConfigProxyRequestDto {
   @JsonProperty("method")
   private String method;
 
+  /** Every value of each query key, so the backend can refuse a repeated key. */
   @JsonProperty("parameters")
-  private Map<String, String> parameters;
+  private Map<String, List<String>> parameters;
 
   @JsonProperty("requestBody")
   private String requestBody;
 
   @JsonProperty("cartographyId")
   private Integer cartographyId;
+
+  /**
+   * The client sent its keys as a form body. They are in {@link #parameters}, checked as KVP, and
+   * the backend decides how they go upstream.
+   */
+  @JsonProperty("form")
+  private boolean form;
 }

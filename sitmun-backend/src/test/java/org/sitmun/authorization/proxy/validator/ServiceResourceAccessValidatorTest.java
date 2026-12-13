@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,14 +16,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
+import org.sitmun.authorization.proxy.parameter.Control;
+import org.sitmun.authorization.proxy.parameter.Use;
 import org.sitmun.domain.application.ApplicationRepository;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.CartographyRepository;
+import org.sitmun.domain.cartography.parameter.CartographyServiceParameter;
 import org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository;
 import org.sitmun.domain.role.Role;
 import org.sitmun.domain.role.RoleRepository;
+import org.sitmun.domain.service.AcceptPost;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.service.ServiceRepository;
+import org.sitmun.domain.service.parameter.ServiceParameter;
 import org.sitmun.domain.territory.TerritoryRepository;
 import org.sitmun.domain.user.User;
 import org.sitmun.domain.user.UserRepository;
@@ -39,6 +45,7 @@ class ServiceResourceAccessValidatorTest {
   @Mock private RoleRepository roleRepository;
 
   private ServiceResourceAccessValidator validator;
+  private Service service;
 
   @BeforeEach
   void setUp() {
@@ -111,7 +118,13 @@ class ServiceResourceAccessValidatorTest {
   void validateReturnsFalseWhenServiceIsBlocked() {
     // Given
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
 
     Service blockedService = mock(Service.class);
     when(blockedService.getBlocked()).thenReturn(true);
@@ -132,7 +145,13 @@ class ServiceResourceAccessValidatorTest {
   void validateReturnsFalseWhenServiceIsBlockedBooleanTrue() {
     // Given
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
 
     Service blockedService = Service.builder().id(153).blocked(Boolean.TRUE).build();
 
@@ -150,9 +169,15 @@ class ServiceResourceAccessValidatorTest {
   void validateContinuesWhenServiceIsNotBlocked() {
     // Given
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
 
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
@@ -180,8 +205,14 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("validate returns false when the territory is blocked (#376)")
   void validateReturnsFalseWhenTerritoryIsBlocked() {
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
-    Service service = Service.builder().id(153).blocked(false).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     Cartography cartography = mock(Cartography.class);
     lenient().when(cartography.getService()).thenReturn(service);
 
@@ -207,9 +238,15 @@ class ServiceResourceAccessValidatorTest {
   void validateReturnsFalseWhenUserNotFound() {
     // Given
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
 
     when(serviceRepository.findById(153)).thenReturn(Optional.of(service));
     when(userRepository.findByUsername("unknownuser")).thenReturn(Optional.empty());
@@ -228,7 +265,7 @@ class ServiceResourceAccessValidatorTest {
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder().appId(999).terId(1).type("WMS").typeId(153).build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
 
     when(serviceRepository.findById(153)).thenReturn(Optional.of(service));
@@ -249,7 +286,7 @@ class ServiceResourceAccessValidatorTest {
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder().appId(1).terId(999).type("WMS").typeId(153).build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
 
     when(serviceRepository.findById(153)).thenReturn(Optional.of(service));
@@ -271,7 +308,7 @@ class ServiceResourceAccessValidatorTest {
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder().appId(1).terId(0).type("WMS").typeId(153).build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
 
     when(serviceRepository.findById(153)).thenReturn(Optional.of(service));
@@ -291,9 +328,15 @@ class ServiceResourceAccessValidatorTest {
   void validateReturnsTrueWhenAllValidationPasses() {
     // Given
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
 
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
@@ -321,10 +364,17 @@ class ServiceResourceAccessValidatorTest {
   void validateHandlesNullBlockedFieldAsNotBlocked() {
     // Given
     ConfigProxyRequestDto request =
-        ConfigProxyRequestDto.builder().appId(1).terId(1).type("WMS").typeId(153).build();
+        ConfigProxyRequestDto.builder()
+            .appId(1)
+            .terId(1)
+            .type("WMS")
+            .typeId(153)
+            .parameters(Map.of("REQUEST", "GetCapabilities"))
+            .build();
 
     Service service = mock(Service.class);
     when(service.getId()).thenReturn(153);
+    when(service.getType()).thenReturn("WMS");
     when(service.getBlocked()).thenReturn(null);
 
     User user = mock(User.class);
@@ -356,7 +406,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: exact match single cartography returns true")
   void testValidate_WithLayersParam_ExactMatchSingleCartography_ReturnsTrue() {
     // Given
-    Map<String, String> parameters = Map.of("LAYERS", "id1,id2");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id1,id2");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -366,7 +416,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -393,7 +443,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: exact match different order returns true")
   void testValidate_WithLayersParam_ExactMatchDifferentOrder_ReturnsTrue() {
     // Given - request has layers in different order
-    Map<String, String> parameters = Map.of("LAYERS", "id2,id1");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id2,id1");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -403,7 +453,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -430,7 +480,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: partial match subset returns false")
   void testValidate_WithLayersParam_PartialMatchSubset_ReturnsFalse() {
     // Given - request only has subset of cartography layers
-    Map<String, String> parameters = Map.of("LAYERS", "id1");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id1");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -440,7 +490,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -467,7 +517,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: mixed layers from multiple cartographies returns false")
   void testValidate_WithLayersParam_MixedLayersFromMultipleCartographies_ReturnsFalse() {
     // Given - user has access to two cartographies, request mixes their layers
-    Map<String, String> parameters = Map.of("LAYERS", "id1,id3");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id1,id3");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -477,7 +527,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -508,7 +558,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: exact match second cartography returns true")
   void testValidate_WithLayersParam_ExactMatchSecondCartography_ReturnsTrue() {
     // Given - user has access to two cartographies, request matches second one
-    Map<String, String> parameters = Map.of("LAYERS", "id3");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id3");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -518,7 +568,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -549,7 +599,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: superset of cartography returns false")
   void testValidate_WithLayersParam_SupersetOfCartography_ReturnsFalse() {
     // Given - request has more layers than cartography
-    Map<String, String> parameters = Map.of("LAYERS", "id1,id2,id3");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id1,id2,id3");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -559,7 +609,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -586,7 +636,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: no matching cartography returns false")
   void testValidate_WithLayersParam_NoMatchingCartography_ReturnsFalse() {
     // Given - request has completely different layers
-    Map<String, String> parameters = Map.of("LAYERS", "unknown,layer");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "unknown,layer");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -596,7 +646,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -620,10 +670,10 @@ class ServiceResourceAccessValidatorTest {
   }
 
   @Test
-  @DisplayName("Layer validation: empty LAYERS value returns true")
-  void testValidate_WithLayersParam_EmptyValue_ReturnsTrue() {
+  @DisplayName("Layer validation: a GetMap with an empty LAYERS value is denied")
+  void getMapWithEmptyLayersDenied() {
     // Given - empty LAYERS parameter
-    Map<String, String> parameters = Map.of("LAYERS", "");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -633,7 +683,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -653,14 +703,15 @@ class ServiceResourceAccessValidatorTest {
     boolean result = validator.validate(request, "testuser");
 
     // Then
-    assertTrue(result);
+    assertFalse(result);
   }
 
   @Test
-  @DisplayName("Layer validation: whitespace handling returns true")
-  void testValidate_WithLayersParam_WhitespaceHandling_ReturnsTrue() {
+  @DisplayName(
+      "Layer validation: a padded layer name is refused, since it goes upstream as written")
+  void testValidate_WithLayersParam_WhitespaceHandling_ReturnsFalse() {
     // Given - layers with extra whitespace
-    Map<String, String> parameters = Map.of("LAYERS", " id1 , id2 ");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", " id1 , id2 ");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -670,7 +721,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -690,12 +741,12 @@ class ServiceResourceAccessValidatorTest {
     boolean result = validator.validate(request, "testuser");
 
     // Then
-    assertTrue(result);
+    assertFalse(result);
   }
 
   @Test
-  @DisplayName("Layer validation: without LAYERS parameter returns true")
-  void testValidate_WithoutLayersParam_ServiceLevelOnly_ReturnsTrue() {
+  @DisplayName("Layer validation: a request that names no operation is denied")
+  void requestWithoutOperationDenied() {
     // Given - no LAYERS parameter (service-level only)
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
@@ -706,14 +757,13 @@ class ServiceResourceAccessValidatorTest {
             .parameters(null)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
 
     Cartography cartography = mock(Cartography.class);
     when(cartography.getService()).thenReturn(service);
-    // No need to mock getLayers() - no LAYERS param means no layer validation
 
     when(serviceRepository.findById(153)).thenReturn(Optional.of(service));
     when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(user));
@@ -726,14 +776,14 @@ class ServiceResourceAccessValidatorTest {
     boolean result = validator.validate(request, "testuser");
 
     // Then
-    assertTrue(result);
+    assertFalse(result);
   }
 
   @Test
   @DisplayName("Layer validation: case-insensitive key lookup returns true")
   void testValidate_WithLayersParam_CaseInsensitiveKey_ReturnsTrue() {
     // Given - lowercase 'layers' parameter key
-    Map<String, String> parameters = Map.of("layers", "id1,id2");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "layers", "id1,id2");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -743,7 +793,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -770,7 +820,7 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName("Layer validation: null layer in cartography is ignored")
   void testValidate_WithLayersParam_NullLayerInCartography_IgnoresNull() {
     // Given - cartography has null entry in layers list
-    Map<String, String> parameters = Map.of("LAYERS", "id1,id2");
+    Map<String, String> parameters = Map.of("REQUEST", "GetMap", "LAYERS", "id1,id2");
     ConfigProxyRequestDto request =
         ConfigProxyRequestDto.builder()
             .appId(1)
@@ -780,7 +830,7 @@ class ServiceResourceAccessValidatorTest {
             .parameters(parameters)
             .build();
 
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));
@@ -812,7 +862,10 @@ class ServiceResourceAccessValidatorTest {
 
     boolean result =
         validator.validate(
-            request(Map.of("REQUEST", "GetFeatureInfo", "LAYERS", "id1,id3"), null, null),
+            request(
+                Map.of("REQUEST", "GetFeatureInfo", "LAYERS", "id1,id3", "QUERY_LAYERS", "id1,id3"),
+                null,
+                null),
             "testuser");
 
     assertTrue(result);
@@ -885,7 +938,11 @@ class ServiceResourceAccessValidatorTest {
             request(Map.of("REQUEST", "GetMap", "LAYERS", "id1"), 42, null), "testuser"));
     assertTrue(
         validator.validate(
-            request(Map.of("REQUEST", "GetFeatureInfo", "LAYERS", "id1"), 42, null), "testuser"));
+            request(
+                Map.of("REQUEST", "GetFeatureInfo", "LAYERS", "id1", "QUERY_LAYERS", "id1"),
+                42,
+                null),
+            "testuser"));
   }
 
   @Test
@@ -919,26 +976,59 @@ class ServiceResourceAccessValidatorTest {
   }
 
   @Test
-  @DisplayName("Cartography path allows a transaction whose type name it owns and denies the rest")
+  @DisplayName("Cartography path denies a transaction to a reader, inside or outside its types")
   void cartographyPathChecksTransactionTypeNames() {
-    stubAccess(List.of(cartography(42, List.of("ns:roads"))));
+    stubAccess("WFS", List.of(cartography(42, List.of("ns:roads"))));
     when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
-        .thenReturn(Set.of(42));
+        .thenReturn(Set.of());
     String inside =
-        "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ns=\"http://example.com\"><wfs:Update typeName=\"ns:roads\"/></wfs:Transaction>";
+        "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\"><wfs:Update typeName=\"ns:roads\"/></wfs:Transaction>";
     String outside =
         "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\"><wfs:Delete typeName=\"ns:other\"/></wfs:Transaction>";
 
-    assertTrue(validator.validate(request(Map.of(), 42, inside), "testuser"));
-    assertFalse(validator.validate(request(Map.of(), 42, outside), "testuser"));
-    assertFalse(validator.validate(request(Map.of(), 42, "<not-xml"), "testuser"));
+    // A read grant alone no longer writes: TransactionTest covers the editor that passes.
+    assertFalse(validator.validate(request("WFS", Map.of(), 42, inside), "testuser"));
+    assertFalse(validator.validate(request("WFS", Map.of(), 42, outside), "testuser"));
+    assertFalse(validator.validate(request("WFS", Map.of(), 42, "<not-xml"), "testuser"));
+  }
+
+  @Test
+  @DisplayName("A layer blocked on its own is refused, as the profile leaves it out")
+  void blockedLayer() {
+    Cartography blocked = cartography(10, List.of("L1"));
+    lenient().when(blocked.getBlocked()).thenReturn(true);
+    stubAccess(List.of(blocked));
+    Map<String, String> getMap =
+        Map.of(
+            "SERVICE",
+            "WMS",
+            "REQUEST",
+            "GetMap",
+            "LAYERS",
+            "L1",
+            "STYLES",
+            "",
+            "FORMAT",
+            "image/png",
+            "CRS",
+            "EPSG:4326",
+            "BBOX",
+            "0,0,1,1",
+            "WIDTH",
+            "1",
+            "HEIGHT",
+            "1");
+
+    assertFalse(validator.validate(request(getMap, 10, null), "testuser"));
+    assertFalse(validator.validate(request(getMap, null, null), "testuser"));
   }
 
   @Test
   @DisplayName(
       "A prefixed feature type matches a layer named without a prefix, and a foreign prefix does not")
   void prefixedTypeNameMatchesUnprefixedLayer() {
-    stubAccess(List.of(cartography(42, List.of("roads"))));
+    stubAccess("WFS", List.of(cartography(42, List.of("roads"))));
+    declare("ms", "http://example.com");
     when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
         .thenReturn(Set.of(42));
     String insert =
@@ -948,13 +1038,13 @@ class ServiceResourceAccessValidatorTest {
     String foreign =
         "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ms=\"http://example.com\"><wfs:Insert><ms:other/></wfs:Insert></wfs:Transaction>";
 
-    assertTrue(validator.validate(request(Map.of(), 42, insert), "testuser"));
-    assertTrue(validator.validate(request(Map.of(), 42, update), "testuser"));
+    assertTrue(validator.validate(request("WFS", Map.of(), 42, insert), "testuser"));
+    assertTrue(validator.validate(request("WFS", Map.of(), 42, update), "testuser"));
     assertTrue(
         validator.validate(
-            request(Map.of("REQUEST", "GetFeature", "typename", "ms:roads"), 42, null),
+            request("WFS", Map.of("REQUEST", "GetFeature", "typename", "ms:roads"), 42, null),
             "testuser"));
-    assertFalse(validator.validate(request(Map.of(), 42, foreign), "testuser"));
+    assertFalse(validator.validate(request("WFS", Map.of(), 42, foreign), "testuser"));
   }
 
   @Test
@@ -975,19 +1065,20 @@ class ServiceResourceAccessValidatorTest {
   @DisplayName(
       "Cartography path allows a transaction with read/write access and denies it with read")
   void cartographyPathTransactionNeedsReadWrite() {
-    stubAccess(List.of(cartography(42, List.of("ns:roads"))));
+    stubAccess("WFS", List.of(cartography(42, List.of("ns:roads"))));
     String body =
         "<wfs:Transaction xmlns:wfs=\"http://www.opengis.net/wfs\" xmlns:ns=\"http://example.com\"><wfs:Update typeName=\"ns:roads\"/></wfs:Transaction>";
+    declare("ns", "http://example.com");
     when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
         .thenReturn(Set.of(42));
-    assertTrue(validator.validate(request(Map.of(), 42, body), "testuser"));
+    assertTrue(validator.validate(request("WFS", Map.of(), 42, body), "testuser"));
 
     when(cartographyRepository.findReadWriteIdsByRolesAndTerritory(anyList(), eq(1)))
         .thenReturn(Set.of());
-    assertFalse(validator.validate(request(Map.of(), 42, body), "testuser"));
+    assertFalse(validator.validate(request("WFS", Map.of(), 42, body), "testuser"));
     assertTrue(
         validator.validate(
-            request(Map.of("REQUEST", "GetFeature", "typename", "ns:roads"), 42, null),
+            request("WFS", Map.of("REQUEST", "GetFeature", "typename", "ns:roads"), 42, null),
             "testuser"));
   }
 
@@ -1007,6 +1098,305 @@ class ServiceResourceAccessValidatorTest {
             request(Map.of("REQUEST", "GetMap", "LAYERS", "id1"), 404, null), "testuser"));
   }
 
+  @Test
+  @DisplayName("Two REQUEST keys that differ only in case are denied")
+  void caseVariantRequestKeysDenied() {
+    stubAccess(List.of(cartography(42, List.of("id1"))));
+
+    assertFalse(
+        validator.validate(
+            request(
+                query(
+                    "REQUEST", "GetCapabilities",
+                    "request", "GetFeatureInfo",
+                    "LAYERS", "id1",
+                    "QUERY_LAYERS", "id1"),
+                null,
+                null),
+            "testuser"));
+    assertFalse(
+        validator.validate(
+            request(
+                query("REQUEST", "GetCapabilities", "request", "GetMap", "LAYERS", "id1"),
+                42,
+                null),
+            "testuser"));
+  }
+
+  @Test
+  @DisplayName("SLD and SLD_BODY are denied on both paths")
+  void styledLayerDescriptorDenied() {
+    stubAccess(List.of(cartography(42, List.of("id1"))));
+    String sld =
+        "<StyledLayerDescriptor><NamedLayer><Name>secret</Name></NamedLayer></StyledLayerDescriptor>";
+
+    assertFalse(
+        validator.validate(
+            request(query("REQUEST", "GetMap", "SLD_BODY", sld), null, null), "testuser"));
+    assertFalse(
+        validator.validate(
+            request(query("REQUEST", "GetMap", "SLD", "http://attacker.example/s.xml"), 42, null),
+            "testuser"));
+    assertFalse(
+        validator.validate(
+            request(query("REQUEST", "GetMap", "LAYERS", "id1", "SLD_BODY", sld), 42, null),
+            "testuser"));
+  }
+
+  @Test
+  @DisplayName("An operation outside the service type's list is denied")
+  void unknownOperationDenied() {
+    stubAccess(List.of(cartography(42, List.of("id1"))));
+
+    assertFalse(
+        validator.validate(
+            request(query("REQUEST", "map", "LAYERS", "id1"), 42, null), "testuser"));
+    assertFalse(
+        validator.validate(
+            request(
+                "WFS",
+                query("REQUEST", "GetPropertyValue", "TYPENAMES", "id1", "VALUEREFERENCE", "a"),
+                null,
+                null),
+            "testuser"));
+    assertFalse(
+        validator.validate(
+            request("WFS", query("REQUEST", "GetFeatureWithLock", "TYPENAMES", "id1"), null, null),
+            "testuser"));
+  }
+
+  @Test
+  @DisplayName(
+      "A parameter that no SITMUN client sends is denied unless the layer or service sets it")
+  void unlistedParameterDeniedUnlessConfigured() {
+    Cartography restricted = cartography(42, List.of("id1"));
+    when(cartographyServiceParameterRepository.findByCartography_Id(42))
+        .thenReturn(
+            List.of(
+                CartographyServiceParameter.builder()
+                    .id(1)
+                    .name("CQL_FILTER")
+                    .value("muni=1")
+                    .type("WMS")
+                    .build()));
+    stubAccess(List.of(restricted));
+
+    assertFalse(
+        validator.validate(
+            request(query("REQUEST", "GetMap", "LAYERS", "id1", "VIEWPARAMS", "x:1"), 42, null),
+            "testuser"));
+    assertTrue(
+        validator.validate(
+            request(
+                query("REQUEST", "GetMap", "LAYERS", "id1", "cql_filter", "anything"), 42, null),
+            "testuser"));
+  }
+
+  @Test
+  @DisplayName("The requests SITMUN clients send are allowed")
+  void sitmunClientRequestsAllowed() {
+    stubAccess(List.of(cartography(42, List.of("id1"))));
+
+    assertTrue(
+        validator.validate(
+            request(
+                query("SERVICE", "WMS", "VERSION", "1.3.0", "REQUEST", "GetCapabilities"),
+                null,
+                null),
+            "testuser"));
+    assertTrue(
+        validator.validate(
+            request(
+                query(
+                    "SERVICE",
+                    "WMS",
+                    "VERSION",
+                    "1.3.0",
+                    "REQUEST",
+                    "GetMap",
+                    "LAYERS",
+                    "id1",
+                    "STYLES",
+                    "",
+                    "FORMAT",
+                    "image/png",
+                    "TRANSPARENT",
+                    "TRUE",
+                    "CRS",
+                    "EPSG:25831",
+                    "BBOX",
+                    "0,0,1,1",
+                    "WIDTH",
+                    "256",
+                    "HEIGHT",
+                    "256",
+                    "INFO_FORMAT",
+                    "application/json"),
+                42,
+                null),
+            "testuser"));
+    assertTrue(
+        validator.validate(
+            request(
+                query(
+                    "SERVICE",
+                    "WMS",
+                    "VERSION",
+                    "1.3.0",
+                    "REQUEST",
+                    "GetFeatureInfo",
+                    "LAYERS",
+                    "id1",
+                    "QUERY_LAYERS",
+                    "id1",
+                    "STYLES",
+                    "",
+                    "FORMAT",
+                    "image/png",
+                    "CRS",
+                    "EPSG:25831",
+                    "BBOX",
+                    "0,0,1,1",
+                    "WIDTH",
+                    "101",
+                    "HEIGHT",
+                    "101",
+                    "I",
+                    "50",
+                    "J",
+                    "50",
+                    "INFO_FORMAT",
+                    "application/json",
+                    "FEATURE_COUNT",
+                    "10",
+                    "BUFFER",
+                    "5",
+                    "RADIUS",
+                    "5",
+                    "LANG",
+                    "es"),
+                42,
+                null),
+            "testuser"));
+    assertTrue(
+        validator.validate(
+            request(
+                query(
+                    "SERVICE",
+                    "WMS",
+                    "VERSION",
+                    "1.3.0",
+                    "REQUEST",
+                    "GetLegendGraphic",
+                    "LAYER",
+                    "id1",
+                    "FORMAT",
+                    "image/png",
+                    "SCALE",
+                    "5000",
+                    "LEGEND_OPTIONS",
+                    "fontAntiAliasing:true",
+                    "BBOX",
+                    "0,0,1,1",
+                    "CRS",
+                    "EPSG:25831",
+                    "SRCWIDTH",
+                    "800",
+                    "SRCHEIGHT",
+                    "600"),
+                42,
+                null),
+            "testuser"));
+    assertTrue(
+        validator.validate(
+            request(
+                query(
+                    "SERVICE",
+                    "WMS",
+                    "VERSION",
+                    "1.1.1",
+                    "REQUEST",
+                    "DescribeLayer",
+                    "LAYERS",
+                    "id1",
+                    "OUTPUTFORMAT",
+                    "application/json"),
+                42,
+                null),
+            "testuser"));
+    stubAccess("WMTS", List.of(cartography(42, List.of("id1"))));
+    assertTrue(
+        validator.validate(
+            request(
+                "WMTS",
+                query(
+                    "Service",
+                    "WMTS",
+                    "Request",
+                    "GetTile",
+                    "Version",
+                    "1.0.0",
+                    "layer",
+                    "id1",
+                    "style",
+                    "default",
+                    "Format",
+                    "image/png",
+                    "tilematrixset",
+                    "UTM",
+                    "TileMatrix",
+                    "3",
+                    "TileRow",
+                    "1",
+                    "TileCol",
+                    "2"),
+                42,
+                null),
+            "testuser"));
+    stubAccess("WFS", List.of(cartography(42, List.of("id1"))));
+    assertTrue(
+        validator.validate(
+            request(
+                "WFS",
+                query(
+                    "SERVICE",
+                    "WFS",
+                    "VERSION",
+                    "2.0.0",
+                    "REQUEST",
+                    "GetFeature",
+                    "TYPENAMES",
+                    "id1",
+                    "OUTPUTFORMAT",
+                    "application/json",
+                    "SRSNAME",
+                    "EPSG:25831"),
+                42,
+                null),
+            "testuser"));
+  }
+
+  private static Map<String, String> query(String... keysAndValues) {
+    Map<String, String> parameters = new LinkedHashMap<>();
+    for (int i = 0; i < keysAndValues.length; i += 2) {
+      parameters.put(keysAndValues[i], keysAndValues[i + 1]);
+    }
+    return parameters;
+  }
+
+  private ConfigProxyRequestDto request(
+      String type, Map<String, String> parameters, Integer cartographyId, String body) {
+    return ConfigProxyRequestDto.builder()
+        .appId(1)
+        .terId(1)
+        .type(type)
+        .typeId(153)
+        .parameters(parameters)
+        .cartographyId(cartographyId)
+        .requestBody(body)
+        .build();
+  }
+
   private ConfigProxyRequestDto request(
       Map<String, String> parameters, Integer cartographyId, String body) {
     return ConfigProxyRequestDto.builder()
@@ -1022,7 +1412,7 @@ class ServiceResourceAccessValidatorTest {
 
   private Cartography cartography(int id, List<String> layers) {
     Cartography cartography = mock(Cartography.class);
-    Service service = Service.builder().id(153).blocked(false).build();
+    Service service = Service.builder().id(153).type("WMS").blocked(false).build();
     lenient().when(cartography.getId()).thenReturn(id);
     lenient().when(cartography.getService()).thenReturn(service);
     lenient().when(cartography.getLayers()).thenReturn(layers);
@@ -1030,7 +1420,34 @@ class ServiceResourceAccessValidatorTest {
   }
 
   private void stubAccess(List<Cartography> cartographies) {
-    Service service = Service.builder().id(153).blocked(false).build();
+    stubAccess("WMS", cartographies);
+  }
+
+  /** Declares a body prefix on the stubbed service, as an active NAMESPACES row does. */
+  private void declare(String prefix, String uri) {
+    service
+        .getParameters()
+        .add(
+            ServiceParameter.builder()
+                .name("NAMESPACES")
+                .type("WFS")
+                .use(Use.REQUEST)
+                .rule(Control.FIXED)
+                .value("xmlns(" + prefix + "," + uri + ")")
+                .service(service)
+                .build());
+  }
+
+  private void stubAccess(String type, List<Cartography> cartographies) {
+    // Body checks run only on a service that accepts a body; AcceptPostTest covers the setting.
+    service =
+        Service.builder()
+            .id(153)
+            .type(type)
+            .blocked(false)
+            .acceptPost(AcceptPost.EVERYONE)
+            .allowTransaction("WFS".equals(type))
+            .build();
     User user = mock(User.class);
     when(roleRepository.findRolesByApplicationAndUserAndTerritory("testuser", 1, 1))
         .thenReturn(List.of(mock(Role.class)));

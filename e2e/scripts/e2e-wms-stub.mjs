@@ -11,7 +11,9 @@
  *   wrap.getFeatureInfo only parses when Content-Type equals that param.
  * - GetFeatureInfo for 34_TOPO_TX / tu007rts_ccavalls → JSON FeatureCollection (or XML fixture)
  * - GetFeatureInfo for 03_ALTI_LN alone → JSON FeatureCollection (#202 guard)
- * - /last-query → names and values of recent upstream queries
+ * - /last-query → names and values of the last upstream query other than GetCapabilities,
+ *   and of recent ones
+ * - POST /wms → records a WFS body sent through the proxy (Accept POST) and answers an empty collection
  * - /amb/wms → 307 to /amb/WMSServer, like AMB topografia_1000 (#502): no CORS on the redirect,
  *   capabilities advertise the target, GetMap refuses `STYLES=` and unequal STYLES/LAYERS counts,
  *   and paints red for STYLES `default`, blue for any other style. Each layer lists style `alt`
@@ -530,12 +532,17 @@ let lastQuery = { request: '', names: [], query: {} };
 const recentQueries = [];
 
 function rememberQuery(url) {
-  lastQuery = {
+  const query = {
     request: requestNameOf(url),
     names: [...url.searchParams.keys()],
     query: Object.fromEntries(url.searchParams),
   };
-  recentQueries.push(lastQuery);
+  // The backend's service check probes every stub service with GetCapabilities each second;
+  // keeping it out of lastQuery stops a probe landing between a test's request and its read.
+  if (query.request !== 'getcapabilities') {
+    lastQuery = query;
+  }
+  recentQueries.push(query);
   if (recentQueries.length > 20) {
     recentQueries.shift();
   }
@@ -561,6 +568,21 @@ const server = createServer((req, res) => {
 
   if (method === 'GET' && (url.pathname === AMB_PUBLISHED_PATH || url.pathname === AMB_TARGET_PATH)) {
     serveAmb(url, res);
+    return;
+  }
+
+  if (method === 'POST' && url.pathname === '/wms') {
+    // A WFS POST through the proxy (Accept POST): record the body as sent.
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      lastQuery = { request: 'post', names: [], query: { body: body.slice(0, 2000) } };
+      recentQueries.push(lastQuery);
+      res.writeHead(200, { 'Content-Type': 'application/xml' });
+      res.end('<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="0" numberReturned="0"/>');
+    });
     return;
   }
 

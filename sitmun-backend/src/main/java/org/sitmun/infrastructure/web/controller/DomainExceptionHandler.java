@@ -97,6 +97,8 @@ public class DomainExceptionHandler extends ResponseEntityExceptionHandler {
             .detail(exception.getMessage())
             .instance(request.getRequestURI())
             .build();
+    // The detail of a business rule is written for the admin; the admin shows it as the message.
+    problem.addProperty("businessRule", true);
 
     if (exception.getReferencingEntityTranslationKey() != null) {
       problem.addProperty(

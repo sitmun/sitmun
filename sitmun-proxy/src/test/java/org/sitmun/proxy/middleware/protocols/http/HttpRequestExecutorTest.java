@@ -662,6 +662,28 @@ class HttpRequestExecutorTest {
   }
 
   @Test
+  @DisplayName("A '+' in a parameter value goes upstream as %2B, not as a space")
+  void plusInValueIsEncoded() {
+    // GeoServer 2.27.2 read CQL_FILTER STATE_NAME = 'New+York' as New York.
+    httpRequestExecutor.setUrl("http://upstream.example/wfs?map=%2Fdata%2Fa+b.map");
+    httpRequestExecutor.setParameters(
+        java.util.Map.of(
+            "CQL_FILTER",
+            "STATE_NAME = 'New+York'",
+            "TIME",
+            "2026-01-01T00:00+01:00",
+            // SITNA WFSEdit DescribeFeatureType; sent with '+', GeoServer 2.27.2 answered 400.
+            "outputFormat",
+            "application/gml+xml; version=3.2"));
+    String sent = httpRequestExecutor.getUrl();
+    assertThat(sent)
+        .contains("CQL_FILTER=STATE_NAME%20%3D%20'New%2BYork'")
+        .contains("TIME=2026-01-01T00:00%2B01:00")
+        .contains("outputFormat=application/gml%2Bxml;%20version%3D3.2")
+        .startsWith("http://upstream.example/wfs?map=%2Fdata%2Fa+b.map&");
+  }
+
+  @Test
   @DisplayName("A '+' in a parameter value reaches the server as '+', not as a space")
   void plusInValueReachesServer() {
     // SITNA WFS Edit asks DescribeFeatureType for this format; GeoServer 2.27.2 read a bare '+'

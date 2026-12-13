@@ -3,6 +3,7 @@ package org.sitmun.proxy.middleware.service;
 import static org.sitmun.proxy.middleware.config.ProxyMiddlewareConstants.PROXY_MIDDLEWARE_KEY;
 import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.backendAuthorizationFailure;
 import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.backendFailure;
+import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.backendRefusal;
 import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.backendUnavailable;
 import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.emptyBackendConfiguration;
 
@@ -24,6 +25,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
@@ -58,7 +60,7 @@ public class RequestConfigurationService {
       String type,
       Integer typeId,
       String token,
-      Map<String, String> params,
+      MultiValueMap<String, String> params,
       String url,
       String body) {
     return doRequest(appId, terId, type, typeId, null, token, params, url, body);
@@ -71,22 +73,53 @@ public class RequestConfigurationService {
       Integer typeId,
       Integer cartographyId,
       String token,
-      Map<String, String> params,
+      MultiValueMap<String, String> params,
       String url,
       String body) {
     String method = body == null ? "GET" : "POST";
-    ConfigProxyRequestDto configProxyRequest =
-        new ConfigProxyRequestDto(appId, terId, type, typeId, method, params, body, cartographyId);
+    return send(
+        new ConfigProxyRequestDto(
+            appId, terId, type, typeId, method, params, body, cartographyId, false),
+        token,
+        url);
+  }
+
+  /**
+   * A form POST: its keys, merged with the query, are checked by the backend as KVP. The client's
+   * bytes are never sent upstream.
+   */
+  public ResponseEntity<?> doFormRequest(
+      Integer appId,
+      Integer terId,
+      String type,
+      Integer typeId,
+      Integer cartographyId,
+      String token,
+      MultiValueMap<String, String> params,
+      String url) {
+    return send(
+        new ConfigProxyRequestDto(
+            appId, terId, type, typeId, "POST", params, null, cartographyId, true),
+        token,
+        url);
+  }
+
+  private ResponseEntity<?> send(
+      ConfigProxyRequestDto configProxyRequest, String token, String url) {
+    int appId = configProxyRequest.getAppId();
+    String type = configProxyRequest.getType();
+    int typeId = configProxyRequest.getTypeId();
     log.debug(
-        "Proxy config request: appId={} terId={} type={} typeId={} method={} paramKeys={} "
+        "Proxy config request: appId={} terId={} type={} typeId={} method={} form={} paramKeys={} "
             + "upstreamRequestBodyPresent={} authorizationPresent={}",
         appId,
-        terId,
+        configProxyRequest.getTerId(),
         type,
         typeId,
-        method,
-        params == null ? 0 : params.size(),
-        body != null,
+        configProxyRequest.getMethod(),
+        configProxyRequest.isForm(),
+        configProxyRequest.getParameters() == null ? 0 : configProxyRequest.getParameters().size(),
+        configProxyRequest.getRequestBody() != null,
         StringUtils.hasText(token));
 
     ResponseEntity<?> response = configRequest(configProxyRequest, token);
@@ -137,6 +170,10 @@ public class RequestConfigurationService {
         log.warn(
             "Backend configuration request rejected with status {}", e.getStatusCode().value());
         return backendAuthorizationFailure(e, objectMapper);
+      }
+      if (e.getStatusCode().value() == 400) {
+        log.warn("Backend configuration request refused with status 400");
+        return backendRefusal(e, objectMapper);
       }
       log.error("Backend configuration request failed with status {}", e.getStatusCode().value());
       return backendFailure(HttpStatus.valueOf(e.getStatusCode().value()));

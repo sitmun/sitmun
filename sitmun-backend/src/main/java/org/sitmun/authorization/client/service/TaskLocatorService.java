@@ -104,7 +104,8 @@ public class TaskLocatorService implements TaskMapper {
     Map<String, Object> result = new HashMap<>();
 
     for (TaskParameter param : parameters) {
-      if (taskParameterProcessor.classify(param).isBackendOnly()) {
+      if (taskParameterProcessor.classify(param).isBackendOnly()
+          || PARAMETER_TYPE_REQUEST.equalsIgnoreCase(param.type())) {
         continue;
       }
       // Locator config params (resultsPath, labelField, etc.) are plain string values consumed

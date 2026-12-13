@@ -50,7 +50,6 @@ public class AuthorizationProxyFixtures {
     payload.setParameters(getWfsParameters(filtered));
     payload.setSecurity(null);
     payload.setUri(uri);
-    payload.setVary(null);
     return payload;
   }
 

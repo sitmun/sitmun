@@ -84,6 +84,17 @@ export async function seedLayer(admin: APIRequestContext): Promise<Seed> {
     serviceURL: `${urls.wmsStub}/wfs-t`,
     isProxied: true,
     blocked: false,
+    allowTransaction: true,
+    acceptPost: 'AUTHENTICATED',
+  });
+  // A body that binds the type's prefix needs the service to declare it.
+  await create(admin, 'service-parameters', 'service-parameters', {
+    name: 'NAMESPACES',
+    value: `xmlns(app,${NAMESPACE})`,
+    type: 'WFS',
+    use: 'REQUEST',
+    rule: 'FIXED',
+    service: `${API}/services/${service}`,
   });
   const cartography = await addLayer(admin, service, title);
   const readOnly = await addLayer(admin, service, readOnlyTitle);

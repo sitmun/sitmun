@@ -80,3 +80,22 @@ describe('MapService.initMap projection', () => {
     expect(service.mapProj).toBe('EPSG:3857');
   });
 });
+
+describe('MapService.createLayer parameters', () => {
+  it('passes the service parameters and ignores layer parameters, which the proxy applies', () => {
+    const service = new MapService(
+      {} as ToastController,
+      {} as LanguageService,
+      {} as FeatureInfoService,
+      {} as InstancesService,
+    );
+    const build = jest.spyOn(service as any, 'buildLayerByType').mockReturnValue({});
+
+    service.createLayer(
+      { type: 'WMS', url: '/svc', parameters: { matrixSet: 'UTM' } },
+      { id: 'layer/1', url: '/svc/1', layers: ['roads'], title: 'Roads', parameters: { CQL_FILTER: 'muni=1' } },
+    );
+
+    expect(build).toHaveBeenCalledWith('WMS', expect.anything(), { matrixSet: 'UTM' });
+  });
+});

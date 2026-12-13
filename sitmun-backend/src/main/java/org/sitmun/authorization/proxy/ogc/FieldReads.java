@@ -18,6 +18,7 @@ import javax.xml.transform.stream.StreamResult;
 import org.sitmun.authorization.proxy.ogc.OgcRequestNames.Operation;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
@@ -34,7 +35,8 @@ public final class FieldReads {
   private static final Pattern PLAIN_NAME =
       Pattern.compile("^(?:[A-Za-z_][\\w.-]*:)?([A-Za-z_][\\w.-]*)$");
   private static final Pattern SORT_ORDER = Pattern.compile("(?i)\\s+(ASC|DESC|A|D)$");
-  private static final Set<String> REFERENCES = Set.of("PropertyName", "ValueReference");
+  private static final Set<String> REFERENCES =
+      Set.of("PropertyName", "ValueReference", "XlinkPropertyName");
   private static final String WFS = "http://www.opengis.net/wfs";
   private static final String WFS_2 = "http://www.opengis.net/wfs/2.0";
   private static final String OGC = "http://www.opengis.net/ogc";
@@ -53,20 +55,26 @@ public final class FieldReads {
           strippable(
                   Optional.ofNullable(parameter(parameters, "INFO_FORMAT"))
                       .orElse(parameter(parameters, "INFOFORMAT")))
-              && names(parameter(parameters, "PROPERTYNAME"), readable);
+              && names(parameter(parameters, "PROPERTYNAME"), readable)
+              && names(parameter(parameters, "SORTBY"), readable);
+      case GET_MAP ->
+          image(parameter(parameters, "FORMAT"))
+              && names(parameter(parameters, "SORTBY"), readable);
       case GET_FEATURE -> getFeature(parameters, readable) && bodyAllowed(body, readable);
-      case OTHER ->
-          "getpropertyvalue".equals(requestName(parameters, body))
-              && names(parameter(parameters, "VALUEREFERENCE"), readable)
+      case GET_PROPERTY_VALUE ->
+          names(parameter(parameters, "VALUEREFERENCE"), readable)
               && names(parameter(parameters, "SORTBY"), readable)
               && bodyAllowed(body, readable);
+      case OTHER -> false;
       default -> true;
     };
   }
 
   /** WFS reads return the geometry, whose names come from DescribeFeatureType. */
   public static boolean needsSchema(Operation operation) {
-    return operation == Operation.GET_FEATURE || operation == Operation.OTHER;
+    return operation == Operation.GET_FEATURE
+        || operation == Operation.GET_PROPERTY_VALUE
+        || operation == Operation.OTHER;
   }
 
   /** The {@code PROPERTYNAME} a GET GetFeature without one gets: the readable fields. */
@@ -91,12 +99,11 @@ public final class FieldReads {
       if (!"GetFeature".equals(root.getLocalName())) {
         return body;
       }
-      boolean wfs10 = "1.0.0".equals(root.getAttribute("version"));
+      String namespace = projectionNamespace(root);
       for (Element query : elements(root, "Query")) {
-        if (!childReferences(query).isEmpty()) {
+        if (!childReferences(query, namespace).isEmpty()) {
           continue;
         }
-        String namespace = wfs10 ? OGC : query.getNamespaceURI();
         String prefix = document.getDocumentElement().lookupPrefix(namespace);
         Node first = query.getFirstChild();
         for (String name : readable) {
@@ -139,6 +146,27 @@ public final class FieldReads {
     return matcher.matches() && readable.contains(matcher.group(1));
   }
 
+  /**
+   * The namespace a projection is read in: WFS 2.0 and 1.1 read their own {@code PropertyName}, WFS
+   * 1.0 reads the OGC one. Taken from the root element, which the server parses by, not from its
+   * {@code version} attribute.
+   */
+  private static String projectionNamespace(Element root) {
+    if (WFS_2.equals(root.getNamespaceURI())) {
+      return WFS_2;
+    }
+    return "1.0.0".equals(root.getAttribute("version")) ? OGC : WFS;
+  }
+
+  /** A map image carries no field values; KML, JSON, vector tiles, feeds and SVG may. */
+  private static boolean image(String format) {
+    if (format == null) {
+      return true;
+    }
+    String lower = format.toLowerCase(Locale.ROOT).trim();
+    return lower.startsWith("image/") && !lower.contains("svg");
+  }
+
   private static boolean strippable(String format) {
     if (format == null) {
       return false;
@@ -170,9 +198,20 @@ public final class FieldReads {
             && !readable(element.getTextContent(), readable)) {
           return false;
         }
-        String reference = element.getAttribute("valueReference");
-        if (!reference.isEmpty() && !readable(reference, readable)) {
+        if ("Function".equals(element.getLocalName())
+            && "property".equalsIgnoreCase(element.getAttribute("name"))) {
+          // GeoTools' property() reads the field its argument names.
           return false;
+        }
+        NamedNodeMap attributes = element.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+          Node attribute = attributes.item(i);
+          String local =
+              attribute.getLocalName() == null ? attribute.getNodeName() : attribute.getLocalName();
+          if ("valueReference".equalsIgnoreCase(local)
+              && !readable(attribute.getNodeValue(), readable)) {
+            return false;
+          }
         }
       }
       return true;
@@ -181,21 +220,12 @@ public final class FieldReads {
     }
   }
 
-  private static String requestName(Map<String, String> parameters, String body) {
-    if (body != null && !body.isBlank()) {
-      try {
-        return parse(body).getDocumentElement().getLocalName().toLowerCase(Locale.ROOT);
-      } catch (Exception e) {
-        return "";
-      }
-    }
-    String request = parameter(parameters, "REQUEST");
-    return request == null ? "" : request.trim().toLowerCase(Locale.ROOT);
-  }
-
-  private static List<Element> childReferences(Element query) {
+  private static List<Element> childReferences(Element query, String namespace) {
     return children(query).stream()
-        .filter(child -> "PropertyName".equals(child.getLocalName()))
+        .filter(
+            child ->
+                "PropertyName".equals(child.getLocalName())
+                    && namespace.equals(child.getNamespaceURI()))
         .toList();
   }
 

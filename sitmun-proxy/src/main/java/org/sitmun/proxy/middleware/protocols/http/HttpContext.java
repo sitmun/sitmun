@@ -13,4 +13,7 @@ public interface HttpContext extends Context {
   String getMethod();
 
   String getBody();
+
+  /** The media type of the body; null from a backend that predates it, which sent only XML. */
+  String getContentType();
 }

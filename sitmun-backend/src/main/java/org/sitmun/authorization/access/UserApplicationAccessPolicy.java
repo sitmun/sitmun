@@ -57,6 +57,23 @@ public class UserApplicationAccessPolicy {
     return denied;
   }
 
+  /**
+   * {@code true} when the application is in maintenance mode ({@code isUnavailable}). Clients still
+   * list it, to show the maintenance message, but nobody opens it: no profile, short URL or proxy.
+   */
+  public boolean isInMaintenance(Integer appId) {
+    var maintenance =
+        appId != null
+            && applicationRepository
+                .findById(appId)
+                .filter(app -> Boolean.TRUE.equals(app.getIsUnavailable()))
+                .isPresent();
+    if (maintenance) {
+      log.warn("Access denied: application is in maintenance - appId={}", appId);
+    }
+    return maintenance;
+  }
+
   /** Account-level gate for list/dashboard client config endpoints (blocked users only). */
   public boolean mayUseClientConfigEndpoints(String username) {
     return !isBlockedAccount(username);
@@ -68,6 +85,6 @@ public class UserApplicationAccessPolicy {
    * not evaluate roles or territories.
    */
   public boolean mayAccessApplication(Integer appId, String username) {
-    return !isPrivateAppDeniedForPublic(username, appId);
+    return !isPrivateAppDeniedForPublic(username, appId) && !isInMaintenance(appId);
   }
 }

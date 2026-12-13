@@ -128,6 +128,31 @@ public class Service {
   @JsonView(ClientConfigurationViews.ApplicationTerritory.class)
   private Set<ServiceParameter> parameters = new HashSet<>();
 
+  /** Who may send a WFS request body; OFF on every service until an admin opts in. */
+  @Column(name = "SER_ACCEPT_POST", length = PersistenceConstants.IDENTIFIER, nullable = false)
+  @Enumerated(EnumType.STRING)
+  @NotNull
+  @Builder.Default
+  private AcceptPost acceptPost = AcceptPost.OFF;
+
+  /**
+   * Whether an editor may send a WFS Transaction; off on every service until an admin opts in.
+   * Separate from {@link #acceptPost}, which covers reads sent as a body.
+   */
+  @Column(name = "SER_TRANSACTION", nullable = false)
+  @NotNull
+  @Builder.Default
+  private Boolean allowTransaction = false;
+
+  /**
+   * Whether a client's form POST, checked as KVP, goes to the service as a form POST rebuilt from
+   * the checked keys. When false it goes as a GET, for a server that refuses form POSTs.
+   */
+  @Column(name = "SER_FORM_POST", nullable = false)
+  @NotNull
+  @Builder.Default
+  private Boolean formPostUpstream = true;
+
   /** Service authentication mode. */
   @Column(name = "SER_AUTH_MOD", length = PersistenceConstants.IDENTIFIER)
   @CodeList(CodeListsConstants.SERVICE_AUTHENTICATION_MODE)
@@ -144,6 +169,9 @@ public class Service {
 
   @JsonIgnore @Transient private String storedPassword;
 
+  /** The type as loaded, so a save can tell the rows the new type disables. */
+  @JsonIgnore @Transient private String storedType;
+
   /**
    * True if the password is set.
    *
@@ -156,6 +184,7 @@ public class Service {
   @PostLoad
   public void postLoad() {
     storedPassword = password;
+    storedType = type;
   }
 
   @Override

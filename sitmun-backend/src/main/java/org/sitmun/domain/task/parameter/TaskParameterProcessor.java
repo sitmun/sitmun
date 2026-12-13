@@ -178,6 +178,13 @@ public class TaskParameterProcessor {
     return DECLARED_WITHOUT_DEFAULT;
   }
 
+  /** The rows that declare a key a client sends, as a locator holds them. */
+  public List<TaskParameter> requestKeys(List<TaskParameter> parameters) {
+    return parameters.stream()
+        .filter(parameter -> PARAMETER_TYPE_REQUEST.equalsIgnoreCase(parameter.type()))
+        .toList();
+  }
+
   /**
    * Returns the set of parameter names that the client is allowed to supply. Excludes LOCKED and
    * PROVIDED parameters.
@@ -197,8 +204,8 @@ public class TaskParameterProcessor {
   }
 
   /**
-   * Filters client-supplied parameters to keep only declared, client-allowed names. Rejects
-   * parameters not declared in the task configuration.
+   * Keeps the client parameters a client may set. A name the task does not declare refuses the
+   * request with {@link BadRequestException}.
    *
    * <p><b>Security:</b> Only allows parameters explicitly declared in the task and not locked by
    * {@code #{...}} or {@code provided: true}.
@@ -216,11 +223,16 @@ public class TaskParameterProcessor {
       return Collections.emptyMap();
     }
 
+    Set<String> declaredNames = new LinkedHashSet<>();
+    parameters.forEach(parameter -> declaredNames.add(parameter.name()));
     Set<String> allowedNames = clientAllowedNames(parameters);
 
-    // Security: filter out any client parameter not in allowedNames
+    // A declared name the admin locks or provides is dropped: its value comes from the task.
     Map<String, String> filtered = new LinkedHashMap<>();
     for (Map.Entry<String, String> entry : clientParameters.entrySet()) {
+      if (!declaredNames.contains(entry.getKey())) {
+        throw new BadRequestException("Undeclared parameter '" + entry.getKey() + "'");
+      }
       if (allowedNames.contains(entry.getKey())) {
         filtered.put(entry.getKey(), entry.getValue());
       }

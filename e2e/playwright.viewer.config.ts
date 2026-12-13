@@ -189,13 +189,13 @@ export default defineConfig({
     },
     {
       name: 'viewer-parameters',
-      testMatch: /parameter-scope\.spec\.ts/,
+      testMatch: /(?:parameter-scope|proxy-request-policy|application-maintenance)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'viewer-sql-query',
-      testMatch: /sql-query-binding\.spec\.ts/,
+      testMatch: /(sql-query-binding|locator-api-search|api-task-json-body)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

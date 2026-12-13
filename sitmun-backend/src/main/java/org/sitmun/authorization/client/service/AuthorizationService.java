@@ -270,7 +270,8 @@ public class AuthorizationService {
           applicationRepository.findByRestrictedUserApplicationAndTerritory(
               username, appId, territoryId);
     }
-    return application;
+    // An application in maintenance is listed but not opened: no profile, MBTiles, or short URL.
+    return application.filter(app -> !Boolean.TRUE.equals(app.getIsUnavailable()));
   }
 
   /** Returns tasks available to a user in one authorized application/territory profile. */

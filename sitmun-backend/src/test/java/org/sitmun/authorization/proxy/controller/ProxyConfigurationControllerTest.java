@@ -146,7 +146,8 @@ class ProxyConfigurationControllerTest {
           "terId": 10001,
           "type": "WMTS",
           "typeId": 10001,
-          "method": "GET"
+          "method": "GET",
+          "parameters": { "REQUEST": "GetCapabilities" }
         }
       """;
 

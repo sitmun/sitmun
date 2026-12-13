@@ -1,8 +1,11 @@
 package org.sitmun.authorization.proxy.controller;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
@@ -11,12 +14,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.sitmun.authentication.service.CookieService;
 import org.sitmun.authorization.access.UserApplicationAccessPolicy;
 import org.sitmun.authorization.proxy.controllers.ProxyConfigurationController;
+import org.sitmun.authorization.proxy.dto.ConfigProxyDto;
+import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
 import org.sitmun.authorization.proxy.exception.BadRequestException;
 import org.sitmun.authorization.proxy.mbtiles.MbtilesResourceAccessValidator;
 import org.sitmun.authorization.proxy.service.ProxyConfigurationService;
@@ -169,5 +179,68 @@ class ProxyConfigurationControllerErrorTest {
         .andExpect(jsonPath("$.title").value("Bad Request"))
         .andExpect(jsonPath("$.detail").value("Invalid proxy configuration"))
         .andExpect(jsonPath("$.instance").value("/api/config/proxy"));
+  }
+
+  private static String wmsRequest(String parameters) {
+    return """
+        {
+          "appId": 1,
+          "terId": 1,
+          "type": "WMS",
+          "typeId": 3,
+          "method": "GET",
+          "parameters": %s
+        }
+        """
+        .formatted(parameters);
+  }
+
+  @Test
+  @DisplayName("A key the proxy sends with two values is refused with 400 after access passes")
+  void refusesRepeatedKey() throws Exception {
+    when(delegatedTokenAuthenticator.authenticate(eq("proxy-jwt"), anyCollection()))
+        .thenReturn(new Outcome.Success(new Result("alice", 1_700_000_000_000L)));
+    when(proxyConfigurationService.validateUserAccess(any(), eq("alice"))).thenReturn(true);
+
+    mvc.perform(
+            post("/api/config/proxy")
+                .contentType(APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer proxy-jwt")
+                .content(wmsRequest("{\"REQUEST\": [\"GetMap\"], \"ENV\": [\"a\", \"b\"]}")))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.type").value("https://sitmun.org/problems/request-refused"))
+        .andExpect(jsonPath("$.title").value("Request Refused"))
+        .andExpect(jsonPath("$.detail").value("repeated key ENV"));
+    verify(proxyConfigurationService, never()).getConfiguration(any(), any(Long.class), any());
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"REQUEST\": [\"GetMap\"], \"ENV\": [\"a\"]}",
+        "{\"REQUEST\": \"GetMap\", \"ENV\": \"a\"}"
+      })
+  @DisplayName("One value per key reads the same as a list or a string")
+  void readsOneValuePerKey(String parameters) throws Exception {
+    var coordinates = new RequestCoordinates();
+    when(delegatedTokenAuthenticator.authenticate(eq("proxy-jwt"), anyCollection()))
+        .thenReturn(new Outcome.Success(new Result("alice", 1_700_000_000_000L)));
+    ArgumentCaptor<ConfigProxyRequestDto> read =
+        ArgumentCaptor.forClass(ConfigProxyRequestDto.class);
+    when(proxyConfigurationService.validateUserAccess(read.capture(), eq("alice")))
+        .thenReturn(true);
+    when(proxyConfigurationService.getRequestCoordinates(any(), eq("alice")))
+        .thenReturn(coordinates);
+    when(proxyConfigurationService.getConfiguration(any(), any(Long.class), eq(coordinates)))
+        .thenReturn(ConfigProxyDto.builder().type("WMS").build());
+
+    mvc.perform(
+            post("/api/config/proxy")
+                .contentType(APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer proxy-jwt")
+                .content(wmsRequest(parameters)))
+        .andExpect(status().isOk());
+    assertEquals(Map.of("REQUEST", "GetMap", "ENV", "a"), read.getValue().getParameters());
   }
 }

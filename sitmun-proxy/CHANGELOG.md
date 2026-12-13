@@ -15,11 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Requests**: A `+` in a parameter value goes upstream as `%2B`, so the server reads a `+`. GeoServer 2.27.2 read it as a space, so WFS Edit on a proxied WFS 2.0 layer got 400 for `outputFormat=application/gml+xml; version=3.2` and opened no edit session. The service URL's own query is sent as stored.
+- **Requests**: A query value already encoded in the service URL, such as MapServer `map=%2Fmaps%2Fa.map`, reaches the server as stored. It was encoded a second time.
 - **WMS**: A proxied WMS whose URL redirects (300, 301, 302, 303, 307 or 308), such as AMB `topografia_1000`, draws through the proxy with its service parameters ([#502](https://github.com/sitmun/sitmun/issues/502)).
 
 ### Changed
 
+- **WFS**: `POST` on the service and layer routes accepts `text/xml` as well as `application/xml`, with or without a `charset`. Other body types still answer 415.
+- **Requests**: `POST` on the service and layer routes of a WMS, WMTS or WFS accepts `application/x-www-form-urlencoded`. The form keys join the query keys and go to the backend as KVP, flagged as a form; the client's bytes are never sent upstream. A form to a task answers 415, and a form body over 1 MiB answers 413.
+- **Tasks**: `POST` on the service route accepts `application/json` for an `API` task and sends the body upstream with the content type the backend sets. JSON to any other type, or on the layer route, answers 415.
 - **Tests**: Unit tests no longer call third-party WMS, WFS, or TLS servers; they use local stubs with recorded responses, so `proxy / build` passes offline.
+- **Requests**: An upstream URL whose path has a `.` or `..` segment answers 400 and is not sent.
+- **Requests**: A query key sent more than once answers 400. The proxy sends every value of each key to the backend, which refuses the repeat.
+- **Errors**: A refusal by the parameter rules reaches the client as 400 with its reason and problem type `request-refused`. Other backend 400s keep the generic answer.
 
 ## [1.3.0] - 2026-11-12
 

@@ -1,6 +1,5 @@
 package org.sitmun.authorization.proxy.dto;
 
-import java.util.List;
 import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,16 +14,17 @@ public abstract class HttpPayloadDto extends PayloadDto {
   private HttpSecurityDto security;
   private String body;
 
+  /** The media type of {@link #body} sent upstream: XML for an OGC body, JSON for an API task. */
+  private String contentType;
+
   protected HttpPayloadDto() {}
 
   protected HttpPayloadDto(
-      List<String> vary,
       String uri,
       String method,
       Map<String, String> parameters,
       HttpSecurityDto security,
       String body) {
-    super(vary);
     this.uri = uri;
     this.method = method;
     this.parameters = parameters;
