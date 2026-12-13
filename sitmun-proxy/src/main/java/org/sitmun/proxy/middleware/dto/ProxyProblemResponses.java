@@ -15,6 +15,7 @@ public final class ProxyProblemResponses {
 
   private static final String SITMUN_PROBLEM_PREFIX = "https://sitmun.org/problems/";
   private static final String PROXY_INSTANCE = "/proxy";
+  private static final int MAX_REFUSAL_LENGTH = 300;
 
   private ProxyProblemResponses() {}
 
@@ -88,6 +89,33 @@ public final class ProxyProblemResponses {
             .properties(Map.of("origin", "backend-config"))
             .build();
     return response(status, problem);
+  }
+
+  /**
+   * Relays why the backend's parameter rules refused the request. Any other backend 400 may name
+   * stored task SQL, so it keeps the generic answer.
+   */
+  public static ResponseEntity<ProblemDetail> backendRefusal(
+      HttpClientErrorException exception, ObjectMapper objectMapper) {
+    JsonNode backendProblem = parseProblem(exception.getResponseBodyAsString(), objectMapper);
+    Optional<String> reason =
+        text(backendProblem, "type")
+            .filter(REQUEST_REFUSED::equals)
+            .flatMap(ignored -> text(backendProblem, "detail"))
+            .filter(detail -> detail.length() <= MAX_REFUSAL_LENGTH);
+    if (reason.isEmpty()) {
+      return backendFailure(HttpStatus.BAD_REQUEST);
+    }
+    return response(
+        HttpStatus.BAD_REQUEST,
+        ProblemDetail.builder()
+            .type(REQUEST_REFUSED)
+            .status(HttpStatus.BAD_REQUEST.value())
+            .title("Request Refused")
+            .detail(reason.get())
+            .instance(PROXY_INSTANCE)
+            .properties(Map.of("origin", "backend-config"))
+            .build());
   }
 
   public static ResponseEntity<ProblemDetail> backendFailure(HttpStatus status) {

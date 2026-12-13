@@ -141,4 +141,65 @@ class ServiceEventHandlerTest {
     assertThatThrownBy(() -> handler.handleBeforeSave(service))
         .isInstanceOf(BusinessRuleException.class);
   }
+
+  @Test
+  @DisplayName("Saves a service whose rows were already incompatible, such as a TC service")
+  void savesServiceWithRowsAlreadyIncompatible() {
+    when(serviceParameters.findByService_Id(4))
+        .thenReturn(List.of(ServiceParameter.builder().type("WMS").name("FORMAT").build()));
+    Service service =
+        Service.builder()
+            .id(4)
+            .blocked(false)
+            .type("TC")
+            .storedType("TC")
+            .isProxied(true)
+            .authenticationMode("None")
+            .build();
+
+    handler.handleBeforeSave(service);
+  }
+
+  @Test
+  @DisplayName("Saves a WFS service that keeps a WMS row it already ignored")
+  void savesWfsServiceKeepingAnIgnoredWmsRow() {
+    when(parameters.findByCartography_Service_Id(4))
+        .thenReturn(
+            List.of(CartographyServiceParameter.builder().type("WMS").name("FORMAT").build()));
+    Service service =
+        Service.builder()
+            .id(4)
+            .blocked(false)
+            .type("WFS")
+            .storedType("WFS")
+            .isProxied(true)
+            .authenticationMode("None")
+            .build();
+
+    handler.handleBeforeSave(service);
+  }
+
+  @Test
+  @DisplayName("Rejects a type change that disables a working row, and names it")
+  void rejectsTypeChangeThatDisablesAWorkingRow() {
+    when(serviceParameters.findByService_Id(4))
+        .thenReturn(
+            List.of(
+                ServiceParameter.builder().type("WMS").name("FORMAT").build(),
+                ServiceParameter.builder().type("WFS").name("OUTPUTFORMAT").build()));
+    Service service =
+        Service.builder()
+            .id(4)
+            .blocked(false)
+            .type("WFS")
+            .storedType("WMS")
+            .isProxied(true)
+            .authenticationMode("None")
+            .build();
+
+    assertThatThrownBy(() -> handler.handleBeforeSave(service))
+        .isInstanceOf(BusinessRuleException.class)
+        .hasMessageContaining("FORMAT")
+        .hasMessageNotContaining("OUTPUTFORMAT");
+  }
 }

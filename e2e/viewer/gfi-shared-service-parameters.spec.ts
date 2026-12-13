@@ -123,7 +123,10 @@ test('one identify for two layers of one service keeps each filter on its layer'
     const upstream = await stubGetFeatureInfos(admin);
     const altimetry = upstream.find((query) => layersOf(query).includes(ALTIMETRY_LAYERS[0]));
     const toponymy = upstream.find((query) => layersOf(query).includes(TOPONYMY_LAYER));
-    expect(altimetry?.[keyOf(altimetry ?? {}, FILTER_NAME)]).toBe(FILTER_VALUE);
+    // GeoServer reads one CQL_FILTER entry per name in LAYERS.
+    expect(altimetry?.[keyOf(altimetry ?? {}, FILTER_NAME)]).toBe(
+      layersOf(altimetry ?? {}).map(() => FILTER_VALUE).join(';'),
+    );
     expect(toponymy, 'stub has the Toponímia GetFeatureInfo').toBeTruthy();
     expect(Object.keys(toponymy ?? {}).map((key) => key.toUpperCase())).not.toContain(FILTER_NAME);
   } finally {

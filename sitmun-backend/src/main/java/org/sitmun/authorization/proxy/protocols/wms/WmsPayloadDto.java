@@ -30,12 +30,11 @@ public class WmsPayloadDto extends HttpPayloadDto {
 
   @Builder
   public WmsPayloadDto(
-      List<String> vary,
       String uri,
       String method,
       Map<String, String> parameters,
       HttpSecurityDto security,
       String body) {
-    super(vary, uri, method, parameters, security, body);
+    super(uri, method, parameters, security, body);
   }
 }

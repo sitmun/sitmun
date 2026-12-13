@@ -53,6 +53,7 @@ import {EntityListComponent} from '@app/components/shared/entity-list';
 import {ExternalUrlLinkComponent} from '@app/components/shared/external-url-link/external-url-link.component';
 import {FormToolbarComponent} from '@app/components/shared/form-toolbar/form-toolbar.component';
 import {NotificationComponent} from '@app/components/shared/notification/notification.component';
+import {ParameterRuleFieldsComponent} from '@app/components/shared/parameter-rule-fields/parameter-rule-fields.component';
 import {RelationGridComponent} from '@app/components/shared/relation-grid/relation-grid.component';
 import {SafeHtmlPreviewComponent} from '@app/components/shared/safe-html-preview/safe-html-preview.component';
 import {SideMenuComponent} from '@app/components/shared/side-menu/side-menu.component';
@@ -248,6 +249,7 @@ import {SetupStatusService} from './services/setup-status.service';
         DataGridComponent,
         RelationGridComponent,
         DialogGridComponent,
+        ParameterRuleFieldsComponent,
         MaterialModule,
         RouterModule,
         HalModule.forRoot(),

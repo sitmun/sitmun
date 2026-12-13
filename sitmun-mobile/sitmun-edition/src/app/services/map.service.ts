@@ -359,10 +359,7 @@ export class MapService {
       displayInLayerSwitcher: !base,
       visible: true
     };
-    const result = this.buildLayerByType(service.type, layerOptions, {
-      ...service.parameters,
-      ...layer.parameters
-    });
+    const result = this.buildLayerByType(service.type, layerOptions, service.parameters);
     result.idLayer = layer.id;
     console.log(`Creado layer: ${layerOptions}`);
     return result;

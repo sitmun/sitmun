@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 STRING_TYPES = {"string"}
@@ -630,7 +630,11 @@ def check_codelists(document: dict, values: set[tuple[str, str]], *, consumer: s
         for value, meta in sorted(rows.items()):
             if str(meta.get("system")).lower() != "true":
                 continue
-            if (list_name, value) not in values:
+            # A baseline value a later release deletes must be gone from an installed catalog.
+            if meta.get("removed"):
+                if (list_name, value) in values:
+                    drifts.append(Drift("codelist", f"{list_name}.{value}", consumer, "absent", value))
+            elif (list_name, value) not in values:
                 drifts.append(Drift("codelist", f"{list_name}.{value}", consumer, value, "absent"))
     return drifts
 
@@ -750,16 +754,58 @@ def parse_liquibase_add_columns(text: str) -> dict[tuple[str, str], ColumnObs]:
     return found
 
 
+_WIDEN_RES = (
+    re.compile(r"ALTER\s+TABLE\s+(\w+)\s+ALTER\s+COLUMN\s+(\w+)\s+TYPE\s+VARCHAR\((\d+)\)", re.I),
+    re.compile(r"ALTER\s+TABLE\s+(\w+)\s+MODIFY\s*\(\s*(\w+)\s+VARCHAR2\((\d+)(?:\s+CHAR)?\)\s*\)", re.I),
+)
+
+
+def parse_liquibase_column_changes(text: str) -> dict[tuple[str, str], dict]:
+    """Length and NOT NULL changes a later changelog makes to baseline columns; rollbacks skipped."""
+    found: dict[tuple[str, str], dict] = {}
+    in_rollback = False
+    drop_not_null = False
+    table = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("- changeSet:") or line == "changeSet:":
+            in_rollback = drop_not_null = False
+            table = None
+            continue
+        if line.startswith("rollback:"):
+            in_rollback = True
+            continue
+        if in_rollback:
+            continue
+        for pattern in _WIDEN_RES:
+            for match in pattern.finditer(line):
+                key = (match.group(1).upper(), match.group(2).upper())
+                found.setdefault(key, {})["length"] = int(match.group(3))
+        if line.startswith("- dropNotNullConstraint:"):
+            drop_not_null, table = True, None
+        elif drop_not_null and line.startswith("tableName:"):
+            table = line.split(":", 1)[1].strip().strip("\"'").upper()
+        elif drop_not_null and line.startswith("columnName:") and table:
+            column = line.split(":", 1)[1].strip().strip("\"'").upper()
+            found.setdefault((table, column), {})["required"] = False
+            drop_not_null = False
+    return found
+
+
 def check_sql(
     document: dict,
     sql: str,
     *,
     consumer: str,
     extra_columns: dict[tuple[str, str], ColumnObs] | None = None,
+    column_changes: dict[tuple[str, str], dict] | None = None,
 ) -> list[Drift]:
     columns = parse_create_columns(sql)
     if extra_columns:
         columns.update(extra_columns)
+    for key, change in (column_changes or {}).items():
+        if key in columns:
+            columns[key] = replace(columns[key], **change)
     return (
         check_columns(document, columns, consumer=consumer)
         + check_uniques(

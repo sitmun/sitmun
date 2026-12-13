@@ -1,6 +1,9 @@
 # Sourced by compare-schema-drift.sh. Builds a fresh 1.3.0 database and a
 # 1.2.9 database upgraded with the shipped master, then diffs them.
 
+# shellcheck source=SCRIPTDIR/backend-liquibase.sh
+source "$(dirname "${BASH_SOURCE[0]}")/backend-liquibase.sh"
+
 run_fresh_vs_upgraded() {
   local engine="$1"
   local source_tag="${2:-1.2.9}"
@@ -59,6 +62,29 @@ run_fresh_vs_upgraded() {
     done
     [[ "$ready" == "1" ]] || { echo "$engine did not become ready" >&2; return 1; }
   fi
+
+  # The shipped changelog runs Java custom changes, which the Liquibase image cannot load: it is
+  # applied with the backend's own Liquibase and classes, as the backend applies it at start.
+  local jar="${SITMUN_BACKEND_JAR:-}"
+  if [[ -z "$jar" ]]; then
+    (cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { echo "bootJar failed" >&2; return 1; }
+    jar=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
+  fi
+  local classpath
+  classpath=$(backend_classpath "$jar" "$src/backend") || return 1
+
+  backend_update() {
+    local url
+    if [[ "$kind" == "postgres" ]]; then
+      url="jdbc:postgresql://localhost:${port}/sitmun3"
+    else
+      url="jdbc:oracle:thin:@//localhost:${port}/${service}"
+    fi
+    local tool_options=""
+    [[ "$kind" == "oracle11" ]] && tool_options=-Doracle.jdbc.timezoneAsRegion=false
+    JAVA_TOOL_OPTIONS="$tool_options" backend_liquibase "$classpath" update "$url" sitmun3 sitmun3 \
+      "$shipped" db.changelog-master.yaml upgrade.defaultLanguage=en
+  }
 
   liquibase_on() {
     local dir="$1" file="$2"
@@ -139,14 +165,21 @@ EXIT
     fi
   }
 
+  # A failed update stops here: two sides that stopped at the same changeset still compare equal.
+  migration_failed() {
+    echo "$engine: $1 failed" >&2
+    unset -f docker 2>/dev/null || true
+    return 1
+  }
+
   echo "── $engine fresh 1.3.0 ──"
-  liquibase_on "$shipped" db.changelog-master.yaml
+  backend_update || { migration_failed "fresh update"; return 1; }
   dump_side fresh
 
   echo "── $engine 1.2.9 upgraded ──"
   reset_user_tables
-  liquibase_on "$changelog" master.xml
-  liquibase_on "$shipped" db.changelog-master.yaml
+  liquibase_on "$changelog" master.xml || { migration_failed "${source_tag} changelog"; return 1; }
+  backend_update || { migration_failed "upgrade"; return 1; }
   dump_side upgraded
 
   local rc=0

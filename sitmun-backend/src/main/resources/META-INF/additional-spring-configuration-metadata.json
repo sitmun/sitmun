@@ -16,6 +16,11 @@
       "description": "System variable names to SpEL expressions. Placeholders #{NAME} in proxied SQL/HTTP resolve from user, territory, application, request clock (#now), and locale (#language)."
     },
     {
+      "name": "sitmun.variables.lists",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "description": "System variables that hold a list, and the separator between items. Only these may stand as the list term of a NARROW FILTER row, such as #{MUN_INES}."
+    },
+    {
       "name": "sitmun.user.secret",
       "type": "java.lang.String",
       "description": "Secret key for user authentication."

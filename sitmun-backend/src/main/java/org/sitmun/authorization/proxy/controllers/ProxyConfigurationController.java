@@ -84,6 +84,14 @@ public class ProxyConfigurationController {
     log.debug("Resolved proxy principal={}", username);
     if (proxyConfigurationService.validateUserAccess(configProxyRequestDto, username)) {
       log.info("User {} is authorized to access the requested configuration", username);
+      if (configProxyRequestDto.getRepeatedKey() != null) {
+        return problem(
+            HttpStatus.BAD_REQUEST,
+            ProblemTypes.REQUEST_REFUSED,
+            "Request Refused",
+            "repeated key " + configProxyRequestDto.getRepeatedKey(),
+            request);
+      }
       try {
         RequestCoordinates coordinates =
             proxyConfigurationService.getRequestCoordinates(configProxyRequestDto, username);
@@ -106,6 +114,14 @@ public class ProxyConfigurationController {
         log.error("Error getting configuration for user {}", username, e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
       }
+    }
+    if (configProxyRequestDto.getRefusal() != null) {
+      return problem(
+          HttpStatus.BAD_REQUEST,
+          ProblemTypes.REQUEST_REFUSED,
+          "Request Refused",
+          configProxyRequestDto.getRefusal(),
+          request);
     }
     log.error(
         "Unauthorized: User {} is not authorized to access the requested configuration", username);

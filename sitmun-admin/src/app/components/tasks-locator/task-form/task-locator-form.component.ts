@@ -279,9 +279,18 @@ export class TaskLocatorFormComponent extends BaseFormComponent<TaskProjection> 
     this.municipalityCodeFiltersArray.removeAt(index);
   }
 
+  /**
+   * The keys the viewer sends on a search: `text`, then each filter's request parameter. Each is
+   * saved as a `request` row, and the backend refuses any other key a client sends.
+   */
+  get requestKeys(): string[] {
+    const filters = this.municipalityCodeFiltersArray?.getRawValue() as {requestParam: string}[] ?? [];
+    return [...new Set(['text', ...filters.map(f => f.requestParam?.trim()).filter(Boolean)])];
+  }
+
   /** Converts geocoder form values to the {variable, value}[] format stored in task properties. */
-  private buildGeocoderParams(formValues: any): {variable: string; value: string}[] {
-    const params: {variable: string; value: string}[] = [];
+  private buildGeocoderParams(formValues: any): {variable: string; value?: string; type?: string}[] {
+    const params: {variable: string; value?: string; type?: string}[] = [];
     const add = (variable: string, value: string) => {
       if (value !== null && value !== undefined && value !== '') {
         params.push({variable, value});
@@ -303,6 +312,9 @@ export class TaskLocatorFormComponent extends BaseFormComponent<TaskProjection> 
       .filter(f => f.requestParam);
     if (filters.length > 0) {
       add('municipalityCodeFilters', JSON.stringify(filters));
+    }
+    for (const key of this.requestKeys) {
+      params.push({variable: key, type: 'request'});
     }
     return params;
   }

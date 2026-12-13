@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import org.sitmun.authorization.proxy.dto.HttpPayloadDto;
 import org.sitmun.authorization.proxy.dto.PayloadDto;
+import org.sitmun.authorization.proxy.exception.BadRequestException;
 import org.sitmun.infrastructure.util.UriTemplateExpander;
 import org.springframework.stereotype.Component;
 
@@ -32,6 +33,7 @@ public class HttpUserParametrizationDecorator implements Decorator<Map<String, S
     Map<String, String> remainingParameters = new HashMap<>(target);
 
     String uri = http.getUri();
+    refuseDotSegments(uri, target);
 
     UriTemplateExpander.ExpandedResult result =
         UriTemplateExpander.expandWithUsedVariables(uri, target);
@@ -40,5 +42,18 @@ public class HttpUserParametrizationDecorator implements Decorator<Map<String, S
 
     http.setUri(uri);
     http.setParameters(remainingParameters);
+  }
+
+  /**
+   * Simple template expansion keeps {@code .} unencoded, and the proxy's HTTP client resolves dot
+   * segments, so a slot filled with {@code .} or {@code ..} would move the upstream path.
+   */
+  private static void refuseDotSegments(String uri, Map<String, String> values) {
+    for (String name : UriTemplateExpander.getVariableNames(uri)) {
+      String value = values.get(name);
+      if (".".equals(value) || "..".equals(value)) {
+        throw new BadRequestException(name + " cannot be a dot segment");
+      }
+    }
   }
 }

@@ -60,6 +60,24 @@ class CodeListsTest {
             USER_POSITION_TYPE);
   }
 
+  @Test
+  @DisplayName("The service WMS parameter type is labelled for every WMS operation")
+  void serviceWmsParameterTypeLabel() {
+    CodeListValue wms =
+        codeListValueRepository
+            .findOne(
+                QCodeListValue.codeListValue
+                    .codeListName
+                    .eq(SERVICE_PARAMETER_TYPE)
+                    .and(QCodeListValue.codeListValue.value.eq("WMS")))
+            .orElseThrow();
+
+    assertThat(wms.getDescription()).isEqualTo("All WMS operations");
+    assertThat(translationRepository.findTranslation(wms.getId(), "CodeListValue", "es"))
+        .extracting(translation -> translation.getTranslation())
+        .containsExactly("Todas las operaciones WMS");
+  }
+
   private Iterable<String> select(String list) {
     return StreamSupport.stream(
             codeListValueRepository
@@ -216,14 +234,14 @@ class CodeListsTest {
   @DisplayName("Verify cartographyServiceParameter.type code list values")
   void checkCartographyServiceParameterType() {
     assertThat(select(CARTOGRAPHY_SERVICE_PARAMETER_TYPE))
-        .containsExactlyInAnyOrder("WMS", "WMTS", "WFS", "OLPARAM", "GETMAP", "INFO");
+        .containsExactlyInAnyOrder("WMS", "WMTS", "WFS", "GETMAP", "INFO");
   }
 
   @Test
   @DisplayName("Verify service.parameterType code list values")
   void checkServiceParameterType() {
     assertThat(select(SERVICE_PARAMETER_TYPE))
-        .containsExactlyInAnyOrder("INFO", "WMS", "OLPARAM", "WMTS", "GETMAP", "WFS");
+        .containsExactlyInAnyOrder("INFO", "WMS", "WMTS", "GETMAP", "WFS");
   }
 
   @Test

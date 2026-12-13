@@ -275,6 +275,7 @@ describe('MessagesInterceptor', () => {
       translateService = TestBed.inject(TranslateService);
       translateService.setTranslation('en', {
         'operation.delete': 'delete',
+        'operation.create': 'create',
         'entity.cartography.plural': 'Layers',
         'entity.tree-node.plural': 'Tree nodes',
         'backend.error.data-integrity-violation.constraint.full':
@@ -337,6 +338,63 @@ describe('MessagesInterceptor', () => {
 
       httpClient.delete(url, { context }).subscribe({ error: () => undefined });
       httpMock.expectOne(url).flush(errorBody, { status: 422, statusText: 'Unprocessable Entity' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith(
+        'common.error.validationError',
+        'Cannot delete “e2e-style” because it is being used by Tree nodes',
+        true,
+      );
+    });
+
+    const businessRule = (properties: Record<string, unknown>) => ({
+      type: 'https://sitmun.org/problems/data-integrity-violation',
+      status: 422,
+      title: 'Unprocessable Entity',
+      detail: 'ENV needs a proxied service. Turn proxy on for the service, or remove the parameter.',
+      instance: '/api/service-parameters',
+      properties,
+    });
+
+    it('should toast the backend detail of a business rule 422', () => {
+      const showErrorSpy = jest.spyOn(notificationService, 'showError');
+      const url = '/api/service-parameters';
+
+      httpClient.post(url, {}).subscribe({ error: () => undefined });
+      httpMock
+        .expectOne(url)
+        .flush(businessRule({ businessRule: true }), { status: 422, statusText: 'Unprocessable Entity' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith(
+        'common.error.validationError',
+        'ENV needs a proxied service. Turn proxy on for the service, or remove the parameter.',
+        true,
+      );
+    });
+
+    it('should keep the constraint message for a 422 not marked as a business rule', () => {
+      const showErrorSpy = jest.spyOn(notificationService, 'showError');
+      const url = '/api/service-parameters';
+
+      httpClient.post(url, {}).subscribe({ error: () => undefined });
+      httpMock.expectOne(url).flush(businessRule({}), { status: 422, statusText: 'Unprocessable Entity' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith(
+        'common.error.validationError',
+        'Cannot complete this create because of database constraints',
+        true,
+      );
+    });
+
+    it('should keep the referencing-entity message for a business rule that names one', () => {
+      const showErrorSpy = jest.spyOn(notificationService, 'showError');
+      const url = '/api/cartography-styles/7';
+      const context = new HttpContext().set(ENTITY_NAME_KEY, 'e2e-style');
+
+      httpClient.delete(url, { context }).subscribe({ error: () => undefined });
+      httpMock.expectOne(url).flush(
+        businessRule({ businessRule: true, referencingEntityTranslationKey: 'entity.tree-node.plural' }),
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
 
       expect(showErrorSpy).toHaveBeenCalledWith(
         'common.error.validationError',

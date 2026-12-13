@@ -1,0 +1,69 @@
+<ng-container [formGroup]="form">
+  @if (override) {
+    <p class="parameter-override" role="alert">
+      <mat-icon>warning</mat-icon>
+      {{ 'entity.parameterRules.override.' + override | translate }}
+    </p>
+  }
+  <mat-form-field appearance="outline" class="full">
+    <mat-label>{{ 'entity.parameterRules.usedBy' | translate }}</mat-label>
+    <mat-select formControlName="use" required>
+      @for (use of uses; track use) {
+        <mat-option [value]="use">{{ 'entity.parameterRules.use.' + use | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+    <mat-label>{{ 'entity.parameterRules.whoSetsIt' | translate }}</mat-label>
+    <mat-select formControlName="rule" required>
+      @for (rule of rules; track rule) {
+        <mat-option [value]="rule">{{ 'entity.parameterRules.rule.' + rule | translate }}</mat-option>
+      }
+    </mat-select>
+    <mat-hint>{{ 'entity.parameterRules.ruleHint.' + rule | translate }}</mat-hint>
+  </mat-form-field>
+  @if (showsValue()) {
+    <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+      <mat-label>{{ 'common.form.value' | translate }}</mat-label>
+      <textarea matInput formControlName="value" rows="3"></textarea>
+      <mat-hint align="end">{{ valueLength }}/{{ valueMax }}</mat-hint>
+      @if (form.get('value')?.hasError('maxlength')) {
+        <mat-error>{{ 'entity.parameterRules.valueTooLong' | translate: { max: valueMax } }}</mat-error>
+      }
+    </mat-form-field>
+  }
+  @if (showsAllowed()) {
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>{{ 'entity.parameterRules.allowed' | translate }}</mat-label>
+      <mat-select formControlName="allowedKind">
+        @for (kind of kinds; track kind) {
+          <mat-option [value]="kind">{{ 'entity.parameterRules.allowedKind.' + kind | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @switch (kind) {
+      @case ('enum') {
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>{{ 'entity.parameterRules.allowedValues' | translate }}</mat-label>
+          <input matInput type="text" formControlName="allowedValues" required>
+        </mat-form-field>
+      }
+      @case ('range') {
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>{{ 'entity.parameterRules.allowedMin' | translate }}</mat-label>
+          <input matInput type="number" step="1" formControlName="allowedMin" required>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>{{ 'entity.parameterRules.allowedMax' | translate }}</mat-label>
+          <input matInput type="number" step="1" formControlName="allowedMax" required>
+        </mat-form-field>
+      }
+      @case ('pattern') {
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>{{ 'entity.parameterRules.allowedPattern' | translate }}</mat-label>
+          <input matInput type="text" formControlName="allowedPattern" required>
+        </mat-form-field>
+      }
+    }
+  }
+</ng-container>

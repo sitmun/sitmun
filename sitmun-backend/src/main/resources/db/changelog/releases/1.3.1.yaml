@@ -731,6 +731,335 @@ databaseChangeLog:
                 (tra_column LIKE 'Tree.%' AND NOT EXISTS (SELECT 1 FROM stm_tree WHERE tre_id = t.tra_eleid)) OR
                 (tra_column LIKE 'TreeNode.%' AND NOT EXISTS (SELECT 1 FROM stm_tree_nod WHERE tno_id = t.tra_eleid));
   - changeSet:
+      id: 1.3.1-service-wms-label
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: The service WMS parameter type applies to every WMS operation; label it as the layer form does.
+      changes:
+        - sql:
+            sql: >-
+              UPDATE stm_codelist
+              SET cod_description = (SELECT c2.cod_description FROM stm_codelist c2
+                WHERE c2.cod_list = 'cartographyServiceParameter.type' AND c2.cod_value = 'WMS')
+              WHERE cod_list = 'serviceParameter.type' AND cod_value = 'WMS' AND cod_description = 'GetMap'
+                AND EXISTS (SELECT 1 FROM stm_codelist c3
+                  WHERE c3.cod_list = 'cartographyServiceParameter.type' AND c3.cod_value = 'WMS')
+        - sql:
+            sql: >-
+              UPDATE stm_translation
+              SET tra_name = (SELECT t2.tra_name FROM stm_translation t2, stm_codelist c2
+                WHERE c2.cod_id = t2.tra_eleid AND c2.cod_list = 'cartographyServiceParameter.type'
+                  AND c2.cod_value = 'WMS' AND t2.tra_column = 'CodeListValue.description'
+                  AND t2.tra_lanid = stm_translation.tra_lanid)
+              WHERE tra_column = 'CodeListValue.description' AND tra_name = 'GetMap'
+                AND tra_eleid IN (SELECT cod_id FROM stm_codelist
+                  WHERE cod_list = 'serviceParameter.type' AND cod_value = 'WMS')
+                AND EXISTS (SELECT 1 FROM stm_translation t3, stm_codelist c3
+                  WHERE c3.cod_id = t3.tra_eleid AND c3.cod_list = 'cartographyServiceParameter.type'
+                    AND c3.cod_value = 'WMS' AND t3.tra_column = 'CodeListValue.description'
+                    AND t3.tra_lanid = stm_translation.tra_lanid)
+  - changeSet:
+      id: 1.3.1-parameter-rules-columns
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >
+        Service and layer parameter rows gain use, rule and allowed.
+        PSE_VALUE becomes nullable, as GS_VALUE already is: CLIENT and DENY rows have no value.
+      changes:
+        - addColumn:
+            tableName: stm_par_ser
+            columns:
+              - column: {name: pse_use, type: varchar(50)}
+              - column: {name: pse_rule, type: varchar(50)}
+              - column: {name: pse_allowed, type: clob}
+        - addColumn:
+            tableName: stm_par_gs
+            columns:
+              - column: {name: gs_use, type: varchar(50)}
+              - column: {name: gs_rule, type: varchar(50)}
+              - column: {name: gs_allowed, type: clob}
+        - dropNotNullConstraint:
+            tableName: stm_par_ser
+            columnName: pse_value
+            columnDataType: varchar(250)
+  - changeSet:
+      id: 1.3.1-parameter-rules-backfill-postgresql
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: postgresql,h2
+      comment: >-
+        Fills USE and RULE on rows that have neither, so a second run changes nothing and a row a
+        1.3.1 admin set is kept. No name, value or type changes. Rows the service type does not
+        allow (any row on a TC service, a WMS row on a WFS service, VARY) keep both empty, as in
+        1.3.0. SRS and CRS on a proxied service stay published (BOTH). A request row whose name is
+        not an OGC name ([A-Za-z0-9_.:-]+) becomes UI: TRANSLATE maps every OGC name character to A
+        one for one (H2 keeps characters with no counterpart), so such a name differs from a run of
+        A as long as the name.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              UPDATE stm_par_ser SET pse_use = 'UI', pse_rule = 'FIXED'
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(stm_par_ser.pse_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_ser.pse_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_ser SET pse_rule = 'FIXED', pse_use = CASE
+                  WHEN UPPER(TRIM(pse_type)) IN ('WMS', 'WFS') AND UPPER(TRIM(pse_name)) IN ('SRS', 'CRS')
+                    AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid AND s.ser_proxied = TRUE)
+                  THEN 'BOTH' ELSE 'REQUEST' END
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_ser.pse_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_ser.pse_type)) = 'WFS')));
+              UPDATE stm_par_gs SET gs_use = 'UI', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(stm_par_gs.gs_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_gs.gs_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_gs SET gs_use = 'REQUEST', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_gs.gs_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_gs.gs_type)) = 'WFS')));
+              UPDATE stm_par_ser SET pse_use = 'UI'
+              WHERE pse_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(pse_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(pse_name), 'A');
+              UPDATE stm_par_gs SET gs_use = 'UI'
+              WHERE gs_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(gs_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(gs_name), 'A');
+  - changeSet:
+      id: 1.3.1-parameter-rules-backfill-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        Fills USE and RULE on rows that have neither, so a second run changes nothing and a row a
+        1.3.1 admin set is kept. No name, value or type changes. Rows the service type does not
+        allow (any row on a TC service, a WMS row on a WFS service, VARY) keep both empty, as in
+        1.3.0. SRS and CRS on a proxied service stay published (BOTH). A request row whose name is
+        not an OGC name ([A-Za-z0-9_.:-]+) becomes UI: TRANSLATE maps every OGC name character to A
+        one for one (H2 keeps characters with no counterpart), so such a name differs from a run of
+        A as long as the name.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              UPDATE stm_par_ser SET pse_use = 'UI', pse_rule = 'FIXED'
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(stm_par_ser.pse_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_ser.pse_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_ser SET pse_rule = 'FIXED', pse_use = CASE
+                  WHEN UPPER(TRIM(pse_type)) IN ('WMS', 'WFS') AND UPPER(TRIM(pse_name)) IN ('SRS', 'CRS')
+                    AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid AND s.ser_proxied = 1)
+                  THEN 'BOTH' ELSE 'REQUEST' END
+              WHERE pse_use IS NULL AND pse_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_ser.pse_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_ser.pse_type)) = 'WFS')));
+              UPDATE stm_par_gs SET gs_use = 'UI', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(stm_par_gs.gs_type)) = 'OLPARAM' AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'))
+                    OR (UPPER(TRIM(stm_par_gs.gs_type)) = 'WMTS' AND UPPER(TRIM(s.ser_protocol)) = 'WMTS')));
+              UPDATE stm_par_gs SET gs_use = 'REQUEST', gs_rule = 'FIXED'
+              WHERE gs_use IS NULL AND gs_rule IS NULL
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND ((UPPER(TRIM(s.ser_protocol)) = 'WMS' AND UPPER(TRIM(stm_par_gs.gs_type)) IN ('WMS', 'GETMAP', 'INFO'))
+                    OR (UPPER(TRIM(s.ser_protocol)) = 'WFS' AND UPPER(TRIM(stm_par_gs.gs_type)) = 'WFS')));
+              UPDATE stm_par_ser SET pse_use = 'UI'
+              WHERE pse_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(pse_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(pse_name), 'A');
+              UPDATE stm_par_gs SET gs_use = 'UI'
+              WHERE gs_use IN ('REQUEST', 'BOTH')
+                AND TRANSLATE(gs_name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.:-',
+                  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA') <> RPAD('A', LENGTH(gs_name), 'A');
+  - changeSet:
+      id: 1.3.1-parameter-rules-olparam-type
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        OLPARAM leaves the type list: an OLPARAM row the backfill made a UI row takes its service's
+        protocol as type, so it keeps reaching the viewer and still never the request. OLPARAM rows
+        the backfill left inactive (on a TC service) keep their type. A second run changes
+        nothing.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              UPDATE stm_par_ser SET pse_type = (SELECT UPPER(TRIM(s.ser_protocol)) FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid)
+              WHERE UPPER(TRIM(pse_type)) = 'OLPARAM' AND pse_use = 'UI'
+                AND EXISTS (SELECT 1 FROM stm_service s WHERE s.ser_id = stm_par_ser.pse_serid
+                  AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'));
+              UPDATE stm_par_gs SET gs_type = (SELECT UPPER(TRIM(s.ser_protocol)) FROM stm_geoinfo g, stm_service s
+                  WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid)
+              WHERE UPPER(TRIM(gs_type)) = 'OLPARAM' AND gs_use = 'UI'
+                AND EXISTS (SELECT 1 FROM stm_geoinfo g, stm_service s WHERE g.geo_id = stm_par_gs.gs_geoid AND s.ser_id = g.geo_serid
+                  AND UPPER(TRIM(s.ser_protocol)) IN ('WMS', 'WFS', 'WMTS'));
+  - changeSet:
+      id: 1.3.1-parameter-type-olparam-codelist
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        OLPARAM leaves both parameter type code lists, with its translations; the admin no longer
+        offers it.
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: false
+            endDelimiter: ";"
+            sql: |-
+              DELETE FROM stm_translation WHERE tra_column = 'CodeListValue.description'
+                AND tra_eleid IN (SELECT cod_id FROM stm_codelist
+                  WHERE cod_list IN ('serviceParameter.type', 'cartographyServiceParameter.type') AND cod_value = 'OLPARAM');
+              DELETE FROM stm_codelist
+              WHERE cod_list IN ('serviceParameter.type', 'cartographyServiceParameter.type') AND cod_value = 'OLPARAM';
+  - changeSet:
+      id: 1.3.1-service-accept-post
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        Who may send a WFS request body: OFF, AUTHENTICATED or EVERYONE. Every existing service,
+        WFS included, starts at OFF, so no service accepts a body until an admin opts in.
+      changes:
+        - addColumn:
+            tableName: stm_service
+            columns:
+              - column:
+                  name: ser_accept_post
+                  type: varchar(50)
+                  defaultValue: 'OFF'
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 1.3.1-service-transaction
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: postgresql,h2
+      comment: >-
+        Whether an editor may send a WFS Transaction through the proxy. Every existing service starts
+        off, so no service accepts a write until an admin opts in. Separate from SER_ACCEPT_POST,
+        which covers reads sent as a body.
+      changes:
+        - addColumn:
+            tableName: stm_service
+            columns:
+              - column:
+                  name: ser_transaction
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 1.3.1-service-transaction-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        As 1.3.1-service-transaction. On Oracle 23ai a boolean column is BOOLEAN, which the backend
+        does not map; every Oracle flag is NUMBER(1,0), as LAN_ENABLED in 1.2.8.
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_service ADD (ser_transaction NUMBER(1,0) DEFAULT 0 NOT NULL)
+      rollback:
+        - sql:
+            sql: ALTER TABLE stm_service DROP COLUMN ser_transaction
+  - changeSet:
+      id: 1.3.1-service-form-post
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: postgresql,h2
+      comment: >-
+        How a client's form POST goes to the service once its keys pass the KVP checks: as a form
+        POST rebuilt from the checked keys (true) or as a GET (false), for a server that refuses form
+        POSTs. Every service, existing and new, starts at true; before 1.3.1 the proxy refused form
+        POSTs, so no install relied on another value.
+      changes:
+        - addColumn:
+            tableName: stm_service
+            columns:
+              - column:
+                  name: ser_form_post
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 1.3.1-service-form-post-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        As 1.3.1-service-form-post. On Oracle 23ai a boolean column is BOOLEAN, which the backend
+        does not map; every Oracle flag is NUMBER(1,0), as LAN_ENABLED in 1.2.8.
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_service ADD (ser_form_post NUMBER(1,0) DEFAULT 1 NOT NULL)
+      rollback:
+        - sql:
+            sql: ALTER TABLE stm_service DROP COLUMN ser_form_post
+  - changeSet:
+      id: 1.3.1-task-parameter-declarations
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        Upgrade. Declares the keys a task takes from a client: a request row on each locator for
+        text and each territory filter requestParam, and a template row on each proxied API task
+        for each URL slot it does not declare. Kept rows stay; a second run changes nothing.
+      changes:
+        - customChange:
+            class: org.sitmun.infrastructure.persistence.liquibase.TaskParameterDeclarations
+  - changeSet:
+      id: 1.3.1-parameter-values-4000-postgresql
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: postgresql,h2
+      comment: >-
+        Service and layer parameter values hold 4000 characters instead of 250, room for an FES
+        FILTER row. Widening keeps every stored value. Before 1.3.1 the admin API cut a longer
+        value to 250 characters without an error; docs/upgrade/1.3.0-to-1.3.1.md lists the query
+        that finds values that may have been cut. Rollback fails, rather than cuts, when a value
+        is longer than 250.
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE stm_par_ser ALTER COLUMN pse_value TYPE VARCHAR(4000);
+              ALTER TABLE stm_par_gs ALTER COLUMN gs_value TYPE VARCHAR(4000)
+      rollback:
+        - sql:
+            sql: >-
+              ALTER TABLE stm_par_ser ALTER COLUMN pse_value TYPE VARCHAR(250);
+              ALTER TABLE stm_par_gs ALTER COLUMN gs_value TYPE VARCHAR(250)
+  - changeSet:
+      id: 1.3.1-parameter-values-4000-oracle
+      author: sitmun
+      logicalFilePath: master.xml
+      dbms: oracle
+      comment: >-
+        As 1.3.1-parameter-values-4000-postgresql. Oracle 11g caps VARCHAR2 at 4000 bytes, so a
+        value under 4000 characters but over 4000 bytes is refused by the database, never cut
+        (ORA-01461 on 11g XE, AL32UTF8).
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE stm_par_ser MODIFY (pse_value VARCHAR2(4000 CHAR));
+              ALTER TABLE stm_par_gs MODIFY (gs_value VARCHAR2(4000 CHAR))
+      rollback:
+        - sql:
+            sql: >-
+              ALTER TABLE stm_par_ser MODIFY (pse_value VARCHAR2(250 CHAR));
+              ALTER TABLE stm_par_gs MODIFY (gs_value VARCHAR2(250 CHAR))
+  - changeSet:
       id: 1.3.1-task-ui-schema-column-postgresql
       author: sitmun
       dbms: postgresql

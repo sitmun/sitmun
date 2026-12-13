@@ -1,5 +1,6 @@
 package org.sitmun.authorization.proxy.validator;
 
+import static org.sitmun.domain.DomainConstants.Proxy.TYPE_SQL;
 import static org.sitmun.domain.DomainConstants.Tasks.*;
 
 import java.util.Set;
@@ -39,8 +40,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TaskResourceAccessValidator implements ResourceAccessValidator {
 
-  // Task-based proxy types (more-info scope types)
-  private static final Set<String> SUPPORTED_TYPES = Set.of(SCOPE_SQL, SCOPE_API, SCOPE_URL);
+  // URL tasks are direct links the proxy never serves: accepting the type would let its id be
+  // answered as a service with the same id.
+  private static final Set<String> SUPPORTED_TYPES = Set.of(SCOPE_SQL, SCOPE_API);
 
   private final TaskRepository taskRepository;
   private final UserRepository userRepository;
@@ -113,6 +115,16 @@ public class TaskResourceAccessValidator implements ResourceAccessValidator {
           userName,
           request.getTypeId(),
           request.getTerId());
+      return false;
+    }
+
+    if (TYPE_SQL.equalsIgnoreCase(request.getType())
+        && request.getRequestBody() != null
+        && !request.getRequestBody().isBlank()) {
+      // An SQL task runs over JDBC: a body would be dropped without a word, so it is refused. An
+      // API task reads its body against its declared body parameters when the request is built.
+      log.warn("Access denied: user {} sent a body to task {}", userName, request.getTypeId());
+      request.setRefusal("this task does not accept a request body");
       return false;
     }
 

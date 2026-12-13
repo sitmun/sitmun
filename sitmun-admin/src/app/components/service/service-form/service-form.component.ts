@@ -13,6 +13,14 @@ import {map} from 'rxjs/operators';
 
 import {BaseFormComponent} from "@app/components/base-form.component";
 import {DataTableDefinition, TemplateDialog} from "@app/components/data-tables.util";
+import {
+  editableRow,
+  overrideNameColumn,
+  PARAMETER_RULE_DEFAULTS,
+  parameterRuleColumns,
+  parameterRuleControls,
+  parameterRuleRow,
+} from '@app/components/shared/parameter-rule-fields/parameter-rule-columns';
 import {Configuration} from "@app/core/config/configuration";
 import {FeatureFlagService} from '@app/core/features/feature-flag.service';
 import {MessagesInterceptorStateService} from "@app/core/interceptors/messages.interceptor";
@@ -24,6 +32,7 @@ import {
   CartographyStyleService,
   CodeList,
   CodeListService,
+  AcceptPost,
   Service,
   ServiceAccessHour,
   ServiceAccessObservation,
@@ -314,6 +323,9 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
     return Object.assign(new Service(), {
       blocked: false,
       isProxied: false,
+      acceptPost: 'OFF',
+      allowTransaction: false,
+      formPostUpstream: true,
       supportedSRS: [],
       authenticationMode: defaultAuthMode?.value || null
     })
@@ -358,6 +370,9 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
       getInformationURL: new UntypedFormControl(this.entityToEdit.getInformationURL, [Validators.maxLength(4000)]),
       blocked: new UntypedFormControl(this.entityToEdit.blocked, []),
       isProxied: new UntypedFormControl(this.entityToEdit.isProxied, []),
+      acceptPost: new UntypedFormControl(this.entityToEdit.acceptPost ?? 'OFF', [Validators.required]),
+      allowTransaction: new UntypedFormControl(this.entityToEdit.allowTransaction ?? false, []),
+      formPostUpstream: new UntypedFormControl(this.entityToEdit.formPostUpstream ?? true, []),
     });
 
     this.initAuthImpliesProxy();
@@ -516,6 +531,9 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
   isWMS() {
     return this.entityForm?.value.type === constants.codeValue.serviceType.wms
   }
+
+  /** Who may send a WFS request body through the proxy. */
+  readonly acceptPostValues: AcceptPost[] = ['OFF', 'AUTHENTICATED', 'EVERYONE'];
 
   isWFS() {
     return this.entityForm?.value.type === config.capabilitiesRequest.WFSIdentificator
@@ -981,6 +999,10 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
    */
   onTypeChange(event: { value: string; }): void {
     this.tableLoadButtonDisabled = !this.acceptsCapabilitiesImport(event.value);
+    if (event.value !== config.capabilitiesRequest.WFSIdentificator) {
+      this.entityForm.get('acceptPost')!.setValue('OFF');
+      this.entityForm.get('allowTransaction')!.setValue(false);
+    }
   }
 
   /**
@@ -1244,12 +1266,21 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
    * @returns Configured data table definition for parameters
    */
   private defineParametersTable(): DataTableDefinition<ServiceParameter, ServiceParameter> {
+    const [usedBy, whoSetsIt, allowed] = parameterRuleColumns((key, params) =>
+      this.translateService.instant(key, params));
     return DataTableDefinition.builder<ServiceParameter, ServiceParameter>(this.dialog, this.errorHandler, this.loadingService)
       .withRelationsColumns([
         this.utils.getSelCheckboxColumnDef(),
-        Object.assign(this.utils.getEditableColumnDef('common.form.name', 'name', 150), {flex: 1, minWidth: 140}),
+        Object.assign(
+          this.utils.getEditableColumnDef('common.form.name', 'name', 150),
+          {flex: 1, minWidth: 140, editable: editableRow},
+          overrideNameColumn((key) => this.translateService.instant(key)),
+        ),
         Object.assign(this.utils.getNonEditableColumnDef('common.form.type', 'typeDescription', 220), {flex: 1, minWidth: 200}),
-        Object.assign(this.utils.getEditableColumnDef('common.form.value', 'value', 150), {flex: 2, minWidth: 160}),
+        usedBy,
+        whoSetsIt,
+        Object.assign(this.utils.getEditableColumnDef('common.form.value', 'value', 150), {flex: 2, minWidth: 160, editable: editableRow}),
+        allowed,
         this.utils.getStatusColumnDef()
       ])
       .withRelationsOrder('name')
@@ -1282,16 +1313,18 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
           new UntypedFormGroup({
             name: new UntypedFormControl('', [Validators.required, Validators.maxLength(50)]),
             type: new UntypedFormControl('', [Validators.required]),
-            value: new UntypedFormControl('', [Validators.maxLength(250)]),
+            ...parameterRuleControls(),
           })
         ).withPreOpenFunction((form: UntypedFormGroup) => {
-          const allowed = this.parameterTypesForNewParameterDialog(null);
-          const initialType = allowed[0]?.value ?? null;
-          form.reset({name: '', type: initialType, value: ''});
+          const types = this.parameterTypesForNewParameterDialog(null);
+          form.reset({name: '', type: types[0]?.value ?? null, ...PARAMETER_RULE_DEFAULTS});
         }).build())
       .withTargetToRelation((items: ServiceParameter[]) =>
         items.map((item) =>
-          Object.assign(new ServiceParameter(), item, {
+          Object.assign(new ServiceParameter(), {
+            name: item.name,
+            type: item.type,
+            ...parameterRuleRow(item as unknown as Record<string, unknown>),
             typeDescription: this.serviceParameterTypeDescription(item.type),
           }),
         ),

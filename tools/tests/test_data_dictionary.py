@@ -18,8 +18,10 @@ sys.path.insert(0, str(BIN))
 
 import generate_legacy_upgrade as legacy  # noqa: E402
 from data_dictionary_lib import (  # noqa: E402
+    parse_liquibase_column_changes,
     build_document,
     check_catalog,
+    check_codelists,
     check_sql,
     decide_open_rows,
     load_system_codelists,
@@ -143,6 +145,44 @@ class DataDictionaryTest(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 1)
 
+    def test_removed_code_value_must_be_gone_from_a_catalog(self):
+        document = {"codelists": {"l": {"KEPT": {"system": "true"}, "GONE": {"removed": "1.3.1", "system": "true"}}}}
+        self.assertEqual(check_codelists(document, {("l", "KEPT")}, consumer="db"), [])
+        self.assertEqual(
+            [d.line() for d in check_codelists(document, {("l", "KEPT"), ("l", "GONE")}, consumer="db")],
+            ["codelist|l.GONE|db|absent|GONE"],
+        )
+
+    def test_later_changelog_widens_and_drops_not_null_but_not_in_rollback(self):
+        text = """
+  - changeSet:
+      id: widen-postgresql
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_par_ser ALTER COLUMN pse_value TYPE VARCHAR(4000)
+        - dropNotNullConstraint:
+            tableName: stm_par_ser
+            columnName: pse_value
+      rollback:
+        - sql:
+            sql: ALTER TABLE stm_par_ser ALTER COLUMN pse_value TYPE VARCHAR(250)
+  - changeSet:
+      id: widen-oracle
+      changes:
+        - sql:
+            sql: ALTER TABLE stm_par_gs MODIFY (gs_value VARCHAR2(4000 CHAR))
+      rollback:
+        - sql:
+            sql: ALTER TABLE stm_par_gs MODIFY (gs_value VARCHAR2(250 CHAR))
+"""
+        self.assertEqual(
+            parse_liquibase_column_changes(text),
+            {
+                ("STM_PAR_SER", "PSE_VALUE"): {"length": 4000, "required": False},
+                ("STM_PAR_GS", "GS_VALUE"): {"length": 4000},
+            },
+        )
+
     def test_shipped_dictionary_matches_baseline_sql(self):
         document = read_dictionary(ROOT / "tools/dictionary/dictionary.json")
         self.assertTrue(document["columns"])
@@ -223,7 +263,11 @@ class DataDictionaryTest(unittest.TestCase):
             value = value.strip("'\"")
             self.assertIn((code_list, value), system, f"{code_list}.{value} is read and not system")
         document = read_dictionary(ROOT / "tools/dictionary/dictionary.json")
-        self.assertEqual(document["codelists"], load_system_codelists(CSV))
+        baseline = {
+            name: {value: {k: v for k, v in meta.items() if k != "removed"} for value, meta in rows.items()}
+            for name, rows in document["codelists"].items()
+        }
+        self.assertEqual(baseline, load_system_codelists(CSV))
 
     def test_parenthesized_oracle_default_matches_the_dictionary(self):
         self.assertEqual(norm_default("(SYSTIMESTAMP)"), "current_timestamp")

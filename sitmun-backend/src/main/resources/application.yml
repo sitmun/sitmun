@@ -212,6 +212,10 @@ sitmun:
       DATE: "#{#now.format(T(java.time.format.DateTimeFormatter).ofPattern('dd/MM/yyyy HH:mm:ss'))}"
       LANG: "#{#language}"
       LANGUAGE: "#{#language}"
+    # System variables that hold a list, with the separator between items.
+    # Only these may stand in a NARROW FILTER row's list term.
+    lists:
+      MUN_INES: ","
 
 # ===================================================================
 # Server properties

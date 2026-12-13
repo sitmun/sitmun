@@ -22,6 +22,8 @@ public class HttpRequestDecoratorAddBody implements RequestDecorator {
     HttpContext wmsPayload = (HttpContext) context;
 
     request.setBody(wmsPayload.getBody());
-    request.setHeader("Content-Type", "application/xml");
+    request.setHeader(
+        "Content-Type",
+        wmsPayload.getContentType() != null ? wmsPayload.getContentType() : "application/xml");
   }
 }

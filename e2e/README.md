@@ -109,7 +109,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-mia` | `mia-render.spec.ts` | More Info Advanced overlay: render, errors, re-render, late responses | [sitmun-viewer-app#162](https://github.com/sitmun/sitmun-viewer-app/pull/162) |
 | `viewer-mia` | `mia-sql-coordinates.spec.ts` | A MIA identify sends the clicked X/Y; a SQL child binds them as `${clickX}`/`${clickY}` | [#359](https://github.com/sitmun/sitmun/issues/359) |
 
-- The WMS stub uses Basic auth, serves an open `/legend` PNG, and answers GetFeatureInfo for `34_TOPO_TX` as JSON. Its AMB layers list style `alt` before `default`, each with a swatch legend at `/amb/legend/<style>.png`. The WMTS stub (`e2e:wmts-stub`) also runs; its layer `styled` paints each GetTile style in its own colour, serves a legend swatch per style at `/legend/<style>.png`, and records the last request at `/last-query`. Production Liquibase is not modified.
+- The WMS stub uses Basic auth, serves an open `/legend` PNG, and answers GetFeatureInfo for `34_TOPO_TX` as JSON. Its `/last-query` reports the last request other than GetCapabilities, because the backend's service check probes stub services with GetCapabilities every second; `recent` lists every request. Its AMB layers list style `alt` before `default`, each with a swatch legend at `/amb/legend/<style>.png`. The WMTS stub (`e2e:wmts-stub`) also runs; its layer `styled` paints each GetTile style in its own colour, serves a legend swatch per style at `/legend/<style>.png`, and records the last request at `/last-query`. Production Liquibase is not modified.
 - Capas trash-then-clear is covered in viewer Jest (`layer-catalog-control.handler`), not here.
 - MIA helpers: `e2e/viewer/helpers/mia.ts`.
 

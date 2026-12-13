@@ -65,8 +65,18 @@ test.describe('Layer field settings on GeoServer', () => {
       serviceURL: GEOSERVER,
       isProxied: true,
       blocked: false,
+      allowTransaction: true,
       user: process.env.SITMUN_E2E_GEOSERVER_USER ?? 'admin',
       password: process.env.SITMUN_E2E_GEOSERVER_PASSWORD ?? 'geoserver',
+    });
+    // A Transaction body binds cat:, so the service declares it.
+    await create(admin, 'service-parameters', 'service-parameters', {
+      name: 'NAMESPACES',
+      value: `xmlns(cat,${NAMESPACE})`,
+      type: 'WFS',
+      use: 'REQUEST',
+      rule: 'FIXED',
+      service: `${API}/services/${service}`,
     });
     const title = `E2E GeoServer municipis ${stamp}`;
     const cartography = await create(admin, 'cartographies', 'cartographies', {

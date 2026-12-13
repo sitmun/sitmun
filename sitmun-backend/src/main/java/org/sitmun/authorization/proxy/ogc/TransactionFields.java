@@ -112,7 +112,7 @@ public final class TransactionFields {
       if (!"Property".equals(wfsName(child))) {
         return false;
       }
-      Element reference = firstWfsChild(child, "ValueReference", "Name");
+      Element reference = onlyReference(child);
       Optional<String> name =
           reference == null
               ? Optional.empty()
@@ -170,15 +170,20 @@ public final class TransactionFields {
     return !ids.isEmpty() && ids.stream().allMatch(id -> ID_FILTERS.contains(id.getLocalName()));
   }
 
-  private static Element firstWfsChild(Element parent, String... names) {
-    for (Element child : children(parent)) {
-      for (String name : names) {
-        if (name.equals(wfsName(child))) {
-          return child;
-        }
-      }
-    }
-    return null;
+  /**
+   * The one field a Property names, or null when it holds anything beyond one {@code Name} or
+   * {@code ValueReference} and at most one {@code Value}: a server may read a later name.
+   */
+  private static Element onlyReference(Element property) {
+    List<Element> children = children(property);
+    List<Element> references =
+        children.stream()
+            .filter(child -> isWfs(child, "ValueReference") || isWfs(child, "Name"))
+            .toList();
+    long values = children.stream().filter(child -> isWfs(child, "Value")).count();
+    return references.size() == 1 && values <= 1 && children.size() == 1 + values
+        ? references.get(0)
+        : null;
   }
 
   private static boolean isWfs(Element element, String local) {

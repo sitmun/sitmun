@@ -142,6 +142,17 @@ class SystemVariableResolverTest {
   }
 
   @Test
+  void resolve_withEncoder_encodesResolvedValuesOnly() {
+    String template = "name:#{TERR_NAME};who:#{UNKNOWN_VAR};k:v";
+
+    String result =
+        resolver.resolve(
+            template, coords(user, territory, application), value -> "[" + value + "]");
+
+    assertThat(result).isEqualTo("name:[Test Territory];who:#{UNKNOWN_VAR};k:v");
+  }
+
+  @Test
   void resolve_withNoVariables_returnsUnchanged() {
     String template = "SELECT * FROM data WHERE status = 'active'";
 

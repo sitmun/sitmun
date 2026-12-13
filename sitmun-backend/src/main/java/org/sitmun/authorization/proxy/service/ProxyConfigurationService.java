@@ -5,8 +5,15 @@ import static org.sitmun.authorization.proxy.decorators.QueryPaginationDecorator
 import static org.sitmun.domain.DomainConstants.Proxy.*;
 import static org.sitmun.domain.DomainConstants.Tasks.*;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.sitmun.authorization.access.UserApplicationAccessPolicy;
 import org.sitmun.authorization.proxy.decorators.HttpUserParametrizationDecorator;
@@ -14,6 +21,7 @@ import org.sitmun.authorization.proxy.decorators.QueryPaginationDecorator;
 import org.sitmun.authorization.proxy.decorators.SqlUserParametrizationDecorator;
 import org.sitmun.authorization.proxy.dto.ConfigProxyDto;
 import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
+import org.sitmun.authorization.proxy.dto.HttpPayloadDto;
 import org.sitmun.authorization.proxy.dto.HttpSecurityDto;
 import org.sitmun.authorization.proxy.dto.PayloadDto;
 import org.sitmun.authorization.proxy.exception.BadRequestException;
@@ -21,20 +29,20 @@ import org.sitmun.authorization.proxy.ogc.FieldReads;
 import org.sitmun.authorization.proxy.ogc.OgcLayerAccess;
 import org.sitmun.authorization.proxy.ogc.OgcRequestNames;
 import org.sitmun.authorization.proxy.ogc.TransactionFieldPolicy;
-import org.sitmun.authorization.proxy.parameter.NamedParameter;
-import org.sitmun.authorization.proxy.parameter.ParameterScopes;
+import org.sitmun.authorization.proxy.parameter.FilterList;
+import org.sitmun.authorization.proxy.parameter.VendorPairs;
 import org.sitmun.authorization.proxy.protocols.jdbc.JdbcPayloadDto;
 import org.sitmun.authorization.proxy.protocols.wms.WmsPayloadDto;
 import org.sitmun.authorization.proxy.sql.BoundSql;
 import org.sitmun.authorization.proxy.sql.SqlTaskBinder;
 import org.sitmun.authorization.proxy.validator.ResourceAccessValidator;
+import org.sitmun.domain.DomainConstants;
 import org.sitmun.domain.application.ApplicationRepository;
 import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository;
 import org.sitmun.domain.database.DatabaseConnection;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.service.ServiceRepository;
-import org.sitmun.domain.service.parameter.ServiceParameter;
 import org.sitmun.domain.task.MoreInfoTaskResolver;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
@@ -46,6 +54,10 @@ import org.sitmun.infrastructure.variables.SystemVariableResolver;
 import org.sitmun.proxy.contract.JdbcBindings;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.StringUtils;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 @Slf4j
 @org.springframework.stereotype.Service
@@ -161,38 +173,37 @@ public class ProxyConfigurationService {
               .build();
     }
 
-    Map<String, String> requestParameters = configProxyRequestDto.getParameters();
-    if (requestParameters == null) {
-      requestParameters = new HashMap<>();
-      configProxyRequestDto.setParameters(requestParameters);
+    // Built from the rules alone (ServiceResourceAccessValidator); a client key reaches upstream
+    // only as the resolver passed it. #{...} is refused in client values, so any left comes from
+    // an admin's FIXED value.
+    Map<String, String> upstream = configProxyRequestDto.getUpstreamParameters();
+    if (upstream == null) {
+      throw new BadRequestException("The request was not validated");
     }
-    final Map<String, String> parameters = requestParameters;
-    Set<ServiceParameter> servParams = service.getParameters();
-    List<String> varyParameters = new ArrayList<>();
-    List<NamedParameter> serviceRows = new ArrayList<>();
-    if (servParams != null) {
-      for (ServiceParameter parameter : servParams) {
-        ParameterScopes.Rule rule = ParameterScopes.of(service.getType(), parameter.getType());
-        if (rule != null && rule.kind() == ParameterScopes.Kind.CACHE_VARY) {
-          varyParameters.add(parameter.getName());
-        } else {
-          serviceRows.add(
-              new NamedParameter(
-                  parameter.getType(),
-                  parameter.getName(),
-                  systemVariableResolver.resolve(parameter.getValue(), coordinates)));
-        }
+    final Map<String, String> parameters = new LinkedHashMap<>();
+    boolean listExpanded = false;
+    for (Map.Entry<String, String> entry : upstream.entrySet()) {
+      String expanded = expandLists(entry.getValue(), coordinates);
+      listExpanded |= !Objects.equals(expanded, entry.getValue());
+      parameters.put(
+          entry.getKey(),
+          VendorPairs.holdsPairs(entry.getKey())
+              ? systemVariableResolver.resolve(expanded, coordinates, VendorPairs::escape)
+              : systemVariableResolver.resolve(expanded, coordinates));
+    }
+    configProxyRequestDto.replaceParameters(parameters);
+    if (listExpanded && !configProxyRequestDto.isForm() && queryLength(parameters) > GET_LIMIT) {
+      // GeoServer 2.27.2 in Docker answered 400 to a GET past about 8 KB: a long list goes as a
+      // form POST, where the service takes one (decision 51).
+      if (!Boolean.TRUE.equals(service.getFormPostUpstream())) {
+        throw new BadRequestException(
+            "The list filter is too long for a GET: turn on Send form requests as POST for the"
+                + " service");
       }
+      configProxyRequestDto.setForm(true);
     }
     OgcRequestNames.Operation operation =
         OgcRequestNames.parse(parameters, configProxyRequestDto.getRequestBody()).operation();
-    Map<String, String> fixed =
-        ParameterScopes.fixedParameters(
-            service.getType(),
-            operation,
-            serviceRows,
-            layerParameters(service, configProxyRequestDto, coordinates));
-    fixed.forEach((name, value) -> ParameterMaps.put(parameters, name, value));
     Optional<List<String>> readable = readableFields(service, configProxyRequestDto, operation);
     readable
         .flatMap(
@@ -206,17 +217,25 @@ public class ProxyConfigurationService {
         WmsPayloadDto.builder()
             .uri(resolvedUrl)
             .method(configProxyRequestDto.getMethod())
-            .vary(varyParameters)
             .parameters(parameters)
             .body(
-                readable
-                    .filter(fields -> operation == OgcRequestNames.Operation.GET_FEATURE)
-                    .map(
-                        fields ->
-                            FieldReads.project(configProxyRequestDto.getRequestBody(), fields))
-                    .orElseGet(() -> transactionBody(service, configProxyRequestDto, operation)))
+                expandLists(
+                    readable
+                        .filter(fields -> operation == OgcRequestNames.Operation.GET_FEATURE)
+                        .map(
+                            fields ->
+                                FieldReads.project(configProxyRequestDto.getRequestBody(), fields))
+                        .orElseGet(configProxyRequestDto::getRequestBody),
+                    coordinates))
             .security(security)
             .build();
+    if (ogcPayload.getBody() != null) {
+      ogcPayload.setContentType("application/xml");
+    }
+    if (configProxyRequestDto.isForm()) {
+      // The body is written in applyDecorators, once the upstream keys are final.
+      ogcPayload.setMethod(Boolean.TRUE.equals(service.getFormPostUpstream()) ? "POST" : "GET");
+    }
     if (operation == OgcRequestNames.Operation.GET_FEATURE_INFO) {
       readable.ifPresent(ogcPayload::setFields);
     }
@@ -232,27 +251,6 @@ public class ProxyConfigurationService {
   }
 
   /** A Transaction body without the values the layer's field settings drop; validated already. */
-  private String transactionBody(
-      Service service, ConfigProxyRequestDto request, OgcRequestNames.Operation operation) {
-    String body = request.getRequestBody();
-    if (operation != OgcRequestNames.Operation.TRANSACTION || request.getCartographyId() == null) {
-      return body;
-    }
-    return cartographyRepository
-        .findById(request.getCartographyId())
-        .filter(
-            cartography ->
-                cartography.getService() != null
-                    && service.getId().equals(cartography.getService().getId()))
-        .map(
-            cartography ->
-                transactionFieldPolicy
-                    .apply(cartography, body)
-                    .orElseThrow(
-                        () -> new BadRequestException("Transaction breaks field settings")))
-        .orElse(body);
-  }
-
   /**
    * The readable fields of the requested cartography for a read of field values; see {@link
    * FieldReads}.
@@ -287,31 +285,15 @@ public class ProxyConfigurationService {
         .flatMap(transactionFieldPolicy::describable);
   }
 
-  private List<NamedParameter> layerParameters(
-      Service service, ConfigProxyRequestDto request, RequestCoordinates coordinates) {
-    Integer cartographyId = request.getCartographyId();
-    if (cartographyId == null || service.getType() == null || service.getId() == null) {
-      return List.of();
-    }
-    return cartographyRepository
-        .findById(cartographyId)
-        .filter(
-            cartography ->
-                cartography.getService() != null
-                    && service.getId().equals(cartography.getService().getId()))
+  /** The checked keys as a form body: never the client's bytes. */
+  private static String formBody(Map<String, String> parameters) {
+    return parameters.entrySet().stream()
         .map(
-            cartography ->
-                cartographyServiceParameterRepository
-                    .findByCartography_Id(cartography.getId())
-                    .stream()
-                    .map(
-                        parameter ->
-                            new NamedParameter(
-                                parameter.getType(),
-                                parameter.getName(),
-                                systemVariableResolver.resolve(parameter.getValue(), coordinates)))
-                    .toList())
-        .orElseGet(List::of);
+            entry ->
+                URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8)
+                    + "="
+                    + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8))
+        .collect(Collectors.joining("&"));
   }
 
   private static String getSqlByTask(Task task) {
@@ -325,6 +307,36 @@ public class ProxyConfigurationService {
       throw new BadRequestException("Bad request");
     }
     return sql;
+  }
+
+  /** Query length past which an expanded list goes upstream as a form POST. */
+  static final int GET_LIMIT = 6000;
+
+  private static int queryLength(Map<String, String> parameters) {
+    return parameters.entrySet().stream()
+        .mapToInt(
+            e ->
+                java.net.URLEncoder.encode(e.getKey(), java.nio.charset.StandardCharsets.UTF_8)
+                        .length()
+                    + java.net.URLEncoder.encode(
+                            Objects.toString(e.getValue(), ""),
+                            java.nio.charset.StandardCharsets.UTF_8)
+                        .length()
+                    + 2)
+        .sum();
+  }
+
+  /** A NARROW FILTER row's list term written per item for this request (decision 51). */
+  private String expandLists(String value, RequestCoordinates coordinates) {
+    FilterList.Expanded expanded =
+        FilterList.expand(
+            value,
+            systemVariableResolver.getListSeparators(),
+            name -> Objects.toString(systemVariableResolver.resolveValue(name, coordinates), ""));
+    if (expanded.refusal() != null) {
+      throw new BadRequestException(expanded.refusal());
+    }
+    return expanded.xml();
   }
 
   private JdbcPayloadDto getDatasourceConfiguration(Task task, RequestCoordinates coordinates) {
@@ -420,6 +432,9 @@ public class ProxyConfigurationService {
     }
     if (userApplicationAccessPolicy.isPrivateAppDeniedForPublic(
         userName, configProxyRequestDto.getAppId())) {
+      return false;
+    }
+    if (userApplicationAccessPolicy.isInMaintenance(configProxyRequestDto.getAppId())) {
       return false;
     }
 
@@ -550,27 +565,38 @@ public class ProxyConfigurationService {
     Pagination pagination = paginationResult.pagination();
     ClientRequestParameters paramsWithoutPagination = paginationResult.remainingParameters();
 
-    configProxyRequestDto.setParameters(new LinkedHashMap<>(paramsWithoutPagination.asMap()));
+    boolean apiTask = TYPE_API.equalsIgnoreCase(configProxyRequestDto.getType());
+    List<TaskParameter> declaredParameters =
+        apiTask ? getTaskParametersForRequest(configProxyRequestDto, Map.of()) : List.of();
+    Set<String> bodyKeys = bodyKeys(declaredParameters);
+    if (apiTask) {
+      paramsWithoutPagination =
+          withJsonBody(
+              paramsWithoutPagination,
+              configProxyRequestDto.getRequestBody(),
+              bodyKeys,
+              declaredParameters);
+    }
 
-    List<TaskParameter> taskParameters = getTaskParametersForRequest(configProxyRequestDto);
+    configProxyRequestDto.replaceParameters(new LinkedHashMap<>(paramsWithoutPagination.asMap()));
+
+    boolean task =
+        TYPE_SQL.equalsIgnoreCase(configProxyRequestDto.getType())
+            || TYPE_API.equalsIgnoreCase(configProxyRequestDto.getType());
+    List<TaskParameter> taskParameters =
+        getTaskParametersForRequest(configProxyRequestDto, paramsWithoutPagination.asMap());
 
     boolean sqlTask =
         TYPE_SQL.equalsIgnoreCase(configProxyRequestDto.getType())
             && payload instanceof JdbcPayloadDto;
-    if (sqlTask) {
-      rejectUndeclaredSqlKeys(taskParameters, paramsWithoutPagination.asMap());
-    }
 
-    ClientRequestParameters filteredClientParameters;
-    if (taskParameters.isEmpty()) {
-      // For OGC/WMS/WMTS services (non-task requests), use client parameters directly
-      // without filtering through task parameter declarations to support URI template expansion
-      filteredClientParameters = paramsWithoutPagination;
-    } else {
-      // For task requests (SQL/API), filter client parameters against client-allowed names
-      filteredClientParameters =
-          paramsWithoutPagination.filterToAllowed(taskParameters, taskParameterProcessor);
-    }
+    // A task refuses a client key it does not declare, even when it
+    // declares none; a URL slot is a key like any other. Other requests reach here with the query
+    // the parameter rules already built.
+    ClientRequestParameters filteredClientParameters =
+        task
+            ? paramsWithoutPagination.filterToAllowed(taskParameters, taskParameterProcessor)
+            : paramsWithoutPagination;
 
     if (sqlTask) {
       JdbcPayloadDto jdbc = (JdbcPayloadDto) payload;
@@ -591,14 +617,30 @@ public class ProxyConfigurationService {
     // For OGC/WMS/WMTS services, use filtered client parameters directly for expansion
     // For task requests, use effective parameters
     Map<String, String> parametersForExpansion =
-        taskParameters.isEmpty() ? filteredClientParameters.asMap() : effectiveParameters.asMap();
+        task ? effectiveParameters.asMap() : filteredClientParameters.asMap();
+
+    if (!bodyKeys.isEmpty() && payload instanceof HttpPayloadDto http) {
+      parametersForExpansion =
+          sendBodyKeysAsJson(
+              http, parametersForExpansion, bodyKeys, paramsWithoutPagination.asMap());
+    }
 
     if (!parametersForExpansion.isEmpty()) {
       expandUserParameters(parametersForExpansion, payload);
     }
 
     addPagination(pagination.limit(), pagination.offset(), payload);
+
+    if (configProxyRequestDto.isForm()
+        && payload instanceof HttpPayloadDto http
+        && "POST".equals(http.getMethod())) {
+      http.setBody(formBody(http.getParameters()));
+      http.setContentType(FORM_CONTENT_TYPE);
+      http.setParameters(new LinkedHashMap<>());
+    }
   }
+
+  private static final String FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
 
   /**
    * Builds effective parameters and wraps result in {@link EffectiveParameters}.
@@ -623,31 +665,135 @@ public class ProxyConfigurationService {
    * Gets the parsed task parameters for the current request. Returns empty list for non-task
    * requests (OGC/WMS services).
    */
-  private void rejectUndeclaredSqlKeys(
-      List<TaskParameter> declared, Map<String, String> clientParameters) {
-    Set<String> names = new HashSet<>();
-    for (TaskParameter parameter : declared) {
-      names.add(parameter.name());
-    }
-    for (String key : clientParameters.keySet()) {
-      if (!names.contains(key)) {
-        throw new BadRequestException("Undeclared parameter '" + key + "'");
-      }
-    }
-  }
-
+  /**
+   * The parameters of the task that runs. A locator runs its query task, but the keys a client may
+   * send are the locator's own request rows: each one the client sent joins the query task's
+   * parameters for this request, and one it did not send is not sent upstream.
+   */
   private List<TaskParameter> getTaskParametersForRequest(
-      ConfigProxyRequestDto configProxyRequestDto) {
+      ConfigProxyRequestDto configProxyRequestDto, Map<String, String> clientParameters) {
     if (!TYPE_SQL.equalsIgnoreCase(configProxyRequestDto.getType())
         && !TYPE_API.equalsIgnoreCase(configProxyRequestDto.getType())) {
       return Collections.emptyList();
     }
+    Task requested = taskRepository.findById(configProxyRequestDto.getTypeId()).orElse(null);
+    if (requested == null) {
+      return Collections.emptyList();
+    }
+    Task execution = moreInfoTaskResolver.resolveOrSelf(requested);
+    List<TaskParameter> parameters = taskParameterProcessor.parse(execution);
+    if (!DomainConstants.Tasks.isLocatorTask(requested) || execution == requested) {
+      return parameters;
+    }
+    Set<String> locatorKeys = new HashSet<>();
+    taskParameterProcessor
+        .requestKeys(taskParameterProcessor.parse(requested))
+        .forEach(parameter -> locatorKeys.add(parameter.name()));
+    Set<String> declared = new HashSet<>();
+    parameters.forEach(parameter -> declared.add(parameter.name()));
+    List<TaskParameter> merged = new ArrayList<>(parameters);
+    for (String key : clientParameters.keySet()) {
+      if (!locatorKeys.contains(key)) {
+        throw new BadRequestException("Undeclared parameter '" + key + "'");
+      }
+      if (declared.add(key)) {
+        merged.add(new TaskParameter(key, null, null, null, false, false, null, null, Map.of()));
+      }
+    }
+    return merged;
+  }
 
-    return taskRepository
-        .findById(configProxyRequestDto.getTypeId())
-        .map(moreInfoTaskResolver::resolveOrSelf)
-        .map(taskParameterProcessor::parse)
-        .orElse(Collections.emptyList());
+  /** The names of the parameters an API task declares as {@code "type": "body"}. */
+  private static Set<String> bodyKeys(List<TaskParameter> parameters) {
+    Set<String> keys = new LinkedHashSet<>();
+    parameters.stream()
+        .filter(p -> p.type() != null && PARAM_TYPE_BODY.equalsIgnoreCase(p.type().trim()))
+        .forEach(p -> keys.add(p.name()));
+    return keys;
+  }
+
+  /**
+   * Adds the keys of an API task's JSON body to the client's query keys, so both pass the same
+   * checks. A body key belongs in the body and a query key in the query; a task that declares no
+   * body key refuses a body.
+   */
+  private ClientRequestParameters withJsonBody(
+      ClientRequestParameters query,
+      String body,
+      Set<String> bodyKeys,
+      List<TaskParameter> declared) {
+    query
+        .asMap()
+        .keySet()
+        .forEach(
+            key -> {
+              if (bodyKeys.contains(key)) {
+                throw new BadRequestException("'" + key + "' is a body parameter");
+              }
+            });
+    if (body == null || body.isBlank()) {
+      return query;
+    }
+    if (bodyKeys.isEmpty()) {
+      throw new BadRequestException("this task does not accept a request body");
+    }
+    Map<String, String> sent = new LinkedHashMap<>();
+    try {
+      JsonNode root = JSON.readTree(body);
+      if (root == null || !root.isObject()) {
+        throw new BadRequestException(JSON_BODY_SHAPE);
+      }
+      for (Map.Entry<String, JsonNode> field : root.properties()) {
+        if (!field.getValue().isString()) {
+          throw new BadRequestException(JSON_BODY_SHAPE);
+        }
+        sent.put(field.getKey(), field.getValue().stringValue());
+      }
+    } catch (JacksonException ex) {
+      throw new BadRequestException(JSON_BODY_SHAPE);
+    }
+    taskParameterProcessor.rejectClientSystemVariables(sent);
+    for (String key : sent.keySet()) {
+      if (!bodyKeys.contains(key) && declared.stream().anyMatch(p -> p.name().equals(key))) {
+        throw new BadRequestException("'" + key + "' is not a body parameter");
+      }
+    }
+    Map<String, String> merged = new LinkedHashMap<>(query.asMap());
+    merged.putAll(sent);
+    return ClientRequestParameters.of(merged);
+  }
+
+  private static final String JSON_BODY_SHAPE =
+      "the request body must be a JSON object of text values";
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  /**
+   * Moves the body keys out of the query and sends them upstream as a JSON POST. A key goes in the
+   * body when it has a value or the client sent it. Returns the keys left for the query.
+   */
+  private static Map<String, String> sendBodyKeysAsJson(
+      HttpPayloadDto payload,
+      Map<String, String> effective,
+      Set<String> bodyKeys,
+      Map<String, String> client) {
+    Map<String, String> query = new LinkedHashMap<>(effective);
+    ObjectNode json = JSON.createObjectNode();
+    for (String key : bodyKeys) {
+      String value = query.remove(key);
+      if (value != null && (!value.isEmpty() || client.containsKey(key))) {
+        json.put(key, value);
+      }
+    }
+    if (payload.getParameters() != null) {
+      Map<String, String> backendQuery = new LinkedHashMap<>(payload.getParameters());
+      backendQuery.keySet().removeAll(bodyKeys);
+      payload.setParameters(backendQuery);
+    }
+    payload.setMethod("POST");
+    payload.setBody(json.toString());
+    payload.setContentType("application/json");
+    return query;
   }
 
   /**

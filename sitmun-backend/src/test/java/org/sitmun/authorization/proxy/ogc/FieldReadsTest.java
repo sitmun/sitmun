@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.sitmun.authorization.proxy.ogc.OgcRequestNames.Operation.GET_FEATURE;
 import static org.sitmun.authorization.proxy.ogc.OgcRequestNames.Operation.GET_FEATURE_INFO;
 import static org.sitmun.authorization.proxy.ogc.OgcRequestNames.Operation.GET_MAP;
+import static org.sitmun.authorization.proxy.ogc.OgcRequestNames.Operation.GET_PROPERTY_VALUE;
 import static org.sitmun.authorization.proxy.ogc.OgcRequestNames.Operation.OTHER;
 
 import java.util.List;
@@ -72,10 +73,12 @@ class FieldReadsTest {
         "<wfs:GetPropertyValue service=\"WFS\" version=\"2.0.0\" valueReference=\"%s\""
             + " xmlns:wfs=\"http://www.opengis.net/wfs/2.0\"><wfs:Query typeNames=\"app:point\"/>"
             + "</wfs:GetPropertyValue>";
-    assertThat(FieldReads.allowed(OTHER, Map.of(), value.formatted("code"), NAMES)).isTrue();
-    assertThat(FieldReads.allowed(OTHER, Map.of(), value.formatted("secret"), NAMES)).isFalse();
-    assertThat(get(OTHER, Map.of("REQUEST", "GetPropertyValue", "VALUEREFERENCE", "secret")))
+    assertThat(FieldReads.allowed(GET_PROPERTY_VALUE, Map.of(), value.formatted("code"), NAMES))
+        .isTrue();
+    assertThat(FieldReads.allowed(GET_PROPERTY_VALUE, Map.of(), value.formatted("secret"), NAMES))
         .isFalse();
+    assertThat(get(GET_PROPERTY_VALUE, Map.of("VALUEREFERENCE", "code"))).isTrue();
+    assertThat(get(GET_PROPERTY_VALUE, Map.of("VALUEREFERENCE", "secret"))).isFalse();
     assertThat(get(OTHER, Map.of("REQUEST", "LockFeature"))).isFalse();
   }
 

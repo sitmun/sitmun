@@ -297,6 +297,7 @@
       "OLPARAM": {
         "default": "false",
         "description": "OpenLayers",
+        "removed": "1.3.1",
         "system": "true"
       },
       "WFS": {
@@ -605,6 +606,7 @@
       "OLPARAM": {
         "default": "false",
         "description": "OpenLayers",
+        "removed": "1.3.1",
         "system": "true"
       },
       "WFS": {
@@ -3025,8 +3027,8 @@
         "jpa": "org.sitmun.domain.cartography.parameter.CartographyServiceParameter#value"
       },
       "default": null,
-      "enforcement": "truncate",
-      "length": 250,
+      "enforcement": "reject",
+      "length": 4000,
       "required": false,
       "status": "decided",
       "type": "string"
@@ -3089,9 +3091,9 @@
         "jpa": "org.sitmun.domain.service.parameter.ServiceParameter#value"
       },
       "default": null,
-      "enforcement": "truncate",
-      "length": 250,
-      "required": true,
+      "enforcement": "reject",
+      "length": 4000,
+      "required": false,
       "status": "decided",
       "type": "string"
     },

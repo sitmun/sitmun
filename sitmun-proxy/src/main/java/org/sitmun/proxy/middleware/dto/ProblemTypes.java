@@ -16,6 +16,9 @@ public final class ProblemTypes {
   /** Backend service unreachable. HTTP 502 Bad Gateway. */
   public static final String PROXY_BACKEND_ERROR = BASE_URI + "proxy-backend-error";
 
+  /** The backend's parameter rules refused the request; its detail is relayed. HTTP 400. */
+  public static final String REQUEST_REFUSED = BASE_URI + "request-refused";
+
   /** External service error. HTTP 503 Service Unavailable. */
   public static final String PROXY_SERVICE_ERROR = BASE_URI + "proxy-service-error";
 

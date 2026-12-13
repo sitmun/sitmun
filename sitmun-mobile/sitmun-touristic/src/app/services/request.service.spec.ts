@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+
 import { DatabaseService } from './database.service';
 import { MapaService } from './mapa.service';
 import { RequestService } from './request.service';
@@ -22,10 +23,10 @@ const WFS_RESPONSE = `<?xml version="1.0" encoding="UTF-8"?>
 
 describe('RequestService', () => {
   let service: RequestService;
-  let database: { getCacheData: jest.Mock };
+  let database: { getCacheData: jest.Mock; removeCache: jest.Mock; insertCacheData: jest.Mock };
 
   beforeEach(() => {
-    database = { getCacheData: jest.fn() };
+    database = { getCacheData: jest.fn(), removeCache: jest.fn(), insertCacheData: jest.fn() };
     TestBed.configureTestingModule({
       providers: [
         { provide: DatabaseService, useValue: database },
@@ -90,5 +91,27 @@ describe('RequestService', () => {
     const result = await service.templateRequest({ url: 'http://example.org/wfs' }, mapping);
 
     expect(result[0]).toEqual({ text: 'Error' });
+  });
+  it('sends body parameters as a JSON POST with its content type, which the proxy requires', async () => {
+    database.getCacheData.mockResolvedValue([]);
+    const fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      url: '',
+      headers: new Map([['content-type', 'application/json']]),
+      json: async () => ({ features: [] }),
+    });
+    globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
+    const task = {
+      url: 'http://example.org/middleware/proxy/1/1/API/7',
+      parameters: { text: { type: 'body', required: true } },
+    };
+
+    await service.templateRequest(task, { input: { text: { value: 'rambla' } }, output: {} });
+
+    const [, init] = fetch.mock.calls[0];
+    expect(init.method).toBe('POST');
+    expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({ text: 'rambla' });
   });
 });

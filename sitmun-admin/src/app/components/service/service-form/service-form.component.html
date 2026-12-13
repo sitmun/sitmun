@@ -171,6 +171,29 @@
                 </div>
               }
             </div>
+            @if (isWFS()) {
+              <mat-form-field appearance="outline" class="half sitmun-cartography-rich-hint-field" subscriptSizing="dynamic">
+                <mat-label>{{ 'entity.service.acceptPost' | translate }}</mat-label>
+                <mat-select formControlName="acceptPost" data-testid="service-accept-post">
+                  @for (value of acceptPostValues; track value) {
+                    <mat-option [value]="value">{{ 'entity.service.acceptPost.' + value | translate }}</mat-option>
+                  }
+                </mat-select>
+                <mat-hint align="start">{{ 'entity.service.hint.acceptPost' | translate }}</mat-hint>
+              </mat-form-field>
+              <div class="sitmun-toggle-row">
+                <mat-slide-toggle color="primary" formControlName="allowTransaction" data-testid="service-allow-transaction">
+                  {{ 'entity.service.allowTransaction' | translate }}
+                </mat-slide-toggle>
+                <p class="sitmun-toggle-hint">{{ 'entity.service.hint.allowTransaction' | translate }}</p>
+              </div>
+            }
+            <div class="sitmun-toggle-row">
+              <mat-slide-toggle color="primary" formControlName="formPostUpstream" data-testid="service-form-post-upstream">
+                {{ 'entity.service.formPostUpstream' | translate }}
+              </mat-slide-toggle>
+              <p class="sitmun-toggle-hint">{{ 'entity.service.hint.formPostUpstream' | translate }}</p>
+            </div>
           </mat-card-content>
         </mat-card>
       </form>
@@ -598,12 +621,7 @@
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>{{ 'common.form.value' | translate }}</mat-label>
-          <input matInput type="text" formControlName="value" [maxlength]="250">
-          <mat-hint align="end">{{ parametersTable.templateDialog('newParameterDialog').form.get('value') | characterCount }}
-          </mat-hint>
-        </mat-form-field>
+        <app-parameter-rule-fields [form]="parametersTable.templateDialog('newParameterDialog').form" />
       </mat-card-content>
     </mat-card>
   </form>

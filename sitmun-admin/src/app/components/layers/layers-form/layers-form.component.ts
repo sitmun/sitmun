@@ -20,6 +20,14 @@ import {map} from 'rxjs/operators';
 
 import {BaseFormComponent} from '@app/components/base-form.component';
 import {DataTableDefinition, TemplateDialog} from '@app/components/data-tables.util';
+import {
+  editableRow,
+  overrideNameColumn,
+  PARAMETER_RULE_DEFAULTS,
+  parameterRuleColumns,
+  parameterRuleControls,
+  parameterRuleRow,
+} from '@app/components/shared/parameter-rule-fields/parameter-rule-columns';
 import {RelationGridComponent} from '@app/components/shared/relation-grid/relation-grid.component';
 import {Configuration} from "@app/core/config/configuration";
 import {FeatureFlagService} from '@app/core/features/feature-flag.service';
@@ -1040,12 +1048,21 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   }
 
   private defineServiceParametersTable(): DataTableDefinition<CartographyServiceParameter, CartographyServiceParameter> {
+    const [usedBy, whoSetsIt, allowed] = parameterRuleColumns((key, params) =>
+      this.translateService.instant(key, params));
     return DataTableDefinition.builder<CartographyServiceParameter, CartographyServiceParameter>(this.dialog, this.errorHandler, this.loadingService)
       .withRelationsColumns([
         this.utils.getSelCheckboxColumnDef(),
-        Object.assign(this.utils.getEditableColumnDef('common.form.name', 'name', 150), {flex: 1, minWidth: 140}),
+        Object.assign(
+          this.utils.getEditableColumnDef('common.form.name', 'name', 150),
+          {flex: 1, minWidth: 140, editable: editableRow},
+          overrideNameColumn((key) => this.translateService.instant(key)),
+        ),
         Object.assign(this.utils.getNonEditableColumnDef('common.form.type', 'typeDescription', 220), {flex: 1, minWidth: 200}),
-        Object.assign(this.utils.getEditableColumnDef('common.form.value', 'value', 150), {flex: 2, minWidth: 160}),
+        usedBy,
+        whoSetsIt,
+        Object.assign(this.utils.getEditableColumnDef('common.form.value', 'value', 150), {flex: 2, minWidth: 160, editable: editableRow}),
+        allowed,
         this.utils.getStatusColumnDef()
       ])
       .withRelationsOrder('name')
@@ -1077,15 +1094,25 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
         .withForm(new FormGroup({
           name: new FormControl(null, [Validators.required, Validators.maxLength(50)]),
           type: new FormControl(null, [Validators.required]),
-          value: new FormControl(null, [Validators.maxLength(250)]),
+          ...parameterRuleControls(),
         }))
         .withPreOpenFunction((form: FormGroup) => {
           const service = this.services.find((item) => item.id === this.entityForm?.get('serviceId')?.value);
-          const allowed = this.serviceParameterTypesFor(service?.type, null);
-          const initialType = allowed.find((item) => item.value === service?.type)?.value ?? allowed[0]?.value ?? null;
-          form.reset({name: '', type: initialType, value: ''});
+          const types = this.serviceParameterTypesFor(service?.type, null);
+          const initialType = types.find((item) => item.value === service?.type)?.value ?? types[0]?.value ?? null;
+          form.reset({name: '', type: initialType, ...PARAMETER_RULE_DEFAULTS});
         })
         .build())
+      .withTargetToRelation((items: CartographyServiceParameter[]) =>
+        items.map((item) =>
+          Object.assign(new CartographyServiceParameter(), {
+            name: item.name,
+            type: item.type,
+            ...parameterRuleRow(item as unknown as Record<string, unknown>),
+            typeDescription: this.serviceParameterTypeDescription(item.type),
+          }),
+        ),
+      )
       .build();
   }
 

@@ -113,4 +113,15 @@ class HttpRequestDecoratorAddBodyTest {
 
     assertThat(result).isFalse();
   }
+
+  @Test
+  @DisplayName("Should send the payload's content type, such as JSON for an API task")
+  void shouldSendPayloadContentType() {
+    when(httpContext.getBody()).thenReturn("{\"text\":\"rambla\"}");
+    when(httpContext.getContentType()).thenReturn("application/json");
+
+    decorator.addBehavior(requestExecutor, httpContext);
+
+    assertThat(requestExecutor.getHeader("Content-Type")).isEqualTo("application/json");
+  }
 }

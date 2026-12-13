@@ -27,7 +27,6 @@ public class JdbcPayloadDto extends PayloadDto {
 
   @Builder
   public JdbcPayloadDto(
-      List<String> vary,
       String uri,
       String user,
       String password,
@@ -36,7 +35,6 @@ public class JdbcPayloadDto extends PayloadDto {
       List<JdbcParameter> parameters,
       Integer maxRows,
       Integer timeoutSeconds) {
-    super(vary);
     this.uri = uri;
     this.user = user;
     this.password = password;

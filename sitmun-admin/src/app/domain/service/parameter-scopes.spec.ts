@@ -2,9 +2,9 @@ import { allowedParameterTypeCodes, parameterLeadProtocol, PARAMETER_TYPES_BY_SE
 
 describe('parameter scopes', () => {
   it('lists the codes each protocol may store, in table order', () => {
-    expect(PARAMETER_TYPES_BY_SERVICE_TYPE.WMS).toEqual(['WMS', 'GETMAP', 'INFO', 'OLPARAM', 'VARY']);
-    expect(PARAMETER_TYPES_BY_SERVICE_TYPE.WMTS).toEqual(['WMTS', 'OLPARAM', 'VARY']);
-    expect(PARAMETER_TYPES_BY_SERVICE_TYPE.WFS).toEqual(['WFS', 'OLPARAM', 'VARY']);
+    expect(PARAMETER_TYPES_BY_SERVICE_TYPE.WMS).toEqual(['WMS', 'GETMAP', 'INFO']);
+    expect(PARAMETER_TYPES_BY_SERVICE_TYPE.WMTS).toEqual(['WMTS']);
+    expect(PARAMETER_TYPES_BY_SERVICE_TYPE.WFS).toEqual(['WFS']);
   });
 
   it('names the protocol the parameter help text follows', () => {

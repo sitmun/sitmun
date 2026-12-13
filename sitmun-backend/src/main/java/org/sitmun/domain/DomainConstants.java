@@ -49,6 +49,12 @@ public class DomainConstants {
     public static final String PARAMETERS_DESCRIPTION = "description";
 
     /**
+     * Type of a locator parameter row that declares a key the viewer sends on a search: {@code
+     * text}, and the {@code requestParam} of each territory filter.
+     */
+    public static final String PARAMETER_TYPE_REQUEST = "request";
+
+    /**
      * Flag indicating a parameter is provided by the backend and should not be exposed to clients.
      * Backend-only secrets (e.g., API tokens, database credentials).
      */

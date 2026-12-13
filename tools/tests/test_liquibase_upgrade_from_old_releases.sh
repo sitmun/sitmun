@@ -60,6 +60,9 @@ RESULTS=()
 BACKEND_PID=""
 # SITMUN_BACKEND_JAR: a backend jar built from this checkout, so the run skips bootJar.
 JAR="${SITMUN_BACKEND_JAR:-}"
+BACKEND_CLASSPATH=""
+# shellcheck source=SCRIPTDIR/../scripts/backend-liquibase.sh
+source "$REPO_ROOT/tools/scripts/backend-liquibase.sh"
 
 ok() { echo "  ✓ $*"; PASS=$((PASS + 1)); }
 fail() { echo "  ✗ $*"; FAIL=$((FAIL + 1)); }
@@ -319,18 +322,32 @@ changelog_csv() {
   rows "$1" "SELECT id||','||author||','||filename||','||md5sum||','||orderexecuted FROM databasechangelog ORDER BY orderexecuted"
 }
 
+# ensure_jar: the backend jar, built once when SITMUN_BACKEND_JAR is not set.
+ensure_jar() {
+  [[ -n "$JAR" ]] && return 0
+  echo "── Build backend jar ──"
+  (cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { fail "bootJar failed"; return 1; }
+  JAR=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
+}
+
+# upgrade <name> <run> <language>: the shipped changelog with this tree's backend Liquibase, whose
+# Java custom changes the liquibase/liquibase image cannot load.
 upgrade() {
-  liquibase "$1" 4.29 "$SHIPPED" db.changelog-master.yaml -D="upgrade.defaultLanguage=${3:-en}" >"$OUT/$1-upgrade-$2.log" 2>&1
+  ensure_jar || return 1
+  if [[ -z "$BACKEND_CLASSPATH" ]]; then
+    BACKEND_CLASSPATH=$(backend_classpath "$JAR" "$OUT/backend") || return 1
+  fi
+  local tool_options=""
+  [[ "$ENGINE" == oracle-11 ]] && tool_options=-Doracle.jdbc.timezoneAsRegion=false
+  JAVA_TOOL_OPTIONS="$tool_options" backend_liquibase "$BACKEND_CLASSPATH" update \
+    "$(jdbc "$1" localhost)" "$(db_user "$1")" sitmun3 "$SHIPPED" db.changelog-master.yaml \
+    "upgrade.defaultLanguage=${3:-en}" >"$OUT/$1-upgrade-$2.log" 2>&1
 }
 
 # boot <name> <language>: this tree's backend through the profile master, as an operator starts it.
 boot() {
   local name="$1" language="$2"
-  if [[ -z "$JAR" ]]; then
-    echo "── Build backend jar ──"
-    (cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { fail "bootJar failed"; return 1; }
-    JAR=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
-  fi
+  ensure_jar || return 1
   SITMUN_USER_SECRET='ci-db-boot-user-secret-at-least-32-chars' \
   SITMUN_PROXY_MIDDLEWARE_SECRET='ci-db-boot-middleware-secret-32-chars' \
   SPRING_PROFILES_ACTIVE="$SPRING" \
@@ -457,7 +474,7 @@ INSERT INTO stm_translation (tra_id, tra_eleid, tra_column, tra_lanid, tra_name)
     return
   fi
   if [[ "$status" != 0 ]]; then
-    fail "$version upgrade stopped: $(grep -m1 -E 'Primary Reason|ORA-[0-9]+' "$OUT/$name-upgrade-1.log" | cut -c1-200)"
+    fail "$version upgrade stopped: $(grep -m1 -E 'Exception|ORA-[0-9]+' "$OUT/$name-upgrade-1.log" | cut -c1-200)"
     return
   fi
   ok "$version upgraded; changelog rows $before -> $after"

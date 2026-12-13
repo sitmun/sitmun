@@ -20,16 +20,16 @@ import org.sitmun.authorization.client.service.ApplicationTreeView;
 import org.sitmun.authorization.client.service.Profile;
 import org.sitmun.authorization.client.service.ProfileReferences;
 import org.sitmun.authorization.client.service.TaskMapper;
-import org.sitmun.authorization.proxy.parameter.ParameterScopes;
+import org.sitmun.authorization.proxy.parameter.Use;
 import org.sitmun.domain.application.Application;
 import org.sitmun.domain.application.territory.ApplicationTerritory;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.parameter.CartographyParameter;
-import org.sitmun.domain.cartography.parameter.CartographyServiceParameter;
 import org.sitmun.domain.cartography.parameter.FeatureInfoFormatOptions;
 import org.sitmun.domain.cartography.permission.CartographyPermission;
 import org.sitmun.domain.configuration.ConfigurationParameter;
 import org.sitmun.domain.service.Service;
+import org.sitmun.domain.service.parameter.ServiceParameter;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.domain.tree.Tree;
@@ -103,25 +103,7 @@ public abstract class ProfileMapper {
         .style(publishedStyle(cartography))
         .queryableFeatureEnabled(cartography.getQueryableFeatureEnabled())
         .featureInfoFields(mapFeatureInfoFields(cartography))
-        .parameters(mapServiceParameters(cartography))
         .build();
-  }
-
-  private Map<String, String> mapServiceParameters(Cartography cartography) {
-    Service service = cartography.getService();
-    if (service == null
-        || !Boolean.TRUE.equals(service.getIsProxied())
-        || cartography.getServiceParameters() == null
-        || cartography.getServiceParameters().isEmpty()) {
-      return null;
-    }
-    Map<String, String> parameters = new LinkedHashMap<>();
-    for (CartographyServiceParameter parameter : cartography.getServiceParameters()) {
-      if (ParameterScopes.publishedOnLayer(service.getType(), parameter.getType())) {
-        parameters.put(parameter.getName(), parameter.getValue());
-      }
-    }
-    return parameters.isEmpty() ? null : parameters;
   }
 
   private List<FeatureInfoFieldDto> mapFeatureInfoFields(Cartography cartography) {
@@ -333,13 +315,51 @@ public abstract class ProfileMapper {
         .url(service.getServiceURL())
         .type(service.getType())
         .isProxied(service.getIsProxied())
-        .parameters(
-            service.getParameters().stream()
-                .filter(it -> ParameterScopes.publishedOnService(service.getType(), it.getType()))
-                .map(it -> new String[] {it.getName(), it.getValue()})
-                .collect(Collectors.toMap(it -> it[0], it -> it[1])))
+        .parameters(publishedParameters(service))
         .crs(service.getSupportedSRS())
         .build();
+  }
+
+  /**
+   * UI and BOTH rows, and a direct service's request rows; an inactive row never. Two rows of one
+   * name keep the lower id, and a null value is published empty, so the profile never fails to
+   * build.
+   */
+  static Map<String, String> publishedParameters(Service service) {
+    Map<String, String> published = new LinkedHashMap<>();
+    if (service.getParameters() == null) {
+      return published;
+    }
+    boolean proxied = Boolean.TRUE.equals(service.getIsProxied());
+    service.getParameters().stream()
+        .filter(row -> published(service.getType(), row, proxied))
+        .sorted(
+            Comparator.comparing(
+                ServiceParameter::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+        .forEach(
+            row ->
+                published.putIfAbsent(
+                    row.getName(), Objects.requireNonNullElse(row.getValue(), "")));
+    return published;
+  }
+
+  /**
+   * A request row goes upstream only, so the viewer sees it only on a direct service, where the
+   * viewer itself calls upstream. The 1.3.1 backfill made the rows 1.3.0 published for a proxied
+   * service (WMTS rows, SRS and CRS) UI or BOTH rows.
+   */
+  private static boolean published(String serviceType, ServiceParameter row, boolean proxied) {
+    if (row.getName() == null || row.getUse() == null || row.getRule() == null) {
+      return false;
+    }
+    if (row.getUse() != Use.REQUEST) {
+      return true;
+    }
+    return !proxied && normalize(row.getType()).equals(normalize(serviceType));
+  }
+
+  private static String normalize(String code) {
+    return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
   }
 
   /**
