@@ -55,9 +55,45 @@ jobs:
       - name: Extracted-tree helper unit tests
         run: python3 tools/tests/test_prepare_extracted_liquibase.py
 
+  backend-jar:
+    name: Build the backend jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      # This workflow never runs on dev, so setup-gradle's dev-written cache never reaches it.
+      # One job fills this cache and builds the jar; the upgrade jobs restore both instead of
+      # each downloading the build from Maven Central, which answers parallel runs with 429.
+      - name: Cache Gradle dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Build the jar and the test classes
+        run: ./gradlew --no-daemon :sitmun-backend:bootJar :sitmun-backend:testClasses
+      - name: Upload the jar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-jar
+          path: |
+            sitmun-backend/build/libs/*.jar
+            !sitmun-backend/build/libs/*-plain.jar
+          if-no-files-found: error
+          retention-days: 1
+
   postgres-12-from:
     name: Upgrade PostgreSQL 12
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-12'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -71,6 +107,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the release tags
         run: |
           for version in 1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9; do
@@ -93,6 +144,7 @@ jobs:
   postgres-16-from:
     name: Upgrade PostgreSQL 16
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-16'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -106,6 +158,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the release tags
         run: |
           for version in 1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9; do
@@ -118,6 +185,7 @@ jobs:
   postgres-18-from:
     name: Upgrade PostgreSQL 18
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-18'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -131,6 +199,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the release tags
         run: |
           for version in 1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9; do
@@ -143,6 +226,7 @@ jobs:
   oracle-11-from:
     name: Upgrade Oracle 11g
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'oracle-11'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -156,6 +240,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the release tags
         run: |
           for version in 1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9; do
@@ -168,6 +267,7 @@ jobs:
   oracle-19-from:
     name: Upgrade Oracle 21c (stand-in for 19c)
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'oracle-21'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -181,6 +281,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the release tags
         run: |
           for version in 1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9; do
@@ -193,6 +308,7 @@ jobs:
   oracle-23-from:
     name: Upgrade Oracle 23ai
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'oracle-23'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -206,6 +322,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the release tags
         run: |
           for version in 1.1.0 1.1.1 1.2.0 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.2.6 1.2.7 1.2.8 1.2.9; do
@@ -220,6 +351,7 @@ jobs:
   postgres-16-from-e2e:
     name: Admin end-to-end on upgraded PostgreSQL 16
     if: github.event_name != 'workflow_dispatch' || inputs.db == 'all' || inputs.db == 'postgres-16'
+    needs: backend-jar
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
@@ -233,6 +365,21 @@ jobs:
         with:
           distribution: temurin
           java-version-file: .java-version
+      - name: Restore Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-liquibase-upgrade-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-liquibase-upgrade-${{ runner.os }}-
+      - name: Download the backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-jar
+          path: ${{ runner.temp }}/backend-jar
+      - name: Point the upgrade scripts at the jar
+        run: echo "SITMUN_BACKEND_JAR=$(ls "$RUNNER_TEMP"/backend-jar/*.jar)" >> "$GITHUB_ENV"
       - name: Fetch the 1.2.9 tag
         run: git fetch --no-tags origin tag legacy/sitmun-application-stack/sitmun-application-stack/1.2.9
       - name: Upgrade 1.2.9 and keep the database

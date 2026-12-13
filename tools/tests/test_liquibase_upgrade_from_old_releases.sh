@@ -58,7 +58,8 @@ PASS=0
 FAIL=0
 RESULTS=()
 BACKEND_PID=""
-JAR=""
+# SITMUN_BACKEND_JAR: a backend jar built from this checkout, so the run skips bootJar.
+JAR="${SITMUN_BACKEND_JAR:-}"
 
 ok() { echo "  ✓ $*"; PASS=$((PASS + 1)); }
 fail() { echo "  ✗ $*"; FAIL=$((FAIL + 1)); }
