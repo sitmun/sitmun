@@ -305,9 +305,13 @@ assert_hop_executed() {
 }
 
 
-echo "── Build backend jar ──"
-(cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { echo "bootJar failed" >&2; exit 1; }
-JAR=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
+# SITMUN_BACKEND_JAR: a backend jar built from this checkout, so the run skips bootJar.
+JAR="${SITMUN_BACKEND_JAR:-}"
+if [[ -z "$JAR" ]]; then
+  echo "── Build backend jar ──"
+  (cd "$REPO_ROOT" && ./gradlew --no-daemon -q :sitmun-backend:bootJar) || { echo "bootJar failed" >&2; exit 1; }
+  JAR=$(ls -t "$REPO_ROOT"/sitmun-backend/build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1)
+fi
 
 
 expect_language_refusal() {
