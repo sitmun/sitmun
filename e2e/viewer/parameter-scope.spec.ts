@@ -94,6 +94,35 @@ test('WFS protocol reaches upstream and OLPARAM does not', async ({ playwright }
   }
 });
 
+test('a + in a client value reaches the WFS server as +, not as a space', async ({ playwright }) => {
+  // SITNA WFS Edit asks for this format; read with a space, GeoServer answers 400.
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
+  try {
+    await loginAdmin(admin);
+    const cartographyId = await createProxiedCartography(admin, 'WFS', 'E2E_WFS_PLUS');
+    const token = await proxyToken(viewer);
+    const outputFormat = 'application/gml+xml; version=3.2';
+    const response = await viewer.get(
+      proxyUrl('WFS', await serviceIdOf(admin, cartographyId), cartographyId, {
+        SERVICE: 'WFS',
+        VERSION: '2.0.0',
+        REQUEST: 'DescribeFeatureType',
+        TYPENAME: 'E2E_WFS_PLUS',
+        outputFormat,
+      }),
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(response.ok(), `WFS failed: ${response.status()} ${await response.text()}`).toBeTruthy();
+    const body = await lastQuery(viewer);
+    const sent = [...(body.recent ?? [])].reverse().find((entry) => entry.request === 'describefeaturetype');
+    expect(sent?.query?.outputFormat).toBe(outputFormat);
+  } finally {
+    await admin.dispose();
+    await viewer.dispose();
+  }
+});
+
 test('a WMTS profile row is absent from the upstream request', async ({ playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
   const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
@@ -367,14 +396,10 @@ async function upstreamNamesFor(viewer: APIRequestContext, requestName: string):
   return (match?.names ?? []).map((name) => name.toUpperCase());
 }
 
-async function lastQuery(viewer: APIRequestContext): Promise<{
-  names?: string[];
-  recent?: { request?: string; names?: string[] }[];
-}> {
+type StubQuery = { request?: string; names?: string[]; query?: Record<string, string> };
+
+async function lastQuery(viewer: APIRequestContext): Promise<StubQuery & { recent?: StubQuery[] }> {
   const last = await viewer.get(STUB_LAST_QUERY);
   expect(last.ok(), `stub last-query failed: ${last.status()}`).toBeTruthy();
-  return (await last.json()) as {
-    names?: string[];
-    recent?: { request?: string; names?: string[] }[];
-  };
+  return (await last.json()) as StubQuery & { recent?: StubQuery[] };
 }

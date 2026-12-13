@@ -5,6 +5,7 @@ import static org.sitmun.proxy.middleware.dto.ProxyProblemResponses.upstreamAuth
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -14,6 +15,8 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.MediaType;
@@ -257,33 +260,53 @@ public class HttpRequestExecutor implements RequestExecutor {
 
   private String rebuildUrlWithMergedQueryParams(
       UriComponents components, Predicate<String> includeParameterKey) {
-    MultiValueMap<String, String> queryParams =
-        new LinkedMultiValueMap<>(components.getQueryParams().size());
-
-    queryParams.putAll(components.getQueryParams());
-
+    MultiValueMap<String, String> stored = components.getQueryParams();
+    MultiValueMap<String, String> added = new LinkedMultiValueMap<>();
     parameters.forEach(
         (k, v) -> {
           if (!includeParameterKey.test(k)) {
             return;
           }
-          List<String> existingValues = queryParams.get(k);
+          List<String> existingValues = stored.get(k);
           if (existingValues == null || !existingValues.contains(v)) {
-            queryParams.add(k, v);
+            added.add(k, v);
           }
         });
 
     String path = components.getPath() != null ? components.getPath() : "";
+    String base =
+        UriComponentsBuilder.newInstance()
+            .scheme(components.getScheme())
+            .host(components.getHost())
+            .port(components.getPort())
+            .path(path)
+            .toUriString();
+    // Encoding leaves a '+' as it is, which an OGC server reads as a space, so an added value
+    // writes it as %2B. Encoding adds no '+' of its own.
+    String query =
+        Stream.concat(pairs(stored), pairs(added).map(pair -> pair.replace("+", "%2B")))
+            .collect(Collectors.joining("&"));
 
-    log.debug("Built upstream request with {} query parameter names", queryParams.size());
+    log.debug(
+        "Built upstream request with {} query parameter names",
+        Stream.concat(stored.keySet().stream(), added.keySet().stream()).distinct().count());
 
-    return UriComponentsBuilder.newInstance()
-        .scheme(components.getScheme())
-        .host(components.getHost())
-        .port(components.getPort())
-        .path(path)
-        .queryParams(queryParams)
-        .toUriString();
+    return query.isEmpty() ? base : base + "?" + query;
+  }
+
+  private static Stream<String> pairs(MultiValueMap<String, String> params) {
+    return params.entrySet().stream()
+        .flatMap(
+            entry ->
+                entry.getValue().stream()
+                    .map(
+                        value ->
+                            UriUtils.encodeQueryParam(entry.getKey(), StandardCharsets.UTF_8)
+                                + (value == null
+                                    ? ""
+                                    : "="
+                                        + UriUtils.encodeQueryParam(
+                                            value, StandardCharsets.UTF_8))));
   }
 
   public String describe() {

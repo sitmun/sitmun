@@ -660,4 +660,22 @@ class HttpRequestExecutorTest {
         .contains("certificate")
         .contains("sitmun.client.unsafe-allowed-hosts");
   }
+
+  @Test
+  @DisplayName("A '+' in a parameter value reaches the server as '+', not as a space")
+  void plusInValueReachesServer() {
+    // SITNA WFS Edit asks DescribeFeatureType for this format; GeoServer 2.27.2 read a bare '+'
+    // as a space and answered 400, so no edit session opened.
+    httpRequestExecutor.setUrl("http://upstream.example/wfs?map=/data/a+b.map");
+    httpRequestExecutor.setParameters(
+        Map.of(
+            "outputFormat", "application/gml+xml; version=3.2",
+            "TIME", "2026-01-01T00:00+01:00"));
+
+    okhttp3.HttpUrl sent = new Request.Builder().url(httpRequestExecutor.getUrl()).build().url();
+
+    assertThat(sent.queryParameter("outputFormat")).isEqualTo("application/gml+xml; version=3.2");
+    assertThat(sent.queryParameter("TIME")).isEqualTo("2026-01-01T00:00+01:00");
+    assertThat(sent.encodedQuery()).startsWith("map=/data/a+b.map&");
+  }
 }
