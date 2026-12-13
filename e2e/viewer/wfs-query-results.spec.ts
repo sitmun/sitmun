@@ -1,0 +1,87 @@
+import { expect, test, type APIRequestContext, type Locator, type TestInfo } from '@playwright/test';
+import { urls } from '../ports.mjs';
+import { grant, loginAdmin } from './helpers/tasks';
+import { loginAndOpenMap } from './helpers/print-map';
+import { ADMIN, ADMIN_JSON, API, addLeaf, removeAccess, seedLayer, setAccess, type Seed } from './helpers/wfs-t';
+
+/**
+ * WFS Query results of a layer whose fields have labels: the number and date columns keep the
+ * alignment SITNA gives them by type (`tc-numeric`, `tc-date`) under their labels.
+ */
+const WFS_QUERY_TASK_ID = 29;
+const FIELDS = [
+  { name: 'code', value: 'Code label', order: 1, options: { show: true } },
+  { name: 'population', value: 'Population label', order: 2, options: { show: true } },
+  { name: 'surveyed', value: 'Surveyed label', order: 3, options: { show: true } },
+];
+
+async function shot(target: Locator, testInfo: TestInfo, name: string): Promise<void> {
+  const path = testInfo.outputPath(`${name}.png`);
+  await target.screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
+
+test.describe('WFS Query results', () => {
+  let seed: Seed | undefined;
+  let admin: APIRequestContext;
+
+  test.beforeAll(async ({ playwright }) => {
+    admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    await loginAdmin(admin);
+    seed = await seedLayer(admin);
+    for (const field of FIELDS) {
+      const response = await admin.post('/backend/api/cartography-parameters', {
+        headers: ADMIN_JSON,
+        data: { ...field, type: 'INFO', cartography: `${API}/cartographies/${seed.cartography}` },
+      });
+      expect(response.ok(), `${field.name}: ${response.status()}`).toBeTruthy();
+    }
+    await setAccess(admin, seed, 'read');
+    await grant(admin, WFS_QUERY_TASK_ID);
+  });
+
+  test.afterAll(async () => {
+    if (seed) {
+      await removeAccess(admin, seed);
+      const remove = (path: string) => admin.delete(`/backend/api/${path}`, { headers: ADMIN }).catch(() => undefined);
+      await remove(`tree-nodes/${seed.node}`);
+      await remove(`tree-nodes/${seed.readOnly.node}`);
+      await remove(`cartography-groups/${seed.permission}`);
+      await remove(`cartographies/${seed.cartography}`);
+      await remove(`cartographies/${seed.readOnly.cartography}`);
+      await remove(`services/${seed.service}`);
+    }
+    await admin.dispose();
+  });
+
+  test('labelled number and date columns keep their type alignment', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    await loginAndOpenMap(page);
+    await addLeaf(page, seed!.node);
+    const row = page.locator('#tc-slot-wlm li.tc-ctl-wlm-elm').filter({ hasText: seed!.title });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await row.locator('sitna-button.tc-ctl-wlm-btn-more').click();
+    await row.locator('sitna-button.tc-ctl-wfsquery-btn-open').click();
+
+    const dialog = page.locator('.tc-ctl-wfsquery-dialog');
+    const attribute = dialog.locator('select').filter({ has: page.locator('option[value="code"]') }).first();
+    await expect(attribute).toBeAttached({ timeout: 30_000 });
+    await attribute.selectOption('code');
+    const value = dialog.locator('.tc-ctl-wfsquery-value input').first();
+    await expect(value).toBeVisible({ timeout: 30_000 });
+    await value.fill('E2E-1');
+    await dialog.locator('.tc-ctl-wfsquery-value sitna-button').first().click();
+    await dialog.locator('.tc-ctl-wfsquery-btn-launch').click();
+
+    const table = page.locator('.tc-ctl-rpanel-table table.tc-table');
+    await expect(table).toBeVisible({ timeout: 60_000 });
+    await shot(page.locator('.tc-ctl-wfsquery-results'), testInfo, 'wfs-query-results-columns');
+
+    const headers = await table.locator('tr').first().locator('th').allInnerTexts();
+    const cell = (label: string) => table.locator('tr').nth(1).locator('td').nth(headers.indexOf(label));
+    expect(headers).toEqual(expect.arrayContaining(['Code label', 'Population label', 'Surveyed label']));
+    await expect(cell('Population label')).toHaveClass(/tc-numeric/);
+    await expect(cell('Surveyed label')).toHaveClass(/tc-date/);
+    await expect(cell('Code label')).not.toHaveClass(/tc-numeric|tc-date/);
+  });
+});

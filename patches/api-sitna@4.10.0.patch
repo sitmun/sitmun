@@ -178,25 +178,61 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
                                      }
                                      //check si las capas hijas están en capabilties WFS
 -                                    var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : layer.featureType;
-+                                    var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : [].concat(layer.featureType); // SITMUN patch: featureType may be a string.
++                                    var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : [].concat(layer.featureType).map((name) => { const prefix = layer.options?.featurePrefix ?? layer.options?.featureNS; return prefix && !name.includes(':') ? `${prefix}:${name}` : name; }); // SITMUN patch: featureType may be a bare string; qualify it with the layer prefix, as GetFeature does.
                                      layers = layers.filter(function (l) {
                                          return Object.hasOwn(WFSCapabilities.FeatureTypes, l.substring(l.indexOf(":") + 1));
                                      });
-@@ -2036,7 +2036,7 @@
+@@ -1139,7 +1139,7 @@
+ 
+         const currentQuery = self.getCurrentQuery();
+         if (currentQuery.layer && currentQuery.name && currentQuery.title && queryFilter) {
+-            var _url = await currentQuery.layer.getWFSURL();
++            var _url = currentQuery.layer.getWFSURL ? await currentQuery.layer.getWFSURL() : currentQuery.layer.url; // SITMUN patch: a WFS layer has no getWFSURL.
+             self.definitiveFilters = [queryFilter];
+             if (self.#cache.queried && self.#cache.queried.layer !== currentQuery.layer) {
+                 self.#cache.queried.filter.reduce((i, c) => i.concat(c.geometry || []), []).forEach((geom) => self.drawControl?.layer.removeFeature(geom));
+@@ -1336,10 +1336,15 @@
+                 self.resultsPanel.maximize();
+                 console.log("render del panel de resultados");
+                 var col = tabla.querySelectorAll(".tc-table > tbody > tr");
+-                var j = 1;
++                // SITMUN patch: a column may be named by a label (resultsColumnFields: label -> field); place each type
++                // class on the column with that key, not on a count that skips keys without a type.
++                const fields = self.resultsColumnFields || {};
++                const headers = Array.from(tabla.querySelectorAll('.tc-table th')).map((th) => th.dataset.orderField || th.textContent.trim());
+                 for (var key in data[0]) {
+-                    if (Object.hasOwn(dataTypes, key)) {
+-                        const dataType = dataTypes[key].type["#text"]?.type || dataTypes[key].type;
++                    const field = Object.hasOwn(dataTypes, key) ? key : fields[key];
++                    const j = headers.indexOf(key) + 1;
++                    if (field && Object.hasOwn(dataTypes, field) && j > 0) {
++                        const dataType = dataTypes[field].type["#text"]?.type || dataTypes[field].type;
+                         if (dataType && !(dataType instanceof Object)) {
+                             if (dataType.indexOf("int") >= 0 ||
+                                 dataType.indexOf("float") >= 0 ||
+@@ -1355,7 +1360,6 @@
+                                 tabla.querySelectorAll(".tc-table > tbody > tr > td:nth-child(" + j + ")").forEach((td) => td.classList.add("tc-date"))
+                             }
+                         }
+-                        j++;
+                     }
+                 }
+ 
+@@ -2036,7 +2040,7 @@
          }
  
          //analizamos si es una o varias capas, si es una agrupación la disgregamos
 -        var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : layer.featureType;
-+        var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : [].concat(layer.featureType); // SITMUN patch: featureType may be a string.
++        var layers = layer.getDisgregatedLayerNames ? layer.getDisgregatedLayerNames() : [].concat(layer.featureType).map((name) => { const prefix = layer.options?.featurePrefix ?? layer.options?.featureNS; return prefix && !name.includes(':') ? `${prefix}:${name}` : name; }); // SITMUN patch: featureType may be a bare string; qualify it with the layer prefix, as GetFeature does.
          //quitamos aquellas que no estén disponibles en el WFS
          layers = layers.filter(function (l) {
              return Object.hasOwn(capabilities.FeatureTypes, l.substring(l.indexOf(":") + 1));
-@@ -2190,7 +2190,7 @@
+@@ -2190,7 +2194,7 @@
              });
          }
          else {
 -            layers = layer.featureType;
-+            layers = [].concat(layer.featureType); // SITMUN patch: featureType may be a string.
++            layers = [].concat(layer.featureType).map((name) => { const prefix = layer.options?.featurePrefix ?? layer.options?.featureNS; return prefix && !name.includes(':') ? `${prefix}:${name}` : name; }); // SITMUN patch: featureType may be a bare string; qualify it with the layer prefix, as GetFeature does.
          }
  
          const html = await self.getRenderedHtml(self.CLASS + "-dialog", {

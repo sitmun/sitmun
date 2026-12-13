@@ -8,6 +8,7 @@ import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import {
   queryAttributes,
+  resultColumnFields,
   resultRows,
   WFSQueryControlHandler
 } from './wfs-query-control.handler';
@@ -304,5 +305,13 @@ describe('WFS Query field settings', () => {
       resultRows([{ secret: 's', code: 'c', h3_Service: 'S', 'app:place': 'p', h4_Layer: 'L' }], fields)
     ).toEqual([{ h3_Service: 'S', h4_Layer: 'L', 'Place label': 'p', 'Code label': 'c' }]);
     expect(resultRows([{ code: 'c' }], undefined)).toBeUndefined();
+  });
+
+  it('names the field behind each labelled column', () => {
+    expect(resultColumnFields([{ code: 'c', h3_Service: 'S', 'app:place': 'p', secret: 's' }], fields)).toEqual({
+      'Place label': 'app:place',
+      'Code label': 'code'
+    });
+    expect(resultColumnFields([{ code: 'c' }], undefined)).toEqual({});
   });
 });

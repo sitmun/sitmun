@@ -157,9 +157,9 @@ let lastWfsPost = '';
 
 /** The feature's GML with only the simple properties a GetFeature names; all of them when it names none. */
 function projectWfsGml(names) {
-  if (names.length === 0) return WFS_GML;
+  if (names.length === 0) return WFS_T_GML;
   const local = names.map((name) => name.replace(/^.*:/, ''));
-  return WFS_GML.replace(/\n\s*<(code|place|secret)>[^<]*<\/\1>/g, (line, name) => (local.includes(name) ? line : ''));
+  return WFS_T_GML.replace(/\n\s*<(code|place|secret|population|surveyed)>[^<]*<\/\1>/g, (line, name) => (local.includes(name) ? line : ''));
 }
 
 const WFS_T_GFI_JSON = JSON.stringify({
@@ -202,7 +202,7 @@ const WFS_T_SCHEMA_XML = INSPIRE_SCHEMA_XML.replaceAll(INSPIRE_TYPE_NAME, WFS_TY
   .replaceAll('http://e2e.sitmun/inspire', 'http://e2e.sitmun/wfs')
   .replace(
     '<element name="place" type="string"/>',
-    '<element name="place" type="string" minOccurs="0"/>\n          <element name="secret" type="string" minOccurs="0" nillable="true"/>\n          <element name="note" type="string" minOccurs="0"/>',
+    '<element name="place" type="string" minOccurs="0"/>\n          <element name="secret" type="string" minOccurs="0" nillable="true"/>\n          <element name="note" type="string" minOccurs="0"/>\n          <element name="population" type="int" minOccurs="0"/>\n          <element name="surveyed" type="date" minOccurs="0"/>',
   );
 
 const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -221,6 +221,24 @@ const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
   </gml:featureMember>
 </wfs:FeatureCollection>
 `;
+
+/** The /wfs-t feature: the /wfs one plus a number and a date, which WFS Query formats by type. */
+const WFS_T_GML = WFS_GML.replace(
+  '<secret>hidden-extra</secret>',
+  '<secret>hidden-extra</secret>\n      <population>79007</population>\n      <surveyed>2026-03-01</surveyed>',
+);
+
+/** The /wfs-t feature as GeoJSON, which WFS Query asks for, with only the properties named. */
+function projectWfsJson(names) {
+  const local = names.map((name) => name.replace(/^.*:/, ''));
+  const all = { code: 'E2E-1', place: 'e2e-wfs-place', secret: 'hidden-extra', population: 79007, surveyed: '2026-03-01' };
+  const properties = Object.fromEntries(Object.entries(all).filter(([name]) => local.length === 0 || local.includes(name)));
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    totalFeatures: 1,
+    features: [{ type: 'Feature', id: `${WFS_TYPE_NAME}.1`, geometry: { type: 'Point', coordinates: [422500, 4608500] }, properties }],
+  });
+}
 
 /** Seed WMS names used by catalog E2E leaves (GEO 4/5/6/7 + situation map). */
 const LAYER_NAMES = [
@@ -814,8 +832,13 @@ const server = createServer((req, res) => {
       }
       if (!transaction && /GetFeature/.test(body)) {
         const names = [...body.matchAll(/<(?:\w+:)?PropertyName>([^<]*)</g)].map((match) => match[1].trim());
-        res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-t-feature', 'Access-Control-Allow-Origin': '*' });
-        res.end(projectWfsGml(names));
+        const json = /outputFormat="[^"]*json/i.test(body);
+        res.writeHead(200, {
+          'Content-Type': json ? 'application/json' : 'text/xml',
+          'X-E2E-Upstream': 'wfs-t-feature',
+          'Access-Control-Allow-Origin': '*',
+        });
+        res.end(json ? projectWfsJson(names) : projectWfsGml(names));
         return;
       }
       res.writeHead(transaction ? 200 : 400, {
@@ -833,16 +856,19 @@ const server = createServer((req, res) => {
     console.error(`[e2e-wms-stub] GET /wfs-t request=${requestName || 'capabilities'}`);
     rememberQuery(url);
     const propertyName = [...url.searchParams].find(([key]) => key.toLowerCase() === 'propertyname')?.[1] ?? '';
+    const outputFormat = [...url.searchParams].find(([key]) => key.toLowerCase() === 'outputformat')?.[1] ?? '';
+    const json = requestName === 'getfeature' && /json/i.test(outputFormat);
+    const names = propertyName.split(',').filter(Boolean);
     const [body, upstream] =
       requestName === 'getfeature'
-        ? [projectWfsGml(propertyName.split(',').filter(Boolean)), 'wfs-t-feature']
+        ? [json ? projectWfsJson(names) : projectWfsGml(names), 'wfs-t-feature']
         : requestName === 'getfeatureinfo'
           ? [WFS_T_GFI_JSON, 'wfs-t-gfi']
           : requestName === 'describefeaturetype'
             ? [WFS_T_SCHEMA_XML, 'wfs-t-schema']
             : [WFS_T_CAPABILITIES_XML, 'wfs-t-capabilities'];
     res.writeHead(200, {
-      'Content-Type': requestName === 'getfeatureinfo' ? 'application/json' : 'text/xml',
+      'Content-Type': requestName === 'getfeatureinfo' || json ? 'application/json' : 'text/xml',
       'X-E2E-Upstream': upstream,
       'Access-Control-Allow-Origin': '*',
     });

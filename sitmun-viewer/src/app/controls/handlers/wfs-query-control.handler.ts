@@ -70,6 +70,25 @@ export function resultRows(
 }
 
 /**
+ * The field behind each labelled result column, which the patched SITNA reads to align a column
+ * by its field's type. Empty when the layer lists no fields.
+ */
+export function resultColumnFields(
+  rows: Array<Record<string, unknown>>,
+  fields: FeatureInfoField[] | null | undefined
+): Record<string, string> {
+  const keys = Object.keys(rows[0] ?? {});
+  const columns: Record<string, string> = {};
+  for (const field of shownFields(fields)) {
+    const key = keys.find((name) => localName(name) === field.name);
+    if (key !== undefined) {
+      columns[field.label || field.name] = key;
+    }
+  }
+  return columns;
+}
+
+/**
  * Handler for the native SITNA WFSQuery control.
  * Enables alphanumeric queries on WFS layers from the workLayerManager control.
  *
@@ -168,7 +187,10 @@ export class WFSQueryControlHandler extends ControlHandlerBase {
     const fieldsOf = (control: any) => this.fieldsOf(control);
     const advice = meld.around(proto, 'showResultsPanel', function (jp: MeldJoinPoint) {
       const [rows, layerName] = jp.args as [Array<Record<string, unknown>>, string];
-      const shown = Array.isArray(rows) ? resultRows(rows, fieldsOf(jp.target)) : undefined;
+      const control = jp.target as { resultsColumnFields?: Record<string, string> };
+      const fields = fieldsOf(control);
+      const shown = Array.isArray(rows) ? resultRows(rows, fields) : undefined;
+      control.resultsColumnFields = shown ? resultColumnFields(rows, fields) : undefined;
       return shown ? jp.proceedApply([shown, layerName]) : jp.proceed();
     });
     proto.__sitmunWfsQueryResults = true;
