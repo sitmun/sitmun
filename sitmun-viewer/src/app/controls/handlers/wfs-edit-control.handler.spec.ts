@@ -8,6 +8,7 @@ import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import {
   editFormAttributes,
+  wfsFormAttributes,
   WFSEditAccess,
   WFSEditControlHandler
 } from './wfs-edit-control.handler';
@@ -457,6 +458,21 @@ describe('WFSEditControlHandler', () => {
       );
       expect(wlm.tools[0].renderFn(null, 'c').classList).toContain('tc-hidden');
     });
+  });
+});
+
+describe('wfsFormAttributes', () => {
+  it('drops the GML properties and makes no field removable', () => {
+    expect(
+      wfsFormAttributes([
+        { name: 'gml:boundedBy', type: 'object', value: [] },
+        { name: 'app:place', type: 'string', value: 'p', optional: true },
+        { name: 'note', type: 'string', optional: true }
+      ])
+    ).toEqual([
+      { name: 'app:place', type: 'string', value: 'p', optional: false },
+      { name: 'note', type: 'string', optional: false }
+    ]);
   });
 });
 

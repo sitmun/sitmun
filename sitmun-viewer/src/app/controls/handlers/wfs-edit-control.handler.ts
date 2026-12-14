@@ -40,6 +40,17 @@ export class WFSEditAccess {
 }
 
 /**
+ * The edit form rows of a WFS layer: its schema's fields, without the GML properties a feature
+ * read from GML carries (gml:boundedBy), and none removable. A WFS Update names only the
+ * properties it sets, so a removed field would change nothing on the server.
+ */
+export function wfsFormAttributes(attributes: any[]): any[] {
+  return attributes
+    .filter((attribute) => !String(attribute?.name).startsWith('gml:'))
+    .map((attribute) => ({ ...attribute, optional: false }));
+}
+
+/**
  * The edit form rows of a layer with field settings: fields with show or edit, in the profile's
  * order; a field without edit is read only, and left out when the feature has no value for it, as
  * a new feature has none. Undefined when the layer lists no fields.
@@ -109,7 +120,7 @@ export class WFSEditControlHandler extends ControlHandlerBase {
         .map((layer) => [layer.id, layer.featureInfoFields!])
     );
     this.withTC((TC) => {
-      this.patchAttributesForm(TC?.control?.AttributesEdit?.prototype);
+      this.patchAttributesForm(TC?.control?.AttributesEdit?.prototype, TC?.Consts?.layerType?.WFS);
       const wfsEdit = TC?.control?.WFSEdit?.prototype;
       this.patchAddLayer(wfsEdit);
       this.patchRender(wfsEdit);
@@ -124,10 +135,11 @@ export class WFSEditControlHandler extends ControlHandlerBase {
   }
 
   /**
-   * SITNA merges the feature's own keys into the form, so the rows are filtered at render. The
-   * proxy refuses a Transaction that breaks the settings; this keeps the form from offering one.
+   * Filters the edit form rows of a WFS layer at render: SITNA merges the feature's own keys into
+   * the form, prefixed and with the GML envelope. The proxy refuses a Transaction that breaks the
+   * field settings; this keeps the form from offering one.
    */
-  private patchAttributesForm(proto: any): void {
+  private patchAttributesForm(proto: any, wfsType: string | undefined): void {
     if (!proto?.renderData || proto.__sitmunWfsEditFields) {
       return;
     }
@@ -138,24 +150,23 @@ export class WFSEditControlHandler extends ControlHandlerBase {
     const advice = meld.around(proto, 'renderData', function (jp: MeldJoinPoint) {
       const control = jp.target as any;
       const [data, callback] = jp.args as [any, (() => void) | undefined];
-      const fields = fieldsOf(control);
-      const value = Array.isArray(data?.value)
-        ? editFormAttributes(data.value, fields)
-        : undefined;
-      if (!fields || !value) {
+      if (control?.feature?.layer?.type !== wfsType || !Array.isArray(data?.value)) {
         return jp.proceed();
       }
-      const labels = new Map(fields.map((field) => [field.name, field.label]));
+      const fields = fieldsOf(control);
+      const attributes = wfsFormAttributes(data.value);
+      const value = editFormAttributes(attributes, fields) ?? attributes;
+      const labels = new Map((fields ?? []).map((field) => [field.name, field.label]));
       return jp.proceedApply([
         { ...data, value, sealed: true },
         function (this: unknown) {
           control
             .querySelectorAll?.('tr[data-attribute-name]')
             .forEach((row: HTMLElement) => {
-              const label = labels.get(localName(row.dataset['attributeName'] ?? ''));
+              const name = localName(row.dataset['attributeName'] ?? '');
               const header = row.querySelector(':scope > th');
-              if (label && header) {
-                header.textContent = label;
+              if (header) {
+                header.textContent = labels.get(name) || name;
               }
             });
           return callback?.apply(this);

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { urls } from '../ports.mjs';
 import { APP_ID, TERRITORY_ID } from './fixtures';
 import { grant, loginAdmin } from './helpers/tasks';
@@ -206,20 +206,7 @@ test.describe('WFS Edit new feature form', () => {
   // The stub answers GetFeature like GeoServer: prefixed properties and a gml:boundedBy envelope.
   test('a layer without field rows offers each schema field once, unprefixed, and not the envelope', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
-    await loginAndOpenMap(page);
-    await addLeaf(page, seed!.node);
-    const wfsEdit = page.locator('#tc-slot-wfsedit');
-    await page.locator('#tools-tab').click();
-    await expect(wfsEdit).toBeVisible({ timeout: 30_000 });
-    if (await wfsEdit.evaluate((el) => el.classList.contains('tc-collapsed'))) {
-      await wfsEdit.locator('h2').first().click();
-    }
-    const select = wfsEdit.locator('select.tc-ctl-wfsedit-layer-sel');
-    await expect(select.locator('option').filter({ hasText: seed!.title })).toHaveCount(1, { timeout: 30_000 });
-    await select.selectOption({ label: seed!.title });
-    await expect(wfsEdit.locator('.tc-ctl-wfsedit-edit')).toBeVisible({ timeout: 30_000 });
-    // The form infers fields from the loaded feature, so wait for the layer's GetFeature.
-    await expect.poll(() => loadedFeatures(page), { timeout: 30_000 }).toBeGreaterThan(0);
+    const wfsEdit = await openLoadedLayer(page, seed!);
 
     await wfsEdit.locator('.tc-ctl-edit-btn-point').click();
     const map = (await page.locator('.tc-map').boundingBox())!;
@@ -232,8 +219,79 @@ test.describe('WFS Edit new feature form', () => {
 
     const names = await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-attribute-name')));
     expect(names.sort()).toEqual(['code', 'note', 'place', 'population', 'secret', 'surveyed']);
+    await expect(wfsEdit.locator('.tc-ctl-attr-edit-remove')).toHaveCount(0);
+  });
+
+  test('an existing feature shows each field once, unprefixed, without the envelope or a remove button', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const wfsEdit = await openLoadedLayer(page, seed!);
+    await wfsEdit.locator('.tc-ctl-edit-btn-modify').click();
+    const point = await centerOn(page, [422500, 4608500]);
+    await page.locator('.tc-map').first().locator(':scope > .ol-viewport').click({ position: point });
+    const form = wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit');
+    await expect(form.locator('tr[data-attribute-name$="code"] input')).toHaveValue('E2E-1', { timeout: 30_000 });
+    const path = testInfo.outputPath('wfs-edit-existing-feature-form.png');
+    await wfsEdit.screenshot({ path });
+    await testInfo.attach('wfs-edit-existing-feature-form', { path, contentType: 'image/png' });
+
+    const headers = await form.locator('tr[data-attribute-name] > th').allTextContents();
+    expect(headers.map((h) => h.trim()).sort()).toEqual(['code', 'note', 'place', 'population', 'secret', 'surveyed']);
+    await expect(form.locator('tr[data-attribute-name$="place"] input')).toHaveValue('e2e-wfs-place');
+    // A removed field would reach the server as an Update with no property: nothing changes.
+    await expect(form.locator('.tc-ctl-attr-edit-remove')).toHaveCount(0);
+
+    // The form shows `code`, and the Update still names the property the feature was read with.
+    const code = form.locator('tr[data-attribute-name$="code"] input');
+    await code.fill('E2E-EXISTING');
+    await code.press('Tab');
+    const sent = page.context().waitForEvent('response', {
+      predicate: (response) => response.request().method() === 'POST' && /Transaction/.test(response.request().postData() ?? ''),
+      timeout: 30_000,
+    });
+    page.once('dialog', (dialog) => void dialog.accept().catch(() => undefined));
+    const sync = wfsEdit.getByRole('button', { name: 'Sync changes' });
+    await expect(sync).toBeEnabled({ timeout: 30_000 });
+    await sync.click();
+    const response = await sent;
+    expect(response.status()).toBe(200);
+    expect(response.request().postData()).toMatch(/<Property><Name>app:code<\/Name><Value>E2E-EXISTING<\/Value><\/Property>/);
   });
 });
+
+/** Opens WFS Edit on the seeded layer and waits for its features, from which the form infers fields. */
+async function openLoadedLayer(page: Page, seed: Seed): Promise<Locator> {
+  await loginAndOpenMap(page);
+  await addLeaf(page, seed.node);
+  const wfsEdit = page.locator('#tc-slot-wfsedit');
+  await page.locator('#tools-tab').click();
+  await expect(wfsEdit).toBeVisible({ timeout: 30_000 });
+  if (await wfsEdit.evaluate((el) => el.classList.contains('tc-collapsed'))) {
+    await wfsEdit.locator('h2').first().click();
+  }
+  const select = wfsEdit.locator('select.tc-ctl-wfsedit-layer-sel');
+  await expect(select.locator('option').filter({ hasText: seed.title })).toHaveCount(1, { timeout: 30_000 });
+  await select.selectOption({ label: seed.title });
+  await expect(wfsEdit.locator('.tc-ctl-wfsedit-edit')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => loadedFeatures(page), { timeout: 30_000 }).toBeGreaterThan(0);
+  return wfsEdit;
+}
+
+/** Centers the map on a map coordinate and returns its pixel in the map viewport. */
+async function centerOn(page: Page, coordinate: number[]): Promise<{ x: number; y: number }> {
+  return page.evaluate((coord) => {
+    type OlMap = {
+      getView: () => { setCenter: (c: number[]) => void };
+      renderSync: () => void;
+      getPixelFromCoordinate: (c: number[]) => number[];
+    };
+    const tc = (window as unknown as { TC: { Map: { get: (el: Element) => { wrap: { map: OlMap } } } } }).TC;
+    const map = tc.Map.get(document.querySelector('.tc-map')!).wrap.map;
+    map.getView().setCenter(coord);
+    map.renderSync();
+    const [x, y] = map.getPixelFromCoordinate(coord);
+    return { x, y };
+  }, coordinate);
+}
 
 /** The number of features WFS Edit's layer holds. */
 async function loadedFeatures(page: Page): Promise<number> {

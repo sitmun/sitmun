@@ -422,6 +422,7 @@ test.describe('Layer field settings', () => {
     await expect(rows.nth(1).locator('th')).toHaveText('Note label');
     await expect(rows.nth(0).locator('input')).toHaveCount(1);
     await expect(rows.nth(1).locator('input')).toHaveCount(1);
+    await expect(wfsEdit.locator('.tc-ctl-attr-edit-remove')).toHaveCount(0);
   });
 
   test('WFS Query offers the shown fields with their labels', async ({ page }, testInfo) => {
@@ -513,6 +514,7 @@ test.describe('Layer field settings', () => {
       await expect(place.locator('th')).toHaveText('Place label');
       await expect(place).toContainText('e2e-wfs-place');
       await expect(place.locator('input, select, sitna-toggle')).toHaveCount(0);
+      await expect(wfsEdit.locator('.tc-ctl-edit-modify .tc-ctl-attr-edit-remove')).toHaveCount(0);
       await shot(wfsEdit, testInfo, 'wfs-edit-existing-feature-read-only');
       await code.fill('E2E-SYNC-EDIT');
       await code.press('Tab');
