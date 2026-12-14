@@ -515,6 +515,14 @@ test.describe('Layer field settings', () => {
       await expect(place).toContainText('e2e-wfs-place');
       await expect(place.locator('input, select, sitna-toggle')).toHaveCount(0);
       await expect(wfsEdit.locator('.tc-ctl-edit-modify .tc-ctl-attr-edit-remove')).toHaveCount(0);
+      // The read-only value starts where the inputs above and below it start.
+      const valueLeft = await place.locator('td').first().evaluate((td) => {
+        const range = document.createRange();
+        range.selectNodeContents(td);
+        return range.getBoundingClientRect().left;
+      });
+      const inputLeft = (await code.boundingBox())!.x;
+      expect(Math.abs(valueLeft - inputLeft)).toBeLessThan(8);
       await shot(wfsEdit, testInfo, 'wfs-edit-existing-feature-read-only');
       await code.fill('E2E-SYNC-EDIT');
       await code.press('Tab');
