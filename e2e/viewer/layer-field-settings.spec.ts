@@ -397,7 +397,7 @@ test.describe('Layer field settings', () => {
     }
   });
 
-  test('WFS Edit shows the layer fields with their labels; read-only fields have no input, write-only ones have one', async ({ page }, testInfo) => {
+  test('WFS Edit shows a new feature the fields it can fill, with their labels', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await loginAndOpenMap(page);
     await addLeaf(page, seed!.node);
@@ -413,17 +413,15 @@ test.describe('Layer field settings', () => {
     await expect(form.locator('tr[data-attribute-name]').first()).toBeVisible({ timeout: 30_000 });
     await shot(wfsEdit, testInfo, 'wfs-edit-field-settings');
     const rows = form.locator('tr[data-attribute-name]');
+    // A read-only field has no value to show on a new feature, so its row is left out.
     expect(await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-attribute-name')?.replace(/^.*:/, '')))).toEqual([
       'code',
-      'place',
       'note',
     ]);
     await expect(rows.nth(0).locator('th')).toHaveText('Code label');
-    await expect(rows.nth(1).locator('th')).toHaveText('Place label');
-    await expect(rows.nth(2).locator('th')).toHaveText('Note label');
+    await expect(rows.nth(1).locator('th')).toHaveText('Note label');
     await expect(rows.nth(0).locator('input')).toHaveCount(1);
-    await expect(rows.nth(1).locator('input, select, sitna-toggle')).toHaveCount(0);
-    await expect(rows.nth(2).locator('input')).toHaveCount(1);
+    await expect(rows.nth(1).locator('input')).toHaveCount(1);
   });
 
   test('WFS Query offers the shown fields with their labels', async ({ page }, testInfo) => {
@@ -471,9 +469,8 @@ test.describe('Layer field settings', () => {
       // A new feature starts empty: the form does not copy the values of the layer's features.
       await shot(wfsEdit, testInfo, 'wfs-edit-new-feature-form');
       await expect(code).toHaveValue('');
-      await expect(wfsEdit.locator('.tc-ctl-edit-point sitna-attributes-edit tr[data-attribute-name$="place"]')).toHaveText(
-        'Place label',
-      );
+      // The read-only field has no value on a new feature, so the form leaves it out.
+      await expect(wfsEdit.locator('.tc-ctl-edit-point sitna-attributes-edit tr[data-attribute-name$="place"]')).toHaveCount(0);
       await code.fill('E2E-SYNC-NEW');
       await code.press('Tab');
       const note = wfsEdit.locator('.tc-ctl-edit-point sitna-attributes-edit tr[data-attribute-name$="note"] input');
@@ -511,6 +508,12 @@ test.describe('Layer field settings', () => {
       await page.locator('.tc-map').first().locator(':scope > .ol-viewport').click({ position: point });
       const code = wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit tr[data-attribute-name$="code"] input');
       await expect(code).toBeVisible({ timeout: 30_000 });
+      // An existing feature shows its read-only field, with its value and no input.
+      const place = wfsEdit.locator('.tc-ctl-edit-modify sitna-attributes-edit tr[data-attribute-name$="place"]');
+      await expect(place.locator('th')).toHaveText('Place label');
+      await expect(place).toContainText('e2e-wfs-place');
+      await expect(place.locator('input, select, sitna-toggle')).toHaveCount(0);
+      await shot(wfsEdit, testInfo, 'wfs-edit-existing-feature-read-only');
       await code.fill('E2E-SYNC-EDIT');
       await code.press('Tab');
 

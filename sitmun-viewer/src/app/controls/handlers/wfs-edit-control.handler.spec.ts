@@ -480,6 +480,24 @@ describe('editFormAttributes', () => {
     ]);
   });
 
+  it('leaves out a read-only field without a value, as on a new feature', () => {
+    const fields = [
+      { name: 'code', label: 'Code', show: true, edit: true },
+      { name: 'place', label: 'Place', show: true }
+    ];
+    for (const value of [undefined, null, '']) {
+      expect(
+        editFormAttributes(
+          [
+            { name: 'code', type: 'string', value },
+            { name: 'app:place', type: 'string', value }
+          ],
+          fields
+        )
+      ).toEqual([{ name: 'code', type: 'string', value }]);
+    }
+  });
+
   it('leaves the form alone when the layer lists no fields', () => {
     expect(editFormAttributes(attributes, [])).toBeUndefined();
     expect(editFormAttributes(attributes, undefined)).toBeUndefined();

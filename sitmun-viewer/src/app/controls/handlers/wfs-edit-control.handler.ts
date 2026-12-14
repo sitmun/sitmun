@@ -41,7 +41,8 @@ export class WFSEditAccess {
 
 /**
  * The edit form rows of a layer with field settings: fields with show or edit, in the profile's
- * order; a field without edit is read only. Undefined when the layer lists no fields.
+ * order; a field without edit is read only, and left out when the feature has no value for it, as
+ * a new feature has none. Undefined when the layer lists no fields.
  */
 export function editFormAttributes(
   attributes: any[],
@@ -58,8 +59,11 @@ export function editFormAttributes(
       if (!attribute) {
         return [];
       }
-      return field.edit === true
-        ? [attribute]
+      if (field.edit === true) {
+        return [attribute];
+      }
+      return attribute.value === undefined || attribute.value === null || attribute.value === ''
+        ? []
         : [{ ...attribute, readOnly: true, optional: false }];
     });
 }
