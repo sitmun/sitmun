@@ -161,7 +161,7 @@ let lastWfsPost = '';
 function projectWfsGml(names) {
   if (names.length === 0) return WFS_T_GML;
   const local = names.map((name) => name.replace(/^.*:/, ''));
-  return WFS_T_GML.replace(/\n\s*<(code|place|secret|population|surveyed)>[^<]*<\/\1>/g, (line, name) => (local.includes(name) ? line : ''));
+  return WFS_T_GML.replace(/\n\s*<app:(code|place|secret|population|surveyed)>[^<]*<\/app:\1>/g, (line, name) => (local.includes(name) ? line : ''));
 }
 
 const WFS_T_GFI_JSON = JSON.stringify({
@@ -225,10 +225,17 @@ const WFS_GML = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 /** The /wfs-t feature: the /wfs one plus a number and a date, which WFS Query formats by type. */
+// Like GeoServer: the feature carries its envelope, and its properties are in the feature type's namespace.
 const WFS_T_GML = WFS_GML.replace(
   '<secret>hidden-extra</secret>',
   '<secret>hidden-extra</secret>\n      <population>79007</population>\n      <surveyed>2026-03-01</surveyed>',
-);
+)
+  .replace(
+    `fid="${WFS_TYPE_NAME}.1">`,
+    `fid="${WFS_TYPE_NAME}.1">\n      <gml:boundedBy><gml:Envelope srsName="EPSG:25831"><gml:lowerCorner>422500 4608500</gml:lowerCorner><gml:upperCorner>422500 4608500</gml:upperCorner></gml:Envelope></gml:boundedBy>`,
+  )
+  .replace(/<(\/?)(code|place|secret|population|surveyed)>/g, '<$1app:$2>')
+  .replace(/<(\/?)gml:pointProperty>/g, '<$1app:geom>');
 
 /** The /wfs-t feature as GeoJSON, which WFS Query asks for, with only the properties named. */
 function projectWfsJson(names) {

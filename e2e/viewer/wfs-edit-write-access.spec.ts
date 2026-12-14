@@ -186,6 +186,66 @@ test.describe('WFS Edit write access', () => {
   });
 });
 
+test.describe('WFS Edit new feature form', () => {
+  let seed: Seed | undefined;
+  let admin: APIRequestContext;
+
+  test.beforeAll(async ({ playwright }) => {
+    admin = await playwright.request.newContext({ baseURL: urls.viewer });
+    await loginAdmin(admin);
+    seed = await seedLayer(admin);
+    await grant(admin, WFS_EDIT_TASK_ID);
+    await setAccess(admin, seed, 'readWrite');
+  });
+
+  test.afterAll(async () => {
+    await cleanUp(admin, seed);
+    await admin.dispose();
+  });
+
+  // The stub answers GetFeature like GeoServer: prefixed properties and a gml:boundedBy envelope.
+  test('a layer without field rows offers each schema field once, unprefixed, and not the envelope', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    await loginAndOpenMap(page);
+    await addLeaf(page, seed!.node);
+    const wfsEdit = page.locator('#tc-slot-wfsedit');
+    await page.locator('#tools-tab').click();
+    await expect(wfsEdit).toBeVisible({ timeout: 30_000 });
+    if (await wfsEdit.evaluate((el) => el.classList.contains('tc-collapsed'))) {
+      await wfsEdit.locator('h2').first().click();
+    }
+    const select = wfsEdit.locator('select.tc-ctl-wfsedit-layer-sel');
+    await expect(select.locator('option').filter({ hasText: seed!.title })).toHaveCount(1, { timeout: 30_000 });
+    await select.selectOption({ label: seed!.title });
+    await expect(wfsEdit.locator('.tc-ctl-wfsedit-edit')).toBeVisible({ timeout: 30_000 });
+    // The form infers fields from the loaded feature, so wait for the layer's GetFeature.
+    await expect.poll(() => loadedFeatures(page), { timeout: 30_000 }).toBeGreaterThan(0);
+
+    await wfsEdit.locator('.tc-ctl-edit-btn-point').click();
+    const map = (await page.locator('.tc-map').boundingBox())!;
+    await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+    const rows = wfsEdit.locator('tr[data-attribute-name]');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    const path = testInfo.outputPath('wfs-edit-new-feature-form.png');
+    await wfsEdit.screenshot({ path });
+    await testInfo.attach('wfs-edit-new-feature-form', { path, contentType: 'image/png' });
+
+    const names = await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-attribute-name')));
+    expect(names.sort()).toEqual(['code', 'note', 'place', 'population', 'secret', 'surveyed']);
+  });
+});
+
+/** The number of features WFS Edit's layer holds. */
+async function loadedFeatures(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const w = window as unknown as {
+      TC: { Map: { get(el: Element | null): { getControlsByClass(c: string): Array<{ layer?: { features?: unknown[] } }> } } };
+    };
+    const control = w.TC.Map.get(document.querySelector('.tc-map')).getControlsByClass('TC.control.WFSEdit')[0];
+    return control?.layer?.features?.length ?? 0;
+  });
+}
+
 /** The profile layer id of the layer WFS Edit is editing, or null. */
 async function editedLayer(page: Page): Promise<string | null> {
   return page.evaluate(() => {
