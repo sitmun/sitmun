@@ -1328,6 +1328,11 @@ sitna-hello-world {
   color: var(--sitmun-collapsed-color);
 }
 
+/* The edit tools center their content; a read-only attribute value lines up with the inputs. */
+.tc-ctl-attr-edit-body td {
+  text-align: start;
+}
+
 .tc-ctl-bms-btn-view {
   transform: translateY(-20%);
 }
