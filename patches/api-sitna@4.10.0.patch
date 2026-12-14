@@ -2,7 +2,7 @@ diff --git a/SITNA/layer/Vector.js b/SITNA/layer/Vector.js
 index a061e9ff388b1875f198a24120f7be9a234f1469..d1cd26e1e8960dd9ea9cc45a0960a61e13310f2f 100644
 --- a/SITNA/layer/Vector.js
 +++ b/SITNA/layer/Vector.js
-@@ -880,6 +880,11 @@ class Vector extends Layer {
+@@ -880,6 +880,11 @@
          const version = this.options.version || this.capabilities.version || '1.1.0';
          let featureType = layerNames || this.featureType;
          featureType = Array.isArray(featureType) ? featureType : [featureType];
@@ -14,6 +14,28 @@ index a061e9ff388b1875f198a24120f7be9a234f1469..d1cd26e1e8960dd9ea9cc45a0960a61e
          const urlParams = {
              service: 'WFS',
              version,
+@@ -1168,6 +1173,9 @@
+                 this.#featureTypeMetadata = {
+                     name: this.featureType,
+                     origin: Consts.layerType.WFS,
++                    // SITMUN patch: a feature read from GML names its properties with the type's prefix
++                    // (catalunya:codimuni); DescribeFeatureType names them without it (codimuni).
++                    equals: (n1, n2) => n1.substring(n1.indexOf(':') + 1) === n2.substring(n2.indexOf(':') + 1),
+                     originaData: featureTypeDescription,
+                     geometries: [],
+                     attributes: []
+@@ -1206,6 +1214,11 @@
+                     }
+                 }
+                 for (let name in featureTypeDescription) {
++                    // SITMUN patch: gml:boundedBy, gml:location and the other properties a feature type inherits
++                    // from gml:AbstractFeatureType are not its fields.
++                    if (name.startsWith('gml:')) {
++                        continue;
++                    }
+                     const attribute = featureTypeDescription[name];
+                     const geometryType = GMLBase.getGeometryType(attribute.type);
+                     if (geometryType) {
 diff --git a/TC/Control.js b/TC/Control.js
 index 7d9e224a573445fdf1a1fc8c82eddc0e19cfe88b..f018adc22942285c95a64285028b241b2433cd18 100644
 --- a/TC/Control.js
@@ -43,7 +65,7 @@ diff --git a/TC/control/AttributesEdit.js b/TC/control/AttributesEdit.js
 index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb019304283 100644
 --- a/TC/control/AttributesEdit.js
 +++ b/TC/control/AttributesEdit.js
-@@ -312,6 +312,9 @@ class AttributesEdit extends WebComponentControl {
+@@ -312,6 +312,9 @@
                  catch (_e) { }
  
                  const featuresToCheck = layer.features;
@@ -53,7 +75,7 @@ index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb0
                  // Inferimos estructura de atributos de otras entidades del mismo tipo
                  const getCommonAttributeData = function (features) {
                      return features
-@@ -324,7 +327,9 @@ class AttributesEdit extends WebComponentControl {
+@@ -324,7 +327,9 @@
                                  }
                                  return getCommonFeatureMetadata(accAttributeMetadata, currentAttributeMetadata);
                              }
@@ -64,7 +86,28 @@ index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb0
                          }, null);
                  };
                  // Para obtener la estructura de atributos primero miramos en todas las entidades de la capa
-@@ -746,7 +751,7 @@ class AttributesEdit extends WebComponentControl {
+@@ -350,7 +355,8 @@
+                                     const layerAttribute = layerAttributes.find(byName(featureAttribute.name, featureTypeMetadata.equals));
+                                     if (layerAttribute) {
+                                         const newLayerAttribute = {
+-                                            name: featureAttribute.name,
++                                            // SITMUN patch: a WFS layer keeps its schema's name, which a new feature writes.
++                                            name: renderObject.sealed ? layerAttribute.name : featureAttribute.name,
+                                             optional: !!layerAttribute.optional,
+                                             type: layerAttribute.type
+                                         };
+@@ -367,7 +373,9 @@
+                                         result[resultIndex] = newLayerAttribute;
+                                         lastIndex = resultIndex;
+                                     }
+-                                    else {
++                                    else if (!renderObject.sealed) {
++                                        // SITMUN patch: a WFS layer's schema lists its fields; a property it lacks,
++                                        // such as the gml:boundedBy envelope, is not one of them.
+                                         result.splice(++lastIndex, 0, featureAttribute);
+                                     }
+                                 }
+@@ -746,7 +754,7 @@
          else if (this.#clientControl instanceof Draw) {
              const onDrawEnd = (e) => {
                  setTimeout(() => {
