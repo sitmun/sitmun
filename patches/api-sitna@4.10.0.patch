@@ -107,7 +107,19 @@ index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb0
                                          result.splice(++lastIndex, 0, featureAttribute);
                                      }
                                  }
-@@ -746,7 +754,7 @@
+@@ -602,8 +610,10 @@
+                     while (elm && !(elm instanceof AttributesEdit));
+ 
+                     const inputType = this.getAttribute('type');
++                    // SITMUN patch: an empty number input is no value; valueAsNumber gives NaN, which the
++                    // Transaction would send as the value.
+                     const value = this instanceof Toggle || inputType === 'checkbox' ?
+-                        this.checked : (inputType === 'number' ? this.valueAsNumber : this.value);
++                        this.checked : (inputType === 'number' ? (this.value === '' ? null : this.valueAsNumber) : this.value);
+                     self.setFeatureAttribute(attributePath, value);
+                 }
+             }
+@@ -746,7 +756,7 @@
          else if (this.#clientControl instanceof Draw) {
              const onDrawEnd = (e) => {
                  setTimeout(() => {
