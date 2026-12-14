@@ -39,6 +39,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **WFS Edit**: On a layer with no field rows, the form for an existing feature lists each schema field once, without its prefix, and no longer offers the `gml:boundedBy` envelope. No field has a remove button: removing one hid it from the form, but **Sync changes** sent an Update without it, so the server kept the value.
 - **WFS Edit**: After a feature is drawn, its attribute form opens below the editing tools. The SITNA map engine is patched to pass the drawn feature to the form, and the left panel no longer collapses the form as a separate tool. **Sync changes** saves new and edited features: the patched engine keeps the values typed in a new feature's form and writes the feature type's namespace from DescribeFeatureType, not its prefix. A new feature's form starts empty.
 - **Map**: A WMS layer with a name the service does not publish draws its other names, and the map shows a warning listing the missing ones. It drew nothing ([#568](https://github.com/sitmun/sitmun/issues/568)).
 - **Map**: A WMTS layer in a tree loads from **Available Layers**. It failed with `Layer '<id>' not found`, because the catalog passed no `matrixSet` or `format` and several layer names where WMTS takes one ([#558](https://github.com/sitmun/sitmun/issues/558)). The layer takes the service's `matrixSet` and `format`, and sends the tree node's style, or else the layer's default style, as `Style` in GetTile.
