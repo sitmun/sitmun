@@ -241,9 +241,13 @@ test.describe('WFS Edit new feature form', () => {
     await expect(form.locator('.tc-ctl-attr-edit-remove')).toHaveCount(0);
 
     // The form shows `code`, and the Update still names the property the feature was read with.
+    // A cleared number sets the property to null: a Property with no Value.
     const code = form.locator('tr[data-attribute-name$="code"] input');
     await code.fill('E2E-EXISTING');
     await code.press('Tab');
+    const population = form.locator('tr[data-attribute-name$="population"] input');
+    await population.fill('');
+    await population.press('Tab');
     const sent = page.context().waitForEvent('response', {
       predicate: (response) => response.request().method() === 'POST' && /Transaction/.test(response.request().postData() ?? ''),
       timeout: 30_000,
@@ -254,7 +258,11 @@ test.describe('WFS Edit new feature form', () => {
     await sync.click();
     const response = await sent;
     expect(response.status()).toBe(200);
-    expect(response.request().postData()).toMatch(/<Property><Name>app:code<\/Name><Value>E2E-EXISTING<\/Value><\/Property>/);
+    const body = response.request().postData() ?? '';
+    expect(body).toMatch(/<Property><Name>app:code<\/Name><Value>E2E-EXISTING<\/Value><\/Property>/);
+    // A cleared number is no value, not NaN.
+    expect(body).not.toContain('NaN');
+    expect(body).toMatch(/<Property><Name>app:population<\/Name><\/Property>/);
   });
 });
 
