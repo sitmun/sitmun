@@ -1807,7 +1807,7 @@
   "entity.service.acceptPost.EVERYONE": "Toti",
   "entity.service.hint.acceptPost": "Qui pòt mandar un còs XML as operacions WFS de lectura diferentes de GetCapabilities a trauès deth proxy. GetCapabilities jamès ne l'accepte. Toti includís es usuaris publics. En ua capa filtrada, un còs sonque passe se eth filtre ei ua linha FILTER restrenhuda per er administrador. Ua demanda de formulari non ei un còs. Es edicions seguissen Permet Transaction.",
   "entity.service.allowTransaction": "Permet Transaction",
-  "entity.service.hint.allowTransaction": "Permet qu'un usuari que mande un token modifique entitats a trauès deth proxy damb ua Transaction WFS. Er usuari tanben a de besonh ua tasca d'edicion ena capa. En ua capa filtrada, es actualizacions e es supressions demoren laguens dera sua linha FILTER restrenhuda, e es insercions se refusen. Jamès disponible entàs usuaris publics.",
+  "entity.service.hint.allowTransaction": "Permet qu'un usuari que mande un token modifique entitats a trauès deth proxy damb ua Transaction WFS. Er usuari tanben a de besonh un ròtle damb accès de Lectura e escritura ena capa en un grop de permís. En ua capa filtrada, es actualizacions e es supressions demoren laguens dera sua linha FILTER restrenhuda, e es insercions se refusen. Jamès disponible entàs usuaris publics.",
   "entity.service.formPostUpstream": "Mandar es demandes de formulari coma POST",
   "entity.service.hint.formPostUpstream": "Ua demanda de formulari d'un client se verifique coma era madeisha demanda mandada damb GET. Activat, arribe ath servidor coma un POST de formulari bastit damb es claus verificades. Desactivat, i arribe coma GET, entàs servidors que refusen es POST de formulari."
 }

@@ -1807,7 +1807,7 @@
   "entity.service.acceptPost.EVERYONE": "Tothom",
   "entity.service.hint.acceptPost": "Qui pot enviar un cos XML a les operacions WFS de lectura diferents de GetCapabilities a través del proxy. GetCapabilities no l'accepta mai. Tothom inclou els usuaris públics. En una capa filtrada, un cos només passa si el filtre és una fila FILTER restringida per l'administrador. Una petició de formulari no és un cos. Les edicions segueixen Permet Transaction.",
   "entity.service.allowTransaction": "Permet Transaction",
-  "entity.service.hint.allowTransaction": "Permet que un usuari que envia un token editi entitats a través del proxy amb una Transaction WFS. L'usuari també necessita una tasca d'edició sobre la capa. En una capa filtrada, les actualitzacions i els esborrats queden dins de la seva fila FILTER restringida, i les insercions es rebutgen. Mai disponible per als usuaris públics.",
+  "entity.service.hint.allowTransaction": "Permet que un usuari que envia un token editi entitats a través del proxy amb una Transaction WFS. L'usuari també necessita un rol amb accés de Lectura i escriptura a la capa en un grup de permisos. En una capa filtrada, les actualitzacions i els esborrats queden dins de la seva fila FILTER restringida, i les insercions es rebutgen. Mai disponible per als usuaris públics.",
   "entity.service.formPostUpstream": "Envia les peticions de formulari com a POST",
   "entity.service.hint.formPostUpstream": "Una petició de formulari d'un client es comprova com la mateixa petició enviada amb GET. Activat, arriba al servidor com un POST de formulari construït amb les claus comprovades. Desactivat, hi arriba com a GET, per als servidors que rebutgen els POST de formulari."
 }

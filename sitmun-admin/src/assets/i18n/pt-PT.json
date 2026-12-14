@@ -1807,7 +1807,7 @@
   "entity.service.acceptPost.EVERYONE": "Todos",
   "entity.service.hint.acceptPost": "Quem pode enviar um corpo XML às operações WFS de leitura diferentes de GetCapabilities através do proxy. GetCapabilities nunca o aceita. Todos inclui os utilizadores públicos. Numa camada filtrada, um corpo só passa se o filtro for uma linha FILTER restringida pelo administrador. Um pedido de formulário não é um corpo. As edições seguem Permitir Transaction.",
   "entity.service.allowTransaction": "Permitir Transaction",
-  "entity.service.hint.allowTransaction": "Permite que um utilizador que envia um token edite elementos através do proxy com uma Transaction WFS. O utilizador também precisa de uma tarefa de edição na camada. Numa camada filtrada, as atualizações e as eliminações ficam dentro da sua linha FILTER restringida, e as inserções são recusadas. Nunca disponível para utilizadores públicos.",
+  "entity.service.hint.allowTransaction": "Permite que um utilizador que envia um token edite elementos através do proxy com uma Transaction WFS. O utilizador também precisa de um papel com acesso de Leitura e escrita à camada num grupo de permissões. Numa camada filtrada, as atualizações e as eliminações ficam dentro da sua linha FILTER restringida, e as inserções são recusadas. Nunca disponível para utilizadores públicos.",
   "entity.service.formPostUpstream": "Enviar os pedidos de formulário como POST",
   "entity.service.hint.formPostUpstream": "Um pedido de formulário de um cliente é verificado como o mesmo pedido enviado com GET. Ativado, chega ao servidor como um POST de formulário construído com as chaves verificadas. Desativado, chega como GET, para servidores que recusam POST de formulário."
 }
