@@ -1,0 +1,7 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "view element id", "valid": true, "rows": [
+    { "name": "div", "type": "string", "value": "map-3d" } ] },
+  { "reason": "controls is the viewer's own, not a task option", "valid": false, "invalid": ["controls"], "rows": [
+    { "name": "controls", "type": "array", "value": "[\"sitna.navBar\"]" } ] }
+]

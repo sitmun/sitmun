@@ -39,6 +39,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Download**: The download dialog of WFS Edit, and of WFS Query results with `displayElevation`, opens. With elevation on and no resolution, as in WFS Edit's default, it opened nothing. **Include elevations** adds a height to each position.
 - **WFS Edit**: A read-only field's value lines up with the inputs of the form, instead of being centered in its cell.
 - **WFS Edit**: Clearing a number field sets it to no value. **Sync changes** sent `NaN` as the field's value instead.
 - **WFS Edit**: On a layer with no field rows, the form for an existing feature lists each schema field once, without its prefix, and no longer offers the `gml:boundedBy` envelope. No field has a remove button: removing one hid it from the form, but **Sync changes** sent an Update without it, so the server kept the value.

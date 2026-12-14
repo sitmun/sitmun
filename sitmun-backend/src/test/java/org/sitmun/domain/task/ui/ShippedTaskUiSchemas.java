@@ -42,6 +42,12 @@ final class ShippedTaskUiSchemas {
   /** Feature info controls: highlights, sharing, elevation and, for multiFeatureInfo, modes. */
   static final List<String> FEATURE_INFO = List.of("sitna.featureInfo", "sitna.multiFeatureInfo");
 
+  /**
+   * Controls with keys of the viewer's {@code controlDefaults} that are not task options: threed
+   * {@code controls}, WFSQuery {@code div}.
+   */
+  static final List<String> VIEWER_ONLY = List.of("sitna.threed", "sitna.WFSQuery");
+
   private ShippedTaskUiSchemas() {}
 
   static Stream<String> divOnly() {
@@ -55,7 +61,8 @@ final class ShippedTaskUiSchemas {
             BOOLEAN_NUMBER.stream(),
             ELEVATION.stream(),
             SERVICE_REFERENCES.stream(),
-            FEATURE_INFO.stream())
+            FEATURE_INFO.stream(),
+            VIEWER_ONLY.stream())
         .flatMap(s -> s);
   }
 }

@@ -21,6 +21,9 @@ const WFS_EDIT_TASK_ID = 28;
 // Seeded basic tasks on sitna.featureInfo and sitna.multiFeatureInfo.
 const FEATURE_INFO_TASK_ID = 8;
 const MULTI_FEATURE_INFO_TASK_ID = 15;
+// Seeded basic tasks on sitna.threed (div only; controls is viewer-only) and sitna.WFSQuery.
+const THREED_TASK_ID = 27;
+const WFS_QUERY_TASK_ID = 29;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
 
@@ -442,6 +445,42 @@ test.describe('Basic task options declared by the UI control', () => {
       { name: 'modes', type: 'object', value: '{"polyline":false}' },
     ]);
     await resetTask(request, MULTI_FEATURE_INFO_TASK_ID);
+  });
+
+  test('3D View offers the view element id only', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'threed-options-before');
+
+    await page.getByRole('tab', { name: /^3D View/ }).click();
+    const div = page.getByTestId('ui-option-div');
+    await expect(div).toHaveValue('tc-slot-threed');
+    // controls comes from the viewer's own configuration and is not a task option.
+    await expect(page.getByTestId('ui-option-controls')).toHaveCount(0);
+    await div.fill('map-3d');
+    await shot(page, testInfo, 'threed-options-after');
+
+    await saveUpdate(page, 'tasks', THREED_TASK_ID);
+    expect(await storedRows(request, THREED_TASK_ID)).toEqual([{ name: 'div', type: 'string', value: 'map-3d' }]);
+    await resetTask(request, THREED_TASK_ID);
+  });
+
+  test('WFS Query offers elevation in result downloads', async ({ page, request }, testInfo) => {
+    await gotoFormRoute(page, basicTaskPath(WFS_QUERY_TASK_ID), 'name');
+    await waitForFormReady(page, 'name');
+    await shot(page, testInfo, 'wfs-query-options-before');
+
+    await page.getByRole('tab', { name: /^WFS Query/ }).click();
+    await expect(page.getByTestId('ui-option-displayElevation-choice-default').locator('input')).toBeChecked();
+    await expect(page.getByTestId('ui-option-div')).toHaveCount(0);
+    await page.getByTestId('ui-option-displayElevation-choice-on').click();
+    await shot(page, testInfo, 'wfs-query-options-after');
+
+    await saveUpdate(page, 'tasks', WFS_QUERY_TASK_ID);
+    expect(await storedRows(request, WFS_QUERY_TASK_ID)).toEqual([
+      { name: 'displayElevation', type: 'boolean', value: 'true' },
+    ]);
+    await resetTask(request, WFS_QUERY_TASK_ID);
   });
 
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {

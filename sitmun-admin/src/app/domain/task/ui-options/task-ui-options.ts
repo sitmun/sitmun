@@ -10,7 +10,7 @@ import Ajv2020, { ValidateFunction } from 'ajv/dist/2020';
 export interface UiOptionsSchema {
   properties: Record<string, OptionSchema>;
   $defs?: Record<string, OptionSchema>;
-  'x-sitmun'?: { owner?: string; version?: number; order?: string[] };
+  'x-sitmun'?: { owner?: string; version?: number; order?: string[]; viewerOnly?: string[] };
   [keyword: string]: unknown;
 }
 

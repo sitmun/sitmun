@@ -17,7 +17,11 @@
       "properties": {
         "owner": { "enum": ["sitmun", "installation"] },
         "version": { "type": "integer", "minimum": 1 },
-        "order": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        "order": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "viewerOnly": {
+          "description": "Keys of the viewer's controlDefaults for this control that are not task options.",
+          "type": "array", "items": { "type": "string" }, "uniqueItems": true
+        }
       }
     },
     "$defs": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },

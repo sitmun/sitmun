@@ -174,6 +174,21 @@ index 54bd0fc3f740911b1929a559edd7ba90120d0e62..69af4e32579faf84f715f33eb03fdc93
  
          //control de renderizado en función del modo de edicion
          if (Array.isArray(self.options.modes) && self.options.modes.length > 0) {
+diff --git a/TC/control/FeatureDownloadDialog.js b/TC/control/FeatureDownloadDialog.js
+index 58e069a93607a4e7f6be9c2f73a488cc9295f523..5d6136f1e835851818f95765964b57fb775a6a9c 100644
+--- a/TC/control/FeatureDownloadDialog.js
++++ b/TC/control/FeatureDownloadDialog.js
+@@ -252,8 +252,9 @@ class FeatureDownloadDialog extends WebComponentControl {
+         if (sourceRadio) sourceRadio.checked = true;
+         this.#elevationSourcePanel?.classList.toggle(Consts.classes.HIDDEN, this.hiddenElevationSourceSelection || !(this.displaysElevation && featuresHaveZ));
+         this.#interpolationPanel?.classList.toggle(Consts.classes.HIDDEN, !this.usesDtm || !this.displaysElevation || !this.#hasLines() && !this.#hasPolygons());
++        // The template draws the distance input only for elevation options with a resolution.
+         const input = modalBody.querySelector(this.#selectors.INTERPOLATION_DISTANCE + " input");
+-        input.value = this.#interpolationDistance || input.value;
++        if (input) input.value = this.#interpolationDistance || input.value;
+     }
+ 
+     async persist(options = {}) {
 diff --git a/TC/control/PrintMap.js b/TC/control/PrintMap.js
 index af35b69d8494ae9dd9d5fd86377d5cc7deb9d744..ba01e27a86c42b4b9a8fda438dc7eb7d67e04dc8 100644
 --- a/TC/control/PrintMap.js
