@@ -167,7 +167,12 @@
       "div": "tc-slot-wfsquery"
     },
     "sitna.threed": {
-      "div": "tc-slot-threed"
+      "div": "tc-slot-threed",
+      "terrain": {
+        "url": "https://qm-mdt.idee.es/1.0.0/terrain/",
+        "attribution": "CC BY 4.0 scne.es"
+      },
+      "terrainFallback": []
     },
     "sitna.helloWorld": {
       "div": "tc-slot-hello-world"

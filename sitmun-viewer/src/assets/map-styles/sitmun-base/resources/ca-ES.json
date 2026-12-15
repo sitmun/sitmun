@@ -733,5 +733,15 @@
   "locator.selectLocator": "Selecciona un localitzador...",
   "locator.searchPlaceholder": "Introduïu el text de cerca...",
   "locator.noResults": "No s'han trobat resultats.",
-  "locator.loading": "Cercant..."
+  "locator.loading": "Cercant...",
+  "scene.title": "Escenes 3D",
+  "scene.show.hide": "Mostra/amaga",
+  "scene.zoomTo": "Zoom a l'escena",
+  "scene.show.hide.shadow": "Mostra/amaga l'ombra",
+  "scene.opacity": "Opacitat",
+  "scene.shadow.moment": "Moment de l'ombra",
+  "scene.point.size": "Mida del punt",
+  "scene.point.style.rgb": "RGB",
+  "scene.point.style.classification": "Classificació",
+  "scene.point.style.height": "Alçada"
 }

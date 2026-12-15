@@ -61,6 +61,20 @@ diff --git a/TC/Map.js b/TC/Map.js
                      TC.control[ctorName] ??= module.default;
                  }
                  ctl = new TC.control[ctorName](undefined, options);
+diff --git a/TC/cesium/MergeTerrainProvider.js b/TC/cesium/MergeTerrainProvider.js
+--- a/TC/cesium/MergeTerrainProvider.js
++++ b/TC/cesium/MergeTerrainProvider.js
+@@ -119,7 +119,9 @@
+             }
+         }
+ 
+-        return this.defaultFallbackProvider.requestTileGeometry(x, y, level, request);
++        // Cesium cannot refine the ellipsoid's tile, so the globe would never finish loading;
++        // a tile a server gave with heights of 0, such as sea, it can.
++        return terrain ?? this.defaultFallbackProvider.requestTileGeometry(x, y, level, request);
+     }
+ 
+     async sampleTerrainMostDetailed(positions) {
 diff --git a/TC/control/AttributesEdit.js b/TC/control/AttributesEdit.js
 index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb019304283 100644
 --- a/TC/control/AttributesEdit.js
@@ -570,6 +584,24 @@ index 0000000000000000000000000000000000000000..427a0667f575dd83b531135c6814dd18
 +    + "    </div>\n</dialog>";
 +},"useData":true}
 \ No newline at end of file
+diff --git a/TC/templates/tc-ctl-scenes.mjs b/TC/templates/tc-ctl-scenes.mjs
+--- a/TC/templates/tc-ctl-scenes.mjs
++++ b/TC/templates/tc-ctl-scenes.mjs
+@@ -10,7 +10,13 @@
+     + container.escapeExpression(container.lambda((data && lookupProperty(data,"index")), depth0))
+     + "\">\r\n            <sitna-toggle class=\"tc-ctl-scenes-list-show\" title=\"[[showHide]]\" tc-vc-change=\"visibilityChange\"></sitna-toggle>\r\n            <sitna-button class=\"tc-ctl-scenes-list-zoom\" disabled variant=\"minimal\" tc-vc-click=\"zoomToScene\" title=\"[[zoomToSceneToolTip]]\"></sitna-button>\r\n            <span>\r\n"
+     + ((stack1 = lookupProperty(helpers,"if").call(alias1,lookupProperty(helpers,"isPlainObject").call(alias1,(depth0 != null ? lookupProperty(depth0,"title") : depth0),{"name":"isPlainObject","hash":{},"data":data,"loc":{"start":{"line":10,"column":23},"end":{"line":10,"column":44}}}),{"name":"if","hash":{},"fn":container.program(2, data, 0),"inverse":container.program(4, data, 0),"data":data,"loc":{"start":{"line":10,"column":16},"end":{"line":14,"column":23}}})) != null ? stack1 : "")
+-    + "                <input type=\"range\" tc-vc-change=\"sliderChange\" disabled min=\"0\" max=\"100\" value=\"100\" title=\"[[transparencyTitle]]\">\r\n            </span>\r\n            <input type=\"number\" class=\"tc-ctl-scenes-list-pointSize tc-hidden\" tc-vc-change=\"pointSizeChange\" min=\"1\" max=\"20\" step=\"1\" value=\"1\" title=\"[[pointSizeTitle]]\">\r\n            <select tc-vc-change=\"attributeChange\" class=\"tc-ctl-scenes-list-attribute tc-hidden\">\r\n                <option value=\"1\">RGB</option>\r\n                <option value=\"2\">Clasificaci�n</option>\r\n                <option value=\"3\">Altura</option>\r\n            </select>\r\n        </li>\r\n";
++    + "                <input type=\"range\" tc-vc-change=\"sliderChange\" disabled min=\"0\" max=\"100\" value=\"100\" title=\"[[transparencyTitle]]\">\r\n            </span>\r\n            <input type=\"number\" class=\"tc-ctl-scenes-list-pointSize tc-hidden\" tc-vc-change=\"pointSizeChange\" min=\"1\" max=\"20\" step=\"1\" value=\"1\" title=\"[[pointSizeTitle]]\">\r\n            <select tc-vc-change=\"attributeChange\" class=\"tc-ctl-scenes-list-attribute tc-hidden\">\r\n                <option value=\"1\">"
++    + container.escapeExpression(lookupProperty(helpers,"i18n").call(alias1,"scene.point.style.rgb",{"name":"i18n","hash":{},"data":data}))
++    + "</option>\r\n                <option value=\"2\">"
++    + container.escapeExpression(lookupProperty(helpers,"i18n").call(alias1,"scene.point.style.classification",{"name":"i18n","hash":{},"data":data}))
++    + "</option>\r\n                <option value=\"3\">"
++    + container.escapeExpression(lookupProperty(helpers,"i18n").call(alias1,"scene.point.style.height",{"name":"i18n","hash":{},"data":data}))
++    + "</option>\r\n            </select>\r\n        </li>\r\n";
+ },"2":function(container,depth0,helpers,partials,data) {
+     var lookupProperty = container.lookupProperty || function(parent, propertyName) {
+         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
 diff --git a/TC/templates/tc-ctl-search-list.mjs b/TC/templates/tc-ctl-search-list.mjs
 index 2879682902cfdd2c19707414fa11ba31adc01577..98c59b2af09a02c4b5bfbba464602ea6e91c9577 100644
 --- a/TC/templates/tc-ctl-search-list.mjs
@@ -665,6 +697,48 @@ index 16e3917b298c65a12fd9987700548711b6423de7..d7d2d1e3d5d2a0f05df03513fa8ad970
                          });
                          return promise;
                      });                
+diff --git a/resources/en-US.json b/resources/en-US.json
+--- a/resources/en-US.json
++++ b/resources/en-US.json
+@@ -717,6 +717,10 @@
+   "scene.show.hide.shadow": "Show/hide shadow",
+   "scene.opacity": "Opacity",
+   "scene.shadow.moment": "Shadow moment",
++  "scene.point.size": "Point size",
++  "scene.point.style.rgb": "RGB",
++  "scene.point.style.classification": "Classification",
++  "scene.point.style.height": "Height",
+   "compareLayers": "Compare layers",
+   "comparativeViewTypes": "Comparative view types",
+   "single": "Single",
+diff --git a/resources/es-ES.json b/resources/es-ES.json
+--- a/resources/es-ES.json
++++ b/resources/es-ES.json
+@@ -717,6 +717,10 @@
+   "scene.show.hide.shadow": "Mostrar/ocultar sombra",
+   "scene.opacity": "Opacidad",
+   "scene.shadow.moment": "Momento de la sombra",
++  "scene.point.size": "Tamaño de punto",
++  "scene.point.style.rgb": "RGB",
++  "scene.point.style.classification": "Clasificación",
++  "scene.point.style.height": "Altura",
+   "compareLayers": "Comparar capas",
+   "comparativeViewTypes": "Tipos de vista comparativa",
+   "single": "Sencilla",
+diff --git a/resources/eu-ES.json b/resources/eu-ES.json
+--- a/resources/eu-ES.json
++++ b/resources/eu-ES.json
+@@ -717,6 +717,10 @@
+   "scene.show.hide.shadow": "Itzala erakutsi/ezkutatu",
+   "scene.opacity": "Opakutasuna",
+   "scene.shadow.moment": "Itzalen momentua",
++  "scene.point.size": "Puntuen tamaina",
++  "scene.point.style.rgb": "RGB",
++  "scene.point.style.classification": "Sailkapena",
++  "scene.point.style.height": "Altuera",
+   "compareLayers": "Geruzak konparatu",
+   "comparativeViewTypes": "bista konparatibo motak",
+   "single": "Bakuna",
 diff --git a/workers/tc-caps-web-worker-blob.mjs b/workers/tc-caps-web-worker-blob.mjs
 index 881a384c32638abf612f764e9a9ed70abdf91698..219bd34d9f9a010f41ebdf835ffac3f55a50aa61 100644
 --- a/workers/tc-caps-web-worker-blob.mjs

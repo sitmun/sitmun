@@ -132,40 +132,47 @@
                 <span>{{ field.option.description | translate }}</span>
               }
             </p>
+            @if (defaultHint(field); as hint) {
+              <p class="ui-options-hint" [attr.data-testid]="'ui-option-' + field.key + '-default'">{{ hint }}</p>
+            }
             @if (field.kind === 'group') {
-              @for (subField of field.fields; track subField.name) {
-                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
-                  <mat-label>{{ label(subField) | translate }}</mat-label>
-                  @if (subField.kind === 'enum') {
-                    <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
-                      @if (subField.option.default === undefined) {
-                        <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
-                      }
-                      @for (value of subField.values; track value) {
-                        <mat-option [value]="value">{{ valueLabel(subField, value) }}</mat-option>
-                      }
-                    </mat-select>
-                  } @else if (subField.kind === 'boolean') {
-                    <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
-                      @if (subField.option.default === undefined) {
-                        <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
-                      }
-                      @for (value of booleans; track value) {
-                        <mat-option [value]="value">{{ booleanLabel(subField, value) }}</mat-option>
-                      }
-                    </mat-select>
-                  } @else {
-                    <input matInput type="text" [attr.data-testid]="'ui-option-' + subField.key"
-                      [formControlName]="subField.name" [errorStateMatcher]="matcher">
-                  }
-                  @if (form.get([field.name, subField.name])?.hasError('pattern')) {
-                    <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ errorText(subField.option) }}</mat-error>
-                  }
-                  @if (subField.option.description) {
-                    <mat-hint>{{ subField.option.description | translate }}</mat-hint>
-                  }
-                </mat-form-field>
-              }
+              <div class="ui-option-group-fields">
+                @for (subField of field.fields; track subField.name) {
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
+                    <mat-label>{{ label(subField) | translate }}</mat-label>
+                    @if (subField.kind === 'enum') {
+                      <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
+                        @if (subField.option.default === undefined) {
+                          <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
+                        }
+                        @for (value of subField.values; track value) {
+                          <mat-option [value]="value">{{ valueLabel(subField, value) }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else if (subField.kind === 'boolean') {
+                      <mat-select [attr.data-testid]="'ui-option-' + subField.key" [formControlName]="subField.name">
+                        @if (subField.option.default === undefined) {
+                          <mat-option value="">{{ 'entity.task.option.notSet' | translate }}</mat-option>
+                        }
+                        @for (value of booleans; track value) {
+                          <mat-option [value]="value">{{ booleanLabel(subField, value) }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else {
+                      <input matInput type="text" [attr.data-testid]="'ui-option-' + subField.key"
+                        [formControlName]="subField.name" [errorStateMatcher]="matcher">
+                    }
+                    @if (form.get([field.name, subField.name])?.hasError('required')) {
+                      <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                    } @else if (form.get([field.name, subField.name])?.hasError('pattern')) {
+                      <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ errorText(subField.option) }}</mat-error>
+                    }
+                    @if (subField.option.description) {
+                      <mat-hint>{{ subField.option.description | translate }}</mat-hint>
+                    }
+                  </mat-form-field>
+                }
+              </div>
             }
           </fieldset>
         }
@@ -316,6 +323,60 @@
             </fieldset>
           }
         }
+        @case ('list') {
+          @if (field.kind === 'list') {
+            <fieldset class="ui-option-list" [attr.data-testid]="'ui-option-' + field.key">
+              <legend>{{ label(field) | translate }}</legend>
+              @if (field.option.description) {
+                <p class="ui-options-hint"><span>{{ field.option.description | translate }}</span></p>
+              }
+              @if (defaultHint(field); as hint) {
+                <p class="ui-options-hint" [attr.data-testid]="'ui-option-' + field.key + '-default'">{{ hint }}</p>
+              }
+              @let items = rowsArray(field);
+              <div cdkDropList (cdkDropListDropped)="moveRow(field, $event)">
+                @for (item of items.controls; track item; let i = $index) {
+                  <div class="ui-option-list-item" cdkDrag cdkDragLockAxis="y" [formGroup]="item" [attr.data-testid]="'ui-option-' + field.key + '-row-' + i">
+                    <mat-icon class="ui-option-list-handle" cdkDragHandle [attr.aria-label]="label(field) + '.move' | translate">drag_indicator</mat-icon>
+                    <div class="ui-option-list-fields">
+                      @for (column of field.columns; track column.name) {
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" [class]="'ui-option-list-' + column.kind">
+                          <mat-label>{{ label(column) | translate }}</mat-label>
+                          @if (column.kind === 'enum') {
+                            <mat-select [formControlName]="column.name" [errorStateMatcher]="matcher"
+                              [attr.data-testid]="'ui-option-' + column.key + '-' + i">
+                              @for (value of column.values; track value) {
+                                <mat-option [value]="value">{{ columnValueLabel(column, value) }}</mat-option>
+                              }
+                            </mat-select>
+                          } @else {
+                            <input matInput type="text" [formControlName]="column.name" [errorStateMatcher]="matcher"
+                              [attr.inputmode]="column.kind === 'number' ? 'decimal' : null"
+                              [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
+                          }
+                          @if (item.get(column.name)?.hasError('required')) {
+                            <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                          } @else if (item.get(column.name)?.invalid) {
+                            <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ errorText(column.option) }}</mat-error>
+                          }
+                        </mat-form-field>
+                      }
+                    </div>
+                    <button mat-icon-button type="button" (click)="removeRow(field, i)"
+                      [attr.aria-label]="label(field) + '.remove' | translate"
+                      [attr.data-testid]="'ui-option-' + field.key + '-remove-' + i">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+              <button mat-stroked-button type="button" class="ui-option-rows-add" (click)="addRow(field)"
+                [attr.data-testid]="'ui-option-' + field.key + '-add'">
+                <mat-icon>add</mat-icon>{{ label(field) + '.add' | translate }}
+              </button>
+            </fieldset>
+          }
+        }
         @default {
           <!-- text: a string option; number: its text; raw: stored text of a type with no field of its own -->
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
@@ -336,5 +397,3 @@
     </section>
   }
 </div>
-
-<!-- The items of a list field, one card each; a nested list renders with this same template. -->

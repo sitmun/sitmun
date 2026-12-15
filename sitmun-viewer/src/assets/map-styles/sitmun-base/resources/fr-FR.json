@@ -42,5 +42,15 @@
   "shortUrlRejected": "Cette adresse n'est pas une carte de ce site.",
   "shortUrlForbidden": "Vous ne pouvez pas partager cette carte.",
   "shortUrlFailed": "Le lien vers la carte n'a pas pu être raccourci.",
-  "query.msgTooManyResults": "Cette requête dépasse la limite de {limit} entités imposée par le serveur"
+  "query.msgTooManyResults": "Cette requête dépasse la limite de {limit} entités imposée par le serveur",
+  "scene.title": "Scènes 3D",
+  "scene.show.hide": "Afficher/masquer",
+  "scene.zoomTo": "Zoomer sur la scène",
+  "scene.show.hide.shadow": "Afficher/masquer l'ombre",
+  "scene.opacity": "Opacité",
+  "scene.shadow.moment": "Moment de l'ombre",
+  "scene.point.size": "Taille des points",
+  "scene.point.style.rgb": "RVB",
+  "scene.point.style.classification": "Classification",
+  "scene.point.style.height": "Hauteur"
 }

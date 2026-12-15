@@ -18,9 +18,9 @@ import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEdit
  * Reactive controls for the options of a UI control, one per option, with validators taken from
  * the schema. The validators decide validity; OptionErrorStateMatcher decides when it shows.
  *
- * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, or a
- * chosen object branch with no field set),
- * `schema` (any other way the value fails the option's schema).
+ * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, a
+ * chosen object branch with no field set, or a required field of a row, an item or a group that
+ * has another field set), `schema` (any other way the value fails the option's schema).
  */
 export function buildOptionsForm(editor: UiOptionsEditor): FormGroup {
   const group = new FormGroup<Record<string, AbstractControl>>({});
@@ -99,6 +99,8 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
     case 'rows':
       // No rows store no row, so it starts with none.
       return new FormArray(((value as RowState[] | undefined) ?? []).map((row) => rowControl(field, row)));
+    case 'list':
+      return new FormArray(((value as ItemState[] | undefined) ?? []).map((item) => listItemControl(field, item)));
     case 'group': {
       const current = (value as Record<string, unknown> | undefined) ?? {};
       const controls: Record<string, AbstractControl> = {};
@@ -107,21 +109,49 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
           ? new FormControl(startValue(sub.option, current[sub.name]), { nonNullable: true })
           : new FormControl((current[sub.name] as string) ?? '', { nonNullable: true, validators: patternValidators(sub.option) });
       }
-      return new FormGroup(controls);
+      const group = new FormGroup(controls);
+      // A field the schema requires is required only once the group has a value: an empty group stores no row.
+      const unset = (v: unknown): boolean => v === undefined || v === null || v === '';
+      const whenSet: ValidatorFn = (control) => unset(control.value) && !Object.values(group.getRawValue()).every(unset) ? { required: true } : null;
+      const required = ((field.option['required'] as string[] | undefined) ?? []).map((name) => controls[name]);
+      const revalidate = () => required.forEach((control) => {
+        control.updateValueAndValidity({ emitEvent: false });
+        if (control.invalid) control.markAsTouched();
+      });
+      required.forEach((control) => control.addValidators(whenSet));
+      group.valueChanges.subscribe(revalidate);
+      revalidate();
+      return group;
     }
   }
 }
 
-/** Controls for one item: text or a record id, by property name; a required property is required. */
+/**
+ * Controls for one item: text, an enum value or a record id, by property name; a required property
+ * is required.
+ */
 function itemControl(columns: ItemField[], state: ItemState): FormGroup {
   const controls: Record<string, AbstractControl> = {};
+  const required = (field: ItemField): ValidatorFn[] => (field.required ? [Validators.required] : []);
   for (const field of columns) {
     const value = state[field.name];
     switch (field.kind) {
       case 'text':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: [...(field.required ? [Validators.required] : []), ...patternValidators(field.option)]
+          validators: [...required(field), ...patternValidators(field.option)]
+        });
+        break;
+      case 'number':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: [...required(field), ...numberValidators((v) => checkOption(field.option, v))]
+        });
+        break;
+      case 'enum':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: required(field)
         });
         break;
       case 'ref':
@@ -132,6 +162,14 @@ function itemControl(columns: ItemField[], state: ItemState): FormGroup {
     }
   }
   return new FormGroup(controls);
+}
+
+/** Controls for one item of a `list` field; a new item starts each enum of one value on that value. */
+export function listItemControl(field: Extract<OptionField, { kind: 'list' }>, state: ItemState = {}): FormGroup {
+  const single = field.columns
+    .filter((column) => column.kind === 'enum' && column.values.length === 1 && state[column.name] === undefined)
+    .map((column) => [column.name, String((column as Extract<ItemField, { kind: 'enum' }>).values[0])]);
+  return itemControl(field.columns, { ...Object.fromEntries(single), ...state });
 }
 
 /** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */

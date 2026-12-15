@@ -21,9 +21,12 @@ All notable changes to this project will be documented in this file. The format 
 
 - **MIA**: The More Info Advanced render request sends `clickCoordinates`, the map coordinates of the identify click ([#359](https://github.com/sitmun/sitmun/issues/359)).
 - **3D**: The 3D view draws the layer the 3D View task names as **3D basemap layer** in place of a background that has no EPSG:4326. The layer goes to SITNA as each WMS or WMTS background's `fallbackLayer`.
+- **3D**: The 3D view takes its terrain and fallback terrains from the 3D View task, else from `controlDefaults` `sitna.threed` of `app-config.json`. A task that stores `scenes` adds **3D Scenes**, which lists those 3D Tiles sets, to the end of the Layers panel in the 3D view.
+- **3D**: The 3D view shows the terrain's attribution in the map's attribution line under **Others…**. IGN's terrain shows "CC BY 4.0 scne.es".
 
 ### Changed
 
+- **3D**: A 3D view whose task stores no terrain uses IGN's national terrain (`qm-mdt.idee.es`) and no fallback terrain. It used Navarra's 5 m terrain, which SITNA 4.10 picks unasked, so inside Navarra the relief now comes from IGN's model.
 - **Search**: A Search task that stores no search types searches coordinates and Spain through IGN's CartoCiudad geocoder, no longer Navarra's IDENA. The `controlDefaults` for `sitna.search` set `coordinates`, the SITMUN option `ignGeocoder`, and IDENA's `municipality`, `town`, `street`, `postalAddress` and `cadastralParcel` off. A task that stores `ignGeocoder` `false` leaves CartoCiudad out.
 - **3D**: The 3D view opens in `tc-slot-threed` whatever the 3D View task stores; a stored element id the page lacked broke 3D. `controlDefaults` `sitna.threed` has no `controls`: SITNA ignored the list.
 - **Map**: A WMTS background or catalog layer is sent to SITNA with `encoding: KVP`. SITNA's 3D view draws no WMTS layer without one.
@@ -46,6 +49,9 @@ All notable changes to this project will be documented in this file. The format 
 ### Fixed
 
 - **Feature Info**: A profile with both Feature Information and Multi Feature Information loads the map without a `TypeError` in the console.
+- **3D**: The 3D view finishes loading when a fallback terrain lacks a tile that the server before it has with heights of 0, such as sea; its **2D** button stayed disabled. The SITNA map engine is patched.
+- **3D**: In **3D Scenes**, a point cloud's point size box and colour list are labelled in the viewer's language; the list showed Spanish names, one with a broken character. The SITNA map engine is patched.
+- **3D**: **3D Scenes** is labelled in Catalan, Aranese, Portuguese and French; in Catalan its heading read `scene.title`.
 - **Download**: The download dialog of WFS Edit, and of WFS Query results with `displayElevation`, opens. With elevation on and no resolution, as in WFS Edit's default, it opened nothing. **Include elevations** adds a height to each position.
 - **WFS Edit**: A read-only field's value lines up with the inputs of the form, instead of being centered in its cell.
 - **WFS Edit**: Clearing a number field sets it to no value. **Sync changes** sent `NaN` as the field's value instead.

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Basic tasks**: Elevation on Measure, Draw Measure Modify and WFS Edit tasks is a choice of **Off**, **SITNA settings** or **Custom**, which shows a checked **Resolution** and **Number of points**.
 - **Basic tasks**: Feature Info and Multi Feature Info tasks show **Active at start**, **Keep highlights**, **Share results** and **Elevation**. Multi Feature Info also shows **Selection modes**, a **Not set**, **Yes** or **No** select for each of **By point**, **By line** and **By area**.
 - **Basic tasks**: A 3D View task has **3D basemap layer**, a search among the WMS and WMTS layers. It warns when the layer's service declares projections without EPSG:4326 or declares none.
+- **Basic tasks**: A 3D View task has **Terrain**, **Fallback terrains** and **Scenes**. **Terrain** has an address and an attribution, and shows the viewer's terrain when the task names none; with no fallback listed, the 3D view asks no other server. A fallback is a quantized mesh; fallbacks and scenes are lists reordered by dragging.
 - **Basic tasks**: The 3D basemap layer and each suggested WMS service are saved with their name. One that no longer exists shows that name and a warning, and the task still saves.
 - **Basic tasks**: WFS Query tasks show **Elevation in downloads**: **Viewer default**, which offers none, **Off**, **SITNA settings** or **Custom**.
 - **UI controls**: A control that declares its options shows them in a read-only **Options schema** tab.
