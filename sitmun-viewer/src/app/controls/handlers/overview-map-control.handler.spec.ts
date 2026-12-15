@@ -174,6 +174,24 @@ describe('OverviewMapControlHandler', () => {
         });
       });
 
+      it('draws a named WMTS layer with its matrix set, format and one layer name', () => {
+        const wmts = { id: 'service/wmts', url: 'https://wmts.example.org/wmts', type: 'WMTS', parameters: { matrixSet: 'UTM25830', format: 'image/png' } };
+        const ortho = { id: 'layer/ortho', title: 'Ortho', service: 'service/wmts', layers: ['ortho'], style: 'default' };
+        const task = { 'ui-control': 'sitna.overviewMap', parameters: { layer: 'layer/ortho' } } as any;
+        const cfg = { ...context(), layers: [...context().layers, ortho], services: [wmsService, wmts] } as any;
+
+        expect(handler.buildConfiguration(task, cfg)?.['layer']).toEqual({
+          id: 'Ortho',
+          title: 'Ortho',
+          url: 'https://wmts.example.org/wmts',
+          type: 'WMTS',
+          layerNames: 'ortho',
+          matrixSet: 'UTM25830',
+          format: 'image/png',
+          style: 'default'
+        });
+      });
+
       it('a stored div replaces the default div', () => {
         const task = {
           'ui-control': 'sitna.overviewMap',

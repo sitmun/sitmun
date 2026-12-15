@@ -82,6 +82,28 @@ describe('StreetViewControlHandler', () => {
   });
 
   describe('buildConfiguration()', () => {
+    it('passes the Google Maps key and the map size beside Street View over the default div', () => {
+      mockAppConfigService.getControlDefault.mockReturnValue({ div: 'tc-slot-streetview' });
+      const task = {
+        'ui-control': 'sitna.streetView',
+        parameters: { googleMapsKey: 'AIzaSyD-test', ovmapW: '40vw', ovmapH: '320px' }
+      } as any;
+
+      expect(handler.buildConfiguration(task, {} as AppCfg)).toEqual({
+        div: 'tc-slot-streetview',
+        googleMapsKey: 'AIzaSyD-test',
+        ovmapW: '40vw',
+        ovmapH: '320px'
+      });
+    });
+
+    it('sends no key when the task stores none', () => {
+      mockAppConfigService.getControlDefault.mockReturnValue({ div: 'tc-slot-streetview' });
+      const task = { 'ui-control': 'sitna.streetView', parameters: {} } as any;
+
+      expect(handler.buildConfiguration(task, {} as AppCfg)).toEqual({ div: 'tc-slot-streetview' });
+    });
+
     it('should return configuration with default div when available', () => {
       mockAppConfigService.getControlDefault.mockReturnValue({
         div: 'streetview'
