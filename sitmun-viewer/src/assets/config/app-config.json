@@ -144,7 +144,14 @@
       "div": "tc-slot-ovmap"
     },
     "sitna.search": {
-      "div": "tc-slot-search"
+      "div": "tc-slot-search",
+      "coordinates": true,
+      "ignGeocoder": true,
+      "municipality": false,
+      "town": false,
+      "street": false,
+      "postalAddress": false,
+      "cadastralParcel": false
     },
     "sitna.share": {
       "div": "tc-slot-share"

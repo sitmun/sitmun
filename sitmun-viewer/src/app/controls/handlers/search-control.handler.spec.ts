@@ -3,6 +3,8 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
+import { TranslateService } from '@ngx-translate/core';
+
 
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
@@ -39,7 +41,8 @@ describe('SearchControlHandler', () => {
         provideHttpClientTesting(),
         SearchControlHandler,
         { provide: SitnaApiService, useValue: mockSitnaApi },
-        { provide: AppConfigService, useValue: mockAppConfig }
+        { provide: AppConfigService, useValue: mockAppConfig },
+        { provide: TranslateService, useValue: { instant: (key: string) => key } }
       ]
     });
 
@@ -125,6 +128,72 @@ describe('SearchControlHandler', () => {
       const config = handler.buildConfiguration(task, context);
 
       expect(config?.div).toBe('custom-search');
+    });
+  });
+
+  describe('buildConfiguration() over the shipped default', () => {
+    const shippedDefault = {
+      div: 'tc-slot-search',
+      coordinates: true,
+      ignGeocoder: true,
+      municipality: false,
+      town: false,
+      street: false,
+      postalAddress: false,
+      cadastralParcel: false
+    };
+    const build = (parameters: Record<string, unknown>) =>
+      handler.buildConfiguration({ 'ui-control': 'sitna.search', parameters } as any, {} as any)!;
+
+    beforeEach(() => mockAppConfig.getControlDefault.mockReturnValue(shippedDefault));
+
+    it('a task with no options gets coordinates, the IDENA types off and the IGN type, without ignGeocoder', () => {
+      const { customSearchTypes, ...options } = build({});
+
+      expect(options).toEqual({
+        div: 'tc-slot-search',
+        coordinates: true,
+        municipality: false,
+        town: false,
+        street: false,
+        postalAddress: false,
+        cadastralParcel: false
+      });
+      expect(customSearchTypes).toHaveLength(1);
+      expect(customSearchTypes[0].suggestionListHeader()).toEqual({ labelKey: 'map.search.ign.header', colorSource: '#c60b1e' });
+      expect(typeof customSearchTypes[0].searchFunction).toBe('function');
+      expect(typeof customSearchTypes[0].queryFactory).toBe('function');
+    });
+
+    it('keeps the default coordinates and IGN type when the task stores only custom types, and puts the IGN type last', () => {
+      const config = build({ customSearchTypes: [{ featureType: ['parcel'], parserPattern: '^P[0-9]+$' }] });
+
+      expect(config['coordinates']).toBe(true);
+      expect(config['customSearchTypes']).toHaveLength(2);
+      const [custom, ign] = config['customSearchTypes'];
+      expect(custom).not.toHaveProperty('parserPattern');
+      expect(custom.parser(' p12 ')).toEqual(['P12']);
+      expect(custom.parser('gava')).toBeNull();
+      expect(typeof ign.searchFunction).toBe('function');
+    });
+
+    it('leaves the IGN type out when the task sets ignGeocoder false', () => {
+      const config = build({ ignGeocoder: false });
+
+      expect(config).not.toHaveProperty('customSearchTypes');
+      expect(config).not.toHaveProperty('ignGeocoder');
+      expect(config['coordinates']).toBe(true);
+    });
+
+    it('lets a task option replace a default key whole', () => {
+      const municipality = { url: 'https://example.org/wfs', featureType: ['municipis'] };
+      expect(build({ municipality })['municipality']).toBe(municipality);
+    });
+
+    it('does not change the shipped default object', () => {
+      build({ customSearchTypes: [{ parserPattern: '^A$' }] });
+      expect(shippedDefault).toHaveProperty('ignGeocoder', true);
+      expect(shippedDefault).not.toHaveProperty('customSearchTypes');
     });
   });
 

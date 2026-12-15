@@ -212,6 +212,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      name: 'viewer-search',
+      testMatch: /search-ign\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'viewer-styles',
       testMatch: /layer-styles\.spec\.ts/,
       dependencies: ['viewer-setup'],
