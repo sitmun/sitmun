@@ -7,7 +7,14 @@ import type {
   AppLayer,
   AppService
 } from '@api/model/app-cfg';
-import type { SitnaBaseLayer, SitnaViews } from '@api/model/sitna-cfg';
+import type {
+  SitnaBaseLayer,
+  SitnaScene,
+  SitnaTerrain,
+  SitnaTerrainFallback,
+  SitnaThreeDView,
+  SitnaViews
+} from '@api/model/sitna-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
 import { constants } from '@environments/constants';
@@ -280,13 +287,38 @@ export class MapConfigurationService {
    * when the application has a 3D task. The element is the viewer's own and not a task option: an
    * id the page lacks breaks 3D. SITNA brings into 3D every control that has a 3D module, so no
    * control list is sent.
+   *
+   * `terrain` and `terrainFallback` are the first a 3D task stores, else those of
+   * `controlDefaults`; a stored one replaces the default whole. The Scenes control, which exists
+   * only in 3D, is added when a 3D task stores `scenes`.
    */
   toViews(apiConfig: AppCfg): SitnaViews {
-    if (!apiConfig.tasks.some((task) => task['ui-control'] === 'sitna.threed')) {
+    const stored = apiConfig.tasks
+      .filter((task) => task['ui-control'] === 'sitna.threed')
+      .map((task) => (task.parameters ?? {}) as Record<string, unknown>);
+    const defaults = this.appConfigService.getControlDefault('sitna.threed');
+    const div = defaults?.['div'];
+    if (!stored.length || typeof div !== 'string') {
       return {};
     }
-    const div = this.appConfigService.getControlDefault('sitna.threed')?.['div'];
-    return typeof div === 'string' ? { threeD: { div } } : {};
+    const option = <T>(name: string): T | undefined =>
+      (stored.map((parameters) => parameters[name]).find((value) => value != null) ??
+        defaults?.[name]) as T | undefined;
+    const threeD: SitnaThreeDView = { div };
+    const terrain = option<SitnaTerrain>('terrain');
+    if (terrain) {
+      threeD.terrain = terrain;
+    }
+    // An empty list is sent: without one SITNA adds IGN's terrain as a fallback.
+    const terrainFallback = option<SitnaTerrainFallback[]>('terrainFallback');
+    if (terrainFallback) {
+      threeD.terrainFallback = terrainFallback;
+    }
+    const scenes = option<SitnaScene[]>('scenes');
+    if (scenes?.length) {
+      threeD.controls3D = { scenes: { list: scenes } };
+    }
+    return { threeD };
   }
 
   /**

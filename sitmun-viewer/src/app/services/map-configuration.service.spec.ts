@@ -271,6 +271,107 @@ describe('MapConfigurationService', () => {
 
       expect(service.toViews(cfgWith3D).threeD?.div).toBe('tc-slot-threed');
     });
+
+    describe('terrains and scenes', () => {
+      const terrain = { url: '//default.example.org/terrain/' };
+      const terrainFallback = [
+        { url: 'https://default.example.org/qm/', noDataValue: 0, type: 'QM' }
+      ];
+      const viewsOf = (...parameters: unknown[]) =>
+        service.toViews({
+          ...mockAppCfg,
+          tasks: parameters.map(
+            (value, index) =>
+              ({
+                id: `task-${index}`,
+                'ui-control': 'sitna.threed',
+                parameters: value
+              }) as any
+          )
+        }).threeD;
+
+      beforeEach(() => {
+        appConfigService.getControlDefault.mockReturnValue({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback
+        });
+      });
+
+      it('sends the declared default terrains when the task stores none', () => {
+        expect(viewsOf(null)).toEqual({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback
+        });
+      });
+
+      it('sends the terrain the task stores in place of the default, whole', () => {
+        const stored = { url: 'https://example.org/terrain/' };
+
+        expect(viewsOf({ terrain: stored })).toEqual({
+          div: 'tc-slot-threed',
+          terrain: stored,
+          terrainFallback
+        });
+      });
+
+      it('sends the fallback terrains the task stores in place of the default', () => {
+        const stored = [
+          {
+            type: 'QM',
+            url: 'https://example.org/qm/',
+            noDataValue: -9999
+          }
+        ];
+
+        expect(viewsOf({ terrainFallback: stored })).toEqual({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback: stored
+        });
+      });
+
+      it('sends an empty fallback list, which SITNA reads as no fallback', () => {
+        appConfigService.getControlDefault.mockReturnValue({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback: []
+        });
+
+        expect(viewsOf(null)).toEqual({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback: []
+        });
+      });
+
+      it('adds the Scenes control to the 3D view only when the task stores scenes', () => {
+        const scenes = [
+          { title: 'Buildings', url: 'https://example.org/b/tileset.json' }
+        ];
+
+        expect(viewsOf({ scenes })?.controls3D).toEqual({
+          scenes: { list: scenes }
+        });
+        expect(viewsOf(null)?.controls3D).toBeUndefined();
+        expect(viewsOf({ scenes: [] })?.controls3D).toBeUndefined();
+      });
+
+      it('takes each option from the first 3D task that stores it', () => {
+        const stored = { url: 'https://example.org/terrain/' };
+        const scenes = [
+          { title: 'Buildings', url: 'https://example.org/b/tileset.json' }
+        ];
+
+        expect(viewsOf({ scenes }, { terrain: stored })).toEqual({
+          div: 'tc-slot-threed',
+          terrain: stored,
+          terrainFallback,
+          controls3D: { scenes: { list: scenes } }
+        });
+      });
+    });
   });
 
   describe('toBaseLayers', () => {

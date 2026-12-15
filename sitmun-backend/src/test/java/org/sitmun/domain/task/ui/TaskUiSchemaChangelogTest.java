@@ -29,11 +29,17 @@ class TaskUiSchemaChangelogTest {
           "SET tui_schema = (?:TO_CLOB\\()?'([^']*)'\\)?\\s*WHERE tui_name = '([^']+)'"
               + " AND tui_schema IS NULL");
 
-  /** A changeset that replaces one shipped text of a schema, and only that text, by the next. */
+  /**
+   * A changeset that replaces one shipped text of a schema, and only that text, by the next. Oracle
+   * takes the next text as one literal or as several joined ones, each within its literal limit.
+   */
   private static final Pattern UPGRADE =
       Pattern.compile(
-          "SET tui_schema = (?:TO_CLOB\\()?'([^']*)'\\)?\\s*WHERE tui_name = '([^']+)' AND"
+          "SET tui_schema = ('[^']*'|TO_CLOB\\('[^']*'\\)(?: \\|\\| TO_CLOB\\('[^']*'\\))*)"
+              + "\\s*WHERE tui_name = '([^']+)' AND"
               + " (?:tui_schema = |DBMS_LOB\\.COMPARE\\(tui_schema, TO_CLOB\\()'([^']*)'\\)*(?: = 0)?;");
+
+  private static final Pattern LITERAL = Pattern.compile("'([^']*)'");
 
   private static final String MAIN = "/db/changelog/releases/1.3.1.yaml";
   private static final String H2 = "/db/changelog-test/releases/1.3.1.yaml";
@@ -92,37 +98,36 @@ class TaskUiSchemaChangelogTest {
   }
 
   /**
-   * Controls whose first changesets are merged and write an earlier text: a later changeset per
-   * dialect writes the shipped file. Each row: changelog, dialect, control, first and later id.
+   * Controls whose schema has shipped more than one text: the changesets that wrote each, in order.
+   * The first writes where no schema is stored; each later one writes where the text before it is
+   * still stored. Each row: changelog, dialect, control, ids.
    */
   static Stream<Arguments> upgrades() {
-    return Stream.of(
-            Arguments.of("sitna.dataLoader", "data-loader", "dataloader-v2"),
-            Arguments.of("sitna.threed", "threed-wfsquery", "threed-v2"))
+    Map<String, List<String>> shipped =
+        Map.of(
+            "sitna.dataLoader", List.of("data-loader", "dataloader-v2"),
+            "sitna.threed", List.of("threed-wfsquery", "threed-v2", "threed-v3"));
+    return shipped.entrySet().stream()
         .flatMap(
-            upgrade ->
-                Stream.of(
-                        Arguments.of(MAIN, "postgresql"),
-                        Arguments.of(MAIN, "oracle"),
-                        Arguments.of(H2, "h2"))
+            control ->
+                Stream.of(List.of(MAIN, "postgresql"), List.of(MAIN, "oracle"), List.of(H2, "h2"))
                     .map(
                         dialect ->
                             Arguments.of(
-                                dialect.get()[0],
-                                dialect.get()[1],
-                                upgrade.get()[0],
-                                "1.3.1-task-ui-schema-" + upgrade.get()[1] + "-" + dialect.get()[1],
-                                "1.3.1-task-ui-schema-"
-                                    + upgrade.get()[2]
-                                    + "-"
-                                    + dialect.get()[1])));
+                                dialect.get(0),
+                                dialect.get(1),
+                                control.getKey(),
+                                control.getValue().stream()
+                                    .map(
+                                        topic ->
+                                            "1.3.1-task-ui-schema-" + topic + "-" + dialect.get(1))
+                                    .toList())));
   }
 
-  @ParameterizedTest(name = "{4}")
+  @ParameterizedTest(name = "{2} {1}")
   @MethodSource("upgrades")
-  @DisplayName("replaces the first shipped schema, and only that text, by the canonical one")
-  void upgradesFirstShippedSchema(
-      String changelog, String dialect, String control, String firstId, String laterId)
+  @DisplayName("each changeset replaces the text before it, and only that; the last is canonical")
+  void upgradesShippedSchemas(String changelog, String dialect, String control, List<String> ids)
       throws IOException {
     String text = resource(changelog);
     Matcher first =
@@ -130,17 +135,30 @@ class TaskUiSchemaChangelogTest {
                 "SET tui_schema = (?:TO_CLOB\\()?'([^']*)'\\)?\\s*WHERE tui_name = '"
                     + Pattern.quote(control)
                     + "'")
-            .matcher(changeSet(text, firstId));
+            .matcher(changeSet(text, ids.get(0)));
     assertThat(first.find()).as("first statement").isTrue();
-    Matcher upgrade = UPGRADE.matcher(changeSet(text, laterId));
+    String stored = first.group(1);
 
-    assertThat(upgrade.find()).as("upgrade statement").isTrue();
-    assertThat(upgrade.group(2)).isEqualTo(control);
-    assertThat(MAPPER.readValue(upgrade.group(1), MAP))
+    for (String id : ids.subList(1, ids.size())) {
+      Matcher upgrade = UPGRADE.matcher(changeSet(text, id));
+      assertThat(upgrade.find()).as("upgrade statement of %s", id).isTrue();
+      assertThat(upgrade.group(2)).isEqualTo(control);
+      assertThat(upgrade.group(3)).as("the text %s replaces", id).isEqualTo(stored);
+      List<String> literals =
+          LITERAL.matcher(upgrade.group(1)).results().map(m -> m.group(1)).toList();
+      if (dialect.equals("oracle")) {
+        assertThat(literals)
+            .as("literals of %s", id)
+            .allSatisfy(
+                literal ->
+                    assertThat(literal.getBytes(StandardCharsets.UTF_8).length).isLessThan(3500));
+        assertThat(stored.getBytes(StandardCharsets.UTF_8).length).isLessThan(3500);
+      }
+      stored = String.join("", literals);
+      assertThat(upgrade.find()).as("a second statement in %s", id).isFalse();
+    }
+    assertThat(MAPPER.readValue(stored, MAP))
         .isEqualTo(MAPPER.readValue(resource("/task-ui/" + control + ".schema.json"), MAP));
-    assertThat(upgrade.group(3)).as("the text it replaces").isEqualTo(first.group(1));
-    assertThat(upgrade.group(1).getBytes(StandardCharsets.UTF_8).length).isLessThan(3500);
-    assertThat(upgrade.find()).as("a second statement").isFalse();
   }
 
   @ParameterizedTest(name = "{1}")

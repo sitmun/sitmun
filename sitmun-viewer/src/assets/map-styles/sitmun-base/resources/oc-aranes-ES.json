@@ -733,5 +733,15 @@
   "locator.selectLocator": "Selecciona un localizador...",
   "locator.searchPlaceholder": "Introdutz lo tèxte de recèrca...",
   "locator.noResults": "Cap resultat trobat.",
-  "locator.loading": "Cercant..."
+  "locator.loading": "Cercant...",
+  "scene.title": "Escenes 3D",
+  "scene.show.hide": "Mostrar/amagar",
+  "scene.zoomTo": "Zoom ara escena",
+  "scene.show.hide.shadow": "Mostrar/amagar era ombra",
+  "scene.opacity": "Opacitat",
+  "scene.shadow.moment": "Moment dera ombra",
+  "scene.point.size": "Talha deth punt",
+  "scene.point.style.rgb": "RGB",
+  "scene.point.style.classification": "Classificacion",
+  "scene.point.style.height": "Nautada"
 }

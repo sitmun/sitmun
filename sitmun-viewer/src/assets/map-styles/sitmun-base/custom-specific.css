@@ -456,6 +456,11 @@
   margin-right: 5%;
 }
 
+/* 3D Scenes: the slim slider's thumb is taller than its track, and would sit on the scene title. */
+.tc-ctl-scenes .tc-ctl-scenes-list-item input[type='range'] {
+  margin: 10px 0;
+}
+
 /*
  * #135: map chrome stacking (partner profile 12/4 control set).
  * GOOD left: tools → legend → fscreen → Street View → home → + → slider → − → 3D.
