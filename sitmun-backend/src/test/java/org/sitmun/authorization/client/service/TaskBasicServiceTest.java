@@ -185,10 +185,7 @@ class TaskBasicServiceTest {
         task(
             schema("sitna.threed"),
             List.of(
-                row(
-                    "terrain",
-                    "object",
-                    "{\"url\":\"//example.org/terrain/\",\"credit\":\"Example\"}"),
+                row("terrain", "object", "{\"url\":\"//example.org/terrain/\"}"),
                 row(
                     "terrainFallback",
                     "array",
@@ -204,7 +201,7 @@ class TaskBasicServiceTest {
         .isEqualTo(
             Map.of(
                 "terrain",
-                Map.of("url", "//example.org/terrain/", "credit", "Example"),
+                Map.of("url", "//example.org/terrain/"),
                 "terrainFallback",
                 List.of(Map.of("type", "QM", "url", "https://example.org/qm/", "noDataValue", 0)),
                 "scenes",

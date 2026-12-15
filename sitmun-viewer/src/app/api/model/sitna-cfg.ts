@@ -432,28 +432,17 @@ export interface SitnaThreeDView {
   controls3D?: { scenes?: SitnaScenesOptions };
 }
 
-/** A quantized mesh server: `url` is the folder of its `layer.json`; `credit` is its Cesium credit. */
+/** A quantized mesh server: `url` is the folder of its `layer.json`. */
 export interface SitnaTerrain {
   url: string;
-  credit?: string;
 }
 
-/** A quantized mesh server, or a coverage of a WCS; SITNA 4.10 has no other fallback terrain. */
-export type SitnaTerrainFallback =
-  | { type: 'QM'; url: string; noDataValue: number }
-  | {
-      type: 'WCS';
-      url: string;
-      layerName: string;
-      /** A name SITNA maps to a MIME type, such as `geotiff`. */
-      format: string;
-      noDataValue: number;
-      minLevel?: number;
-      maxLevel?: number;
-      lowest?: number;
-      highest?: number;
-      offset?: number;
-    };
+/** A quantized mesh server, the only fallback terrain SITNA 4.10 draws. */
+export interface SitnaTerrainFallback {
+  type: 'QM';
+  url: string;
+  noDataValue: number;
+}
 
 /** SITNA's Scenes control: 3D Tiles tilesets the user turns on in the 3D view. */
 export interface SitnaScenesOptions extends SitnaControlOptions {

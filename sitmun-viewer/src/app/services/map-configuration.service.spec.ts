@@ -307,7 +307,7 @@ describe('MapConfigurationService', () => {
       });
 
       it('sends the terrain the task stores in place of the default, whole', () => {
-        const stored = { url: 'https://example.org/terrain/', credit: 'Example' };
+        const stored = { url: 'https://example.org/terrain/' };
 
         expect(viewsOf({ terrain: stored })).toEqual({
           div: 'tc-slot-threed',
@@ -319,10 +319,8 @@ describe('MapConfigurationService', () => {
       it('sends the fallback terrains the task stores in place of the default', () => {
         const stored = [
           {
-            type: 'WCS',
-            url: 'https://example.org/wcs',
-            layerName: 'mdt',
-            format: 'geotiff',
+            type: 'QM',
+            url: 'https://example.org/qm/',
             noDataValue: -9999
           }
         ];

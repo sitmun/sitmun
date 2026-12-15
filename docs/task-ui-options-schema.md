@@ -147,33 +147,31 @@ The viewer sends SITNA no 3D control list: SITNA brings into 3D every control th
 
 | Option | Row type | Accepted values | Default |
 |---|---|---|---|
-| `terrain` | `object` | `{"url", "credit"?}`; `url` is the folder of a quantized mesh's `layer.json` | `{"url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/"}` |
-| `terrainFallback` | `array` | one or more of `{"type": "QM", "url", "noDataValue"}` and `{"type": "WCS", "url", "layerName", "format", "noDataValue", "minLevel"?, "maxLevel"?, "lowest"?, "highest"?, "offset"?}` | `[{"url": "https://qm-mdt.idee.es/1.0.0/terrain/", "noDataValue": 0, "type": "QM"}]` |
+| `terrain` | `object` | `{"url"}`; `url` is the folder of a quantized mesh's `layer.json` | `{"url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/"}` |
+| `terrainFallback` | `array` | one or more `{"type": "QM", "url", "noDataValue"}` | `[{"url": "https://qm-mdt.idee.es/1.0.0/terrain/", "noDataValue": 0, "type": "QM"}]` |
 | `scenes` | `array` | one or more of `{"title", "url", "height"?}`; `url` is a 3D Tiles `tileset.json` or its folder | none: the 3D view has no Scenes control |
 
 Every `url` starts with `https://` or with `//`, which follows the viewer's protocol (`$defs/url`).
 
 - **Defaults**: the two defaults are the values SITNA 4.10 uses when it gets none. They are written in `controlDefaults` `sitna.threed` of `app-config.json`, so the viewer always sends them or the task's own, and `TaskUiSchemaViewerDefaultsTest` keeps schema and viewer equal.
-- **What SITNA reads**: the view always has fallbacks, its own when it gets none (`ThreeD.js:1920-1942`), so it always builds a `MergeTerrainProvider` from `terrain` and the fallbacks (`ThreeD.js:3162-3163`). That provider asks each in order for a tile and takes the first that has data. The schema declares a field only where 4.10 reads it; the lines are those of `api-sitna` 4.10.0 under `TC/`.
+- **What SITNA reads**: the view always has fallbacks, its own when it gets none (`ThreeD.js:1920-1942`), so it always builds a `MergeTerrainProvider` from `terrain` and the fallbacks (`ThreeD.js:3162-3163`). That provider asks each in order for a tile and takes the first whose heights are not 0, or the last one's (`MergeTerrainProvider.js:85-122`). The schema declares a field only where 4.10 reads it and uses it; the lines are those of `api-sitna` 4.10.0 under `TC/`.
 
   | Entry | Field | Read at |
   |---|---|---|
   | `terrain` | `url` | `cesium/MergeTerrainProvider.js:46`, passed to `CesiumTerrainProvider.fromUrl` |
-  | `terrain` | `credit` | `cesium/MergeTerrainProvider.js:47` |
-  | fallback, both types | `type` | `view/ThreeD.js:1922` and `:1931`; `cesium/MergeTerrainProvider.js:42` picks the WCS provider, any other value the quantized mesh |
-  | fallback, both types | `noDataValue` | `view/ThreeD.js:1922`: an entry without it is replaced by SITNA's default fallback |
-  | fallback `QM` | `url` | `view/ThreeD.js:1927`, then `cesium/MergeTerrainProvider.js:46` |
-  | fallback `WCS` | `url` | `view/ThreeD.js:1927`, then `cesium/OGCTerrainProvider.js:15` and `:215-229` (DescribeCoverage) |
-  | fallback `WCS` | `layerName` | `view/ThreeD.js:1922` and `:1928`, then `cesium/OGCTerrainProvider.js:224-229` and `:337` |
-  | fallback `WCS` | `format` | `view/ThreeD.js:1929`, then `cesium/OGCTerrainProvider.js:113` |
-  | fallback `WCS` | `minLevel`, `maxLevel` | `view/ThreeD.js:1932-1933`, then `cesium/OGCTerrainProvider.js:262-263` |
-  | fallback `WCS` | `lowest`, `highest` | `view/ThreeD.js:1934-1935`, then `cesium/OGCTerrainProvider.js:32-33` and `:461` |
-  | fallback `WCS` | `offset` | `view/ThreeD.js:1936`, then `cesium/OGCTerrainProvider.js:34` and `:461`, and `cesium/MergeTerrainProvider.js:100-102` |
+  | fallback | `type` | `view/ThreeD.js:1922` and `:1931`; `cesium/MergeTerrainProvider.js:42` |
+  | fallback | `noDataValue` | `view/ThreeD.js:1922`: an entry without it is replaced by SITNA's default fallback |
+  | fallback | `url` | `view/ThreeD.js:1927`, then `cesium/MergeTerrainProvider.js:46` |
 
-  Not declared, because 4.10 does not read them on this path: `terrain.noDataValue` and `terrain.attributions` (read only without fallbacks, `ThreeD.js:3166-3190`, which the view never reaches), and a fallback's `credit` (not copied at `ThreeD.js:1926-1938`). `terrain` has no `type`: without one, SITNA takes an address that contains `WMTS` or `WCS` for that kind of server (`MergeTerrainProvider.js:36`, `:42`), so a quantized mesh address must contain neither.
-- **Fallback types**: `QM` is a quantized mesh server (`layer.json`). `WCS` is a coverage of a WCS, which needs `layerName` and a `format` among SITNA's names (`png`, `jpg`, `jpeg`, `gif`, `tiff`, `geotiff`, `geotiffint16`, `geotiff_rgb`, `x-bil`; `TC/cesium/OGCTerrainProvider.js`). `WMTS` is not declared: SITNA 4.10 names a `WMTSTerrainProvider` that it does not ship. `coverageName`, an alias of `layerName` (`ThreeD.js:1928`), and `constraints` (`ThreeD.js:1937`, `OGCTerrainProvider.js:563`) are read by SITNA and not declared.
+  Not declared:
+  - `terrain.credit`: SITNA passes it to Cesium (`MergeTerrainProvider.js:47`), but the 3D view removes Cesium's credit container (`ThreeD.js:3316-3319`). In a browser run the credit text was nowhere in the page.
+  - `terrain.noDataValue` and `terrain.attributions`: read only without fallbacks (`ThreeD.js:3166-3190`), which the view never reaches. A fallback's `credit` is not copied (`ThreeD.js:1926-1938`).
+  - `terrain.type`: without one, SITNA takes an address that contains `WMTS` or `WCS` for that kind of server (`MergeTerrainProvider.js:36`, `:42`), so a quantized mesh address must contain neither.
+  - A `WCS` fallback: in browser runs against IGN's WCS (`https://servicios.idee.es/wcs-inspire/mdt`, coverage `Elevacion4258_25`) SITNA drew no relief. A TIFF format fails on every tile with `cesium.createTaskProcessorWorker(...) is not a function` (`OGCTerrainProvider.js:165-171`), so the tile is the ellipsoid, height 0. A PNG, JPEG or GIF is read as one 8-bit band scaled from `lowest` to `highest` (`OGCTerrainProvider.js:454-462`), and IGN stretches each PNG to its own range: Montserrat's summit, 1229 m, read about 3600 m. `x-bil` is fetched as an image. Its fields `layerName`, `coverageName`, `format`, `minLevel`, `maxLevel`, `lowest`, `highest`, `offset` and `constraints` go with it.
+  - A `WMTS` fallback: SITNA 4.10 names a `WMTSTerrainProvider` that it does not ship.
+- **Order of fallbacks**: put last a server that has every tile an earlier one has. When no server after the one that has a tile can give it with heights other than 0, the merged provider gives the ellipsoid instead (`MergeTerrainProvider.js:85-122`). Cesium can then not refine that tile's children, and the 3D view never finishes loading: its **2D** button stays disabled. In browser runs, IGN's terrain followed by a fallback whose `layer.json` answers 404 stalled 5 times in 6; IGN's terrain last stalled in none of 3.
 - **Scenes**: `scenes` becomes `controls3D.scenes.list` (`TC/control/Scenes.js`), a control that exists only in the 3D view. `visible` and `opacity` are not declared: SITNA 4.10 loads no scene from a configured `visible`, and passes no `opacity` when the user shows one (`setSceneVisibility`). `title` is one text; SITNA also takes one per language. SITNA adds the control when the 3D view first opens, collapsed under **3D Scenes** at the end of the viewer's Layers panel.
-- **Admin**: the 3D View tab has **Terrain**, a group of fields, and **Fallback terrains** and **Scenes**, lists of items that are added, removed and dragged into order. A fallback's **Type** decides which fields it shows. Each of the first two shows the default under its description, as "The viewer uses …". An option whose value is an array of closed objects, or of `oneOf` branches that share a single-value `enum` property, is edited as such a list (`task-ui-options-editor.ts`, `listField`).
+- **Admin**: the 3D View tab has **Terrain**, an address, and **Fallback terrains** and **Scenes**, lists of items that are added, removed and dragged into order. A fallback's **Type** has one value, QM, on which a new fallback starts. Each of the first two shows the default under its description, as "The viewer uses …". An option whose value is an array of closed objects is edited as such a list (`task-ui-options-editor.ts`, `listField`).
 - **Save and profile**: the rows are checked against the schema and sent as stored. They hold no SITMUN reference.
 - **Viewer**: `toViews` takes each option from the first 3D task that stores it, else from `controlDefaults`; a stored value replaces the default whole (`map-configuration.service.ts`).
 

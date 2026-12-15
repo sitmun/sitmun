@@ -340,28 +340,26 @@
                     <mat-icon class="ui-option-list-handle" cdkDragHandle [attr.aria-label]="label(field) + '.move' | translate">drag_indicator</mat-icon>
                     <div class="ui-option-list-fields">
                       @for (column of field.columns; track column.name) {
-                        @if (shown(field, column, item)) {
-                          <mat-form-field appearance="outline" subscriptSizing="dynamic" [class]="'ui-option-list-' + column.kind">
-                            <mat-label>{{ label(column) | translate }}</mat-label>
-                            @if (column.kind === 'enum') {
-                              <mat-select [formControlName]="column.name" [errorStateMatcher]="matcher"
-                                [attr.data-testid]="'ui-option-' + column.key + '-' + i">
-                                @for (value of column.values; track value) {
-                                  <mat-option [value]="value">{{ columnValueLabel(column, value) }}</mat-option>
-                                }
-                              </mat-select>
-                            } @else {
-                              <input matInput type="text" [formControlName]="column.name" [errorStateMatcher]="matcher"
-                                [attr.inputmode]="column.kind === 'number' ? 'decimal' : null"
-                                [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
-                            }
-                            @if (item.get(column.name)?.hasError('required')) {
-                              <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ 'common.error.required' | translate }}</mat-error>
-                            } @else if (item.get(column.name)?.invalid) {
-                              <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ errorText(column.option) }}</mat-error>
-                            }
-                          </mat-form-field>
-                        }
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" [class]="'ui-option-list-' + column.kind">
+                          <mat-label>{{ label(column) | translate }}</mat-label>
+                          @if (column.kind === 'enum') {
+                            <mat-select [formControlName]="column.name" [errorStateMatcher]="matcher"
+                              [attr.data-testid]="'ui-option-' + column.key + '-' + i">
+                              @for (value of column.values; track value) {
+                                <mat-option [value]="value">{{ columnValueLabel(column, value) }}</mat-option>
+                              }
+                            </mat-select>
+                          } @else {
+                            <input matInput type="text" [formControlName]="column.name" [errorStateMatcher]="matcher"
+                              [attr.inputmode]="column.kind === 'number' ? 'decimal' : null"
+                              [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
+                          }
+                          @if (item.get(column.name)?.hasError('required')) {
+                            <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                          } @else if (item.get(column.name)?.invalid) {
+                            <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ errorText(column.option) }}</mat-error>
+                          }
+                        </mat-form-field>
                       }
                     </div>
                     <button mat-icon-button type="button" (click)="removeRow(field, i)"

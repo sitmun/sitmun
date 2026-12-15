@@ -26,10 +26,9 @@ export type OptionField =
   | { kind: 'rows'; name: string; option: OptionSchema; key: string; groupBy: GroupByField; rows: string; columns: ItemField[] }
   /**
    * An array of closed objects edited as a list of items, each with the `columns` as its fields;
-   * empty stores no row. `variant`: the items are `oneOf` branches, and this column's value says
-   * which; an item shows and stores only the columns of its branch.
+   * empty stores no row.
    */
-  | { kind: 'list'; name: string; option: OptionSchema; key: string; columns: ItemField[]; variant?: string }
+  | { kind: 'list'; name: string; option: OptionSchema; key: string; columns: ItemField[] }
   /**
    * One record of a SITMUN reference kind, such as a layer, picked from a search by its id.
    * `labelled`: the reference also stores the record's name, shown when the id names no record.
@@ -39,15 +38,13 @@ export type OptionField =
 
 /**
  * A column of a `rows` or `list` field: a property of the items it holds. `required`: the item
- * schema requires it. `variants`, in a list of `oneOf` branches: whether each branch that has the
- * property requires it, by the branch's variant value; a branch without the property has no entry.
+ * schema requires it.
  */
 interface ItemColumn {
   name: string;
   option: OptionSchema;
   key: string;
   required: boolean;
-  variants?: Record<string, boolean>;
 }
 
 /**
@@ -404,51 +401,13 @@ function itemFields(object: OptionSchema | undefined, schema: UiOptionsSchema, k
   return fields;
 }
 
-/**
- * The `list` field of an array of closed objects, or of `oneOf` branches that share a property
- * with one enum value each, the variant; null when an item has a shape the list cannot show.
- */
+/** The `list` field of an array of closed objects; null when an item has a shape the list cannot show. */
 function listField(name: string, option: OptionSchema, schema: UiOptionsSchema, key: string): OptionField | null {
   if (option.type !== 'array') {
     return null;
   }
-  const items = resolveRef(option['items'] as OptionSchema | undefined, schema);
-  if (!items?.oneOf) {
-    const columns = itemFields(items, schema, key);
-    return columns && !columns.some((c) => c.kind === 'ref') ? { kind: 'list', name, option, key, columns } : null;
-  }
-  const branches = items.oneOf.map((branch) => resolveRef(branch, schema));
-  const variant = Object.keys(branches[0]?.properties ?? {})
-    .find((property) => branches.every((branch) => branch?.properties?.[property]?.enum?.length === 1));
-  if (!variant) {
-    return null;
-  }
-  const columns: ItemField[] = [];
-  for (const branch of branches) {
-    const value = String(branch?.properties?.[variant].enum?.[0]);
-    const fields = itemFields(branch, schema, key);
-    if (!fields || fields.some((f) => f.kind === 'ref')) {
-      return null;
-    }
-    for (const field of fields) {
-      let column = columns.find((c) => c.name === field.name);
-      if (!column) {
-        column = { ...field, variants: {} };
-        columns.push(column);
-      } else if (column.kind !== field.kind) {
-        return null;
-      } else if (column.kind === 'enum' && field.kind === 'enum') {
-        column.values = [...new Set([...column.values, ...field.values])];
-      }
-      (column.variants as Record<string, boolean>)[value] = field.required;
-    }
-  }
-  return { kind: 'list', name, option, key, columns, variant };
-}
-
-/** Whether an item of a list shows and stores a column: its variant, if it has one, has the property. */
-export function inVariant(column: ItemField, variantValue: unknown): boolean {
-  return !column.variants || String(variantValue) in column.variants;
+  const columns = itemFields(resolveRef(option['items'] as OptionSchema | undefined, schema), schema, key);
+  return columns && !columns.some((c) => c.kind === 'ref') ? { kind: 'list', name, option, key, columns } : null;
 }
 
 /**
@@ -546,14 +505,11 @@ function listState(fields: ItemField[], value: unknown): ItemState[] | undefined
  * The array the items store: each with its set properties, a record id as its SITMUN reference.
  * Unset properties are left out, so the check reports the ones the schema requires.
  */
-function listValue(fields: ItemField[], items: ItemState[], names: RecordNames, variant?: string): Record<string, unknown>[] {
+function listValue(fields: ItemField[], items: ItemState[], names: RecordNames): Record<string, unknown>[] {
   return items.map((item) => {
     const out: Record<string, unknown> = {};
     for (const field of fields) {
       const sub = item[field.name];
-      if (variant && !inVariant(field, item[variant])) {
-        continue;
-      }
       if ((field.kind === 'text' || field.kind === 'enum') && typeof sub === 'string' && sub !== '') {
         out[field.name] = sub;
       } else if (field.kind === 'number' && typeof sub === 'string' && sub.trim() !== '') {
@@ -662,7 +618,7 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
         : null;
     case 'list':
       return Array.isArray(state) && state.length
-        ? { name, type: 'array', value: JSON.stringify(listValue(field.columns, state as ItemState[], names, field.variant)) }
+        ? { name, type: 'array', value: JSON.stringify(listValue(field.columns, state as ItemState[], names)) }
         : null;
     case 'choice': {
       const current = state as ChoiceState | undefined;

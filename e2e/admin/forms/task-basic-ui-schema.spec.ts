@@ -553,7 +553,7 @@ test.describe('Basic task options declared by the UI control', () => {
   });
 
   test('3D View declares its terrain, fallback terrains and scenes', async ({ page, request }, testInfo) => {
-    const terrain = { url: 'https://terrain.example.org/5m/', credit: 'Example terrain' };
+    const terrain = { url: 'https://terrain.example.org/5m/' };
     const fallback = [{ type: 'QM', url: 'https://fallback.example.org/terrain/', noDataValue: 0 }];
     const scenes = [{ title: 'Buildings', url: '//scenes.example.org/b/tileset.json', height: 40 }];
     // Tall enough for the whole tab, so the screenshots are not cut by the page header.
@@ -571,17 +571,16 @@ test.describe('Basic task options declared by the UI control', () => {
       await expect(page.getByTestId('ui-option-terrainFallback-default')).toContainText('https://qm-mdt.idee.es/1.0.0/terrain/');
       await expect(page.getByTestId('ui-option-scenes-default')).toHaveCount(0);
 
-      // The terrain has only the fields SITNA 4.10 reads.
+      // The terrain has only its address: SITNA 4.10 reads no no-data value or attributions for it, and shows no credit.
       await expect(page.getByTestId('ui-option-terrain-noDataValue')).toHaveCount(0);
       await expect(page.getByTestId('ui-option-terrain-attributions-name')).toHaveCount(0);
+      await expect(page.getByTestId('ui-option-terrain-credit')).toHaveCount(0);
       const terrainUrl = page.getByTestId('ui-option-terrain-url');
       await terrainUrl.fill(terrain.url);
-      await page.getByTestId('ui-option-terrain-credit').fill(terrain.credit);
 
       await page.getByTestId('ui-option-terrainFallback-add').click();
-      // A new fallback starts as a quantized mesh, which has no coverage to name.
+      // A new fallback starts as a quantized mesh, the only kind.
       await expect(page.getByTestId('ui-option-terrainFallback-type-0')).toContainText('QM');
-      await expect(page.getByTestId('ui-option-terrainFallback-layerName-0')).toHaveCount(0);
       await page.getByTestId('ui-option-terrainFallback-url-0').fill(fallback[0].url);
       await page.getByTestId('ui-option-terrainFallback-noDataValue-0').fill(String(fallback[0].noDataValue));
 
@@ -605,16 +604,14 @@ test.describe('Basic task options declared by the UI control', () => {
       await waitForFormReady(page, 'name');
       await page.getByRole('tab', { name: /^3D View/ }).click();
       await expect(terrainUrl).toHaveValue(terrain.url);
-      await expect(page.getByTestId('ui-option-terrain-credit')).toHaveValue(terrain.credit);
       await expect(page.getByTestId('ui-option-terrainFallback-url-0')).toHaveValue(fallback[0].url);
       await expect(page.getByTestId('ui-option-scenes-title-0')).toHaveValue(scenes[0].title);
       await expect(page.getByTestId('ui-option-scenes-height-0')).toHaveValue(String(scenes[0].height));
 
-      // A WCS fallback names its coverage and format.
+      // A fallback is a quantized mesh: SITNA 4.10 draws no WCS coverage.
       await page.getByTestId('ui-option-terrainFallback-type-0').click();
-      await page.getByRole('option', { name: /^WCS/ }).click();
-      await expect(page.getByTestId('ui-option-terrainFallback-layerName-0')).toBeVisible();
-      await expect(page.getByTestId('ui-option-terrainFallback-format-0')).toBeVisible();
+      await expect(page.getByRole('option')).toHaveText([/^QM/]);
+      await page.keyboard.press('Escape');
 
       // A plain http address is refused: the browser blocks it on an https viewer.
       await terrainUrl.fill('http://terrain.example.org/5m/');

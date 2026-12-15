@@ -13,7 +13,6 @@ import { ServiceService } from '@app/domain/service/services/service.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
   Choice,
-  inVariant,
   ItemField,
   NotSentRow,
   OptionField,
@@ -217,11 +216,6 @@ export class TaskUiOptionsComponent implements OnInit {
     const rows = this.rowsArray(field);
     rows.push(field.kind === 'rows' ? rowControl(field) : listItemControl(field));
     rows.markAsDirty();
-  }
-
-  /** Whether an item of a list shows a column: the item's variant, if the list has them, has it. */
-  shown(field: Extract<OptionField, { kind: 'list' }>, column: ItemField, item: FormGroup): boolean {
-    return !field.variant || inVariant(column, item.get(field.variant)?.value);
   }
 
   /** The name of a value of an enum column: `<title>.<value>` when translated, else the value. */

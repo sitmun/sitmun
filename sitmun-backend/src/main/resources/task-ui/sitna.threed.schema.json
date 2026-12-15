@@ -24,26 +24,6 @@
         "noDataValue": { "title": "entity.task.option.threedTerrain.noDataValue", "type": "number" }
       }
     },
-    "wcs": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["type", "url", "layerName", "format", "noDataValue"],
-      "properties": {
-        "type": { "title": "entity.task.option.threedTerrain.type", "enum": ["WCS"] },
-        "url": { "title": "entity.task.option.threedTerrain.url", "$ref": "#/$defs/url" },
-        "layerName": { "title": "entity.task.option.threedTerrain.layerName", "type": "string", "pattern": "^\\S+$" },
-        "format": {
-          "title": "entity.task.option.threedTerrain.format",
-          "enum": ["png", "jpg", "jpeg", "gif", "tiff", "geotiff", "geotiffint16", "geotiff_rgb", "x-bil"]
-        },
-        "noDataValue": { "title": "entity.task.option.threedTerrain.noDataValue", "type": "number" },
-        "minLevel": { "title": "entity.task.option.threedTerrain.minLevel", "type": "integer", "minimum": 0 },
-        "maxLevel": { "title": "entity.task.option.threedTerrain.maxLevel", "type": "integer", "minimum": 0 },
-        "lowest": { "title": "entity.task.option.threedTerrain.lowest", "type": "number" },
-        "highest": { "title": "entity.task.option.threedTerrain.highest", "type": "number" },
-        "offset": { "title": "entity.task.option.threedTerrain.offset", "type": "number" }
-      }
-    },
     "scene": {
       "type": "object",
       "additionalProperties": false,
@@ -72,8 +52,7 @@
       "required": ["url"],
       "default": { "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/" },
       "properties": {
-        "url": { "title": "entity.task.option.threedTerrain.url", "$ref": "#/$defs/url" },
-        "credit": { "title": "entity.task.option.threedTerrain.credit", "type": "string", "pattern": "\\S" }
+        "url": { "title": "entity.task.option.threedTerrain.url", "$ref": "#/$defs/url" }
       }
     },
     "terrainFallback": {
@@ -83,7 +62,7 @@
       "type": "array",
       "minItems": 1,
       "default": [{ "url": "https://qm-mdt.idee.es/1.0.0/terrain/", "noDataValue": 0, "type": "QM" }],
-      "items": { "oneOf": [{ "$ref": "#/$defs/qm" }, { "$ref": "#/$defs/wcs" }] }
+      "items": { "$ref": "#/$defs/qm" }
     },
     "scenes": {
       "title": "entity.task.option.threedScenes",

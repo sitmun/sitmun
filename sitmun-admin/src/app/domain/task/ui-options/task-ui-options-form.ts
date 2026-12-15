@@ -12,7 +12,7 @@ import {
 import { ErrorStateMatcher } from '@angular/material/core';
 
 import { checkOption, checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
-import { ChoiceState, inVariant, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
+import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
 
 /**
  * Reactive controls for the options of a UI control, one per option, with validators taken from
@@ -128,36 +128,30 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
 
 /**
  * Controls for one item: text, an enum value or a record id, by property name; a required property
- * is required. With a `variant` column, a property is checked only in the branches that have it.
+ * is required.
  */
-function itemControl(columns: ItemField[], state: ItemState, variant?: string): FormGroup {
+function itemControl(columns: ItemField[], state: ItemState): FormGroup {
   const controls: Record<string, AbstractControl> = {};
-  const applies = (field: ItemField, validators: ValidatorFn[]): ValidatorFn[] => !variant || !field.variants
-    ? validators
-    : validators.map((validator) => (control) => inVariant(field, control.parent?.get(variant)?.value) ? validator(control) : null);
-  const required = (field: ItemField): ValidatorFn => (control) => {
-    const needed = variant && field.variants ? field.variants[String(control.parent?.get(variant)?.value)] : field.required;
-    return needed ? Validators.required(control) : null;
-  };
+  const required = (field: ItemField): ValidatorFn[] => (field.required ? [Validators.required] : []);
   for (const field of columns) {
     const value = state[field.name];
     switch (field.kind) {
       case 'text':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: applies(field, [required(field), ...patternValidators(field.option)])
+          validators: [...required(field), ...patternValidators(field.option)]
         });
         break;
       case 'number':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: applies(field, [required(field), ...numberValidators((v) => checkOption(field.option, v))])
+          validators: [...required(field), ...numberValidators((v) => checkOption(field.option, v))]
         });
         break;
       case 'enum':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: applies(field, [required(field)])
+          validators: required(field)
         });
         break;
       case 'ref':
@@ -167,22 +161,15 @@ function itemControl(columns: ItemField[], state: ItemState, variant?: string): 
         break;
     }
   }
-  const item = new FormGroup(controls);
-  if (variant) {
-    // The validators read the variant, which they can see only once the controls share a group.
-    const others = Object.entries(controls).filter(([name]) => name !== variant).map(([, control]) => control);
-    const revalidate = () => others.forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
-    controls[variant].valueChanges.subscribe(revalidate);
-    revalidate();
-  }
-  return item;
+  return new FormGroup(controls);
 }
 
-/** Controls for one item of a `list` field; a new item of a list with variants starts on the first. */
+/** Controls for one item of a `list` field; a new item starts each enum of one value on that value. */
 export function listItemControl(field: Extract<OptionField, { kind: 'list' }>, state: ItemState = {}): FormGroup {
-  const variant = field.columns.find((column) => column.name === field.variant);
-  const first = variant?.kind === 'enum' ? (variant.values[0] as string) : undefined;
-  return itemControl(field.columns, variant && state[variant.name] === undefined ? { ...state, [variant.name]: first ?? '' } : state, field.variant);
+  const single = field.columns
+    .filter((column) => column.kind === 'enum' && column.values.length === 1 && state[column.name] === undefined)
+    .map((column) => [column.name, String((column as Extract<ItemField, { kind: 'enum' }>).values[0])]);
+  return itemControl(field.columns, { ...Object.fromEntries(single), ...state });
 }
 
 /** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */

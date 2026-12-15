@@ -191,22 +191,22 @@ describe('buildOptionsForm', () => {
 
   describe('threed terrain: an object with a required field', () => {
     const NAVARRA = '//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/';
-    const stored = [{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/","credit":"IGN"}' }];
+    const stored = [{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/"}' }];
     const threed = (rows: unknown[] = []) => {
       const editor = new UiOptionsEditor(read('sitna.threed'), rows);
       const form = buildOptionsForm(editor);
       return { editor, form, terrain: form.get('terrain') };
     };
 
-    it('has a text field per property', () => {
+    it('has a text field for its address only', () => {
       const { editor } = threed();
       const terrain = editor.fields.find((f) => f.name === 'terrain');
-      expect(terrain?.kind === 'group' && terrain.fields.map((f) => [f.name, f.kind])).toEqual([['url', 'text'], ['credit', 'text']]);
+      expect(terrain?.kind === 'group' && terrain.fields.map((f) => [f.name, f.kind])).toEqual([['url', 'text']]);
     });
 
     it('starts empty and stores no row: the viewer uses the declared default', () => {
       const { editor, form, terrain } = threed();
-      expect(terrain?.value).toEqual({ url: '', credit: '' });
+      expect(terrain?.value).toEqual({ url: '' });
       expect(form.valid).toBe(true);
       expect(editor.rows()).toEqual([]);
       const field = editor.fields.find((f) => f.name === 'terrain');
@@ -214,21 +214,11 @@ describe('buildOptionsForm', () => {
       expect(field?.option.default).toEqual({ url: NAVARRA });
     });
 
-    it('stores an address alone, and the credit with it', () => {
+    it('stores the address', () => {
       const { editor, form, terrain } = threed();
       terrain?.get('url')?.setValue('https://example.org/t/');
       expect(form.valid).toBe(true);
-      expect(editor.rows()).toEqual([{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/"}' }]);
-
-      terrain?.get('credit')?.setValue('IGN');
       expect(editor.rows()).toEqual(stored);
-    });
-
-    it('requires the address of a terrain with a credit alone', () => {
-      const { form, terrain } = threed();
-      terrain?.get('credit')?.setValue('IGN');
-      expect(terrain?.get('url')?.hasError('required')).toBe(true);
-      expect(form.valid).toBe(false);
     });
 
     it('refuses a plain http address', () => {
@@ -239,11 +229,11 @@ describe('buildOptionsForm', () => {
 
     it('shows a stored terrain, keeps its row untouched, and stores none once emptied', () => {
       const { editor, form, terrain } = threed(stored);
-      expect(terrain?.value).toEqual({ url: 'https://example.org/t/', credit: 'IGN' });
+      expect(terrain?.value).toEqual({ url: 'https://example.org/t/' });
       expect(editor.rows()).toEqual(stored);
       expect(editor.dirty).toBe(false);
 
-      terrain?.setValue({ url: '', credit: '' });
+      terrain?.setValue({ url: '' });
       expect(form.valid).toBe(true);
       expect(editor.rows()).toEqual([]);
     });
@@ -255,9 +245,9 @@ describe('buildOptionsForm', () => {
     });
   });
 
-  describe('threed terrainFallback: a list of items of two kinds', () => {
+  describe('threed terrainFallback: a list of quantized meshes', () => {
     const QM = { type: 'QM', url: 'https://example.org/qm/', noDataValue: 0 };
-    const WCS = { type: 'WCS', url: 'https://example.org/wcs', noDataValue: -9999, layerName: 'mdt', format: 'geotiff', maxLevel: 14 };
+    const OTHER = { type: 'QM', url: '//example.org/other/', noDataValue: -9999 };
     const threed = (rows: unknown[] = []) => {
       const editor = new UiOptionsEditor(read('sitna.threed'), rows);
       const form = buildOptionsForm(editor);
@@ -268,20 +258,12 @@ describe('buildOptionsForm', () => {
     };
     const rowOf = (...items: unknown[]) => [{ name: 'terrainFallback', type: 'array', value: JSON.stringify(items) }];
 
-    it('has the type as its variant and a column per property of either kind', () => {
+    it('has a column per property of a quantized mesh', () => {
       const { field } = threed();
-      expect(field.variant).toBe('type');
-      expect(field.columns.map((c) => [c.name, c.kind, c.variants])).toEqual([
-        ['type', 'enum', { QM: true, WCS: true }],
-        ['url', 'text', { QM: true, WCS: true }],
-        ['noDataValue', 'number', { QM: true, WCS: true }],
-        ['layerName', 'text', { WCS: true }],
-        ['format', 'enum', { WCS: true }],
-        ['minLevel', 'number', { WCS: false }],
-        ['maxLevel', 'number', { WCS: false }],
-        ['lowest', 'number', { WCS: false }],
-        ['highest', 'number', { WCS: false }],
-        ['offset', 'number', { WCS: false }],
+      expect(field.columns.map((c) => [c.name, c.kind, c.required])).toEqual([
+        ['type', 'enum', true],
+        ['url', 'text', true],
+        ['noDataValue', 'number', true],
       ]);
       expect(showsDefault(field)).toBe(true);
     });
@@ -298,37 +280,23 @@ describe('buildOptionsForm', () => {
       const item = add();
       expect(item.get('type')?.value).toBe('QM');
       expect(item.get('url')?.hasError('required')).toBe(true);
-      expect(item.get('layerName')?.valid).toBe(true);
+      expect(item.get('noDataValue')?.hasError('required')).toBe(true);
       expect(form.valid).toBe(false);
 
-      item.patchValue({ url: QM.url, noDataValue: '0', layerName: 'left over' });
+      item.patchValue({ url: QM.url, noDataValue: '0' });
       expect(form.valid).toBe(true);
       expect(editor.rows()).toEqual(rowOf(QM));
-    });
 
-    it('requires the coverage and the format once the item is a WCS', () => {
-      const { editor, form, add } = threed();
-      const item = add();
-      item.patchValue({ url: WCS.url, noDataValue: '-9999' });
-      item.get('type')?.setValue('WCS');
-      expect(item.get('layerName')?.hasError('required')).toBe(true);
-      expect(item.get('format')?.hasError('required')).toBe(true);
-      expect(form.valid).toBe(false);
-
-      item.patchValue({ layerName: 'mdt', format: 'geotiff', maxLevel: '14' });
-      expect(form.valid).toBe(true);
-      expect(editor.rows()).toEqual(rowOf(WCS));
-
-      item.get('maxLevel')?.setValue('1.5');
-      expect(item.get('maxLevel')?.hasError('schema')).toBe(true);
+      item.get('noDataValue')?.setValue('none');
+      expect(item.get('noDataValue')?.valid).toBe(false);
     });
 
     it('shows stored items in order and keeps their row untouched', () => {
-      const { editor, items } = threed(rowOf(WCS, QM));
+      const { editor, items } = threed(rowOf(OTHER, QM));
       expect(items.length).toBe(2);
-      expect(items.at(0).value).toMatchObject({ type: 'WCS', layerName: 'mdt', noDataValue: '-9999', maxLevel: '14', minLevel: '' });
+      expect(items.at(0).value).toMatchObject({ type: 'QM', url: OTHER.url, noDataValue: '-9999' });
       expect(items.at(1).value).toMatchObject({ type: 'QM', url: QM.url });
-      expect(editor.rows()).toEqual(rowOf(WCS, QM));
+      expect(editor.rows()).toEqual(rowOf(OTHER, QM));
       expect(editor.dirty).toBe(false);
     });
 
@@ -348,9 +316,8 @@ describe('buildOptionsForm', () => {
       return { editor, form, field, items: form.get('scenes') as FormArray };
     };
 
-    it('has a title, an address and a height, no variant and no default', () => {
+    it('has a title, an address and a height, and no default', () => {
       const { field } = threed();
-      expect(field.variant).toBeUndefined();
       expect(field.columns.map((c) => [c.name, c.kind, c.required])).toEqual([
         ['title', 'text', true], ['url', 'text', true], ['height', 'number', false],
       ]);

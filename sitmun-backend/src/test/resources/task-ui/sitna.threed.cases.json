@@ -16,10 +16,12 @@
     { "name": "controls", "type": "array", "value": "[\"sitna.navBar\"]" } ] },
   { "reason": "the terrain is SITNA's own, the declared default", "valid": true, "rows": [
     { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\"}" } ] },
-  { "reason": "a terrain may name its credit, and its address may follow the page's protocol", "valid": true, "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\",\"credit\":\"Example\"}" } ] },
+  { "reason": "a terrain address may follow the page's protocol", "valid": true, "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\"}" } ] },
   { "reason": "a terrain has an address", "valid": false, "invalid": ["terrain"], "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"credit\":\"Example\"}" } ] },
+    { "name": "terrain", "type": "object", "value": "{}" } ] },
+  { "reason": "a terrain has no credit: SITNA 4.10 does not show it", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\",\"credit\":\"Example\"}" } ] },
   { "reason": "a terrain address is not plain http", "valid": false, "invalid": ["terrain"], "rows": [
     { "name": "terrain", "type": "object", "value": "{\"url\":\"http://example.org/terrain/\"}" } ] },
   { "reason": "a terrain is a quantized mesh: it has no type", "valid": false, "invalid": ["terrain"], "rows": [
@@ -32,10 +34,6 @@
     { "name": "terrain", "type": "string", "value": "https://example.org/terrain/" } ] },
   { "reason": "the fallback terrain is SITNA's own, the declared default", "valid": true, "rows": [
     { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
-  { "reason": "fallback terrains: a coverage of a WCS, then a quantized mesh", "valid": true, "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5},{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
-  { "reason": "a WCS fallback needs no level, height or offset", "valid": true, "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999}]" } ] },
   { "reason": "no fallback terrain is no row, not an empty list", "valid": false, "invalid": ["terrainFallback"], "rows": [
     { "name": "terrainFallback", "type": "array", "value": "[]" } ] },
   { "reason": "a fallback terrain is in a list", "valid": false, "invalid": ["terrainFallback"], "rows": [
@@ -46,18 +44,12 @@
     { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\"}]" } ] },
   { "reason": "a quantized mesh has no coverage name", "valid": false, "invalid": ["terrainFallback"], "rows": [
     { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0,\"layerName\":\"mdt\"}]" } ] },
-  { "reason": "a WCS fallback names its coverage", "valid": false, "invalid": ["terrainFallback"], "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
-  { "reason": "a WCS fallback names a format SITNA reads", "valid": false, "invalid": ["terrainFallback"], "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"image/tiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
-  { "reason": "a WCS fallback says its format", "valid": false, "invalid": ["terrainFallback"], "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
+  { "reason": "SITNA 4.10 cannot draw a WCS coverage: TIFF tiles fail, PNG tiles are scaled per tile", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://servicios.idee.es/wcs-inspire/mdt\",\"layerName\":\"Elevacion4258_25\",\"format\":\"geotiff\",\"noDataValue\":0}]" } ] },
+  { "reason": "fallback terrains: two quantized meshes", "valid": true, "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"//example.org/terrain/\",\"noDataValue\":-9999},{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
   { "reason": "SITNA 4.10 has no WMTS terrain", "valid": false, "invalid": ["terrainFallback"], "rows": [
     { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WMTS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
-  { "reason": "a fallback terrain takes no constraints", "valid": false, "invalid": ["terrainFallback"], "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5,\"constraints\":{\"meterPerPixel\":5}}]" } ] },
-  { "reason": "coverageName is not an alias of layerName", "valid": false, "invalid": ["terrainFallback"], "rows": [
-    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5,\"coverageName\":\"mdt\"}]" } ] },
   { "reason": "one scene", "valid": true, "rows": [
     { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\",\"title\":\"Buildings\"}]" } ] },
   { "reason": "scenes, one raised 40 metres", "valid": true, "rows": [
