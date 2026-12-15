@@ -17,9 +17,9 @@ import org.springframework.validation.Errors;
 
 /**
  * Rejects basic task rows that the UI control's options schema does not accept. Runs after {@link
- * TaskBasicValidator}, which reports rows that are not {@code {name, type, value}} triples. A layer
- * reference is checked for its shape only: a layer may be deleted while a task names it, and the
- * profile then leaves the option out.
+ * TaskBasicValidator}, which reports rows that are not {@code {name, type, value}} triples. A
+ * reference to a record that does not exist is not refused: a layer or service may be deleted while
+ * a task names it, and the profile then leaves it out.
  */
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE)
@@ -52,7 +52,7 @@ public class TaskBasicControlValidator implements TaskValidator {
                 "[%s] %s for %s", result.name(), result.problem(), task.getUi().getName()));
       } else {
         for (Integer id : SitmunReferences.ids(result.value(), TaskUiOptionsChecker.REF_SERVICE)) {
-          if (!namesWmsService(id)) {
+          if (namesOtherService(id)) {
             errors.rejectValue(
                 "properties",
                 "parameters.serviceNotWms",
@@ -69,11 +69,14 @@ public class TaskBasicControlValidator implements TaskValidator {
     }
   }
 
-  /** The service exists and is a WMS: dataLoader suggestions add WMS layers. */
-  private boolean namesWmsService(Integer id) {
+  /**
+   * The service exists and is not a WMS: dataLoader suggestions add WMS layers. A service that does
+   * not exist is not refused, as it may be deleted while a suggestion names it.
+   */
+  private boolean namesOtherService(Integer id) {
     return serviceRepository
         .findById(id)
-        .filter(service -> Services.TYPE_WMS.equalsIgnoreCase(service.getType()))
+        .filter(service -> !Services.TYPE_WMS.equalsIgnoreCase(service.getType()))
         .isPresent();
   }
 }

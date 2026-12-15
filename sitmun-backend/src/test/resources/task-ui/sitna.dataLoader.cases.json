@@ -4,6 +4,10 @@
     { "name": "enableDragAndDrop", "type": "boolean", "value": "false" } ] },
   { "reason": "a group of services and an item with no group", "valid": true, "rows": [
     { "name": "wmsSuggestions", "type": "array", "value": "[{\"group\":\"Nacional\",\"items\":[{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},{\"name\":\"Ortofotos\",\"url\":{\"sitmunRef\":\"service\",\"id\":8}}]},{\"items\":[{\"name\":\"Catastro\",\"url\":{\"sitmunRef\":\"service\",\"id\":9}}]}]" } ] },
+  { "reason": "a service reference may carry the service's name, a label", "valid": true, "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"items\":[{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7,\"name\":\"IGN base\"}}]}]" } ] },
+  { "reason": "a service reference takes no other key", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
+    { "name": "wmsSuggestions", "type": "array", "value": "[{\"items\":[{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7,\"title\":\"IGN base\"}}]}]" } ] },
   { "reason": "a typed address instead of a service", "valid": false, "invalid": ["wmsSuggestions"], "rows": [
     { "name": "wmsSuggestions", "type": "array", "value": "[{\"group\":\"Nacional\",\"items\":[{\"name\":\"Mapa base\",\"url\":\"www.ign.es/wms-inspire/ign-base\"}]}]" } ] },
   { "reason": "a service without an id", "valid": false, "invalid": ["wmsSuggestions"], "rows": [

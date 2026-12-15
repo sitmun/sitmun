@@ -28,6 +28,14 @@ class TaskUiSchemaChangelogTest {
       Pattern.compile(
           "SET tui_schema = (?:TO_CLOB\\()?'([^']*)'\\)?\\s*WHERE tui_name = '([^']+)'"
               + " AND tui_schema IS NULL");
+
+  /** A changeset that replaces one shipped text of a schema, and only that text, by the next. */
+  private static final Pattern UPGRADE =
+      Pattern.compile(
+          "SET tui_schema = (?:TO_CLOB\\()?'([^']*)'\\)?\\s*WHERE tui_name = '([^']+)' AND"
+              + " (?:tui_schema = |DBMS_LOB\\.COMPARE\\(tui_schema, TO_CLOB\\()'([^']*)'\\)*(?: = 0)?;");
+
+  private static final Pattern FIRST = Pattern.compile("SET tui_schema = (?:TO_CLOB\\()?'([^']*)'");
   private static final String MAIN = "/db/changelog/releases/1.3.1.yaml";
   private static final String H2 = "/db/changelog-test/releases/1.3.1.yaml";
 
@@ -69,16 +77,6 @@ class TaskUiSchemaChangelogTest {
         Arguments.of(H2, "1.3.1-task-ui-schema-elevation-h2", ShippedTaskUiSchemas.ELEVATION),
         Arguments.of(
             MAIN,
-            "1.3.1-task-ui-schema-data-loader-postgresql",
-            ShippedTaskUiSchemas.SERVICE_REFERENCES),
-        Arguments.of(
-            MAIN,
-            "1.3.1-task-ui-schema-data-loader-oracle",
-            ShippedTaskUiSchemas.SERVICE_REFERENCES),
-        Arguments.of(
-            H2, "1.3.1-task-ui-schema-data-loader-h2", ShippedTaskUiSchemas.SERVICE_REFERENCES),
-        Arguments.of(
-            MAIN,
             "1.3.1-task-ui-schema-feature-info-postgresql",
             ShippedTaskUiSchemas.FEATURE_INFO),
         Arguments.of(
@@ -92,6 +90,31 @@ class TaskUiSchemaChangelogTest {
             MAIN, "1.3.1-task-ui-schema-threed-wfsquery-oracle", ShippedTaskUiSchemas.VIEWER_ONLY),
         Arguments.of(
             H2, "1.3.1-task-ui-schema-threed-wfsquery-h2", ShippedTaskUiSchemas.VIEWER_ONLY));
+  }
+
+  /** dataLoader's first changesets are merged; a later one per dialect writes its version 2. */
+  static Stream<Arguments> upgrades() {
+    return Stream.of(
+        Arguments.of(MAIN, "postgresql"), Arguments.of(MAIN, "oracle"), Arguments.of(H2, "h2"));
+  }
+
+  @ParameterizedTest(name = "1.3.1-task-ui-schema-dataloader-v2-{1}")
+  @MethodSource("upgrades")
+  @DisplayName("replaces the shipped dataLoader schema, and only that text, by the canonical one")
+  void upgradesShippedDataLoaderSchema(String changelog, String dialect) throws IOException {
+    String text = resource(changelog);
+    Matcher first = FIRST.matcher(changeSet(text, "1.3.1-task-ui-schema-data-loader-" + dialect));
+    assertThat(first.find()).isTrue();
+    Matcher upgrade =
+        UPGRADE.matcher(changeSet(text, "1.3.1-task-ui-schema-dataloader-v2-" + dialect));
+
+    assertThat(upgrade.find()).as("upgrade statement").isTrue();
+    assertThat(upgrade.group(2)).isEqualTo("sitna.dataLoader");
+    assertThat(MAPPER.readValue(upgrade.group(1), MAP))
+        .isEqualTo(MAPPER.readValue(resource("/task-ui/sitna.dataLoader.schema.json"), MAP));
+    assertThat(upgrade.group(3)).as("the text it replaces").isEqualTo(first.group(1));
+    assertThat(upgrade.group(1).getBytes(StandardCharsets.UTF_8).length).isLessThan(3500);
+    assertThat(upgrade.find()).as("a second statement").isFalse();
   }
 
   @ParameterizedTest(name = "{1}")

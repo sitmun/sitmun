@@ -36,7 +36,10 @@ final class ShippedTaskUiSchemas {
   static final List<String> ELEVATION =
       List.of("sitna.measure", "sitna.drawMeasureModify", "sitna.WFSEdit");
 
-  /** Controls whose options refer to SITMUN services. */
+  /**
+   * Controls whose options refer to SITMUN services. A second changeset per dialect, {@code
+   * 1.3.1-task-ui-schema-dataloader-v2}, writes the shipped file.
+   */
   static final List<String> SERVICE_REFERENCES = List.of("sitna.dataLoader");
 
   /** Feature info controls: highlights, sharing, elevation and, for multiFeatureInfo, modes. */

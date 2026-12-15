@@ -1,6 +1,7 @@
 package org.sitmun.domain.task.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -63,6 +64,16 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
     Map<String, Object> ui = MAPPER.readValue(body, new TypeReference<>() {});
     assertThat(ui.get("schema")).isEqualTo(printMapSchema());
+  }
+
+  @Test
+  @DisplayName("A database with the shipped dataLoader schema version 1 ends with version 2")
+  void dataLoaderSchemaIsUpgraded() throws Exception {
+    Map<String, Object> stored =
+        taskUIRepository.findById(DATA_LOADER_UI).orElseThrow().getSchema();
+
+    assertThat(stored).isEqualTo(schema("sitna.dataLoader"));
+    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", 2);
   }
 
   @Test

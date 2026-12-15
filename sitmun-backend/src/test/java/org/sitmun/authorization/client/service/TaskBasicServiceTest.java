@@ -180,7 +180,7 @@ class TaskBasicServiceTest {
 
   private static final String SUGGESTIONS =
       "[{\"group\":\"Nacional\",\"items\":["
-          + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},"
+          + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7,\"name\":\"IGN\"}},"
           + "{\"name\":\"Ortofotos\",\"url\":{\"sitmunRef\":\"service\",\"id\":8}}]},"
           + "{\"items\":[{\"name\":\"Catastro\",\"url\":{\"sitmunRef\":\"service\",\"id\":9}}]}]";
 
