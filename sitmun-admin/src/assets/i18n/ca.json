@@ -1114,7 +1114,7 @@
   "entity.task.option.threedBaseLayer.unknownProjections": "El servei d'aquesta capa no declara projeccions, de manera que no es pot comprovar que ofereix EPSG:4326, que la vista 3D necessita.",
   "entity.task.option.threedBaseLayer.unsuitable": "Aquesta capa no és una capa WMS o WMTS: la vista 3D no farà servir cap mapa base 3D.",
   "entity.task.option.threedTerrain": "Terreny",
-  "entity.task.option.threedTerrain.hint": "El servidor d’elevacions de la vista 3D: la carpeta que conté el layer.json d’un terreny de Cesium. Deixeu els camps buits per fer servir el del visor.",
+  "entity.task.option.threedTerrain.hint": "El servidor d’elevacions de la vista 3D: la carpeta que conté el layer.json d’un terreny de Cesium. Deixeu l’adreça buida per fer servir el del visor.",
   "entity.task.option.threedTerrain.url": "Adreça",
   "entity.task.option.threedTerrain.url.error": "Escriviu una adreça que comenci per https:// o per //.",
   "entity.task.option.threedTerrain.noDataValue": "Valor sense dades",

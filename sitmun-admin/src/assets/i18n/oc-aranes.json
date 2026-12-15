@@ -1114,7 +1114,7 @@
   "entity.task.option.threedBaseLayer.unknownProjections": "Eth servici d'aguesta capa non declare projeccions, atau que non se pòt comprovar qu'aufrís EPSG:4326, qu'era vista 3D a de besonh.",
   "entity.task.option.threedBaseLayer.unsuitable": "Aguesta capa non ei ua capa WMS o WMTS: era vista 3D non emplegarà cap de mapa de basa 3D.",
   "entity.task.option.threedTerrain": "Terren",
-  "entity.task.option.threedTerrain.hint": "Eth servidor d’elevacions dera vista 3D: era carpeta que conten eth layer.json d’un terren de Cesium. Deishatz es camps uets entà utilizar eth deth visor.",
+  "entity.task.option.threedTerrain.hint": "Eth servidor d’elevacions dera vista 3D: era carpeta que conten eth layer.json d’un terren de Cesium. Deishatz era adreça voida entà utilizar eth deth visor.",
   "entity.task.option.threedTerrain.url": "Adreça",
   "entity.task.option.threedTerrain.url.error": "Escriuetz ua adreça que comence per https:// o per //.",
   "entity.task.option.threedTerrain.noDataValue": "Valor sense donades",

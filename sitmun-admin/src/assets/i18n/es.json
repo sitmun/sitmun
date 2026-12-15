@@ -1114,7 +1114,7 @@
   "entity.task.option.threedBaseLayer.unknownProjections": "El servicio de esta capa no declara proyecciones, así que no se puede comprobar que ofrece EPSG:4326, que la vista 3D necesita.",
   "entity.task.option.threedBaseLayer.unsuitable": "Esta capa no es una capa WMS o WMTS: la vista 3D no usará ningún mapa base 3D.",
   "entity.task.option.threedTerrain": "Terreno",
-  "entity.task.option.threedTerrain.hint": "El servidor de elevaciones de la vista 3D: la carpeta que contiene el layer.json de un terreno de Cesium. Deje los campos vacíos para usar el del visor.",
+  "entity.task.option.threedTerrain.hint": "El servidor de elevaciones de la vista 3D: la carpeta que contiene el layer.json de un terreno de Cesium. Deje la dirección vacía para usar el del visor.",
   "entity.task.option.threedTerrain.url": "Dirección",
   "entity.task.option.threedTerrain.url.error": "Escriba una dirección que empiece por https:// o por //.",
   "entity.task.option.threedTerrain.noDataValue": "Valor sin datos",

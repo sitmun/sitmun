@@ -1114,7 +1114,7 @@
   "entity.task.option.threedBaseLayer.unknownProjections": "The service of this layer declares no projections, so it cannot be checked that it offers EPSG:4326, which the 3D view needs.",
   "entity.task.option.threedBaseLayer.unsuitable": "This layer is not a WMS or WMTS layer: the 3D view will use no 3D basemap.",
   "entity.task.option.threedTerrain": "Terrain",
-  "entity.task.option.threedTerrain.hint": "The elevation server of the 3D view: the folder that holds a Cesium terrain's layer.json. Leave the fields empty to use the viewer's own.",
+  "entity.task.option.threedTerrain.hint": "The elevation server of the 3D view: the folder that holds a Cesium terrain's layer.json. Leave the address empty to use the viewer's own.",
   "entity.task.option.threedTerrain.url": "Address",
   "entity.task.option.threedTerrain.url.error": "Enter an address that starts with https:// or with //.",
   "entity.task.option.threedTerrain.noDataValue": "No-data value",

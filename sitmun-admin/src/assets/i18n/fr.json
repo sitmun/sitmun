@@ -1114,7 +1114,7 @@
   "entity.task.option.threedBaseLayer.unknownProjections": "Le service de cette couche ne déclare aucune projection : il est impossible de vérifier qu'il propose EPSG:4326, dont la vue 3D a besoin.",
   "entity.task.option.threedBaseLayer.unsuitable": "Cette couche n'est pas une couche WMS ou WMTS : la vue 3D n'utilisera aucun fond de carte 3D.",
   "entity.task.option.threedTerrain": "Terrain",
-  "entity.task.option.threedTerrain.hint": "Le serveur d’altitudes de la vue 3D : le dossier qui contient le layer.json d’un terrain Cesium. Laissez les champs vides pour utiliser celui de la visionneuse.",
+  "entity.task.option.threedTerrain.hint": "Le serveur d’altitudes de la vue 3D : le dossier qui contient le layer.json d’un terrain Cesium. Laissez l’adresse vide pour utiliser celui de la visionneuse.",
   "entity.task.option.threedTerrain.url": "Adresse",
   "entity.task.option.threedTerrain.url.error": "Saisissez une adresse qui commence par https:// ou par //.",
   "entity.task.option.threedTerrain.noDataValue": "Valeur sans données",
