@@ -11,7 +11,7 @@ const A = 6_378_137;
 const E2 = 6.694_379_990_14e-3;
 
 /** The column-major east-north-up frame at a point on the WGS84 ellipsoid. */
-function eastNorthUp(lonDeg: number, latDeg: number): number[] {
+export function eastNorthUp(lonDeg: number, latDeg: number): number[] {
   const lon = (lonDeg * Math.PI) / 180;
   const lat = (latDeg * Math.PI) / 180;
   const [sl, cl, sp, cp] = [Math.sin(lon), Math.cos(lon), Math.sin(lat), Math.cos(lat)];

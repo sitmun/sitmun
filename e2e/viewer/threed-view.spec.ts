@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page, type TestInfo } from '
 import { urls } from '../ports.mjs';
 import { APP_ID, isBackendRequest, readViewerCredentials, TERRITORY_ID } from './fixtures';
 import { boxTileset } from './helpers/box-tileset';
+import { pointCloudTileset } from './helpers/point-cloud-tileset';
 import { loginAdmin } from './helpers/tasks';
 import { ADMIN_JSON } from './helpers/wfs-t';
 
@@ -35,6 +36,14 @@ const SCENE_URL = 'https://scenes.sitmun.test/buildings/tileset.json';
 // One red box 200 m wide in Barcelona's Eixample.
 const BOX_AT = { lon: 2.1744, lat: 41.4036 };
 const BOX = boxTileset(BOX_AT.lon, BOX_AT.lat);
+const CLOUD_URL = 'https://scenes.sitmun.test/cloud/tileset.json';
+const CLOUD = pointCloudTileset(BOX_AT.lon, BOX_AT.lat);
+// The Scenes control's labels for a point cloud in two interface languages. SITNA ships the en-US
+// strings; the viewer's map style ships the ca-ES ones, a locale SITNA lacks.
+const POINT_CLOUD_LABELS = [
+  { language: 'en', locale: 'en-US', heading: '3D Scenes', pointSize: 'Point size', styles: ['RGB', 'Classification', 'Height'] },
+  { language: 'ca', locale: 'ca-ES', heading: 'Escenes 3D', pointSize: 'Mida del punt', styles: ['RGB', 'Classificació', 'Alçada'] },
+];
 // Montserrat's summit as IGN's 25 m WCS grid places it.
 const SUMMIT = { lon: 1.8115, lat: 41.6055, height: 1229 };
 
@@ -325,6 +334,56 @@ test.describe('3D view element', () => {
       await setTaskRows(admin, []);
     }
   });
+
+  for (const labels of POINT_CLOUD_LABELS) {
+    test.describe(`in ${labels.locale}`, () => {
+      test('a point cloud scene labels its point size and colour choices', async ({ page }, testInfo) => {
+        test.setTimeout(240_000);
+        await setTaskRows(admin, [
+          { name: 'scenes', type: 'array', value: JSON.stringify([{ title: 'E2E cloud', url: CLOUD_URL }]) },
+        ]);
+        try {
+          await page.context().route(/^https:\/\/scenes\.sitmun\.test\//, (route) => {
+            const headers = { 'Access-Control-Allow-Origin': '*' };
+            return route.request().url().split('?')[0].endsWith('/cloud.pnts')
+              ? route.fulfill({ body: CLOUD.pnts, contentType: 'application/octet-stream', headers })
+              : route.fulfill({ json: CLOUD.tileset, headers });
+          });
+          // The language the viewer's switcher stores, which wins over the browser's.
+          await page.addInitScript((language) => localStorage.setItem('language', language), labels.language);
+          await openMap(page);
+          await page.locator('.tc-ctl-3d-btn').click();
+          await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+          await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+          await lookAt(page, BOX_AT.lon, BOX_AT.lat, 10, 1_500);
+          const panel = page.locator('.tc-tools-panel');
+          await panel.locator('> h1.tc-panel-tab').click();
+          const scenes = page.locator('sitna-3d-scenes');
+          await scenes.locator('h2').click();
+          const item = scenes.locator('.tc-ctl-scenes-list-item', { hasText: 'E2E cloud' });
+          await item.locator('.tc-ctl-scenes-list-show').click();
+          const pointSize = item.locator('.tc-ctl-scenes-list-pointSize');
+          const style = item.locator('.tc-ctl-scenes-list-attribute');
+          // SITNA shows both only once the shown tileset declares the point compression extension.
+          await expect(pointSize).toBeVisible({ timeout: 90_000 });
+          await expect(style).toBeVisible();
+          await style.selectOption('2');
+          await panel.evaluate((element) => Promise.all(
+            element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)),
+          ));
+          const path = testInfo.outputPath(`threed-scenes-pointcloud-${labels.locale}.png`);
+          await scenes.screenshot({ path });
+          await testInfo.attach(`threed-scenes-pointcloud-${labels.locale}`, { path, contentType: 'image/png' });
+
+          await expect(scenes.locator('h2')).toHaveText(labels.heading);
+          await expect(pointSize).toHaveAttribute('title', labels.pointSize);
+          await expect(style.locator('option')).toHaveText(labels.styles);
+        } finally {
+          await setTaskRows(admin, []);
+        }
+      });
+    });
+  }
 
   test('the globe paints the layer the 3D View task names', async ({ page }, testInfo) => {
     test.setTimeout(240_000);
