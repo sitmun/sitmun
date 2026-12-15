@@ -1,0 +1,19 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "an element id", "valid": true, "rows": [
+    { "name": "div", "type": "string", "value": "tc-slot-ovmap" } ] },
+  { "reason": "the overview layer is a SITMUN layer", "valid": true, "rows": [
+    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003}" } ] },
+  { "reason": "the reference may carry the layer's name, a label", "valid": true, "rows": [
+    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003,\"name\":\"PNOA\"}" } ] },
+  { "reason": "the reference takes no other key", "valid": false, "invalid": ["layer"], "rows": [
+    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003,\"url\":\"https://www.ign.es/wms-inspire/pnoa-ma\"}" } ] },
+  { "reason": "the overview layer is not a service", "valid": false, "invalid": ["layer"], "rows": [
+    { "name": "layer", "type": "sitmun", "value": "{\"sitmunRef\":\"service\",\"id\":7}" } ] },
+  { "reason": "the overview layer is not written as a profile id", "valid": false, "invalid": ["layer"], "rows": [
+    { "name": "layer", "type": "string", "value": "layer/10003" } ] },
+  { "reason": "SITNA layer options are not stored", "valid": false, "invalid": ["layer"], "rows": [
+    { "name": "layer", "type": "object", "value": "{\"type\":\"WMS\",\"url\":\"https://www.ign.es/wms-inspire/pnoa-ma\",\"layerNames\":\"OI.OrthoimageCoverage\"}" } ] },
+  { "reason": "an element id with a space", "valid": false, "invalid": ["div"], "rows": [
+    { "name": "div", "type": "string", "value": "tc slot" } ] }
+]

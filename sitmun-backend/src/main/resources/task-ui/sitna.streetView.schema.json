@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "googleMapsKey", "ovmapW", "ovmapH"] },
+  "properties": {
+    "div": {
+      "title": "entity.task.option.div",
+      "description": "entity.task.option.div.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$",
+      "default": "tc-slot-streetview"
+    },
+    "googleMapsKey": {
+      "title": "entity.task.option.googleMapsKey",
+      "description": "entity.task.option.googleMapsKey.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,100}$"
+    },
+    "ovmapW": {
+      "title": "entity.task.option.streetViewMapWidth",
+      "description": "entity.task.option.streetViewMapWidth.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[0-9]{1,4}(\\.[0-9]{1,2})?(px|vh|vw|vmin|vmax|em|rem|%)$"
+    },
+    "ovmapH": {
+      "title": "entity.task.option.streetViewMapHeight",
+      "description": "entity.task.option.streetViewMapHeight.hint",
+      "x-sitmun-types": ["string"],
+      "type": "string",
+      "pattern": "^[0-9]{1,4}(\\.[0-9]{1,2})?(px|vh|vw|vmin|vmax|em|rem|%)$"
+    }
+  }
+}

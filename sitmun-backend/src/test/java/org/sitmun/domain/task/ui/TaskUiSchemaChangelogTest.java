@@ -88,7 +88,19 @@ class TaskUiSchemaChangelogTest {
         Arguments.of(
             MAIN, "1.3.1-task-ui-schema-threed-wfsquery-oracle", ShippedTaskUiSchemas.VIEWER_ONLY),
         Arguments.of(
-            H2, "1.3.1-task-ui-schema-threed-wfsquery-h2", ShippedTaskUiSchemas.VIEWER_ONLY));
+            H2, "1.3.1-task-ui-schema-threed-wfsquery-h2", ShippedTaskUiSchemas.VIEWER_ONLY),
+        Arguments.of(
+            MAIN,
+            "1.3.1-task-ui-schema-overview-streetview-postgresql",
+            ShippedTaskUiSchemas.OVERVIEW_STREETVIEW),
+        Arguments.of(
+            MAIN,
+            "1.3.1-task-ui-schema-overview-streetview-oracle",
+            ShippedTaskUiSchemas.OVERVIEW_STREETVIEW),
+        Arguments.of(
+            H2,
+            "1.3.1-task-ui-schema-overview-streetview-h2",
+            ShippedTaskUiSchemas.OVERVIEW_STREETVIEW));
   }
 
   /**
@@ -98,7 +110,13 @@ class TaskUiSchemaChangelogTest {
   static Stream<Arguments> upgrades() {
     return Stream.of(
             Arguments.of("sitna.dataLoader", "data-loader", "dataloader-v2"),
-            Arguments.of("sitna.threed", "threed-wfsquery", "threed-v2"))
+            Arguments.of("sitna.threed", "threed-wfsquery", "threed-v2"),
+            Arguments.of("sitna.measure", "elevation", "measure-v2"),
+            Arguments.of("sitna.drawMeasureModify", "elevation", "drawmeasuremodify-v2"),
+            Arguments.of("sitna.WFSEdit", "elevation", "wfsedit-v2"),
+            Arguments.of("sitna.featureInfo", "feature-info", "featureinfo-v2"),
+            Arguments.of("sitna.multiFeatureInfo", "feature-info", "multifeatureinfo-v2"),
+            Arguments.of("sitna.WFSQuery", "threed-wfsquery", "wfsquery-v2"))
         .flatMap(
             upgrade ->
                 Stream.of(

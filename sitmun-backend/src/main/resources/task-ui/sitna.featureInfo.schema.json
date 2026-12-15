@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["active", "persistentHighlights", "share", "displayElevation"] },
+  "x-sitmun": { "owner": "sitmun", "version": 2, "order": ["active", "persistentHighlights", "share", "displayElevation"] },
   "properties": {
     "active": {
       "title": "entity.task.option.active",
@@ -60,6 +60,30 @@
               "description": "entity.task.option.elevation.sampleNumber.hint",
               "type": "integer",
               "minimum": 1
+            },
+            "services": {
+              "title": "entity.task.option.elevation.services",
+              "description": "entity.task.option.elevation.services.hint",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name"],
+                "properties": {
+                  "name": {
+                    "title": "entity.task.option.elevation.service",
+                    "description": "entity.task.option.elevation.service.hint",
+                    "enum": ["elevationServiceIDENA", "elevationServiceIGNEs", "elevationServiceIGNFr"]
+                  },
+                  "url": {
+                    "title": "entity.task.option.elevation.serviceUrl",
+                    "description": "entity.task.option.elevation.serviceUrl.hint",
+                    "type": "string",
+                    "pattern": "^https://\\S+$"
+                  }
+                }
+              }
             }
           }
         }

@@ -14,8 +14,22 @@
     { "name": "displayElevation", "type": "object", "value": "{\"resolution\":0}" } ] },
   { "reason": "number of points that is not whole", "valid": false, "invalid": ["displayElevation"], "rows": [
     { "name": "displayElevation", "type": "object", "value": "{\"sampleNumber\":2.5}" } ] },
-  { "reason": "services is not declared", "valid": false, "invalid": ["displayElevation"], "rows": [
+  { "reason": "services in the order SITNA asks them", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[{\"name\":\"elevationServiceIGNEs\"},{\"name\":\"elevationServiceIDENA\"}]}" } ] },
+  { "reason": "a service at another https address, with a resolution", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"resolution\":50,\"services\":[{\"name\":\"elevationServiceIGNFr\",\"url\":\"https://alti.example.org/elevation.json\"}]}" } ] },
+  { "reason": "a service as a bare SITNA name", "valid": false, "invalid": ["displayElevation"], "rows": [
     { "name": "displayElevation", "type": "object", "value": "{\"services\":[\"elevationServiceIDENA\"]}" } ] },
+  { "reason": "Google is not offered", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[{\"name\":\"elevationServiceGoogle\"}]}" } ] },
+  { "reason": "a service address that is not https", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[{\"name\":\"elevationServiceIDENA\",\"url\":\"http://idena.navarra.es/ogc/wps\"}]}" } ] },
+  { "reason": "an empty list of services", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[]}" } ] },
+  { "reason": "a service option SITMUN does not declare", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[{\"name\":\"elevationServiceIDENA\",\"coverageClass\":\"MDT\"}]}" } ] },
+  { "reason": "a service is a SITNA name, not a SITMUN service", "valid": false, "invalid": ["displayElevation"], "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[{\"sitmunRef\":\"service\",\"id\":7}]}" } ] },
   { "reason": "elevation as a number row", "valid": false, "invalid": ["displayElevation"], "rows": [
     { "name": "displayElevation", "type": "number", "value": "100" } ] }
 ]

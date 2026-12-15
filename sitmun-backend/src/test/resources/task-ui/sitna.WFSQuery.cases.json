@@ -7,5 +7,7 @@
   { "reason": "div is the viewer's own, not a task option", "valid": false, "invalid": ["div"], "rows": [
     { "name": "div", "type": "string", "value": "tc-slot-wfsquery" } ] },
   { "reason": "styles is not declared", "valid": false, "invalid": ["styles"], "rows": [
-    { "name": "styles", "type": "object", "value": "{\"polygon\":{\"strokeColor\":\"#f00\"}}" } ] }
+    { "name": "styles", "type": "object", "value": "{\"polygon\":{\"strokeColor\":\"#f00\"}}" } ] },
+  { "reason": "elevation from the services named, in order", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"services\":[{\"name\":\"elevationServiceIDENA\",\"url\":\"https://idena.example.org/ogc/wps\"},{\"name\":\"elevationServiceIGNEs\"}]}" } ] }
 ]

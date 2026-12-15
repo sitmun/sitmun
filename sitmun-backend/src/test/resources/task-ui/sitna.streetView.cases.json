@@ -1,0 +1,20 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "an element id", "valid": true, "rows": [
+    { "name": "div", "type": "string", "value": "tc-slot-streetview" } ] },
+  { "reason": "a Google Maps key", "valid": true, "rows": [
+    { "name": "googleMapsKey", "type": "string", "value": "AIzaSyD-e2e_TestKey0123456789abcdefghi" } ] },
+  { "reason": "a key that would add a parameter to the Google Maps address", "valid": false, "invalid": ["googleMapsKey"], "rows": [
+    { "name": "googleMapsKey", "type": "string", "value": "AIzaSyD&callback=alert" } ] },
+  { "reason": "an empty key", "valid": false, "invalid": ["googleMapsKey"], "rows": [
+    { "name": "googleMapsKey", "type": "string", "value": "" } ] },
+  { "reason": "the size of the map beside Street View", "valid": true, "rows": [
+    { "name": "ovmapW", "type": "string", "value": "40vw" },
+    { "name": "ovmapH", "type": "string", "value": "320px" } ] },
+  { "reason": "a size without a unit", "valid": false, "invalid": ["ovmapW"], "rows": [
+    { "name": "ovmapW", "type": "string", "value": "40" } ] },
+  { "reason": "a size that is not a CSS length", "valid": false, "invalid": ["ovmapH"], "rows": [
+    { "name": "ovmapH", "type": "string", "value": "calc(100% - 2px)" } ] },
+  { "reason": "the Street View element is not declared", "valid": false, "invalid": ["viewDiv"], "rows": [
+    { "name": "viewDiv", "type": "string", "value": "sv" } ] }
+]
