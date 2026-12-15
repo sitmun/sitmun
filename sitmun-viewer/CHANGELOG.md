@@ -48,6 +48,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Feature Info**: A profile with both Feature Information and Multi Feature Information loads the map without a `TypeError` in the console.
 - **3D**: The 3D view finishes loading when a fallback terrain lacks a tile that the server before it has with heights of 0, such as sea; its **2D** button stayed disabled. The SITNA map engine is patched.
 - **3D**: In **3D Scenes**, a point cloud's point size box and colour list are labelled in the viewer's language; the list showed Spanish names, one with a broken character. The SITNA map engine is patched.
 - **3D**: **3D Scenes** is labelled in Catalan, Aranese, Portuguese and French; in Catalan its heading read `scene.title`.
