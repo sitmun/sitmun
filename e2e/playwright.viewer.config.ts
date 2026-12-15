@@ -154,7 +154,13 @@ export default defineConfig({
     },
     {
       name: 'viewer-overview',
-      testMatch: /overview-map-(?:wmts|proxy)\.spec\.ts/,
+      testMatch: /overview-map-(?:wmts|proxy|layer)\.spec\.ts/,
+      dependencies: ['viewer-setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'viewer-elevation-streetview',
+      testMatch: /(?:elevation-services|street-view-key)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

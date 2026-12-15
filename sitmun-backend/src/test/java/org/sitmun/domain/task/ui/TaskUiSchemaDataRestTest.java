@@ -71,7 +71,16 @@ class TaskUiSchemaDataRestTest extends BaseTest {
   }
 
   @ParameterizedTest(name = "{1}")
-  @CsvSource({DATA_LOADER_UI + ",sitna.dataLoader,2", THREED_UI + ",sitna.threed,3"})
+  @CsvSource({
+    DATA_LOADER_UI + ",sitna.dataLoader,2",
+    THREED_UI + ",sitna.threed,3",
+    "14,sitna.measure,2",
+    "7,sitna.drawMeasureModify,2",
+    "28,sitna.WFSEdit,2",
+    "8,sitna.featureInfo,2",
+    "15,sitna.multiFeatureInfo,2",
+    "29,sitna.WFSQuery,2"
+  })
   @DisplayName("A database with a control's first shipped schema ends with its latest version")
   void firstShippedSchemaIsUpgraded(int id, String control, int version) throws Exception {
     Map<String, Object> stored = taskUIRepository.findById(id).orElseThrow().getSchema();

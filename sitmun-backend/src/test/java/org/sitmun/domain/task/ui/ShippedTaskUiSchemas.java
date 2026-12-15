@@ -48,11 +48,23 @@ final class ShippedTaskUiSchemas {
    */
   static final List<String> VIEWER_ONLY = List.of("sitna.threed", "sitna.WFSQuery");
 
+  /** The overview map, which names its layer, and Street View, with its Google Maps key. */
+  static final List<String> OVERVIEW_STREETVIEW = List.of("sitna.overviewMap", "sitna.streetView");
+
   /**
    * Controls whose first changeset wrote an earlier schema; later changesets write the shipped file
    * where an earlier text is still stored ({@code TaskUiSchemaChangelogTest.upgrades}).
    */
-  static final List<String> UPGRADED = List.of("sitna.dataLoader", "sitna.threed");
+  static final List<String> UPGRADED =
+      List.of(
+          "sitna.dataLoader",
+          "sitna.threed",
+          "sitna.measure",
+          "sitna.drawMeasureModify",
+          "sitna.WFSEdit",
+          "sitna.featureInfo",
+          "sitna.multiFeatureInfo",
+          "sitna.WFSQuery");
 
   private ShippedTaskUiSchemas() {}
 
@@ -68,7 +80,8 @@ final class ShippedTaskUiSchemas {
             ELEVATION.stream(),
             SERVICE_REFERENCES.stream(),
             FEATURE_INFO.stream(),
-            VIEWER_ONLY.stream())
+            VIEWER_ONLY.stream(),
+            OVERVIEW_STREETVIEW.stream())
         .flatMap(s -> s);
   }
 }

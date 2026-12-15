@@ -101,6 +101,9 @@
                   @if (option.kind === 'object' && chosen(field) === option.key) {
                     <div class="ui-option-choice-fields" formGroupName="fields">
                       @for (subField of option.fields; track subField.name) {
+                        @if (subField.kind === 'list') {
+                          <ng-container *ngTemplateOutlet="listTable; context: { $implicit: subField, items: listItems([field.name, 'fields', subField.name]), branch: option.key }"></ng-container>
+                        } @else {
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
                           <mat-label>{{ label(subField) | translate }}</mat-label>
                           <input matInput type="text" [formControlName]="subField.name" [errorStateMatcher]="matcher"
@@ -113,6 +116,7 @@
                             <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ errorText(subField.option) }}</mat-error>
                           }
                         </mat-form-field>
+                        }
                       }
                       @if (form.get([field.name, 'fields'])?.hasError('required')) {
                         <mat-error class="ui-option-choice-error" [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ 'entity.task.option.atLeastOne' | translate }}</mat-error>
@@ -324,58 +328,7 @@
           }
         }
         @case ('list') {
-          @if (field.kind === 'list') {
-            <fieldset class="ui-option-list" [attr.data-testid]="'ui-option-' + field.key">
-              <legend>{{ label(field) | translate }}</legend>
-              @if (field.option.description) {
-                <p class="ui-options-hint"><span>{{ field.option.description | translate }}</span></p>
-              }
-              @if (defaultHint(field); as hint) {
-                <p class="ui-options-hint" [attr.data-testid]="'ui-option-' + field.key + '-default'">{{ hint }}</p>
-              }
-              @let items = rowsArray(field);
-              <div cdkDropList (cdkDropListDropped)="moveRow(field, $event)">
-                @for (item of items.controls; track item; let i = $index) {
-                  <div class="ui-option-list-item" cdkDrag cdkDragLockAxis="y" [formGroup]="item" [attr.data-testid]="'ui-option-' + field.key + '-row-' + i">
-                    <mat-icon class="ui-option-list-handle" cdkDragHandle [attr.aria-label]="label(field) + '.move' | translate">drag_indicator</mat-icon>
-                    <div class="ui-option-list-fields">
-                      @for (column of field.columns; track column.name) {
-                        <mat-form-field appearance="outline" subscriptSizing="dynamic" [class]="'ui-option-list-' + column.kind">
-                          <mat-label>{{ label(column) | translate }}</mat-label>
-                          @if (column.kind === 'enum') {
-                            <mat-select [formControlName]="column.name" [errorStateMatcher]="matcher"
-                              [attr.data-testid]="'ui-option-' + column.key + '-' + i">
-                              @for (value of column.values; track value) {
-                                <mat-option [value]="value">{{ columnValueLabel(column, value) }}</mat-option>
-                              }
-                            </mat-select>
-                          } @else {
-                            <input matInput type="text" [formControlName]="column.name" [errorStateMatcher]="matcher"
-                              [attr.inputmode]="column.kind === 'number' ? 'decimal' : null"
-                              [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
-                          }
-                          @if (item.get(column.name)?.hasError('required')) {
-                            <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ 'common.error.required' | translate }}</mat-error>
-                          } @else if (item.get(column.name)?.invalid) {
-                            <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ errorText(column.option) }}</mat-error>
-                          }
-                        </mat-form-field>
-                      }
-                    </div>
-                    <button mat-icon-button type="button" (click)="removeRow(field, i)"
-                      [attr.aria-label]="label(field) + '.remove' | translate"
-                      [attr.data-testid]="'ui-option-' + field.key + '-remove-' + i">
-                      <mat-icon>delete</mat-icon>
-                    </button>
-                  </div>
-                }
-              </div>
-              <button mat-stroked-button type="button" class="ui-option-rows-add" (click)="addRow(field)"
-                [attr.data-testid]="'ui-option-' + field.key + '-add'">
-                <mat-icon>add</mat-icon>{{ label(field) + '.add' | translate }}
-              </button>
-            </fieldset>
-          }
+          <ng-container *ngTemplateOutlet="listTable; context: { $implicit: field, items: listItems([field.name]) }"></ng-container>
         }
         @default {
           <!-- text: a string option; number: its text; raw: stored text of a type with no field of its own -->
@@ -397,3 +350,57 @@
     </section>
   }
 </div>
+
+<!-- The items of a list field, one card each, in the order they are stored; drag a card to reorder. A list inside an object branch passes that branch. -->
+<ng-template #listTable let-field let-items="items" let-branch="branch">
+  <fieldset class="ui-option-list" [attr.data-testid]="'ui-option-' + field.key">
+    <legend>{{ label(field) | translate }}</legend>
+    @if (field.option.description) {
+      <p class="ui-options-hint"><span>{{ field.option.description | translate }}</span></p>
+    }
+    @if (defaultHint(field); as hint) {
+      <p class="ui-options-hint" [attr.data-testid]="'ui-option-' + field.key + '-default'">{{ hint }}</p>
+    }
+    <div cdkDropList (cdkDropListDropped)="moveItem(items, $event)">
+      @for (item of items.controls; track item; let i = $index) {
+        <div class="ui-option-list-item" cdkDrag cdkDragLockAxis="y" [formGroup]="item" [attr.data-testid]="'ui-option-' + field.key + '-row-' + i">
+          <mat-icon class="ui-option-list-handle" cdkDragHandle [attr.aria-label]="label(field) + '.move' | translate">drag_indicator</mat-icon>
+          <div class="ui-option-list-fields">
+            @for (column of field.columns; track column.name) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" [class]="'ui-option-list-' + column.kind">
+                <mat-label>{{ label(column) | translate }}</mat-label>
+                @if (column.kind === 'enum') {
+                  <mat-select [formControlName]="column.name" [errorStateMatcher]="matcher"
+                    [attr.data-testid]="'ui-option-' + column.key + '-' + i">
+                    @for (value of column.values; track value) {
+                      <mat-option [value]="value">{{ columnValueLabel(column, value) }}</mat-option>
+                    }
+                  </mat-select>
+                } @else {
+                  <input matInput type="text" [formControlName]="column.name" [errorStateMatcher]="matcher"
+                    [placeholder]="(column.option.description ?? '') | translate"
+                    [attr.inputmode]="column.kind === 'number' ? 'decimal' : null"
+                    [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
+                }
+                @if (item.get(column.name)?.hasError('required')) {
+                  <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                } @else if (item.get(column.name)?.invalid) {
+                  <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ errorText(column.option) }}</mat-error>
+                }
+              </mat-form-field>
+            }
+          </div>
+          <button mat-icon-button type="button" (click)="removeItem(items, i)"
+            [attr.aria-label]="label(field) + '.remove' | translate"
+            [attr.data-testid]="'ui-option-' + field.key + '-remove-' + i">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+    <button mat-stroked-button type="button" class="ui-option-rows-add" (click)="addItem(items, field, branch)"
+      [attr.data-testid]="'ui-option-' + field.key + '-add'">
+      <mat-icon>add</mat-icon>{{ label(field) + '.add' | translate }}
+    </button>
+  </fieldset>
+</ng-template>

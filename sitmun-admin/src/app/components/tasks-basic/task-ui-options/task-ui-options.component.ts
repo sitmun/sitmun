@@ -1,4 +1,5 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -19,7 +20,7 @@ import {
   showsDefault,
   UiOptionsEditor
 } from '@app/domain/task/ui-options/task-ui-options-editor';
-import { listItemControl, OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
+import { addListItem, OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
 import { MaterialModule } from '@app/material-module';
 
 const GENERIC_ERROR = 'entity.task.option.error';
@@ -48,7 +49,7 @@ export interface ReferenceTarget {
 @Component({
   selector: 'app-task-ui-options',
   standalone: true,
-  imports: [ReactiveFormsModule, MaterialModule, TranslatePipe],
+  imports: [ReactiveFormsModule, MaterialModule, TranslatePipe, NgTemplateOutlet],
   templateUrl: './task-ui-options.component.html',
   styleUrls: ['./task-ui-options.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -68,6 +69,8 @@ export class TaskUiOptionsComponent implements OnInit {
   readonly targets: Record<string, ReferenceTarget[]> = {};
   /** Ids of the records that exist and cannot be named, such as a WFS service, by reference kind. */
   private readonly unsuitable: Record<string, Set<number>> = {};
+  /** Projections the service of each WMS or WMTS layer declares, by layer id. */
+  private readonly layerProjections = new Map<number, string[] | null | undefined>();
 
   constructor(
     private readonly translate: TranslateService,
@@ -86,9 +89,9 @@ export class TaskUiOptionsComponent implements OnInit {
   }
 
   /**
-   * WMS and WMTS layers the 3D basemap can name, the only layer reference so far, each with its
-   * service's name. The 3D view draws in EPSG:4326, so a layer whose service does not declare it
-   * warns; it is not refused, as the declared projections may be incomplete.
+   * WMS and WMTS layers a layer reference can name (the 3D basemap, the overview map layer), each
+   * with its service's name. SITNA draws either as a raster layer, and neither a WFS nor a vector
+   * layer; see layerWarning for the 3D basemap's projection check.
    */
   private async loadLayers(): Promise<void> {
     const [layers, services] = await Promise.all([
@@ -98,13 +101,9 @@ export class TaskUiOptionsComponent implements OnInit {
     const projections = new Map(services.map((service) => [service.id, service.supportedSRS]));
     const [raster, other] = split(layers, (layer) => RASTER_TYPES.includes((layer.serviceType ?? '').toUpperCase()));
     this.unsuitable['layer'] = new Set(other.map((layer) => layer.id));
+    raster.forEach((layer) => this.layerProjections.set(layer.id, projections.get(layer.serviceId)));
     this.targets['layer'] = raster
-      .map((layer) => ({
-        id: layer.id,
-        name: layer.name,
-        detail: layer.serviceName,
-        warning: geographicWarning(projections.get(layer.serviceId)),
-      }))
+      .map((layer) => ({ id: layer.id, name: layer.name, detail: layer.serviceName }))
       .sort((a, b) => a.name.localeCompare(b.name));
     this.editor.nameRecords('layer', layers);
     this.redisplayReferences('layer');
@@ -184,8 +183,13 @@ export class TaskUiOptionsComponent implements OnInit {
    */
   referenceWarning(field: { ref: string; option: OptionSchema; name: string }, stored: unknown): string | undefined {
     const label = this.label(field);
-    return recordWarning(this.targets[field.ref], stored, `${label}.missing`,
+    const warning = recordWarning(this.targets[field.ref], stored, `${label}.missing`,
       { ids: this.unsuitable[field.ref] ?? new Set(), warning: `${label}.unsuitable` });
+    // The 3D view draws in EPSG:4326; the overview map draws in the map's own projection.
+    if (!warning && label === BASE_LAYER && typeof stored === 'number' && this.layerProjections.has(stored)) {
+      return geographicWarning(this.layerProjections.get(stored));
+    }
+    return warning;
   }
 
   /** A record picked for a row: an empty first text column takes its name. */
@@ -198,7 +202,7 @@ export class TaskUiOptionsComponent implements OnInit {
     }
   }
 
-  /** The rows of a `rows` field, or the items of a `list` field, as a form array, for the template. */
+  /** The rows of a `rows` field, as a form array, for the template. */
   rowsArray(field: OptionField): FormArray<FormGroup> {
     return this.form.get(field.name) as FormArray<FormGroup>;
   }
@@ -212,9 +216,9 @@ export class TaskUiOptionsComponent implements OnInit {
     return [...new Set(names)].filter((name) => name.toLowerCase() !== text);
   }
 
-  addRow(field: Extract<OptionField, { kind: 'rows' | 'list' }>): void {
+  addRow(field: Extract<OptionField, { kind: 'rows' }>): void {
     const rows = this.rowsArray(field);
-    rows.push(field.kind === 'rows' ? rowControl(field) : listItemControl(field));
+    rows.push(rowControl(field));
     rows.markAsDirty();
   }
 
@@ -229,6 +233,33 @@ export class TaskUiOptionsComponent implements OnInit {
     const rows = this.rowsArray(field);
     rows.removeAt(index);
     rows.markAsDirty();
+  }
+
+  /** The items of a `list` field at `path` in the form, for the template. */
+  listItems(path: string[]): FormArray<FormGroup> {
+    return this.form.get(path) as FormArray<FormGroup>;
+  }
+
+  /** Adds an empty item; `branch` names the oneOf branch the list belongs to, if any. */
+  addItem(items: FormArray<FormGroup>, field: Extract<OptionField, { kind: 'list' }>, branch?: string): void {
+    addListItem(items, field, {}, branch);
+    items.markAsDirty();
+  }
+
+  removeItem(items: FormArray<FormGroup>, index: number): void {
+    items.removeAt(index);
+    items.markAsDirty();
+  }
+
+  /** Moves a dragged item; the stored order follows the table. */
+  moveItem(items: FormArray<FormGroup>, event: CdkDragDrop<unknown>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+    const item = items.at(event.previousIndex);
+    items.removeAt(event.previousIndex, { emitEvent: false });
+    items.insert(event.currentIndex, item);
+    items.markAsDirty();
   }
 
   /** Moves a dragged row; the stored order, and the order of groups, follow the table. */

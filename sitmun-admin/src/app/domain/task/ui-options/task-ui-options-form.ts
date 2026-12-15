@@ -14,6 +14,8 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { checkOption, checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
 import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
 
+type ListField = Extract<OptionField, { kind: 'list' }>;
+
 /**
  * Reactive controls for the options of a UI control, one per option, with validators taken from
  * the schema. The validators decide validity; OptionErrorStateMatcher decides when it shows.
@@ -76,7 +78,12 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       const fields = new FormGroup<Record<string, AbstractControl>>({});
       if (objectBranch?.kind === 'object') {
         for (const sub of objectBranch.fields) {
-          fields.addControl(sub.name, new FormControl(state.fields?.[sub.name] ?? '', {
+          if (sub.kind === 'list') {
+            const items = (state.fields?.[sub.name] as ItemState[] | undefined) ?? [];
+            fields.addControl(sub.name, new FormArray(items.map((item) => listItemControl(sub, item, objectBranch.key))));
+            continue;
+          }
+          fields.addControl(sub.name, new FormControl((state.fields?.[sub.name] as string | undefined) ?? '', {
             nonNullable: true,
             validators: whenChosen(objectBranch.key, sub.kind === 'number'
               ? numberValidators((v) => checkOption(sub.option, v))
@@ -87,7 +94,7 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       }
       const revalidate = (options = {}) => {
         text.updateValueAndValidity(options);
-        Object.values(fields.controls).forEach((c) => c.updateValueAndValidity(options));
+        Object.values(fields.controls).forEach((c) => revalidateAll(c, options));
         fields.updateValueAndValidity(options);
       };
       choice.valueChanges.subscribe(() => revalidate());
@@ -128,10 +135,11 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
 
 /**
  * Controls for one item: text, an enum value or a record id, by property name; a required property
- * is required.
+ * is required. `branch`: the item belongs to that oneOf branch and is checked only while it is chosen.
  */
-function itemControl(columns: ItemField[], state: ItemState): FormGroup {
+function itemControl(columns: ItemField[], state: ItemState, branch?: string): FormGroup {
   const controls: Record<string, AbstractControl> = {};
+  const checked = (validators: ValidatorFn[]) => (branch ? [whenChosen(branch, validators)] : validators);
   const required = (field: ItemField): ValidatorFn[] => (field.required ? [Validators.required] : []);
   for (const field of columns) {
     const value = state[field.name];
@@ -139,19 +147,19 @@ function itemControl(columns: ItemField[], state: ItemState): FormGroup {
       case 'text':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: [...required(field), ...patternValidators(field.option)]
+          validators: checked([...required(field), ...patternValidators(field.option)])
         });
         break;
       case 'number':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: [...required(field), ...numberValidators((v) => checkOption(field.option, v))]
+          validators: checked([...required(field), ...numberValidators((v) => checkOption(field.option, v))])
         });
         break;
       case 'enum':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: required(field)
+          validators: checked(required(field))
         });
         break;
       case 'ref':
@@ -164,12 +172,33 @@ function itemControl(columns: ItemField[], state: ItemState): FormGroup {
   return new FormGroup(controls);
 }
 
-/** Controls for one item of a `list` field; a new item starts each enum of one value on that value. */
-export function listItemControl(field: Extract<OptionField, { kind: 'list' }>, state: ItemState = {}): FormGroup {
+/**
+ * Adds an item to a `list` field and checks it in place, as its branch check reads the choice
+ * above it; `branch` as for itemControl.
+ */
+export function addListItem(items: FormArray, field: ListField, state: ItemState = {}, branch?: string): void {
+  const item = listItemControl(field, state, branch);
+  items.push(item);
+  revalidateAll(item, {});
+}
+
+/** Revalidates a control and every control below it, deepest first. */
+function revalidateAll(control: AbstractControl, options: object): void {
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    Object.values(control.controls).forEach((child) => revalidateAll(child, options));
+  }
+  control.updateValueAndValidity(options);
+}
+
+/**
+ * Controls for one item of a `list` field; a new item starts each enum of one value on that value.
+ * `branch` as for itemControl.
+ */
+export function listItemControl(field: ListField, state: ItemState = {}, branch?: string): FormGroup {
   const single = field.columns
     .filter((column) => column.kind === 'enum' && column.values.length === 1 && state[column.name] === undefined)
     .map((column) => [column.name, String((column as Extract<ItemField, { kind: 'enum' }>).values[0])]);
-  return itemControl(field.columns, { ...Object.fromEntries(single), ...state });
+  return itemControl(field.columns, { ...Object.fromEntries(single), ...state }, branch);
 }
 
 /** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */
@@ -261,7 +290,9 @@ function numberValidators(check: (value: number) => string | null): ValidatorFn[
 
 /** An object branch stores at least one of its fields. */
 const atLeastOne: ValidatorFn = (group) =>
-  Object.values((group as FormGroup).controls).some((c) => String(c.value ?? '').trim() !== '') ? null : { required: true };
+  Object.values((group as FormGroup).controls).some((c) => Array.isArray(c.value) ? c.value.length > 0 : String(c.value ?? '').trim() !== '')
+    ? null
+    : { required: true };
 
 /** Applies validators to a part of a oneOf option only while its branch is chosen. */
 function whenChosen(key: string, validators: ValidatorFn[]): ValidatorFn {

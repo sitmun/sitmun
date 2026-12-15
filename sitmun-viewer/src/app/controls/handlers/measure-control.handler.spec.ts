@@ -124,6 +124,37 @@ describe('MeasureControlHandler', () => {
       expect(mockUIStateService.enableToolsButton).toHaveBeenCalled();
     });
 
+    // Each elevation configuration the schema accepts reaches SITNA's ElevationOptions unchanged.
+    it.each([
+      ['off', false],
+      ['SITNA settings', true],
+      ['resolution', { resolution: 50 }],
+      ['number of points', { sampleNumber: 200 }],
+      ['IDENA alone', { services: [{ name: 'elevationServiceIDENA' }] }],
+      ['IGN Spain alone', { services: [{ name: 'elevationServiceIGNEs' }] }],
+      ['IGN France alone', { services: [{ name: 'elevationServiceIGNFr' }] }],
+      [
+        'an ordered list, one at another address',
+        {
+          resolution: 25,
+          services: [
+            { name: 'elevationServiceIGNEs', url: 'https://elevation.example.org/processes/getElevation' },
+            { name: 'elevationServiceIDENA' }
+          ]
+        }
+      ]
+    ])('passes displayElevation %s to SITNA as stored', (_name, displayElevation) => {
+      const task = {
+        'ui-control': 'sitna.measure',
+        parameters: { displayElevation }
+      } as any;
+
+      expect(handler.buildConfiguration(task, {} as AppCfg)).toEqual({
+        div: 'tc-slot-measure',
+        displayElevation
+      });
+    });
+
     it('should allow parameters to override div', () => {
       const task: AppTasks = {
         'ui-control': 'sitna.measure',
