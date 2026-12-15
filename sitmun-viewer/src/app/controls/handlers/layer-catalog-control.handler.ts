@@ -594,6 +594,7 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
             layerOptions.layerNames = effectiveLayerNames[0];
             layerOptions['matrixSet'] = realLayerConfig.matrixSet;
             layerOptions['format'] = realLayerConfig.format;
+            layerOptions['encoding'] = 'KVP';
             if (profileStyle) {
               layerOptions['style'] = profileStyle;
             }

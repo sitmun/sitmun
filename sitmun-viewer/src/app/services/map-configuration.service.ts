@@ -15,7 +15,6 @@ import { createNoBaseMapLayer } from '../utils/no-base-map.util';
 import { resolutionFromScaleDenominator } from '../utils/scale-resolution';
 import { AppConfigService } from './app-config.service';
 import { ConfigLookupService } from './config-lookup.service';
-import { ControlRegistryService } from './control-registry.service';
 import {
   featureTypeLayerTitle,
   featureTypeNames,
@@ -37,7 +36,6 @@ export class MapConfigurationService {
   constructor(
     private configLookup: ConfigLookupService,
     private appConfigService: AppConfigService,
-    private controlRegistry: ControlRegistryService,
     private translate: TranslateService
   ) {}
 
@@ -151,6 +149,8 @@ export class MapConfigurationService {
             }
             if (service.type === protocol.wmts) {
               a.layerNames = layer.layers[0];
+              // SITMUN sends WMTS requests as KVP, through the proxy too.
+              a.encoding = 'KVP';
               if (layer.style) {
                 a.style = layer.style;
               }
@@ -223,55 +223,17 @@ export class MapConfigurationService {
   }
 
   /**
-   * Convert AppCfg to SITNA views configuration
+   * Builds SITNA's views: the 3D view, in the element `controlDefaults` names for `sitna.threed`,
+   * when the application has a 3D task. The element is the viewer's own and not a task option: an
+   * id the page lacks breaks 3D. SITNA brings into 3D every control that has a 3D module, so no
+   * control list is sent.
    */
   toViews(apiConfig: AppCfg): SitnaViews {
-    const sitnaViews = {} as SitnaViews;
-
-    // Check for 3D view task
-    const threeDTask = apiConfig.tasks.find(
-      (x) => x['ui-control'] === 'sitna.threed'
-    );
-    if (threeDTask) {
-      // Get controls array from app-config.json (backend names)
-      const threeDConfig =
-        this.appConfigService.getControlDefault('sitna.threed');
-      const backendControls = threeDConfig?.['controls'] as
-        | string[]
-        | undefined;
-
-      // Translate backend names to SITNA names using handlers' sitnaConfigKey
-      const sitnaControls = backendControls
-        ? backendControls
-            .map((backendName) => {
-              const handler = this.controlRegistry.getHandler(backendName);
-              if (!handler?.sitnaConfigKey) {
-                console.warn(
-                  `[MapConfiguration] No handler or sitnaConfigKey found for '${backendName}', skipping`
-                );
-                return null;
-              }
-              return handler.sitnaConfigKey;
-            })
-            .filter((key): key is string => key !== null)
-        : [];
-
-      const divFromParams = threeDTask.parameters?.div;
-      const divFromConfig = threeDConfig?.['div'] as string | undefined;
-      const div = divFromParams ?? divFromConfig;
-
-      // Build view configuration
-      sitnaViews.threeD = {
-        div: div
-      };
-
-      // Only add controls array if we have controls (otherwise SITNA uses defaults)
-      if (sitnaControls.length > 0) {
-        sitnaViews.threeD.controls = sitnaControls;
-      }
+    if (!apiConfig.tasks.some((task) => task['ui-control'] === 'sitna.threed')) {
+      return {};
     }
-
-    return sitnaViews;
+    const div = this.appConfigService.getControlDefault('sitna.threed')?.['div'];
+    return typeof div === 'string' ? { threeD: { div } } : {};
   }
 
   /**

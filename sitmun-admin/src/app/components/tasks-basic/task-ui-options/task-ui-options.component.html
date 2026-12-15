@@ -24,6 +24,10 @@
     </section>
   }
 
+  @if (!editor.fields.length) {
+    <p class="ui-options-hint" data-testid="ui-options-none">{{ 'entity.task.option.none' | translate }}</p>
+  }
+
   @for (field of editor.fields; track field.name) {
     <section class="ui-option">
       @switch (field.kind) {

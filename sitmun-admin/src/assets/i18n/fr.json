@@ -970,6 +970,7 @@
   "entity.task.parameters.header": "Paramètres",
   "entity.task.option.notSent": "Non envoyé à la visionneuse",
   "entity.task.option.notSent.hint": "Ces lignes enregistrées ne sont pas des options de ce contrôle ou ont des valeurs qu'il n'accepte pas. Supprimez-les pour enregistrer.",
+  "entity.task.option.none": "Ce contrôle ne prend aucune option de la tâche : le visualiseur le configure.",
   "entity.task.option.remove": "Supprimer",
   "entity.task.option.error": "Ce contrôle n'accepte pas cette valeur.",
   "entity.task.option.viewerDefault": "La visionneuse utilise {{value}}",

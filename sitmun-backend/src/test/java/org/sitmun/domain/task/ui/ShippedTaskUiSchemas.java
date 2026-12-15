@@ -43,8 +43,8 @@ final class ShippedTaskUiSchemas {
   static final List<String> FEATURE_INFO = List.of("sitna.featureInfo", "sitna.multiFeatureInfo");
 
   /**
-   * Controls with keys of the viewer's {@code controlDefaults} that are not task options: threed
-   * {@code controls}, WFSQuery {@code div}.
+   * Controls with keys of the viewer's {@code controlDefaults} that are not task options: the view
+   * element of both. threed declares no option.
    */
   static final List<String> VIEWER_ONLY = List.of("sitna.threed", "sitna.WFSQuery");
 

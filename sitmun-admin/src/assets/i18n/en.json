@@ -970,6 +970,7 @@
   "entity.task.parameters.header": "Parameters",
   "entity.task.option.notSent": "Not sent to the viewer",
   "entity.task.option.notSent.hint": "These stored rows are not options of this control, or have values it does not accept. Remove them to save.",
+  "entity.task.option.none": "This control takes no options from the task: the viewer sets it up.",
   "entity.task.option.remove": "Remove",
   "entity.task.option.error": "This control does not accept this value.",
   "entity.task.option.viewerDefault": "The viewer uses {{value}}",

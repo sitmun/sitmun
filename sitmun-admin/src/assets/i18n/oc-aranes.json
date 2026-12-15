@@ -970,6 +970,7 @@
   "entity.task.parameters.header": "Paramètres",
   "entity.task.option.notSent": "Non s’envie ath visor",
   "entity.task.option.notSent.hint": "Aguestes linhes guardades non son opcions d’aguest contraròtle o an valors que non accepte. Suprimitz-les entà guardar.",
+  "entity.task.option.none": "Aguest contraròtle non pren opcions dera tasca: eth visor lo configure.",
   "entity.task.option.remove": "Suprimir",
   "entity.task.option.error": "Aguest contraròtle non accepte aguesta valor.",
   "entity.task.option.viewerDefault": "Eth visor utilize {{value}}",

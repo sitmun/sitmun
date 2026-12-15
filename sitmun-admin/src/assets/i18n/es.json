@@ -970,6 +970,7 @@
   "entity.task.parameters.header": "Parámetros",
   "entity.task.option.notSent": "No se envía al visor",
   "entity.task.option.notSent.hint": "Estas filas guardadas no son opciones de este control o tienen valores que no acepta. Elimínelas para guardar.",
+  "entity.task.option.none": "Este control no toma opciones de la tarea: lo configura el visor.",
   "entity.task.option.remove": "Eliminar",
   "entity.task.option.error": "Este control no acepta este valor.",
   "entity.task.option.viewerDefault": "El visor usa {{value}}",

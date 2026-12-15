@@ -115,12 +115,14 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 
 ## sitna.threed and sitna.WFSQuery
 
-Each declares one option, and lists in `x-sitmun.viewerOnly` the `controlDefaults` key it leaves out.
+Both list `div` in `x-sitmun.viewerOnly`.
 
 | Control | Options | Defaults | `viewerOnly` |
 |---|---|---|---|
-| `sitna.threed` | `div` | `tc-slot-threed` | `controls`, the controls the viewer keeps in the 3D view (`map-configuration.service.ts`) |
+| `sitna.threed` | none | none | `div`, the element SITNA draws the 3D view in. An id the page lacks breaks 3D (`ThreeD.set3D` throws), so the viewer takes it from `controlDefaults` only (`map-configuration.service.ts`, `toViews`) |
 | `sitna.WFSQuery` | `displayElevation` | none | `div`: the handler passes no `div` to SITNA (`wfs-query-control.handler.ts`) |
+
+The admin shows the 3D View tab with a note that the control takes no options. The viewer sends SITNA no 3D control list: SITNA brings into 3D every control that has a 3D module (`TC/view/ThreeD.js`), and a list in `views.threeD.controls` changed nothing in a browser run.
 
 `displayElevation` (`sitna.WFSQuery`) is read by SITNA but not documented (`TC/control/WFSQuery.js`). It uses the elevation `oneOf` above. With a value, the download of query results offers **Include elevations**. With none, and no map elevation, it offers none. `styles` and `highlightStyles` are not declared: `controlDefaults` sets neither.
 

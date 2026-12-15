@@ -8,6 +8,8 @@ export interface SitnaBaseLayer {
   format?: string;
   /** WMTS GetTile `Style` identifier; api-sitna keeps the capabilities default if it is unknown. */
   style?: string;
+  /** WMTS request encoding. The 3D view builds imagery only for a layer that has one. */
+  encoding?: 'KVP';
   title?: string;
   type?: string;
   isBase?: boolean;
@@ -420,7 +422,6 @@ export interface SitnaViews {
 }
 export interface SitnaThreeDView {
   div: string;
-  controls?: string[];
 }
 
 export interface SitnaControlsWFSEdit extends SitnaControlOptions {

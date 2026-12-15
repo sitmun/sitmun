@@ -1177,7 +1177,8 @@ describe('LayerCatalogControlHandler', () => {
           layerNames: 'styled',
           matrixSet: 'styled-25831',
           format: 'image/png',
-          style: 'default'
+          style: 'default',
+          encoding: 'KVP'
         });
         expect(options).not.toHaveProperty('params');
       });

@@ -970,6 +970,7 @@
   "entity.task.parameters.header": "Paràmetres",
   "entity.task.option.notSent": "No s'envia al visor",
   "entity.task.option.notSent.hint": "Aquestes files desades no són opcions d'aquest control o tenen valors que no accepta. Elimineu-les per desar.",
+  "entity.task.option.none": "Aquest control no pren opcions de la tasca: el configura el visor.",
   "entity.task.option.remove": "Eliminar",
   "entity.task.option.error": "Aquest control no accepta aquest valor.",
   "entity.task.option.viewerDefault": "El visor fa servir {{value}}",

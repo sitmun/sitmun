@@ -1045,6 +1045,7 @@
   "entity.task.parameters.header": "Parâmetros",
   "entity.task.option.notSent": "Não enviado ao visualizador",
   "entity.task.option.notSent.hint": "Estas linhas guardadas não são opções deste controlo ou têm valores que não aceita. Remova-as para guardar.",
+  "entity.task.option.none": "Este controlo não recebe opções da tarefa: o visualizador configura-o.",
   "entity.task.option.remove": "Remover",
   "entity.task.option.error": "Este controlo não aceita este valor.",
   "entity.task.option.viewerDefault": "O visualizador usa {{value}}",

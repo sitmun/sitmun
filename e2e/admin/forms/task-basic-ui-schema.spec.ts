@@ -21,7 +21,7 @@ const WFS_EDIT_TASK_ID = 28;
 // Seeded basic tasks on sitna.featureInfo and sitna.multiFeatureInfo.
 const FEATURE_INFO_TASK_ID = 8;
 const MULTI_FEATURE_INFO_TASK_ID = 15;
-// Seeded basic tasks on sitna.threed (div only; controls is viewer-only) and sitna.WFSQuery.
+// Seeded basic tasks on sitna.threed (no options; div and controls are viewer-only) and sitna.WFSQuery.
 const THREED_TASK_ID = 27;
 const WFS_QUERY_TASK_ID = 29;
 
@@ -447,22 +447,17 @@ test.describe('Basic task options declared by the UI control', () => {
     await resetTask(request, MULTI_FEATURE_INFO_TASK_ID);
   });
 
-  test('3D View offers the view element id only', async ({ page, request }, testInfo) => {
+  test('3D View declares no options', async ({ page }, testInfo) => {
     await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
     await waitForFormReady(page, 'name');
     await shot(page, testInfo, 'threed-options-before');
 
     await page.getByRole('tab', { name: /^3D View/ }).click();
-    const div = page.getByTestId('ui-option-div');
-    await expect(div).toHaveValue('tc-slot-threed');
-    // controls comes from the viewer's own configuration and is not a task option.
+    // The view element and its controls are the viewer's own: an id the page lacks breaks 3D.
+    await expect(page.getByTestId('ui-options-none')).toBeVisible();
+    await expect(page.getByTestId('ui-option-div')).toHaveCount(0);
     await expect(page.getByTestId('ui-option-controls')).toHaveCount(0);
-    await div.fill('map-3d');
     await shot(page, testInfo, 'threed-options-after');
-
-    await saveUpdate(page, 'tasks', THREED_TASK_ID);
-    expect(await storedRows(request, THREED_TASK_ID)).toEqual([{ name: 'div', type: 'string', value: 'map-3d' }]);
-    await resetTask(request, THREED_TASK_ID);
   });
 
   test('WFS Query offers elevation in result downloads', async ({ page, request }, testInfo) => {
