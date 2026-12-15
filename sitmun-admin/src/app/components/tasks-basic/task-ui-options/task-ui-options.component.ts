@@ -1,4 +1,5 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -13,11 +14,14 @@ import { ServiceService } from '@app/domain/service/services/service.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
   Choice,
+  inVariant,
+  ItemField,
   NotSentRow,
   OptionField,
+  showsDefault,
   UiOptionsEditor
 } from '@app/domain/task/ui-options/task-ui-options-editor';
-import { OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
+import { listItemControl, OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
 import { MaterialModule } from '@app/material-module';
 
 const GENERIC_ERROR = 'entity.task.option.error';
@@ -46,7 +50,7 @@ export interface ReferenceTarget {
 @Component({
   selector: 'app-task-ui-options',
   standalone: true,
-  imports: [ReactiveFormsModule, MaterialModule, TranslatePipe],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, MaterialModule, TranslatePipe],
   templateUrl: './task-ui-options.component.html',
   styleUrls: ['./task-ui-options.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -196,7 +200,7 @@ export class TaskUiOptionsComponent implements OnInit {
     }
   }
 
-  /** The rows of a `rows` field, as a form array, for the template. */
+  /** The rows of a `rows` field, or the items of a `list` field, as a form array, for the template. */
   rowsArray(field: OptionField): FormArray<FormGroup> {
     return this.form.get(field.name) as FormArray<FormGroup>;
   }
@@ -210,10 +214,27 @@ export class TaskUiOptionsComponent implements OnInit {
     return [...new Set(names)].filter((name) => name.toLowerCase() !== text);
   }
 
-  addRow(field: Extract<OptionField, { kind: 'rows' }>): void {
+  addRow(field: Extract<OptionField, { kind: 'rows' | 'list' }>): void {
     const rows = this.rowsArray(field);
-    rows.push(rowControl(field));
+    rows.push(field.kind === 'rows' ? rowControl(field) : listItemControl(field));
     rows.markAsDirty();
+  }
+
+  /** The controls of a `group` field, for the template. */
+  groupOf(field: OptionField): FormGroup {
+    return this.form.get(field.name) as FormGroup;
+  }
+
+  /** Whether an item of a list shows a column: the item's variant, if the list has them, has it. */
+  shown(field: Extract<OptionField, { kind: 'list' }>, column: ItemField, item: FormGroup): boolean {
+    return !field.variant || inVariant(column, item.get(field.variant)?.value);
+  }
+
+  /** The name of a value of an enum column: `<title>.<value>` when translated, else the value. */
+  columnValueLabel(column: { name: string; option: OptionSchema }, value: unknown): string {
+    const key = `${this.label(column)}.${String(value)}`;
+    const text = this.translate.instant(key);
+    return text === key ? String(value) : text;
   }
 
   removeRow(field: OptionField, index: number): void {
@@ -286,6 +307,35 @@ export class TaskUiOptionsComponent implements OnInit {
       default:
         return null;
     }
+  }
+
+  /**
+   * The hint of a group or a list that tells the option's schema `default`, the value the viewer
+   * uses when the task stores none, under the names of its fields; null when the fields cannot
+   * show that default as a value, as with the selection modes.
+   */
+  defaultHint(field: OptionField): string | null {
+    if (!showsDefault(field)) {
+      return null;
+    }
+    const value = field.option.default;
+    const text = field.kind === 'list'
+      ? (value as Record<string, unknown>[]).map((item) => this.fieldsText(field.columns, item)).join('; ')
+      : field.kind === 'group' ? this.fieldsText(field.fields, value as Record<string, unknown>) : this.defaultText(value);
+    return this.translate.instant(VIEWER_DEFAULT, { value: text });
+  }
+
+  /** The set values of an object, each after its field's label; a nested object in brackets. */
+  private fieldsText(fields: (OptionField | ItemField)[], value: Record<string, unknown>): string {
+    return fields
+      .filter((field) => value[field.name] !== undefined)
+      .map((field) => {
+        const sub = value[field.name];
+        const text = field.kind === 'group' ? `(${this.fieldsText(field.fields, sub as Record<string, unknown>)})`
+          : field.kind === 'enum' ? this.columnValueLabel(field, sub) : this.defaultText(sub);
+        return `${this.translate.instant(this.label(field))}: ${text}`;
+      })
+      .join(', ');
   }
 
   /** A default as the hint shows it: Yes or No, `resolution: 100` for an object, else the text. */

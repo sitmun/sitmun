@@ -12,15 +12,15 @@ import {
 import { ErrorStateMatcher } from '@angular/material/core';
 
 import { checkOption, checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
-import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
+import { ChoiceState, inVariant, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
 
 /**
  * Reactive controls for the options of a UI control, one per option, with validators taken from
  * the schema. The validators decide validity; OptionErrorStateMatcher decides when it shows.
  *
- * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, or a
- * chosen object branch with no field set),
- * `schema` (any other way the value fails the option's schema).
+ * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, a
+ * chosen object branch with no field set, or a required field of a row, an item or a group that
+ * has another field set), `schema` (any other way the value fails the option's schema).
  */
 export function buildOptionsForm(editor: UiOptionsEditor): FormGroup {
   const group = new FormGroup<Record<string, AbstractControl>>({});
@@ -99,29 +99,102 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
     case 'rows':
       // No rows store no row, so it starts with none.
       return new FormArray(((value as RowState[] | undefined) ?? []).map((row) => rowControl(field, row)));
+    case 'list':
+      return new FormArray(((value as ItemState[] | undefined) ?? []).map((item) => listItemControl(field, item)));
     case 'group': {
-      const current = (value as Record<string, unknown> | undefined) ?? {};
-      const controls: Record<string, AbstractControl> = {};
-      for (const sub of field.fields) {
-        controls[sub.name] = sub.kind === 'enum' || sub.kind === 'boolean'
-          ? new FormControl(startValue(sub.option, current[sub.name]), { nonNullable: true })
-          : new FormControl((current[sub.name] as string) ?? '', { nonNullable: true, validators: patternValidators(sub.option) });
-      }
-      return new FormGroup(controls);
+      const group = groupControl(field, (value as Record<string, unknown> | undefined) ?? {});
+      // A required field is required only once the group has a value: revalidate it as others change.
+      const required = requiredControls(field, group);
+      group.valueChanges.subscribe(() => required.forEach((control) => {
+        control.updateValueAndValidity({ emitEvent: false });
+        if (control.invalid) control.markAsTouched();
+      }));
+      required.forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
+      return group;
     }
   }
 }
 
-/** Controls for one item: text or a record id, by property name; a required property is required. */
-function itemControl(columns: ItemField[], state: ItemState): FormGroup {
+type GroupField = Extract<OptionField, { kind: 'group' }>;
+
+/** Controls for an object: one per field, a nested object as its own group. */
+function groupControl(field: GroupField, current: Record<string, unknown>): FormGroup {
   const controls: Record<string, AbstractControl> = {};
+  for (const sub of field.fields) {
+    const value = current[sub.name];
+    if (sub.kind === 'group') {
+      controls[sub.name] = groupControl(sub, (value as Record<string, unknown> | undefined) ?? {});
+    } else if (sub.kind === 'enum' || sub.kind === 'boolean') {
+      controls[sub.name] = new FormControl(startValue(sub.option, value), { nonNullable: true });
+    } else {
+      controls[sub.name] = new FormControl((value as string) ?? '', {
+        nonNullable: true,
+        validators: sub.kind === 'number' ? numberValidators((v) => checkOption(sub.option, v)) : patternValidators(sub.option)
+      });
+    }
+  }
+  return new FormGroup(controls);
+}
+
+/**
+ * The controls of the fields the object's schema requires, each made required while another field
+ * of the top group is set: an object with no field set stores no row.
+ */
+function requiredControls(field: GroupField, group: FormGroup, top: FormGroup = group): AbstractControl[] {
+  const names = (field.option['required'] as string[] | undefined) ?? [];
+  const whenSet: ValidatorFn = (control) => blank(control.value) && !blank(top.getRawValue()) ? { required: true } : null;
+  return field.fields.flatMap((sub) => {
+    const control = group.get(sub.name) as AbstractControl;
+    if (sub.kind === 'group') {
+      return requiredControls(sub, control as FormGroup, top);
+    }
+    if (!names.includes(sub.name)) {
+      return [];
+    }
+    control.addValidators(whenSet);
+    return [control];
+  });
+}
+
+/** Whether a value, or every value nested in it, is unset. */
+function blank(value: unknown): boolean {
+  return value && typeof value === 'object'
+    ? Object.values(value).every(blank)
+    : value === undefined || value === null || value === '';
+}
+
+/**
+ * Controls for one item: text, an enum value or a record id, by property name; a required property
+ * is required. With a `variant` column, a property is checked only in the branches that have it.
+ */
+function itemControl(columns: ItemField[], state: ItemState, variant?: string): FormGroup {
+  const controls: Record<string, AbstractControl> = {};
+  const applies = (field: ItemField, validators: ValidatorFn[]): ValidatorFn[] => !variant || !field.variants
+    ? validators
+    : validators.map((validator) => (control) => inVariant(field, control.parent?.get(variant)?.value) ? validator(control) : null);
+  const required = (field: ItemField): ValidatorFn => (control) => {
+    const needed = variant && field.variants ? field.variants[String(control.parent?.get(variant)?.value)] : field.required;
+    return needed ? Validators.required(control) : null;
+  };
   for (const field of columns) {
     const value = state[field.name];
     switch (field.kind) {
       case 'text':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: [...(field.required ? [Validators.required] : []), ...patternValidators(field.option)]
+          validators: applies(field, [required(field), ...patternValidators(field.option)])
+        });
+        break;
+      case 'number':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: applies(field, [required(field), ...numberValidators((v) => checkOption(field.option, v))])
+        });
+        break;
+      case 'enum':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: applies(field, [required(field)])
         });
         break;
       case 'ref':
@@ -131,7 +204,22 @@ function itemControl(columns: ItemField[], state: ItemState): FormGroup {
         break;
     }
   }
-  return new FormGroup(controls);
+  const item = new FormGroup(controls);
+  if (variant) {
+    // The validators read the variant, which they can see only once the controls share a group.
+    const others = Object.entries(controls).filter(([name]) => name !== variant).map(([, control]) => control);
+    const revalidate = () => others.forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
+    controls[variant].valueChanges.subscribe(revalidate);
+    revalidate();
+  }
+  return item;
+}
+
+/** Controls for one item of a `list` field; a new item of a list with variants starts on the first. */
+export function listItemControl(field: Extract<OptionField, { kind: 'list' }>, state: ItemState = {}): FormGroup {
+  const variant = field.columns.find((column) => column.name === field.variant);
+  const first = variant?.kind === 'enum' ? (variant.values[0] as string) : undefined;
+  return itemControl(field.columns, variant && state[variant.name] === undefined ? { ...state, [variant.name]: first ?? '' } : state, field.variant);
 }
 
 /** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */

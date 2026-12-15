@@ -4,8 +4,8 @@ import { resolve } from 'path';
 import { FormArray } from '@angular/forms';
 
 import { UiOptionsSchema } from './task-ui-options';
-import { UiOptionsEditor } from './task-ui-options-editor';
-import { buildOptionsForm, rowControl } from './task-ui-options-form';
+import { showsDefault, UiOptionsEditor } from './task-ui-options-editor';
+import { buildOptionsForm, listItemControl, rowControl } from './task-ui-options-form';
 
 const read = (control: string): UiOptionsSchema => JSON.parse(readFileSync(
   resolve(__dirname, `../../../../../../sitmun-backend/src/main/resources/task-ui/${control}.schema.json`), 'utf8'));
@@ -189,6 +189,197 @@ describe('buildOptionsForm', () => {
     });
   });
 
+  describe('threed terrain: an object with numbers and a nested object', () => {
+    const NAVARRA = '//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/';
+    const stored = [{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/","noDataValue":-9999,"attributions":{"name":"IGN"}}' }];
+    const threed = (rows: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.threed'), rows);
+      const form = buildOptionsForm(editor);
+      return { editor, form, terrain: form.get('terrain') };
+    };
+
+    it('has a field per property, the attributions as a group of their own', () => {
+      const { editor } = threed();
+      const terrain = editor.fields.find((f) => f.name === 'terrain');
+      expect(terrain?.kind === 'group' && terrain.fields.map((f) => [f.name, f.kind])).toEqual([
+        ['url', 'text'], ['noDataValue', 'number'], ['attributions', 'group'],
+      ]);
+    });
+
+    it('starts empty and stores no row: the viewer uses the declared default', () => {
+      const { editor, form, terrain } = threed();
+      expect(terrain?.value).toEqual({ url: '', noDataValue: '', attributions: { name: '', site: '' } });
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual([]);
+      const field = editor.fields.find((f) => f.name === 'terrain');
+      expect(field && showsDefault(field)).toBe(true);
+      expect((field?.option.default as { url: string }).url).toBe(NAVARRA);
+    });
+
+    it('requires the address and the no-data value once any field is set', () => {
+      const { editor, form, terrain } = threed();
+      terrain?.get('url')?.setValue('https://example.org/t/');
+      expect(terrain?.get('noDataValue')?.hasError('required')).toBe(true);
+      expect(form.valid).toBe(false);
+
+      terrain?.get('noDataValue')?.setValue('0');
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual([{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/","noDataValue":0}' }]);
+
+      terrain?.get(['attributions', 'site'])?.setValue('https://example.org');
+      expect(editor.rows()).toEqual([
+        { name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/","noDataValue":0,"attributions":{"site":"https://example.org"}}' },
+      ]);
+    });
+
+    it('requires the address of a terrain with attributions alone', () => {
+      const { form, terrain } = threed();
+      terrain?.get(['attributions', 'name'])?.setValue('IGN');
+      expect(terrain?.get('url')?.hasError('required')).toBe(true);
+      expect(form.valid).toBe(false);
+    });
+
+    it('refuses a plain http address and a no-data value that is not a number', () => {
+      const { terrain } = threed(stored);
+      terrain?.get('url')?.setValue('http://example.org/t/');
+      expect(terrain?.get('url')?.hasError('pattern')).toBe(true);
+      terrain?.get('noDataValue')?.setValue('none');
+      expect(terrain?.get('noDataValue')?.hasError('schema')).toBe(true);
+    });
+
+    it('shows a stored terrain, keeps its row untouched, and stores none once emptied', () => {
+      const { editor, form, terrain } = threed(stored);
+      expect(terrain?.value).toEqual({ url: 'https://example.org/t/', noDataValue: '-9999', attributions: { name: 'IGN', site: '' } });
+      expect(editor.rows()).toEqual(stored);
+      expect(editor.dirty).toBe(false);
+
+      terrain?.setValue({ url: '', noDataValue: '', attributions: { name: '', site: '' } });
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual([]);
+    });
+
+    it('does not tell a default its fields cannot show, as the selection modes', () => {
+      const editor = new UiOptionsEditor(read('sitna.multiFeatureInfo'), []);
+      const modes = editor.fields.find((f) => f.name === 'modes');
+      expect(modes && showsDefault(modes)).toBe(false);
+    });
+  });
+
+  describe('threed terrainFallback: a list of items of two kinds', () => {
+    const QM = { type: 'QM', url: 'https://example.org/qm/', noDataValue: 0 };
+    const WCS = { type: 'WCS', url: 'https://example.org/wcs', noDataValue: -9999, layerName: 'mdt', format: 'geotiff', maxLevel: 14 };
+    const threed = (rows: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.threed'), rows);
+      const form = buildOptionsForm(editor);
+      const field = editor.fields.find((f) => f.name === 'terrainFallback');
+      if (field?.kind !== 'list') throw new Error('terrainFallback is not a list');
+      const items = form.get('terrainFallback') as FormArray;
+      return { editor, form, field, items, add: () => { items.push(listItemControl(field)); return items.at(items.length - 1); } };
+    };
+    const rowOf = (...items: unknown[]) => [{ name: 'terrainFallback', type: 'array', value: JSON.stringify(items) }];
+
+    it('has the type as its variant and a column per property of either kind', () => {
+      const { field } = threed();
+      expect(field.variant).toBe('type');
+      expect(field.columns.map((c) => [c.name, c.kind, c.variants])).toEqual([
+        ['type', 'enum', { QM: true, WCS: true }],
+        ['url', 'text', { QM: true, WCS: true }],
+        ['noDataValue', 'number', { QM: true, WCS: true }],
+        ['layerName', 'text', { WCS: true }],
+        ['format', 'enum', { WCS: true }],
+        ['minLevel', 'number', { WCS: false }],
+        ['maxLevel', 'number', { WCS: false }],
+        ['lowest', 'number', { WCS: false }],
+        ['highest', 'number', { WCS: false }],
+        ['offset', 'number', { WCS: false }],
+      ]);
+      expect(showsDefault(field)).toBe(true);
+    });
+
+    it('starts with no item and stores no row', () => {
+      const { editor, form, items } = threed();
+      expect(items.length).toBe(0);
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual([]);
+    });
+
+    it('adds a quantized mesh, which needs an address and a no-data value', () => {
+      const { editor, form, add } = threed();
+      const item = add();
+      expect(item.get('type')?.value).toBe('QM');
+      expect(item.get('url')?.hasError('required')).toBe(true);
+      expect(item.get('layerName')?.valid).toBe(true);
+      expect(form.valid).toBe(false);
+
+      item.patchValue({ url: QM.url, noDataValue: '0', layerName: 'left over' });
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual(rowOf(QM));
+    });
+
+    it('requires the coverage and the format once the item is a WCS', () => {
+      const { editor, form, add } = threed();
+      const item = add();
+      item.patchValue({ url: WCS.url, noDataValue: '-9999' });
+      item.get('type')?.setValue('WCS');
+      expect(item.get('layerName')?.hasError('required')).toBe(true);
+      expect(item.get('format')?.hasError('required')).toBe(true);
+      expect(form.valid).toBe(false);
+
+      item.patchValue({ layerName: 'mdt', format: 'geotiff', maxLevel: '14' });
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual(rowOf(WCS));
+
+      item.get('maxLevel')?.setValue('1.5');
+      expect(item.get('maxLevel')?.hasError('schema')).toBe(true);
+    });
+
+    it('shows stored items in order and keeps their row untouched', () => {
+      const { editor, items } = threed(rowOf(WCS, QM));
+      expect(items.length).toBe(2);
+      expect(items.at(0).value).toMatchObject({ type: 'WCS', layerName: 'mdt', noDataValue: '-9999', maxLevel: '14', minLevel: '' });
+      expect(items.at(1).value).toMatchObject({ type: 'QM', url: QM.url });
+      expect(editor.rows()).toEqual(rowOf(WCS, QM));
+      expect(editor.dirty).toBe(false);
+    });
+
+    it('stores no row once its last item is removed', () => {
+      const { editor, items } = threed(rowOf(QM));
+      items.removeAt(0);
+      expect(editor.rows()).toEqual([]);
+    });
+  });
+
+  describe('threed scenes: a list of items of one kind', () => {
+    const threed = (rows: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.threed'), rows);
+      const form = buildOptionsForm(editor);
+      const field = editor.fields.find((f) => f.name === 'scenes');
+      if (field?.kind !== 'list') throw new Error('scenes is not a list');
+      return { editor, form, field, items: form.get('scenes') as FormArray };
+    };
+
+    it('has a title, an address and a height, no variant and no default', () => {
+      const { field } = threed();
+      expect(field.variant).toBeUndefined();
+      expect(field.columns.map((c) => [c.name, c.kind, c.required])).toEqual([
+        ['title', 'text', true], ['url', 'text', true], ['height', 'number', false],
+      ]);
+      expect(showsDefault(field)).toBe(false);
+    });
+
+    it('stores a scene once it has a title and an address', () => {
+      const { editor, form, field, items } = threed();
+      items.push(listItemControl(field));
+      expect(form.valid).toBe(false);
+      items.at(0).patchValue({ title: 'Buildings', url: '//example.org/b/tileset.json' });
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual([{ name: 'scenes', type: 'array', value: '[{"title":"Buildings","url":"//example.org/b/tileset.json"}]' }]);
+
+      items.at(0).get('height')?.setValue('40');
+      expect(editor.rows()).toEqual([{ name: 'scenes', type: 'array', value: '[{"title":"Buildings","url":"//example.org/b/tileset.json","height":40}]' }]);
+    });
+  });
+
   describe('threed baseLayer: one layer picked from a search', () => {
     const stored = [{ name: 'baseLayer', type: 'sitmun', value: '{"sitmunRef":"layer","id":10003}' }];
     const threed = (rows: unknown[] = []) => {
@@ -199,7 +390,7 @@ describe('buildOptionsForm', () => {
 
     it('is a reference to a layer', () => {
       const { editor } = threed();
-      expect(editor.fields.map((f) => [f.name, f.kind, f.kind === 'ref' && f.ref])).toEqual([['baseLayer', 'ref', 'layer']]);
+      expect(editor.fields.map((f) => [f.name, f.kind, f.kind === 'ref' && f.ref])[0]).toEqual(['baseLayer', 'ref', 'layer']);
     });
 
     it('starts unset and stores the picked layer as a sitmun row', () => {

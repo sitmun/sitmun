@@ -177,3 +177,46 @@
 .ui-option-warning-below {
   margin: 4px 0 8px;
 }
+
+.ui-option-group-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.ui-option-subgroup {
+  flex-basis: 100%;
+}
+
+.ui-option-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  background: #fff;
+}
+
+.ui-option-list-handle {
+  cursor: grab;
+  color: rgba(0, 0, 0, 0.45);
+  margin-top: 16px;
+}
+
+.ui-option-list-fields {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+
+  .ui-option-list-number {
+    flex: 0 1 160px;
+  }
+
+  .ui-option-list-enum {
+    flex: 0 1 220px;
+  }
+
+  .ui-option-list-text {
+    flex: 2 1 300px;
+  }
+}
