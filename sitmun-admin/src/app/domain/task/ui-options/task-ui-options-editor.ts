@@ -23,6 +23,8 @@ export type OptionField =
    * text are stored in one group, in the order the group first appears; empty stores no row.
    */
   | { kind: 'rows'; name: string; option: OptionSchema; key: string; groupBy: GroupByField; rows: string; columns: ItemField[] }
+  /** One record of a SITMUN reference kind, such as a layer, picked from a search by its id. */
+  | { kind: 'ref'; name: string; option: OptionSchema; key: string; ref: string }
   | { kind: 'raw'; name: string; option: OptionSchema; key: string; rowType: string };
 
 /**
@@ -228,6 +230,10 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
       return rows;
     }
   }
+  const ref = recordReference(resolveRef(option, schema));
+  if (ref) {
+    return { kind: 'ref', name, option, key, ref };
+  }
   if (option.type === 'string') {
     return { kind: 'text', name, option, key };
   }
@@ -245,6 +251,12 @@ function resolveRef(option: OptionSchema | undefined, schema: UiOptionsSchema): 
   return option?.$ref ? schema.$defs?.[option.$ref.replace('#/$defs/', '')] : option;
 }
 
+/** The reference kind of a subschema that names one record: a `sitmunRef` and an `id`. */
+function recordReference(target: OptionSchema | undefined): string | undefined {
+  const ref = (target?.properties?.['sitmunRef']?.enum as string[] | undefined)?.[0];
+  return ref && target?.properties?.['id'] ? ref : undefined;
+}
+
 /**
  * Columns for the objects a `rows` field holds, or null when a property has a shape the table
  * cannot show; the option then falls back to its raw text.
@@ -259,8 +271,8 @@ function itemFields(object: OptionSchema | undefined, schema: UiOptionsSchema, k
     const target = resolveRef(property, schema);
     const subKey = `${key}-${name}`;
     const isRequired = required.includes(name);
-    const ref = (target?.properties?.['sitmunRef']?.enum as string[] | undefined)?.[0];
-    if (ref && target?.properties?.['id']) {
+    const ref = recordReference(target);
+    if (ref) {
       fields.push({ kind: 'ref', name, option: property, key: subKey, required: isRequired, ref });
     } else if (target?.type === 'string') {
       fields.push({ kind: 'text', name, option: target, key: subKey, required: isRequired });
@@ -388,6 +400,10 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       return typeof value === 'number' ? row.value : undefined;
     case 'raw':
       return row.value ?? '';
+    case 'ref': {
+      const reference = value as { sitmunRef?: unknown; id?: unknown } | null;
+      return reference?.sitmunRef === field.ref && typeof reference.id === 'number' ? reference.id : undefined;
+    }
     case 'rows':
       return rowsState(field, value);
     case 'choice': {
@@ -448,6 +464,11 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
       return typeof state === 'string' && state.trim() !== '' ? { name, type: 'number', value: state.trim() } : null;
     case 'raw':
       return typeof state === 'string' && state !== '' ? { name, type: field.rowType, value: state } : null;
+    case 'ref':
+      // Text typed in the search is not a record yet: it stores no row.
+      return typeof state === 'number'
+        ? { name, type: ROW_TYPE_SITMUN, value: JSON.stringify({ sitmunRef: field.ref, id: state }) }
+        : null;
     case 'rows':
       return Array.isArray(state) && state.length
         ? { name, type: 'array', value: JSON.stringify(rowsValue(field, state as RowState[])) }

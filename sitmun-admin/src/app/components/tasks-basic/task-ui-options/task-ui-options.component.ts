@@ -7,6 +7,8 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
+import { CartographyProjection } from '@app/domain/cartography/models/cartography.model';
+import { CartographyService } from '@app/domain/cartography/services/cartography.service';
 import { ServiceService } from '@app/domain/service/services/service.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
@@ -23,6 +25,9 @@ const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
 const DEFAULT_CHOICE = 'entity.task.option.defaultChoice';
 const YES = 'entity.task.option.yes';
 const NO = 'entity.task.option.no';
+const BASE_LAYER = 'entity.task.option.threedBaseLayer';
+/** Service types SITNA draws as a 3D basemap. */
+const RASTER_TYPES = ['WMS', 'WMTS'];
 
 /** A record a SITMUN reference with an id can name. */
 export interface ReferenceTarget {
@@ -30,6 +35,8 @@ export interface ReferenceTarget {
   name: string;
   /** Translation key of a warning shown when this record is chosen. */
   warning?: string;
+  /** Tells apart records with the same name, such as the service of a layer. */
+  detail?: string;
 }
 
 /**
@@ -61,6 +68,7 @@ export class TaskUiOptionsComponent implements OnInit {
   constructor(
     private readonly translate: TranslateService,
     private readonly serviceService: ServiceService,
+    private readonly cartographyService: CartographyService,
     private readonly changeDetector: ChangeDetectorRef
   ) {}
 
@@ -68,6 +76,33 @@ export class TaskUiOptionsComponent implements OnInit {
     if (this.editor.fields.some((field) => field.kind === 'rows' && field.columns.some((c) => c.kind === 'ref' && c.ref === 'service'))) {
       void this.loadServices();
     }
+    if (this.editor.fields.some((field) => field.kind === 'ref' && field.ref === 'layer')) {
+      void this.loadLayers();
+    }
+  }
+
+  /**
+   * WMS and WMTS layers the 3D basemap can name, the only layer reference so far, each with its
+   * service's name. The 3D view draws in EPSG:4326, so a layer whose service does not declare it
+   * warns; it is not refused, as the declared projections may be incomplete.
+   */
+  private async loadLayers(): Promise<void> {
+    const [layers, services] = await Promise.all([
+      firstValueFrom(this.cartographyService.fetchAllProjectionItems(CartographyProjection)),
+      firstValueFrom(this.serviceService.fetchAllItems()),
+    ]);
+    const projections = new Map(services.map((service) => [service.id, service.supportedSRS]));
+    this.targets['layer'] = layers
+      .filter((layer) => RASTER_TYPES.includes((layer.serviceType ?? '').toUpperCase()))
+      .map((layer) => ({
+        id: layer.id,
+        name: layer.name,
+        detail: layer.serviceName,
+        warning: geographicWarning(projections.get(layer.serviceId)),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.redisplayReferences('layer');
+    this.changeDetector.markForCheck();
   }
 
   /**
@@ -89,11 +124,15 @@ export class TaskUiOptionsComponent implements OnInit {
   }
 
   /**
-   * Writes each row's record id back into its search field, so a field shown before the records
-   * loaded displays the record's name instead of its id.
+   * Writes each record id back into its search field, so a field shown before the records loaded
+   * displays the record's name instead of its id.
    */
   private redisplayReferences(ref: string): void {
     for (const field of this.editor.fields) {
+      if (field.kind === 'ref' && field.ref === ref) {
+        const control = this.form.get(field.name);
+        control?.setValue(control.value, { emitEvent: false });
+      }
       if (field.kind !== 'rows') continue;
       const columns = field.columns.filter((c) => c.kind === 'ref' && c.ref === ref);
       for (const row of this.rowsArray(field).controls) {
@@ -110,9 +149,14 @@ export class TaskUiOptionsComponent implements OnInit {
    * those the viewer gets and those it does not (with a warning), each sorted by name.
    */
   searchTargets(ref: string, typed: unknown): { sent: ReferenceTarget[]; notSent: ReferenceTarget[] } {
-    const text = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
-    const matches = (this.targets[ref] ?? []).filter((t) => t.name.toLowerCase().includes(text));
+    const matches = this.matchingTargets(ref, typed);
     return { sent: matches.filter((t) => !t.warning), notSent: matches.filter((t) => t.warning) };
+  }
+
+  /** Records a reference can name that match the text typed in its search field, by name. */
+  matchingTargets(ref: string, typed: unknown): ReferenceTarget[] {
+    const text = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
+    return (this.targets[ref] ?? []).filter((t) => t.name.toLowerCase().includes(text));
   }
 
   /** Shows a picked record by its name; a record not loaded (yet) by its id. */
@@ -249,6 +293,18 @@ export class TaskUiOptionsComponent implements OnInit {
     const row = entry.row as { type?: unknown; value?: unknown } | null;
     return row && typeof row === 'object' ? `${String(row.type)} · ${String(row.value)}` : JSON.stringify(entry.row);
   }
+}
+
+/**
+ * Why a layer of a service with these declared projections may not draw as the 3D basemap: they
+ * leave out EPSG:4326, or there are none to check. Undefined when the service declares it.
+ */
+export function geographicWarning(supportedSRS: string[] | null | undefined): string | undefined {
+  if (!supportedSRS?.length) {
+    return `${BASE_LAYER}.unknownProjections`;
+  }
+  const geographic = supportedSRS.some((srs) => /^(EPSG:4326|CRS:84)$/i.test(srs.trim()));
+  return geographic ? undefined : `${BASE_LAYER}.notGeographic`;
 }
 
 /** Why the viewer would not get a suggested service, as a target warning. */

@@ -189,6 +189,50 @@ describe('buildOptionsForm', () => {
     });
   });
 
+  describe('threed baseLayer: one layer picked from a search', () => {
+    const stored = [{ name: 'baseLayer', type: 'sitmun', value: '{"sitmunRef":"layer","id":10003}' }];
+    const threed = (rows: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.threed'), rows);
+      const form = buildOptionsForm(editor);
+      return { editor, form, layer: form.get('baseLayer') };
+    };
+
+    it('is a reference to a layer', () => {
+      const { editor } = threed();
+      expect(editor.fields.map((f) => [f.name, f.kind, f.kind === 'ref' && f.ref])).toEqual([['baseLayer', 'ref', 'layer']]);
+    });
+
+    it('starts unset and stores the picked layer as a sitmun row', () => {
+      const { editor, layer } = threed();
+      expect(layer?.value).toBeNull();
+      expect(editor.rows()).toEqual([]);
+      layer?.setValue(10003);
+      expect(layer?.valid).toBe(true);
+      expect(editor.rows()).toEqual(stored);
+    });
+
+    it('shows a stored layer and keeps its row untouched', () => {
+      const { editor, layer } = threed(stored);
+      expect(layer?.value).toBe(10003);
+      expect(editor.rows()).toEqual(stored);
+      expect(editor.dirty).toBe(false);
+    });
+
+    it('does not accept text that names no layer, and a cleared search stores no row', () => {
+      const { editor, layer } = threed(stored);
+      layer?.setValue('pno');
+      expect(layer?.hasError('required')).toBe(true);
+      layer?.setValue('');
+      expect(layer?.valid).toBe(true);
+      expect(editor.rows()).toEqual([]);
+    });
+
+    it('lists a stored reference of another kind as not sent', () => {
+      const { editor } = threed([{ name: 'baseLayer', type: 'sitmun', value: '{"sitmunRef":"service","id":7}' }]);
+      expect(editor.notSent.map((e) => [e.name, e.code])).toEqual([['baseLayer', 'reference']]);
+    });
+  });
+
   describe('wmsSuggestions: one table row per suggested service', () => {
     const value = (groups: unknown) => ({ name: 'wmsSuggestions', type: 'array', value: JSON.stringify(groups) });
     const service = (id: number) => ({ sitmunRef: 'service', id });

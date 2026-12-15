@@ -62,6 +62,8 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       return new FormControl((value as string) ?? '', { nonNullable: true });
     case 'enum':
       return new FormControl(startValue(field.option, value), { nonNullable: true });
+    case 'ref':
+      return new FormControl<number | string | null>((value as number | undefined) ?? null, { validators: [pickedRecord(false)] });
     case 'choice': {
       const state = (value as ChoiceState | undefined) ?? { choice: 'default', text: '' };
       const choice = new FormControl(state.choice, { nonNullable: true });

@@ -21,8 +21,10 @@ const WFS_EDIT_TASK_ID = 28;
 // Seeded basic tasks on sitna.featureInfo and sitna.multiFeatureInfo.
 const FEATURE_INFO_TASK_ID = 8;
 const MULTI_FEATURE_INFO_TASK_ID = 15;
-// Seeded basic tasks on sitna.threed (no options; div and controls are viewer-only) and sitna.WFSQuery.
+// Seeded basic tasks on sitna.threed (its 3D basemap layer; div is viewer-only) and sitna.WFSQuery.
+// Seed layer PNOA; its WMS service declares no projections.
 const THREED_TASK_ID = 27;
+const PNOA_LAYER_ID = 10003;
 const WFS_QUERY_TASK_ID = 29;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
@@ -447,17 +449,51 @@ test.describe('Basic task options declared by the UI control', () => {
     await resetTask(request, MULTI_FEATURE_INFO_TASK_ID);
   });
 
-  test('3D View declares no options', async ({ page }, testInfo) => {
-    await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
-    await waitForFormReady(page, 'name');
-    await shot(page, testInfo, 'threed-options-before');
+  test('3D View names the layer of its 3D basemap', async ({ page, request }, testInfo) => {
+    const stored = [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID }) }];
+    try {
+      await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^3D View/ }).click();
+      await expect(page.getByTestId('ui-options-form')).toBeVisible();
+      await shot(page, testInfo, 'threed-baselayer-before');
 
-    await page.getByRole('tab', { name: /^3D View/ }).click();
-    // The view element and its controls are the viewer's own: an id the page lacks breaks 3D.
-    await expect(page.getByTestId('ui-options-none')).toBeVisible();
-    await expect(page.getByTestId('ui-option-div')).toHaveCount(0);
-    await expect(page.getByTestId('ui-option-controls')).toHaveCount(0);
-    await shot(page, testInfo, 'threed-options-after');
+      // The view element and its controls are the viewer's own: an id the page lacks breaks 3D.
+      await expect(page.getByTestId('ui-option-div')).toHaveCount(0);
+      await expect(page.getByTestId('ui-option-controls')).toHaveCount(0);
+      const layer = page.getByTestId('ui-option-baseLayer');
+      await layer.fill('PNOA');
+      // The option reads the layer's name, then its service's: both are PNOA.
+      await page.getByRole('option', { name: /^PNOA/ }).click();
+      await expect(layer).toHaveValue('PNOA');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      // A warning, not a refusal: the service of PNOA declares no projections.
+      await expect(page.getByTestId('ui-option-baseLayer-warning')).toContainText('EPSG:4326');
+      await shot(page, testInfo, 'threed-baselayer-after');
+
+      await saveUpdate(page, 'tasks', THREED_TASK_ID);
+      expect(await storedRows(request, THREED_TASK_ID)).toEqual(stored);
+
+      await page.reload();
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^3D View/ }).click();
+      await expect(layer).toHaveValue('PNOA');
+
+      // Text that names no layer does not save.
+      await layer.fill('no such layer');
+      await layer.blur();
+      await expect(page.getByTestId('ui-option-baseLayer-error')).toBeVisible();
+
+      // A layer that does not exist is refused on save too.
+      const refused = await request.patch(`/backend/api/tasks/${THREED_TASK_ID}`, {
+        headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/merge-patch+json' },
+        data: { properties: { parameters: [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: 99999999 }) }] } },
+      });
+      expect(refused.status()).toBe(400);
+      expect(await storedRows(request, THREED_TASK_ID)).toEqual(stored);
+    } finally {
+      await resetTask(request, THREED_TASK_ID);
+    }
   });
 
   test('WFS Query offers elevation in result downloads', async ({ page, request }, testInfo) => {

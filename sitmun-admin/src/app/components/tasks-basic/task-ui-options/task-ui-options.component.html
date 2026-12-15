@@ -169,6 +169,35 @@
             }
           </fieldset>
         }
+        @case ('ref') {
+          @if (field.kind === 'ref') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
+              <mat-label>{{ label(field) | translate }}</mat-label>
+              <input matInput [formControlName]="field.name" [matAutocomplete]="recordsPanel" [errorStateMatcher]="searchMatcher"
+                [placeholder]="label(field) + '.search' | translate"
+                [attr.data-testid]="'ui-option-' + field.key" />
+              <mat-autocomplete #recordsPanel="matAutocomplete" panelWidth="auto" class="ui-option-targets-panel" [displayWith]="displayTarget(field.ref)">
+                @for (target of matchingTargets(field.ref, form.get(field.name)?.value); track target.id) {
+                  <mat-option [value]="target.id" class="ui-option-target-detailed">
+                    {{ target.name }}<small>{{ target.detail }}</small>
+                  </mat-option>
+                }
+                @if (targets[field.ref] && !targets[field.ref].length) {
+                  <mat-option disabled>{{ label(field) + '.empty' | translate }}</mat-option>
+                }
+              </mat-autocomplete>
+              @if (form.get(field.name)?.hasError('required')) {
+                <mat-error [attr.data-testid]="'ui-option-' + field.key + '-error'">{{ label(field) + '.required' | translate }}</mat-error>
+              }
+              @if (field.option.description) {
+                <mat-hint>{{ field.option.description | translate }}</mat-hint>
+              }
+            </mat-form-field>
+            @if (targetWarning(field.ref, form.get(field.name)?.value); as warning) {
+              <p class="ui-options-hint ui-option-warning" [attr.data-testid]="'ui-option-' + field.key + '-warning'">{{ warning | translate }}</p>
+            }
+          }
+        }
         @case ('rows') {
           @if (field.kind === 'rows') {
             <fieldset class="ui-option-rows" [attr.data-testid]="'ui-option-' + field.key">
