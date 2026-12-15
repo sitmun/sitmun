@@ -8,8 +8,10 @@ const PRINT_MAP_UI_PATH = '/#/task-ui/20/taskUIForm';
 const STORED_ROWS_TASK_ID = 9040;
 // Seeded basic task on sitna.dataLoader, a UI control without a schema.
 const DATA_LOADER_TASK_ID = 5;
-// Seeded basic task on sitna.search, a UI control that still declares no options.
+// Seeded basic task on sitna.search.
 const SEARCH_TASK_ID = 24;
+// Seeded basic task on sitna.attribution, a UI control that declares no options.
+const ATTRIBUTION_TASK_ID = 1;
 // Seeded basic tasks on sitna.overviewMap (its layer) and sitna.streetView (Google Maps key).
 const OVERVIEW_MAP_TASK_ID = 18;
 const STREET_VIEW_TASK_ID = 26;
@@ -791,8 +793,52 @@ test.describe('Basic task options declared by the UI control', () => {
     }
   });
 
+  test('Search offers the box options and keeps a search type stored in 1.2 as its JSON', async ({ page, request }, testInfo) => {
+    const placename = JSON.stringify({
+      url: 'https://ide.example.org/wfs', featurePrefix: 'base', geometryName: 'the_geom', featureType: 'toponyms',
+      dataIdProperty: ['gid'], queryProperties: { firstQueryWord: ['nom'] },
+      suggestionListHead: { label: 'search.list.placename', color: 'strokeColor' }, outputProperties: ['nom', 'gid'], outputFormatLabel: '{0}',
+    });
+    try {
+      await setRows(request, SEARCH_TASK_ID, [{ name: 'placename', type: 'object', value: placename }]);
+      await gotoFormRoute(page, basicTaskPath(SEARCH_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await shot(page, testInfo, 'search-options-before');
+
+      await page.getByRole('tab', { name: /^Search/ }).click();
+      await expect(page.getByTestId('ui-option-div')).toHaveValue('tc-slot-search');
+      await expect(page.getByLabel('Search coordinates')).toBeVisible();
+      await expect(page.getByLabel('Search Spain with IGN CartoCiudad')).toBeVisible();
+      await expect(page.getByTestId('ui-option-placename')).toHaveValue(placename);
+      await expect(page.getByTestId('ui-option-municipality')).toHaveValue('');
+      const length = page.getByTestId('ui-option-minimumPatternLength');
+      await length.fill('0');
+      await length.blur();
+      await expect(page.getByTestId('ui-option-minimumPatternLength-error')).toBeVisible();
+      await expect(page.getByTestId('form-save')).toBeDisabled();
+      await length.fill('2');
+      await length.blur();
+      await expect(page.getByTestId('ui-option-minimumPatternLength-error')).toHaveCount(0);
+      await page.getByTestId('ui-option-street').fill('false');
+      await animationsSettled(page);
+      await shot(page, testInfo, 'search-options-after');
+      const placenameField = page.locator('mat-form-field', { has: page.getByTestId('ui-option-placename') });
+      await placenameField.scrollIntoViewIfNeeded();
+      await shot(page, testInfo, 'search-options-placename-after', placenameField);
+
+      await saveUpdate(page, 'tasks', SEARCH_TASK_ID);
+      expect(await storedRows(request, SEARCH_TASK_ID)).toEqual([
+        { name: 'placename', type: 'object', value: placename },
+        { name: 'minimumPatternLength', type: 'number', value: '2' },
+        { name: 'street', type: 'boolean', value: 'false' },
+      ]);
+    } finally {
+      await resetTask(request, SEARCH_TASK_ID);
+    }
+  });
+
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {
-    await gotoFormRoute(page, basicTaskPath(SEARCH_TASK_ID), 'name');
+    await gotoFormRoute(page, basicTaskPath(ATTRIBUTION_TASK_ID), 'name');
     await waitForFormReady(page, 'name');
     await expect(page.getByRole('tab', { name: /^Parameters/ })).toBeVisible();
     await expect(page.getByTestId('ui-options-form')).toHaveCount(0);

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,10 +18,9 @@ import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.type.TaskType;
 import org.sitmun.domain.task.ui.TaskUI;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
+import org.sitmun.test.TaskUiSchemaFiles;
 import org.springframework.data.rest.core.RepositoryConstraintViolationException;
 import org.springframework.validation.FieldError;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 
 @DisplayName("Basic task rows checked against the UI control's options schema")
 class TaskBasicControlValidatorTest {
@@ -37,11 +35,7 @@ class TaskBasicControlValidatorTest {
   }
 
   private static Map<String, Object> schema(String control) throws IOException {
-    try (InputStream in =
-        TaskBasicControlValidatorTest.class.getResourceAsStream(
-            "/task-ui/" + control + ".schema.json")) {
-      return new ObjectMapper().readValue(in, new TypeReference<>() {});
-    }
+    return TaskUiSchemaFiles.read(control);
   }
 
   private static Task task(Map<String, Object> schema, List<?> rows) {

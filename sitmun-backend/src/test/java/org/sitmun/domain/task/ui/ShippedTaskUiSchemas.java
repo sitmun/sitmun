@@ -4,7 +4,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * UI controls whose schema ships in {@code task-ui/<control>.schema.json} and a 1.3.1 changeset.
+ * UI controls whose schema ships in {@code db/changelog/releases/<version>/task-ui/} and a
+ * changeset of that release.
  */
 final class ShippedTaskUiSchemas {
 
@@ -51,20 +52,8 @@ final class ShippedTaskUiSchemas {
   /** The overview map, which names its layer, and Street View, with its Google Maps key. */
   static final List<String> OVERVIEW_STREETVIEW = List.of("sitna.overviewMap", "sitna.streetView");
 
-  /**
-   * Controls whose first changeset wrote an earlier schema; later changesets write the shipped file
-   * where an earlier text is still stored ({@code TaskUiSchemaChangelogTest.upgrades}).
-   */
-  static final List<String> UPGRADED =
-      List.of(
-          "sitna.dataLoader",
-          "sitna.threed",
-          "sitna.measure",
-          "sitna.drawMeasureModify",
-          "sitna.WFSEdit",
-          "sitna.featureInfo",
-          "sitna.multiFeatureInfo",
-          "sitna.WFSQuery");
+  /** The map search box: its own options, the search types it offers, and the IGN geocoder. */
+  static final List<String> SEARCH = List.of("sitna.search");
 
   private ShippedTaskUiSchemas() {}
 
@@ -81,7 +70,8 @@ final class ShippedTaskUiSchemas {
             SERVICE_REFERENCES.stream(),
             FEATURE_INFO.stream(),
             VIEWER_ONLY.stream(),
-            OVERVIEW_STREETVIEW.stream())
+            OVERVIEW_STREETVIEW.stream(),
+            SEARCH.stream())
         .flatMap(s -> s);
   }
 }

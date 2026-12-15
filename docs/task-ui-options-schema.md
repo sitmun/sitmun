@@ -11,7 +11,7 @@ Only database upgrades write the column. The REST API returns it read-only (`GET
 
 ## Shape
 
-The canonical file for `sitna.printMap` is `sitmun-backend/src/main/resources/task-ui/sitna.printMap.schema.json`; the changesets in `releases/1.3.1.yaml` carry a minified copy, and `TaskUiSchemaChangelogTest` keeps them equal. Every schema must meet `task-ui/sitmun-ui-schema.meta.json`. A schema that does not is treated as accepting no row.
+Each schema is a file in `sitmun-backend/src/main/resources/db/changelog/releases/<version>/task-ui/<control>.schema.json`. `releases/1.3.1.yaml` adds the column and has one changeset per control, `1.3.1-task-ui-schema-<control>`, that loads its file with `valueClobFile`, so there is no literal size limit ([changelog rule 3](database-changelogs.md)). A release's files are not edited after it ships: a later release that changes a schema adds its own file and changeset. `TaskUiSchemaChangelogTest` checks one changeset per control and that no other changeset writes the column. Every schema must meet `task-ui/sitmun-ui-schema.meta.json`. A schema that does not is treated as accepting no row.
 
 - The top level is `type: object`, `additionalProperties: false`. Each property is one option, that is, one row name.
 - `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, `order`, the order the admin shows the options in, and `viewerOnly` (optional), the keys of the control's `controlDefaults` that are the viewer's own and not task options.
@@ -44,7 +44,7 @@ A reference with an `id` names one record: `{"sitmunRef":"layer","id":10,"name":
 - The profile sends the reference as its profile id, `layer/10` or `service/7`, and only when it publishes that record; otherwise it leaves the option or the item out (`ProfileReferences`, `TaskBasicService`).
 - The admin shows the record's current name. When the records load it takes the current name of each one a stored reference names; that does not mark the task as changed, and the next save writes it. For a record that no longer exists it shows the stored `name`, or `#id` without one, and a warning; a record that exists and is of a type the option cannot name gets its own warning (`task-ui-options-editor.ts`, `nameRecords`; `task-ui-options.component.ts`, `recordLabel`, `recordWarning`).
 
-`sitna.dataLoader` is at schema version 2, which adds `name`. `sitna.threed` is at version 3: version 2 adds `baseLayer` with its `name`, and version 3 adds `terrain`, `terrainFallback` and `scenes`. Their first 1.3.1 changesets wrote version 1, so the changesets `1.3.1-task-ui-schema-dataloader-v2-*`, `1.3.1-task-ui-schema-threed-v2-*` and `1.3.1-task-ui-schema-threed-v3-*` each write the next version only where the stored schema is exactly the text SITMUN shipped before it. A schema an installation wrote or edited is left as it is.
+`sitna.dataLoader` references carry `name`. `sitna.threed` declares `baseLayer` with its `name`, `terrain`, `terrainFallback` and `scenes`.
 
 A reference can also sit inside an `array` or `object` row, as `{"sitmunRef":"service","id":7}` does in each dataLoader suggestion. The profile replaces each one by its value; one that does not resolve takes with it the array element that holds it, or the whole option when no array holds it (`SitmunReferences`).
 
@@ -99,7 +99,7 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 | `true` | `boolean` `"true"` | **SITNA settings**; not offered when `true` is the default (`downloadElevation`) |
 | object with `resolution` (number, 1 or more) and `sampleNumber` (integer, 1 or more), at least one set | `object` | **Custom**, a field for each |
 
-The custom branch also takes `services` (version 2 of each elevation schema). The viewer merges a stored row over `controlDefaults` key by key, so a stored `displayElevation` replaces the default `{"resolution": 100}` whole (`control-handler-base.ts`, `mergeWithParameters`).
+The custom branch also takes `services`. The viewer merges a stored row over `controlDefaults` key by key, so a stored `displayElevation` replaces the default `{"resolution": 100}` whole (`control-handler-base.ts`, `mergeWithParameters`).
 
 ### Elevation services
 
@@ -171,6 +171,34 @@ Left out:
 |---|---|---|
 | `viewDiv` | lines 74-79 | A missing element id makes SITNA throw (`Util.js` lines 401-415); the viewer lays out the panorama itself |
 
+## sitna.search
+
+The search box (`TC/control/Search.js`, SITNA 4.10). Schema version 1 declares the box's own options and which search types run. Each search type's settings stay open JSON until the layer editor replaces them.
+
+| Option | Row type | Accepted values |
+|---|---|---|
+| `div` | `string` | element id; default `tc-slot-search` |
+| `placeHolder` | `string` | any text (lines 2728-2729) |
+| `instructions` | `string` | any text; the box's and button's `title` (lines 2741-2743) |
+| `minimumPatternLength` | `number` | integer of 1 or more; SITNA uses 3 when empty (lines 2417, 4118) |
+| `coordinates` | `boolean` | default `true` |
+| `ignGeocoder` | `boolean` | default `true`; the viewer adds IGN's CartoCiudad search type (`ign-geocoder-search-type.ts`) |
+| `municipality`, `town`, `street`, `postalAddress`, `cadastralParcel` | `boolean`, `object` | `false` (the default), or an object with at least one key |
+| `placeName`, `placeNameMunicipality`, `council` | `boolean`, `object` | `false`, or an object with at least one key; no default |
+| `placename`, `placenamemunicipality`, `urban`, `locality`, `number`, `cadastral` | `boolean`, `object` | as above. SITNA renames each to its current type (lines 3737-3743); rows stored in 1.2 use these names |
+| `customSearchTypes` | `array` | one or more objects |
+
+A search type stored as `true` or `{}` is refused: SITNA would then search Navarra's IDENA WFS with its own settings, and an object merges shallowly over those settings (line 3802). The admin edits each search type as its JSON text, and stores the row as `boolean` or `object` from what the text reads as.
+
+Left out:
+
+| SITNA input | Read at | Why left out |
+|---|---|---|
+| `share`, `queryableFeatures` | lines 2421, 2505 | `SITNA.Map` moves top-level booleans into `allowedSearchTypes` before the control reads them (`SITNA/Map.js` lines 340-358) |
+| `url`, `version`, `featurePrefix` | lines 2413-2415 | They set the source of SITNA's own IDENA types |
+| `allowedSearchTypes` | lines 3713-3715 | `SITNA.Map` builds it from the top-level types |
+| `road`, `roadMilestone`, `commonwealth`, `roadmilestone` | `Consts.searchType` | Their parsers are Spanish road codes or IDENA data; not declared until a layer can back them |
+
 ## Configurations and the tests that cover them
 
 | Configuration | Schema case (`*.cases.json`) | Viewer Jest | E2E |
@@ -190,6 +218,10 @@ Left out:
 | streetView: no key | — | same | same, no `key` parameter |
 | streetView: `ovmapW`, `ovmapH` | `sitna.streetView` | same | not reached: sizing applies only once a Google panorama opens |
 | streetView: `&` in key, empty key, unitless or `calc()` size, `viewDiv` | `sitna.streetView` (invalid) | — | admin `task-basic-ui-schema.spec.ts` for the key and width |
+| search: no rows | `sitna.search` | `search-control.handler.spec.ts` | `search-ign.spec.ts`: CartoCiudad, no IDENA request |
+| search: a type stored under its 1.2 name | `sitna.search`: every legacy name | — | `search-ign.spec.ts`: the type's WFS is asked; admin `task-basic-ui-schema.spec.ts` shows its JSON and saves it unchanged |
+| search: a type stored as `true` or `{}` | `sitna.search` (invalid) | — | `search-ign.spec.ts`: not sent, no IDENA request |
+| search: `minimumPatternLength` 0 or 2.5, empty `customSearchTypes`, `road`, `share`, `url` | `sitna.search` (invalid) | — | admin `task-basic-ui-schema.spec.ts` for the length |
 
 ## Feature info controls
 
@@ -265,7 +297,7 @@ Every `url` starts with `https://` or with `//`, which follows the viewer's prot
 
 Ticked, **Include elevations** adds a height to every position, from SITNA's default elevation services (IGN Spain's `api-processes.idee.es` in the GeoServer test). SITNA 4.10 failed to open the download dialog when the elevation options had no `resolution`, as with `true`. The viewer's patch of `api-sitna` fixes that (`patches/api-sitna@4.10.0.patch`, `FeatureDownloadDialog.js`).
 
-The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
+The files are `releases/1.3.1/task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
 
 An option's `default` is the value used when the task stores none. The admin shows it and never stores it:
 - as a text field's starting value; left on its default, or emptied, the field stores no row;

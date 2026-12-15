@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "x-sitmun": { "owner": "sitmun", "version": 2, "order": ["div", "active", "persistentHighlights", "share", "displayElevation", "modes"] },
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "active", "persistentHighlights", "share", "displayElevation", "modes"] },
   "properties": {
     "div": {
       "title": "entity.task.option.div",

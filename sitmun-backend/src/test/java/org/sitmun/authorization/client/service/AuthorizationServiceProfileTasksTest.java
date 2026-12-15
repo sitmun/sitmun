@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,8 +39,7 @@ import org.sitmun.domain.territory.Territory;
 import org.sitmun.domain.territory.TerritoryRepository;
 import org.sitmun.domain.tree.node.TreeNodeRepository;
 import org.sitmun.infrastructure.persistence.type.i18n.TranslationService;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import org.sitmun.test.TaskUiSchemaFiles;
 
 class AuthorizationServiceProfileTasksTest {
 
@@ -152,11 +150,7 @@ class AuthorizationServiceProfileTasksTest {
   /** A 3D View task whose basemap option names layer {@code layerId}. */
   private static Task threed(int id, int layerId) throws IOException {
     TaskUI ui = TaskUI.builder().id(1).name("sitna.threed").build();
-    try (InputStream in =
-        AuthorizationServiceProfileTasksTest.class.getResourceAsStream(
-            "/task-ui/sitna.threed.schema.json")) {
-      ui.setSchema(new ObjectMapper().readValue(in, new TypeReference<>() {}));
-    }
+    ui.setSchema(TaskUiSchemaFiles.read("sitna.threed"));
     Map<String, Object> properties = new HashMap<>();
     properties.put(
         "parameters",

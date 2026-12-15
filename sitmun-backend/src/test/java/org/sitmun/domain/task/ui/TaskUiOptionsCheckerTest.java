@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
+import org.sitmun.test.TaskUiSchemaFiles;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -27,7 +28,7 @@ class TaskUiOptionsCheckerTest {
   record Case(String reason, boolean valid, List<String> invalid, List<Map<String, Object>> rows) {}
 
   static Map<String, Object> printMapSchema() throws IOException {
-    return read("/task-ui/sitna.printMap.schema.json", new TypeReference<>() {});
+    return TaskUiSchemaFiles.read("sitna.printMap");
   }
 
   /**
@@ -63,8 +64,7 @@ class TaskUiOptionsCheckerTest {
   @MethodSource("cases")
   @DisplayName("Rows from the shared cases files")
   void sharedCases(String reason, String control, Case c) throws IOException {
-    Map<String, Object> schema =
-        read("/task-ui/" + control + ".schema.json", new TypeReference<>() {});
+    Map<String, Object> schema = TaskUiSchemaFiles.read(control);
     List<RowResult> results = checker.check(schema, c.rows());
 
     assertThat(results).hasSize(c.rows().size());
@@ -81,8 +81,7 @@ class TaskUiOptionsCheckerTest {
   @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
   @DisplayName("Shipped schema meets the SITMUN meta-schema")
   void shippedSchemaMeetsMetaSchema(String control) throws IOException {
-    Map<String, Object> schema =
-        read("/task-ui/" + control + ".schema.json", new TypeReference<>() {});
+    Map<String, Object> schema = TaskUiSchemaFiles.read(control);
     assertThat(checker.metaSchemaErrors(schema)).isEmpty();
   }
 
@@ -90,8 +89,7 @@ class TaskUiOptionsCheckerTest {
   @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#divOnly")
   @DisplayName("A div-only schema accepts an element id and nothing else")
   void divOnlySchemaAcceptsOnlyDiv(String control) throws IOException {
-    Map<String, Object> schema =
-        read("/task-ui/" + control + ".schema.json", new TypeReference<>() {});
+    Map<String, Object> schema = TaskUiSchemaFiles.read(control);
     List<RowResult> results =
         checker.check(
             schema,

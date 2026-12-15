@@ -1,17 +1,13 @@
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { schemaCases, shippedSchema } from '@app/testing/shipped-task-ui-schemas';
 
 import { checkRows, checkValue, optionOrder, UiOptionsSchema } from './task-ui-options';
 
-// The backend checker reads the same files, so the admin and the backend cannot drift apart.
-const backend = resolve(__dirname, '../../../../../../sitmun-backend/src');
-const read = (path: string) => JSON.parse(readFileSync(`${backend}/${path}`, 'utf8'));
-const schema: UiOptionsSchema = read('main/resources/task-ui/sitna.printMap.schema.json');
+const schema = shippedSchema<UiOptionsSchema>('sitna.printMap');
 type Case = { reason: string; valid: boolean; invalid?: string[]; rows: unknown[] };
 const controls = ['sitna.printMap', 'sitna.layerCatalog', 'sitna.offlineMapMaker', 'sitna.measure', 'sitna.WFSEdit', 'sitna.dataLoader', 'sitna.multiFeatureInfo', 'sitna.threed', 'sitna.WFSQuery'];
 const cases = controls.flatMap((control) => {
-  const controlSchema: UiOptionsSchema = read(`main/resources/task-ui/${control}.schema.json`);
-  return (read(`test/resources/task-ui/${control}.cases.json`) as Case[])
+  const controlSchema = shippedSchema<UiOptionsSchema>(control);
+  return schemaCases<Case[]>(control)
     .map((c) => [`${control}: ${c.reason}`, controlSchema, c] as const);
 });
 

@@ -1060,157 +1060,331 @@ databaseChangeLog:
               ALTER TABLE stm_par_ser MODIFY (pse_value VARCHAR2(250 CHAR));
               ALTER TABLE stm_par_gs MODIFY (gs_value VARCHAR2(250 CHAR))
   - changeSet:
-      id: 1.3.1-task-ui-schema-column-postgresql
+      id: 1.3.1-task-ui-schema-column
       author: sitmun
-      dbms: postgresql
       logicalFilePath: master.xml
+      comment: >-
+        The options each UI control declares, as a closed JSON Schema. Each control's schema is
+        loaded once from its file in releases/1.3.1/task-ui/.
       changes:
-        - sql:
-            sql: ALTER TABLE stm_tsk_ui ADD COLUMN tui_schema text
+        - addColumn:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  type: clob
   - changeSet:
-      id: 1.3.1-task-ui-schema-column-oracle
+      id: 1.3.1-task-ui-schema-wfsedit
       author: sitmun
-      dbms: oracle
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: ALTER TABLE stm_tsk_ui ADD (tui_schema CLOB)
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.WFSEdit.schema.json
+            where: tui_name = 'sitna.WFSEdit'
   - changeSet:
-      id: 1.3.1-task-ui-schema-print-map-postgresql
+      id: 1.3.1-task-ui-schema-wfsquery
       author: sitmun
-      dbms: postgresql
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","logo","legend"]},"$defs":{"reference":{"type":"object","additionalProperties":false,"required":["sitmunRef"],"properties":{"sitmunRef":{"type":"string"}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-print"},"logo":{"title":"entity.task.option.logo","description":"entity.task.option.logo.hint","x-sitmun-types":["string","null","sitmun"],"x-sitmun-refs":["application.logo"],"default":"assets/logos/logo_orange.png","oneOf":[{"title":"entity.task.option.logo.url","description":"entity.task.option.logo.url.hint","type":"string","pattern":"^(https?://\\S+|[^\\s:]+)$"},{"title":"entity.task.option.logo.none","description":"entity.task.option.logo.none.hint","type":"null"},{"title":"entity.task.option.logo.application","description":"entity.task.option.logo.application.hint","$ref":"#/$defs/reference"}]},"legend":{"title":"entity.task.option.legend","description":"entity.task.option.legend.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"properties":{"orientation":{"title":"entity.task.option.legend.orientation","description":"entity.task.option.legend.orientation.hint","enum":["portrait","landscape"],"default":"portrait"}}}}}'
-              WHERE tui_name = 'sitna.printMap' AND tui_schema IS NULL
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.WFSQuery.schema.json
+            where: tui_name = 'sitna.WFSQuery'
   - changeSet:
-      id: 1.3.1-task-ui-schema-print-map-oracle
+      id: 1.3.1-task-ui-schema-basemapselector
       author: sitmun
-      dbms: oracle
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","logo","legend"]},"$defs":{"reference":{"type":"object","additionalProperties":false,"required":["sitmunRef"],"properties":{"sitmunRef":{"type":"string"}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-print"},"logo":{"title":"entity.task.option.logo","description":"entity.task.option.logo.hint","x-sitmun-types":["string","null","sitmun"],"x-sitmun-refs":["application.logo"],"default":"assets/logos/logo_orange.png","oneOf":[{"title":"entity.task.option.logo.url","description":"entity.task.option.logo.url.hint","type":"string","pattern":"^(https?://\\S+|[^\\s:]+)$"},{"title":"entity.task.option.logo.none","description":"entity.task.option.logo.none.hint","type":"null"},{"title":"entity.task.option.logo.application","description":"entity.task.option.logo.application.hint","$ref":"#/$defs/reference"}]},"legend":{"title":"entity.task.option.legend","description":"entity.task.option.legend.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"properties":{"orientation":{"title":"entity.task.option.legend.orientation","description":"entity.task.option.legend.orientation.hint","enum":["portrait","landscape"],"default":"portrait"}}}}}')
-              WHERE tui_name = 'sitna.printMap' AND tui_schema IS NULL
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.basemapSelector.schema.json
+            where: tui_name = 'sitna.basemapSelector'
   - changeSet:
-      id: 1.3.1-task-ui-schema-div-only-postgresql
+      id: 1.3.1-task-ui-schema-coordinates
       author: sitmun
-      dbms: postgresql
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-bms"}}}'
-              WHERE tui_name = 'sitna.basemapSelector' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-fullscreen"}}}'
-              WHERE tui_name = 'sitna.fullScreen' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-legend"}}}'
-              WHERE tui_name = 'sitna.legend' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-nav"}}}'
-              WHERE tui_name = 'sitna.navBar' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-scale"}}}'
-              WHERE tui_name = 'sitna.scale' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-scalebar"}}}'
-              WHERE tui_name = 'sitna.scaleBar' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-scaleselector"}}}'
-              WHERE tui_name = 'sitna.scaleSelector' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-share"}}}'
-              WHERE tui_name = 'sitna.share' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wlm"}}}'
-              WHERE tui_name = 'sitna.workLayerManager' AND tui_schema IS NULL;
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.coordinates.schema.json
+            where: tui_name = 'sitna.coordinates'
   - changeSet:
-      id: 1.3.1-task-ui-schema-div-only-oracle
+      id: 1.3.1-task-ui-schema-dataloader
       author: sitmun
-      dbms: oracle
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-bms"}}}')
-              WHERE tui_name = 'sitna.basemapSelector' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-fullscreen"}}}')
-              WHERE tui_name = 'sitna.fullScreen' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-legend"}}}')
-              WHERE tui_name = 'sitna.legend' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-nav"}}}')
-              WHERE tui_name = 'sitna.navBar' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-scale"}}}')
-              WHERE tui_name = 'sitna.scale' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-scalebar"}}}')
-              WHERE tui_name = 'sitna.scaleBar' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-scaleselector"}}}')
-              WHERE tui_name = 'sitna.scaleSelector' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-share"}}}')
-              WHERE tui_name = 'sitna.share' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wlm"}}}')
-              WHERE tui_name = 'sitna.workLayerManager' AND tui_schema IS NULL;
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.dataLoader.schema.json
+            where: tui_name = 'sitna.dataLoader'
   - changeSet:
-      id: 1.3.1-task-ui-schema-boolean-number-postgresql
+      id: 1.3.1-task-ui-schema-download
       author: sitmun
-      dbms: postgresql
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","showGeo"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-coordinates"},"showGeo":{"title":"entity.task.option.showGeo","description":"entity.task.option.showGeo.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}'
-              WHERE tui_name = 'sitna.coordinates' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableSearch"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-toc"},"enableSearch":{"title":"entity.task.option.enableSearch","description":"entity.task.option.enableSearch.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}'
-              WHERE tui_name = 'sitna.layerCatalog' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","deselectableTabs"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-download"},"deselectableTabs":{"title":"entity.task.option.deselectableTabs","description":"entity.task.option.deselectableTabs.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false}}}'
-              WHERE tui_name = 'sitna.download' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-geolocation"},"displayElevation":{"title":"entity.task.option.geolocation.displayElevation","description":"entity.task.option.geolocation.displayElevation.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}'
-              WHERE tui_name = 'sitna.geolocation' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","offlineMapHintDiv","averageTileSize"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-offline"},"offlineMapHintDiv":{"title":"entity.task.option.offlineMapHintDiv","description":"entity.task.option.offlineMapHintDiv.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$"},"averageTileSize":{"title":"entity.task.option.averageTileSize","description":"entity.task.option.averageTileSize.hint","x-sitmun-types":["number"],"type":"number","minimum":1}}}'
-              WHERE tui_name = 'sitna.offlineMapMaker' AND tui_schema IS NULL;
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.download.schema.json
+            where: tui_name = 'sitna.download'
   - changeSet:
-      id: 1.3.1-task-ui-schema-boolean-number-oracle
+      id: 1.3.1-task-ui-schema-drawmeasuremodify
       author: sitmun
-      dbms: oracle
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","showGeo"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-coordinates"},"showGeo":{"title":"entity.task.option.showGeo","description":"entity.task.option.showGeo.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}')
-              WHERE tui_name = 'sitna.coordinates' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableSearch"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-toc"},"enableSearch":{"title":"entity.task.option.enableSearch","description":"entity.task.option.enableSearch.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}')
-              WHERE tui_name = 'sitna.layerCatalog' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","deselectableTabs"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-download"},"deselectableTabs":{"title":"entity.task.option.deselectableTabs","description":"entity.task.option.deselectableTabs.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false}}}')
-              WHERE tui_name = 'sitna.download' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-geolocation"},"displayElevation":{"title":"entity.task.option.geolocation.displayElevation","description":"entity.task.option.geolocation.displayElevation.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true}}}')
-              WHERE tui_name = 'sitna.geolocation' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","offlineMapHintDiv","averageTileSize"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-offline"},"offlineMapHintDiv":{"title":"entity.task.option.offlineMapHintDiv","description":"entity.task.option.offlineMapHintDiv.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$"},"averageTileSize":{"title":"entity.task.option.averageTileSize","description":"entity.task.option.averageTileSize.hint","x-sitmun-types":["number"],"type":"number","minimum":1}}}')
-              WHERE tui_name = 'sitna.offlineMapMaker' AND tui_schema IS NULL;
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.drawMeasureModify.schema.json
+            where: tui_name = 'sitna.drawMeasureModify'
   - changeSet:
-      id: 1.3.1-task-ui-schema-elevation-postgresql
+      id: 1.3.1-task-ui-schema-featureinfo
       author: sitmun
-      dbms: postgresql
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-measure"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}'
-              WHERE tui_name = 'sitna.measure' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-drawmeasuremodify"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}'
-              WHERE tui_name = 'sitna.drawMeasureModify' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}'
-              WHERE tui_name = 'sitna.WFSEdit' AND tui_schema IS NULL;
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.featureInfo.schema.json
+            where: tui_name = 'sitna.featureInfo'
   - changeSet:
-      id: 1.3.1-task-ui-schema-elevation-oracle
+      id: 1.3.1-task-ui-schema-fullscreen
       author: sitmun
-      dbms: oracle
       logicalFilePath: master.xml
       changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-measure"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')
-              WHERE tui_name = 'sitna.measure' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-drawmeasuremodify"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')
-              WHERE tui_name = 'sitna.drawMeasureModify' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}')
-              WHERE tui_name = 'sitna.WFSEdit' AND tui_schema IS NULL;
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.fullScreen.schema.json
+            where: tui_name = 'sitna.fullScreen'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-geolocation
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.geolocation.schema.json
+            where: tui_name = 'sitna.geolocation'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-layercatalog
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.layerCatalog.schema.json
+            where: tui_name = 'sitna.layerCatalog'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-legend
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.legend.schema.json
+            where: tui_name = 'sitna.legend'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-measure
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.measure.schema.json
+            where: tui_name = 'sitna.measure'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-multifeatureinfo
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.multiFeatureInfo.schema.json
+            where: tui_name = 'sitna.multiFeatureInfo'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-navbar
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.navBar.schema.json
+            where: tui_name = 'sitna.navBar'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-offlinemapmaker
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.offlineMapMaker.schema.json
+            where: tui_name = 'sitna.offlineMapMaker'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-overviewmap
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.overviewMap.schema.json
+            where: tui_name = 'sitna.overviewMap'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-printmap
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.printMap.schema.json
+            where: tui_name = 'sitna.printMap'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-scale
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.scale.schema.json
+            where: tui_name = 'sitna.scale'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-scalebar
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.scaleBar.schema.json
+            where: tui_name = 'sitna.scaleBar'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-scaleselector
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.scaleSelector.schema.json
+            where: tui_name = 'sitna.scaleSelector'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-search
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.search.schema.json
+            where: tui_name = 'sitna.search'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-share
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.share.schema.json
+            where: tui_name = 'sitna.share'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-streetview
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.streetView.schema.json
+            where: tui_name = 'sitna.streetView'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-threed
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.threed.schema.json
+            where: tui_name = 'sitna.threed'
+  - changeSet:
+      id: 1.3.1-task-ui-schema-worklayermanager
+      author: sitmun
+      logicalFilePath: master.xml
+      changes:
+        - update:
+            tableName: stm_tsk_ui
+            columns:
+              - column:
+                  name: tui_schema
+                  valueClobFile: 1.3.1/task-ui/sitna.workLayerManager.schema.json
+            where: tui_name = 'sitna.workLayerManager'
   - changeSet:
       id: 1.3.1-task-ui-wfs-edit-tooltip-postgresql
       author: sitmun
@@ -1252,50 +1426,6 @@ databaseChangeLog:
               ALTER TABLE stm_rol_ggi ADD (rgg_access VARCHAR2(10 CHAR) DEFAULT 'read' NOT NULL);
               ALTER TABLE stm_rol_ggi ADD CONSTRAINT stm_rgg_access_chk CHECK (rgg_access IN ('read', 'readWrite'));
   - changeSet:
-      id: 1.3.1-task-ui-schema-data-loader-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableDragAndDrop","wmsSuggestions"]},"$defs":{"service":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["service"]},"id":{"type":"integer","minimum":1}}},"suggestion":{"type":"object","additionalProperties":false,"required":["name","url"],"properties":{"name":{"title":"entity.task.option.wmsSuggestions.name","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.wmsSuggestions.service","$ref":"#/$defs/service"}}},"group":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"group":{"title":"entity.task.option.wmsSuggestions.group","type":"string","pattern":"\\S"},"items":{"title":"entity.task.option.wmsSuggestions.items","type":"array","minItems":1,"items":{"$ref":"#/$defs/suggestion"}}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-xdata"},"enableDragAndDrop":{"title":"entity.task.option.enableDragAndDrop","description":"entity.task.option.enableDragAndDrop.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"wmsSuggestions":{"title":"entity.task.option.wmsSuggestions","description":"entity.task.option.wmsSuggestions.hint","x-sitmun-types":["array"],"x-sitmun-refs":["service"],"x-sitmun-editor":{"kind":"groupedRows","groupBy":"group","rows":"items"},"type":"array","minItems":1,"items":{"$ref":"#/$defs/group"}}}}'
-              WHERE tui_name = 'sitna.dataLoader' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-data-loader-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableDragAndDrop","wmsSuggestions"]},"$defs":{"service":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["service"]},"id":{"type":"integer","minimum":1}}},"suggestion":{"type":"object","additionalProperties":false,"required":["name","url"],"properties":{"name":{"title":"entity.task.option.wmsSuggestions.name","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.wmsSuggestions.service","$ref":"#/$defs/service"}}},"group":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"group":{"title":"entity.task.option.wmsSuggestions.group","type":"string","pattern":"\\S"},"items":{"title":"entity.task.option.wmsSuggestions.items","type":"array","minItems":1,"items":{"$ref":"#/$defs/suggestion"}}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-xdata"},"enableDragAndDrop":{"title":"entity.task.option.enableDragAndDrop","description":"entity.task.option.enableDragAndDrop.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"wmsSuggestions":{"title":"entity.task.option.wmsSuggestions","description":"entity.task.option.wmsSuggestions.hint","x-sitmun-types":["array"],"x-sitmun-refs":["service"],"x-sitmun-editor":{"kind":"groupedRows","groupBy":"group","rows":"items"},"type":"array","minItems":1,"items":{"$ref":"#/$defs/group"}}}}')
-              WHERE tui_name = 'sitna.dataLoader' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-feature-info-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["active","persistentHighlights","share","displayElevation"]},"properties":{"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean"},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean"},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}'
-              WHERE tui_name = 'sitna.featureInfo' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}'
-              WHERE tui_name = 'sitna.multiFeatureInfo' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-feature-info-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["active","persistentHighlights","share","displayElevation"]},"properties":{"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean"},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean"},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')
-              WHERE tui_name = 'sitna.featureInfo' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}')
-              WHERE tui_name = 'sitna.multiFeatureInfo' AND tui_schema IS NULL;
-  - changeSet:
       id: 1.3.1-layer-field-settings-show
       author: sitmun
       logicalFilePath: master.xml
@@ -1309,231 +1439,3 @@ databaseChangeLog:
               WHERE pgi_type = 'INFO' AND pgi_options LIKE '{"%' AND pgi_options NOT LIKE '%"show":%';
               UPDATE stm_par_gi SET pgi_options = '{"show":true}'
               WHERE pgi_type = 'INFO' AND pgi_options IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-threed-wfsquery-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":[],"viewerOnly":["div"]},"properties":{}}'
-              WHERE tui_name = 'sitna.threed' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}'
-              WHERE tui_name = 'sitna.WFSQuery' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-threed-wfsquery-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":[],"viewerOnly":["div"]},"properties":{}}')
-              WHERE tui_name = 'sitna.threed' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')
-              WHERE tui_name = 'sitna.WFSQuery' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-dataloader-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","enableDragAndDrop","wmsSuggestions"]},"$defs":{"service":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["service"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}},"suggestion":{"type":"object","additionalProperties":false,"required":["name","url"],"properties":{"name":{"title":"entity.task.option.wmsSuggestions.name","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.wmsSuggestions.service","$ref":"#/$defs/service"}}},"group":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"group":{"title":"entity.task.option.wmsSuggestions.group","type":"string","pattern":"\\S"},"items":{"title":"entity.task.option.wmsSuggestions.items","type":"array","minItems":1,"items":{"$ref":"#/$defs/suggestion"}}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-xdata"},"enableDragAndDrop":{"title":"entity.task.option.enableDragAndDrop","description":"entity.task.option.enableDragAndDrop.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"wmsSuggestions":{"title":"entity.task.option.wmsSuggestions","description":"entity.task.option.wmsSuggestions.hint","x-sitmun-types":["array"],"x-sitmun-refs":["service"],"x-sitmun-editor":{"kind":"groupedRows","groupBy":"group","rows":"items"},"type":"array","minItems":1,"items":{"$ref":"#/$defs/group"}}}}'
-              WHERE tui_name = 'sitna.dataLoader' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableDragAndDrop","wmsSuggestions"]},"$defs":{"service":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["service"]},"id":{"type":"integer","minimum":1}}},"suggestion":{"type":"object","additionalProperties":false,"required":["name","url"],"properties":{"name":{"title":"entity.task.option.wmsSuggestions.name","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.wmsSuggestions.service","$ref":"#/$defs/service"}}},"group":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"group":{"title":"entity.task.option.wmsSuggestions.group","type":"string","pattern":"\\S"},"items":{"title":"entity.task.option.wmsSuggestions.items","type":"array","minItems":1,"items":{"$ref":"#/$defs/suggestion"}}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-xdata"},"enableDragAndDrop":{"title":"entity.task.option.enableDragAndDrop","description":"entity.task.option.enableDragAndDrop.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"wmsSuggestions":{"title":"entity.task.option.wmsSuggestions","description":"entity.task.option.wmsSuggestions.hint","x-sitmun-types":["array"],"x-sitmun-refs":["service"],"x-sitmun-editor":{"kind":"groupedRows","groupBy":"group","rows":"items"},"type":"array","minItems":1,"items":{"$ref":"#/$defs/group"}}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-dataloader-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","enableDragAndDrop","wmsSuggestions"]},"$defs":{"service":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["service"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}},"suggestion":{"type":"object","additionalProperties":false,"required":["name","url"],"properties":{"name":{"title":"entity.task.option.wmsSuggestions.name","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.wmsSuggestions.service","$ref":"#/$defs/service"}}},"group":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"group":{"title":"entity.task.option.wmsSuggestions.group","type":"string","pattern":"\\S"},"items":{"title":"entity.task.option.wmsSuggestions.items","type":"array","minItems":1,"items":{"$ref":"#/$defs/suggestion"}}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-xdata"},"enableDragAndDrop":{"title":"entity.task.option.enableDragAndDrop","description":"entity.task.option.enableDragAndDrop.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"wmsSuggestions":{"title":"entity.task.option.wmsSuggestions","description":"entity.task.option.wmsSuggestions.hint","x-sitmun-types":["array"],"x-sitmun-refs":["service"],"x-sitmun-editor":{"kind":"groupedRows","groupBy":"group","rows":"items"},"type":"array","minItems":1,"items":{"$ref":"#/$defs/group"}}}}')
-              WHERE tui_name = 'sitna.dataLoader' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","enableDragAndDrop","wmsSuggestions"]},"$defs":{"service":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["service"]},"id":{"type":"integer","minimum":1}}},"suggestion":{"type":"object","additionalProperties":false,"required":["name","url"],"properties":{"name":{"title":"entity.task.option.wmsSuggestions.name","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.wmsSuggestions.service","$ref":"#/$defs/service"}}},"group":{"type":"object","additionalProperties":false,"required":["items"],"properties":{"group":{"title":"entity.task.option.wmsSuggestions.group","type":"string","pattern":"\\S"},"items":{"title":"entity.task.option.wmsSuggestions.items","type":"array","minItems":1,"items":{"$ref":"#/$defs/suggestion"}}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-xdata"},"enableDragAndDrop":{"title":"entity.task.option.enableDragAndDrop","description":"entity.task.option.enableDragAndDrop.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"wmsSuggestions":{"title":"entity.task.option.wmsSuggestions","description":"entity.task.option.wmsSuggestions.hint","x-sitmun-types":["array"],"x-sitmun-refs":["service"],"x-sitmun-editor":{"kind":"groupedRows","groupBy":"group","rows":"items"},"type":"array","minItems":1,"items":{"$ref":"#/$defs/group"}}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-threed-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["baseLayer"],"viewerOnly":["div"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}}},"properties":{"baseLayer":{"title":"entity.task.option.threedBaseLayer","description":"entity.task.option.threedBaseLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"}}}'
-              WHERE tui_name = 'sitna.threed' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":[],"viewerOnly":["div"]},"properties":{}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-threed-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["baseLayer"],"viewerOnly":["div"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}}},"properties":{"baseLayer":{"title":"entity.task.option.threedBaseLayer","description":"entity.task.option.threedBaseLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"}}}')
-              WHERE tui_name = 'sitna.threed' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":[],"viewerOnly":["div"]},"properties":{}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-threed-v3-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":3,"order":["baseLayer","terrain","terrainFallback","scenes"],"viewerOnly":["div"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}},"url":{"type":"string","pattern":"^(https:)?//[^\\s/]+(/\\S*)?$"},"qm":{"type":"object","additionalProperties":false,"required":["type","url","noDataValue"],"properties":{"type":{"title":"entity.task.option.threedTerrain.type","enum":["QM"]},"url":{"title":"entity.task.option.threedTerrain.url","$ref":"#/$defs/url"},"noDataValue":{"title":"entity.task.option.threedTerrain.noDataValue","type":"number"}}},"scene":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"title":"entity.task.option.threedScenes.title","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.threedScenes.url","$ref":"#/$defs/url"},"height":{"title":"entity.task.option.threedScenes.height","type":"number"}}}},"properties":{"baseLayer":{"title":"entity.task.option.threedBaseLayer","description":"entity.task.option.threedBaseLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"},"terrain":{"title":"entity.task.option.threedTerrain","description":"entity.task.option.threedTerrain.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"required":["url"],"default":{"url":"https://qm-mdt.idee.es/1.0.0/terrain/","attribution":"CC BY 4.0 scne.es"},"properties":{"url":{"title":"entity.task.option.threedTerrain.url","$ref":"#/$defs/url"},"attribution":{"title":"entity.task.option.threedTerrain.attribution","type":"string","pattern":"\\S"}}},"terrainFallback":{"title":"entity.task.option.threedTerrainFallback","description":"entity.task.option.threedTerrainFallback.hint","x-sitmun-types":["array"],"type":"array","default":[],"items":{"$ref":"#/$defs/qm"}},"scenes":{"title":"entity.task.option.threedScenes","description":"entity.task.option.threedScenes.hint","x-sitmun-types":["array"],"type":"array","minItems":1,"items":{"$ref":"#/$defs/scene"}}}}'
-              WHERE tui_name = 'sitna.threed' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["baseLayer"],"viewerOnly":["div"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}}},"properties":{"baseLayer":{"title":"entity.task.option.threedBaseLayer","description":"entity.task.option.threedBaseLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-threed-v3-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":3,"order":["baseLayer","terrain","terrainFallback","scenes"],"viewerOnly":["div"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}},"url":{"type":"string","pattern":"^(https:)?//[^\\s/]+(/\\S*)?$"},"qm":{"type":"object","additionalProperties":false,"required":["type","url","noDataValue"],"properties":{"type":{"title":"entity.task.option.threedTerrain.type","enum":["QM"]},"url":{"title":"entity.task.option.threedTerrain.url","$ref":"#/$defs/url"},"noDataValue":{"title":"entity.task.option.threedTerrain.noDataValue","type":"number"}}},"scene":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"title":"entity.task.option.threedScenes.title","type":"string","pattern":"\\S"},"url":{"title":"entity.task.option.threedScenes.url","$ref":"#/$defs/url"},"height":{"title":"entity.task.option.threedScenes.height","type":"number"}}}},"properties":{"baseLayer":{"title":"entity.task.option.threedBaseLayer","description":"entity.task.option.threedBaseLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"},"terrain":{"title":"entity.task.option.threedTerrain","description":"entity.task.option.threedTerrain.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"required":["url"],"default":{"url":"https://qm-mdt.idee.es/1.0.0/terrain/","attribution":"CC BY 4.0 scne.es"},"properties":{"url":{"title":"entity.task.option.threedTerrain.url","$ref":"#/$defs/url"},"attribution":{"title":"entity.task.option.threedTerrain.attribution","type":"string","pattern":"\\S"}}},"terrainFallback":{"title":"entity.task.option.threedTerrainFallback","description":"entity.task.option.threedTerrainFallback.hint","x-sitmun-types":["array"],"type":"array","default":[],"items":{"$ref":"#/$defs/qm"}},"scenes":{"title":"entity.task.option.threedScenes","description":"entity.task.option.threedScenes.hint","x-sitmun-types":["array"],"type":"array","minItems":1,"items":{"$ref":"#/$defs/scene"}}}}')
-              WHERE tui_name = 'sitna.threed' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["baseLayer"],"viewerOnly":["div"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}}},"properties":{"baseLayer":{"title":"entity.task.option.threedBaseLayer","description":"entity.task.option.threedBaseLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-overview-streetview-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","layer"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-ovmap"},"layer":{"title":"entity.task.option.overviewLayer","description":"entity.task.option.overviewLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"}}}'
-              WHERE tui_name = 'sitna.overviewMap' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","googleMapsKey","ovmapW","ovmapH"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-streetview"},"googleMapsKey":{"title":"entity.task.option.googleMapsKey","description":"entity.task.option.googleMapsKey.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z0-9_-]{1,100}$"},"ovmapW":{"title":"entity.task.option.streetViewMapWidth","description":"entity.task.option.streetViewMapWidth.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[0-9]{1,4}(\\.[0-9]{1,2})?(px|vh|vw|vmin|vmax|em|rem|%)$"},"ovmapH":{"title":"entity.task.option.streetViewMapHeight","description":"entity.task.option.streetViewMapHeight.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[0-9]{1,4}(\\.[0-9]{1,2})?(px|vh|vw|vmin|vmax|em|rem|%)$"}}}'
-              WHERE tui_name = 'sitna.streetView' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-overview-streetview-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","layer"]},"$defs":{"layer":{"type":"object","additionalProperties":false,"required":["sitmunRef","id"],"properties":{"sitmunRef":{"enum":["layer"]},"id":{"type":"integer","minimum":1},"name":{"type":"string","pattern":"\\S"}}}},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-ovmap"},"layer":{"title":"entity.task.option.overviewLayer","description":"entity.task.option.overviewLayer.hint","x-sitmun-types":["sitmun"],"x-sitmun-refs":["layer"],"$ref":"#/$defs/layer"}}}')
-              WHERE tui_name = 'sitna.overviewMap' AND tui_schema IS NULL;
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","googleMapsKey","ovmapW","ovmapH"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-streetview"},"googleMapsKey":{"title":"entity.task.option.googleMapsKey","description":"entity.task.option.googleMapsKey.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z0-9_-]{1,100}$"},"ovmapW":{"title":"entity.task.option.streetViewMapWidth","description":"entity.task.option.streetViewMapWidth.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[0-9]{1,4}(\\.[0-9]{1,2})?(px|vh|vw|vmin|vmax|em|rem|%)$"},"ovmapH":{"title":"entity.task.option.streetViewMapHeight","description":"entity.task.option.streetViewMapHeight.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[0-9]{1,4}(\\.[0-9]{1,2})?(px|vh|vw|vmin|vmax|em|rem|%)$"}}}')
-              WHERE tui_name = 'sitna.streetView' AND tui_schema IS NULL;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-measure-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-measure"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}'
-              WHERE tui_name = 'sitna.measure' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-measure"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-measure-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-measure"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}')
-              WHERE tui_name = 'sitna.measure' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-measure"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-drawmeasuremodify-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-drawmeasuremodify"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}'
-              WHERE tui_name = 'sitna.drawMeasureModify' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-drawmeasuremodify"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-drawmeasuremodify-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-drawmeasuremodify"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}')
-              WHERE tui_name = 'sitna.drawMeasureModify' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","displayElevation"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-drawmeasuremodify"},"displayElevation":{"title":"entity.task.option.displayElevation","description":"entity.task.option.displayElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.displayElevation.off","description":"entity.task.option.displayElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.displayElevation.on","description":"entity.task.option.displayElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.displayElevation.custom","description":"entity.task.option.displayElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-wfsedit-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}'
-              WHERE tui_name = 'sitna.WFSEdit' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-wfsedit-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}')
-              WHERE tui_name = 'sitna.WFSEdit' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","downloadElevation","highlightChanges","showOriginalFeatures","snapping"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-wfsedit"},"downloadElevation":{"title":"entity.task.option.downloadElevation","description":"entity.task.option.downloadElevation.hint","x-sitmun-types":["boolean","object"],"default":true,"oneOf":[{"title":"entity.task.option.downloadElevation.off","description":"entity.task.option.downloadElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.downloadElevation.on","description":"entity.task.option.downloadElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.downloadElevation.custom","description":"entity.task.option.downloadElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"highlightChanges":{"title":"entity.task.option.highlightChanges","description":"entity.task.option.highlightChanges.hint","x-sitmun-types":["boolean"],"type":"boolean"},"showOriginalFeatures":{"title":"entity.task.option.showOriginalFeatures","description":"entity.task.option.showOriginalFeatures.hint","x-sitmun-types":["boolean"],"type":"boolean"},"snapping":{"title":"entity.task.option.snapping","description":"entity.task.option.snapping.hint","x-sitmun-types":["boolean"],"type":"boolean"}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-featureinfo-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["active","persistentHighlights","share","displayElevation"]},"properties":{"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean"},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean"},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}'
-              WHERE tui_name = 'sitna.featureInfo' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["active","persistentHighlights","share","displayElevation"]},"properties":{"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean"},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean"},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-featureinfo-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["active","persistentHighlights","share","displayElevation"]},"properties":{"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean"},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean"},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}')
-              WHERE tui_name = 'sitna.featureInfo' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["active","persistentHighlights","share","displayElevation"]},"properties":{"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean"},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean"},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-multifeatureinfo-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}'
-              WHERE tui_name = 'sitna.multiFeatureInfo' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-multifeatureinfo-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}')
-              WHERE tui_name = 'sitna.multiFeatureInfo' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["div","active","persistentHighlights","share","displayElevation","modes"]},"properties":{"div":{"title":"entity.task.option.div","description":"entity.task.option.div.hint","x-sitmun-types":["string"],"type":"string","pattern":"^[A-Za-z][A-Za-z0-9_:.-]{0,99}$","default":"tc-slot-multifeatureinfo"},"active":{"title":"entity.task.option.active","description":"entity.task.option.active.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"persistentHighlights":{"title":"entity.task.option.persistentHighlights","description":"entity.task.option.persistentHighlights.hint","x-sitmun-types":["boolean"],"type":"boolean","default":false},"share":{"title":"entity.task.option.share","description":"entity.task.option.share.hint","x-sitmun-types":["boolean"],"type":"boolean","default":true},"displayElevation":{"title":"entity.task.option.infoElevation","description":"entity.task.option.infoElevation.hint","x-sitmun-types":["boolean","object"],"default":{"resolution":100},"oneOf":[{"title":"entity.task.option.infoElevation.off","description":"entity.task.option.infoElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.infoElevation.on","description":"entity.task.option.infoElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.infoElevation.custom","description":"entity.task.option.infoElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]},"modes":{"title":"entity.task.option.modes","description":"entity.task.option.modes.hint","x-sitmun-types":["object"],"type":"object","additionalProperties":false,"minProperties":1,"default":{"point":{"active":true},"polyline":{"active":true},"polygon":{"active":true}},"properties":{"point":{"title":"entity.task.option.modes.point","description":"entity.task.option.modes.point.hint","type":"boolean"},"polyline":{"title":"entity.task.option.modes.polyline","description":"entity.task.option.modes.polyline.hint","type":"boolean"},"polygon":{"title":"entity.task.option.modes.polygon","description":"entity.task.option.modes.polygon.hint","type":"boolean"}}}}}')) = 0;
-  - changeSet:
-      id: 1.3.1-task-ui-schema-wfsquery-v2-postgresql
-      author: sitmun
-      dbms: postgresql
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}'
-              WHERE tui_name = 'sitna.WFSQuery' AND tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}';
-  - changeSet:
-      id: 1.3.1-task-ui-schema-wfsquery-v2-oracle
-      author: sitmun
-      dbms: oracle
-      logicalFilePath: master.xml
-      changes:
-        - sql:
-            sql: |
-              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":2,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1},"services":{"title":"entity.task.option.elevation.services","description":"entity.task.option.elevation.services.hint","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name"],"properties":{"name":{"title":"entity.task.option.elevation.service","description":"entity.task.option.elevation.service.hint","enum":["elevationServiceIDENA","elevationServiceIGNEs","elevationServiceIGNFr"]},"url":{"title":"entity.task.option.elevation.serviceUrl","description":"entity.task.option.elevation.serviceUrl.hint","type":"string","pattern":"^https://\\S+$"}}}}}}]}}}')
-              WHERE tui_name = 'sitna.WFSQuery' AND DBMS_LOB.COMPARE(tui_schema, TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')) = 0;

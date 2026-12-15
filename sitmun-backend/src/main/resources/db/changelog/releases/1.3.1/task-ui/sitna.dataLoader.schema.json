@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "x-sitmun": { "owner": "sitmun", "version": 2, "order": ["div", "enableDragAndDrop", "wmsSuggestions"] },
+  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["div", "enableDragAndDrop", "wmsSuggestions"] },
   "$defs": {
     "service": {
       "type": "object",
