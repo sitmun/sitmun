@@ -424,6 +424,49 @@ export interface SitnaViews {
 }
 export interface SitnaThreeDView {
   div: string;
+  /** The terrain server; SITNA uses its own when absent. */
+  terrain?: SitnaTerrain;
+  /** Terrains tried, in order, where the one before has no data; SITNA uses its own when absent. */
+  terrainFallback?: SitnaTerrainFallback[];
+  /** Controls that exist only in the 3D view. */
+  controls3D?: { scenes?: SitnaScenesOptions };
+}
+
+/** A Cesium terrain server: `url` is the folder of its `layer.json`. */
+export interface SitnaTerrain {
+  url: string;
+  noDataValue: number;
+  attributions?: { name?: string; site?: string };
+}
+
+/** A quantized mesh server, or a coverage of a WCS; SITNA 4.10 has no other fallback terrain. */
+export type SitnaTerrainFallback =
+  | { type: 'QM'; url: string; noDataValue: number }
+  | {
+      type: 'WCS';
+      url: string;
+      layerName: string;
+      /** A name SITNA maps to a MIME type, such as `geotiff`. */
+      format: string;
+      noDataValue: number;
+      minLevel?: number;
+      maxLevel?: number;
+      lowest?: number;
+      highest?: number;
+      offset?: number;
+    };
+
+/** SITNA's Scenes control: 3D Tiles tilesets the user turns on in the 3D view. */
+export interface SitnaScenesOptions extends SitnaControlOptions {
+  list: SitnaScene[];
+}
+
+export interface SitnaScene {
+  title: string;
+  /** A `tileset.json`, or its folder. */
+  url: string;
+  /** Metres the tileset is raised. */
+  height?: number;
 }
 
 export interface SitnaControlsWFSEdit extends SitnaControlOptions {

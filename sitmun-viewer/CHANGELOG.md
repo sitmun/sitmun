@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file. The format 
 
 - **MIA**: The More Info Advanced render request sends `clickCoordinates`, the map coordinates of the identify click ([#359](https://github.com/sitmun/sitmun/issues/359)).
 - **3D**: The 3D view draws the layer the 3D View task names as **3D basemap layer** in place of a background that has no EPSG:4326. The layer goes to SITNA as each WMS or WMTS background's `fallbackLayer`.
+- **3D**: The 3D view takes its terrain and fallback terrains from the 3D View task, else from `controlDefaults` `sitna.threed` of `app-config.json`, which now names the servers SITNA 4.10 used unasked. A task that stores `scenes` adds SITNA's Scenes panel, which lists those 3D Tiles sets, to the 3D view.
 
 ### Changed
 
