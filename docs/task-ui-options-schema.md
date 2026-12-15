@@ -99,7 +99,29 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 | `true` | `boolean` `"true"` | **SITNA settings**; not offered when `true` is the default (`downloadElevation`) |
 | object with `resolution` (number, 1 or more) and `sampleNumber` (integer, 1 or more), at least one set | `object` | **Custom**, a field for each |
 
-`ElevationOptions.services` is not declared. The viewer merges a stored row over `controlDefaults` key by key, so a stored `displayElevation` replaces the default `{"resolution": 100}` whole (`control-handler-base.ts`, `mergeWithParameters`).
+The custom branch also takes `services` (version 2 of each elevation schema). The viewer merges a stored row over `controlDefaults` key by key, so a stored `displayElevation` replaces the default `{"resolution": 100}` whole (`control-handler-base.ts`, `mergeWithParameters`).
+
+### Elevation services
+
+`services` is an ordered list of SITNA's own elevation services, each `{"name": ..., "url"?: ...}`. SITNA asks every service in the list at once and, for each point, keeps the first valid value in list order (`TC/tool/Elevation.js` lines 103-195). With no `services`, SITNA asks IDENA, IGN Spain, IGN France and Google in that order (line 62); without a Google key, Google answers nothing.
+
+| `name` | Admin label | Protocol | SITNA default `url` |
+|---|---|---|---|
+| `elevationServiceIDENA` | IDENA (Navarre) | WPS POST | `//idena.navarra.es/ogc/wps` (`ElevationServiceIDENA.js` line 9) |
+| `elevationServiceIGNEs` | IGN Spain | OGC API Processes, `url` + `/execution` | `https://api-processes.idee.es/processes/getElevation` (`ElevationServiceIGNEs.js` line 7) |
+| `elevationServiceIGNFr` | IGN France | Géoplateforme REST | `https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json` (`ElevationServiceIGNFr.js` line 13) |
+
+`url` points the same protocol at another `https` address; empty keeps SITNA's. IGN France still reads its resource list from `data.geopf.fr` whatever `url` says (`ElevationServiceIGNFr.js` line 8). A service is a SITNA name, not a SITMUN service: SITMUN has no WPS or OGC API Processes service type.
+
+Left out, and refused on save because the schema is closed:
+
+| SITNA input | Read at | Why left out |
+|---|---|---|
+| a bare name string in `services` | `Elevation.js` lines 72-93 | Same as `{"name": ...}`; one stored form |
+| `elevationServiceGoogle`, `googleMapsKey`, `allowedGeometryTypes` | `ElevationServiceGoogle.js` line 74; `ElevationService.js` docs | Google left out of SITMUN's elevation |
+| `process`, `coverageClass`, `minimumElevation` | `ElevationService.js` lines 24-36; `ElevationServiceIDENA.js` lines 10-12 | Internals of one service's protocol; a changed value breaks SITNA's parser |
+| `request`, `parseResponse` | `ElevationService.js` lines 24-36 | Functions; JSON stores none |
+| map-level `elevation`, `googleMapsKey` | `Map.js` lines 3235-3265 | Map options, not a task's; SITMUN has no task for them |
 
 | Control | Options | Defaults |
 |---|---|---|
@@ -108,6 +130,66 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 | `sitna.WFSEdit` | `div`, `downloadElevation`, `highlightChanges`, `showOriginalFeatures`, `snapping` (booleans) | `tc-slot-wfsedit`, `true`; the three booleans have none |
 
 `styles`, `layer`, `mode` and `snapping` of the measure controls are not declared: `controlDefaults` sets none of them.
+
+## sitna.overviewMap
+
+SITNA 4.10 reads `div` and `layer` (`TC/control/OverviewMap.js` lines 6-7). The schema declares both:
+
+| Option | Row type | Accepted values |
+|---|---|---|
+| `div` | `string` | element id; default `tc-slot-ovmap` |
+| `layer` | `sitmun` | `{"sitmunRef": "layer", "id": <layer id>, "name"?: <label>}` |
+
+`layer` names a SITMUN layer as the 3D View's `baseLayer` does: the profile sends `layer/<id>` only when it already publishes that layer, and the viewer turns it into the layer's WMS or WMTS options (`overview-map-control.handler.ts`). A deleted layer is accepted on save, left out of the profile, and shown in the admin with its stored name and a warning. The admin searches WMS and WMTS layers only.
+
+With no `layer`, or one left out of the profile, the viewer sends the application's situation map, else the first background (`resolveLayerFromSituationMap`, `resolveFirstBasemap`). SITNA itself prefers the main basemap's `overviewMapLayer` over `layer` (lines 104-105, 125-126), and falls back to its own layer when the chosen one cannot draw in the map's projection (lines 92-97).
+
+Left out:
+
+| SITNA input | Read at | Why left out |
+|---|---|---|
+| `layer` as a basemap id string | lines 46-89 | SITMUN references records, not SITNA ids |
+| `layer` of type `VECTOR`, `KML` or `WFS` | lines 46-89 | The viewer gives every WFS background a raster `overviewMapLayer` (`map-configuration.service.ts`); an overview needs an image layer |
+
+## sitna.streetView
+
+SITNA 4.10 documents `div`, `googleMapsKey` and `viewDiv` (`TC/control/StreetView.js` lines 6-12) and also reads `ovmapW` and `ovmapH` (lines 495-496, default `25vh`).
+
+| Option | Row type | Accepted values |
+|---|---|---|
+| `div` | `string` | element id; default `tc-slot-streetview` |
+| `googleMapsKey` | `string` | letters, digits, `_` and `-`, 1 to 100; no default |
+| `ovmapW`, `ovmapH` | `string` | a number with `px`, `vh`, `vw`, `vmin`, `vmax`, `em`, `rem` or `%`; no default |
+
+SITNA appends the key to the Google Maps script address unencoded (`'&key=' + key`, line 96), so the pattern refuses `&`, `=` and spaces. The key reaches every viewer user, as Google's browser keys do; the admin shows it as plain text, since masking a value every user's browser receives protects nothing. The admin hint asks for a key restricted to the viewer's address. With no key, SITNA uses the map's `googleMapsKey` (line 94), which SITMUN does not set.
+
+`ovmapW` and `ovmapH` size the map beside an open panorama. They take a CSS length, not `calc()`.
+
+Left out:
+
+| SITNA input | Read at | Why left out |
+|---|---|---|
+| `viewDiv` | lines 74-79 | A missing element id makes SITNA throw (`Util.js` lines 401-415); the viewer lays out the panorama itself |
+
+## Configurations and the tests that cover them
+
+| Configuration | Schema case (`*.cases.json`) | Viewer Jest | E2E |
+|---|---|---|---|
+| elevation: no `services` | `sitna.measure` | `measure-control.handler.spec.ts` | `elevation-services.spec.ts`: no services asks all three |
+| elevation: each service alone | `sitna.measure` | same, `it.each` per name | same, one test per service |
+| elevation: ordered list | `sitna.measure`, `sitna.WFSQuery` | same | same, two orders: the first service's value shows |
+| elevation: `url` per service | `sitna.measure` | same | same, one test per service at a mocked address |
+| elevation: bare string, Google, `http` url, empty list, extra key, a SITMUN service | `sitna.measure` (invalid) | — | — |
+| elevation: admin list, order and url check | — | admin `task-ui-options-form.spec.ts` | `task-basic-ui-schema.spec.ts`: services listed, in order |
+| overviewMap: WMS layer | `sitna.overviewMap`: a SITMUN layer | `overview-map-control.handler.spec.ts` | `overview-map-layer.spec.ts`: PNOA drawn |
+| overviewMap: WMTS layer | same; the schema does not tell layer kinds apart | same, matrix set and format | same, WMTS stub tiles asked |
+| overviewMap: deleted layer | same; the profile leaves it out (`TaskBasicService`) | same | same, default layer; admin warning in `task-basic-ui-schema.spec.ts` |
+| overviewMap: no layer | — | same | same; `overview-map-proxy.spec.ts`, `overview-map-wmts.spec.ts` |
+| overviewMap: profile id string, SITNA layer options, a service, an extra key | `sitna.overviewMap` (invalid) | — | — |
+| streetView: key | `sitna.streetView` | `street-view-control.handler.spec.ts` | `street-view-key.spec.ts`: key sent to the mocked Google script |
+| streetView: no key | — | same | same, no `key` parameter |
+| streetView: `ovmapW`, `ovmapH` | `sitna.streetView` | same | not reached: sizing applies only once a Google panorama opens |
+| streetView: `&` in key, empty key, unitless or `calc()` size, `viewDiv` | `sitna.streetView` (invalid) | — | admin `task-basic-ui-schema.spec.ts` for the key and width |
 
 ## Feature info controls
 
