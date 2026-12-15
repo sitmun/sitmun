@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
+import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test';
 import { test, expect, type CreatedResource } from '../fixtures';
 import { gotoFormRoute, saveUpdate, waitForFormReady } from '../helpers/form';
 
@@ -74,6 +74,13 @@ async function resetTask(request: APIRequestContext, taskId: number): Promise<vo
     data: { properties: null },
   });
   expect(reset.ok(), await reset.text()).toBeTruthy();
+}
+
+/** Waits for a form-field hint's fade-in to end, so a screenshot shows it at full strength. */
+async function faded(hint: Locator): Promise<void> {
+  await hint.evaluate((element) => Promise.all(
+    (element.closest('mat-form-field') ?? element).getAnimations({ subtree: true }).map((animation) => animation.finished),
+  ));
 }
 
 test.describe('Basic task options declared by the UI control', () => {
@@ -337,6 +344,7 @@ test.describe('Basic task options declared by the UI control', () => {
       // Picking a service names an empty row after it.
       await expect(name(0)).toHaveValue(proxiedName);
       await panelClosed();
+      await faded(warning);
       await shot(page, testInfo, 'data-loader-suggestions-proxied');
 
       await service(0).fill(wmsName);
@@ -434,7 +442,9 @@ test.describe('Basic task options declared by the UI control', () => {
       await shot(page, testInfo, 'dataloader-missing-service-before');
 
       await expect(page.getByTestId('ui-option-wmsSuggestions-items-url-0')).toHaveValue(serviceName);
-      await expect(page.getByTestId('ui-option-wmsSuggestions-items-url-0-warning')).toContainText('no longer exists');
+      const gone = page.getByTestId('ui-option-wmsSuggestions-items-url-0-warning');
+      await expect(gone).toHaveText('This service no longer exists: the viewer will not list it.');
+      await faded(gone);
       await shot(page, testInfo, 'dataloader-missing-service-after');
 
       // Opening the task changed nothing to save; an edit saves, and keeps the stored service name.
