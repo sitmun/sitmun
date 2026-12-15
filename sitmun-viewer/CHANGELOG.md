@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file. The format 
 - **Map**: A WMTS background, and the overview map, send the layer's default style as `Style` in GetTile. They sent the style the capabilities mark `isDefault` whatever the **Styles** tab said. With no default style, or a name the capabilities do not list, the capabilities default is still sent. The SITNA map engine is patched to send a style by its identifier.
 
 - **MIA**: The More Info Advanced render request sends `clickCoordinates`, the map coordinates of the identify click ([#359](https://github.com/sitmun/sitmun/issues/359)).
+- **3D**: The 3D view draws the layer the 3D View task names as **3D basemap layer** in place of a background that has no EPSG:4326. The layer goes to SITNA as each WMS or WMTS background's `fallbackLayer`.
 
 ### Changed
 
