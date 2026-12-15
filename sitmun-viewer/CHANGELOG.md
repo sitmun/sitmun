@@ -46,6 +46,8 @@ All notable changes to this project will be documented in this file. The format 
 ### Fixed
 
 - **3D**: The 3D view finishes loading when a fallback terrain lacks a tile that the server before it has with heights of 0, such as sea; its **2D** button stayed disabled. The SITNA map engine is patched.
+- **3D**: In **3D Scenes**, a point cloud's point size box and colour list are labelled in the viewer's language; the list showed Spanish names, one with a broken character. The SITNA map engine is patched.
+- **3D**: **3D Scenes** is labelled in Catalan, Aranese, Portuguese and French; in Catalan its heading read `scene.title`.
 - **Download**: The download dialog of WFS Edit, and of WFS Query results with `displayElevation`, opens. With elevation on and no resolution, as in WFS Edit's default, it opened nothing. **Include elevations** adds a height to each position.
 - **WFS Edit**: A read-only field's value lines up with the inputs of the form, instead of being centered in its cell.
 - **WFS Edit**: Clearing a number field sets it to no value. **Sync changes** sent `NaN` as the field's value instead.
