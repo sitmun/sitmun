@@ -5,7 +5,7 @@ import { FormArray } from '@angular/forms';
 
 import { UiOptionsSchema } from './task-ui-options';
 import { UiOptionsEditor } from './task-ui-options-editor';
-import { buildOptionsForm, rowControl } from './task-ui-options-form';
+import { addListItem, buildOptionsForm, rowControl } from './task-ui-options-form';
 
 const read = (control: string): UiOptionsSchema => JSON.parse(readFileSync(
   resolve(__dirname, `../../../../../../sitmun-backend/src/main/resources/task-ui/${control}.schema.json`), 'utf8'));
@@ -177,8 +177,87 @@ describe('buildOptionsForm', () => {
       const { editor, form } = elevation('sitna.measure', [
         { name: 'displayElevation', type: 'object', value: '{"resolution":25.5,"sampleNumber":200}' }]);
       expect(form.get(['displayElevation', 'choice'])?.value).toBe('custom');
-      expect(form.get(['displayElevation', 'fields'])?.value).toEqual({ resolution: '25.5', sampleNumber: '200' });
+      expect(form.get(['displayElevation', 'fields'])?.value).toEqual({ resolution: '25.5', sampleNumber: '200', services: [] });
       expect(editor.notSent).toEqual([]);
+    });
+
+    describe('services: an ordered list of SITNA services, each with an optional address', () => {
+      const services = (form: ReturnType<typeof elevation>['form']) =>
+        form.get(['displayElevation', 'fields', 'services']) as FormArray;
+      const add = (form: ReturnType<typeof elevation>['form'], item: Record<string, string> = {}) =>
+        addListItem(services(form), columnsOf('sitna.measure'), item, 'custom');
+      const columnsOf = (control: string) => {
+        const field = new UiOptionsEditor(read(control), []).fields.find((f) => f.name === 'displayElevation');
+        const custom = field?.kind === 'choice' ? field.choices.find((c) => c.kind === 'object') : undefined;
+        const list = custom?.kind === 'object' ? custom.fields.find((f) => f.name === 'services') : undefined;
+        return list?.kind === 'list' ? list.columns : [];
+      };
+
+      it('lists the services SITNA knows, Google left out, and an address', () => {
+        expect(columnsOf('sitna.measure').map((c) => [c.name, c.kind, c.required])).toEqual([
+          ['name', 'enum', true], ['url', 'text', false]]);
+        const name = columnsOf('sitna.measure')[0];
+        expect(name.kind === 'enum' ? name.values : []).toEqual(['elevationServiceIDENA', 'elevationServiceIGNEs', 'elevationServiceIGNFr']);
+      });
+
+      it.each(['elevationServiceIDENA', 'elevationServiceIGNEs', 'elevationServiceIGNFr'])('stores %s alone', (name) => {
+        const { editor, form } = elevation('sitna.measure');
+        form.get(['displayElevation', 'choice'])?.setValue('custom');
+        add(form, { name });
+        expect(editor.valid).toBe(true);
+        expect(editor.rows()).toEqual([{ name: 'displayElevation', type: 'object', value: JSON.stringify({ services: [{ name }] }) }]);
+      });
+
+      it('stores services in the order of the list, an address only where one is typed', () => {
+        const { editor, form } = elevation('sitna.measure');
+        form.get(['displayElevation', 'choice'])?.setValue('custom');
+        form.get(['displayElevation', 'fields', 'resolution'])?.setValue('50');
+        add(form, { name: 'elevationServiceIGNEs' });
+        add(form, { name: 'elevationServiceIDENA', url: 'https://idena.example.org/ogc/wps' });
+        expect(editor.rows()).toEqual([{
+          name: 'displayElevation', type: 'object',
+          value: '{"resolution":50,"services":[{"name":"elevationServiceIGNEs"},{"name":"elevationServiceIDENA","url":"https://idena.example.org/ogc/wps"}]}'
+        }]);
+      });
+
+      it('needs a service and an https address', () => {
+        const { editor, form } = elevation('sitna.measure');
+        form.get(['displayElevation', 'choice'])?.setValue('custom');
+        add(form);
+        const item = services(form).at(0);
+        expect(item.get('name')?.hasError('required')).toBe(true);
+        item.get('name')?.setValue('elevationServiceIGNFr');
+        item.get('url')?.setValue('http://alti.example.org');
+        expect(item.get('url')?.hasError('pattern')).toBe(true);
+        expect(editor.valid).toBe(false);
+      });
+
+      it('a list alone is enough for custom settings, and its items are checked only while custom is chosen', () => {
+        const { editor, form } = elevation('sitna.measure');
+        form.get(['displayElevation', 'choice'])?.setValue('custom');
+        add(form);
+        expect(form.get(['displayElevation', 'fields'])?.hasError('required')).toBe(false);
+        form.get(['displayElevation', 'choice'])?.setValue('off');
+        expect(form.get('displayElevation')?.valid).toBe(true);
+        expect(editor.valid).toBe(true);
+      });
+
+      it('reads stored services into the list, in order', () => {
+        const value = '{"services":[{"name":"elevationServiceIGNFr","url":"https://alti.example.org/elevation.json"},{"name":"elevationServiceIDENA"}]}';
+        const { editor, form } = elevation('sitna.WFSQuery', [{ name: 'displayElevation', type: 'object', value }]);
+        expect(form.get(['displayElevation', 'choice'])?.value).toBe('custom');
+        expect(services(form).value).toEqual([
+          { name: 'elevationServiceIGNFr', url: 'https://alti.example.org/elevation.json' },
+          { name: 'elevationServiceIDENA', url: '' }]);
+        expect(editor.notSent).toEqual([]);
+        expect(editor.rows()).toEqual([{ name: 'displayElevation', type: 'object', value }]);
+      });
+
+      it('lists a stored service SITMUN does not offer as not sent', () => {
+        const { editor } = elevation('sitna.measure', [
+          { name: 'displayElevation', type: 'object', value: '{"services":[{"name":"elevationServiceGoogle"}]}' }]);
+        expect(editor.notSent.map((entry) => entry.name)).toEqual(['displayElevation']);
+      });
     });
 
     it('shows a stored value equal to the default as the Viewer default and keeps the row', () => {

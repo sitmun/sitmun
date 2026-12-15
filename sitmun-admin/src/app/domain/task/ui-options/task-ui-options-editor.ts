@@ -24,6 +24,8 @@ export type OptionField =
    * text are stored in one group, in the order the group first appears; empty stores no row.
    */
   | { kind: 'rows'; name: string; option: OptionSchema; key: string; groupBy: GroupByField; rows: string; columns: ItemField[] }
+  /** An ordered array of closed objects, one row per item with the `columns` as its fields; empty stores none. */
+  | { kind: 'list'; name: string; option: OptionSchema; key: string; columns: ItemField[] }
   /**
    * One record of a SITMUN reference kind, such as a layer, picked from a search by its id.
    * `labelled`: the reference also stores the record's name, shown when the id names no record.
@@ -38,6 +40,7 @@ export type OptionField =
  */
 export type ItemField =
   | { kind: 'text'; name: string; option: OptionSchema; key: string; required: boolean }
+  | { kind: 'enum'; name: string; option: OptionSchema; key: string; required: boolean; values: unknown[] }
   | { kind: 'ref'; name: string; option: OptionSchema; key: string; required: boolean; ref: string; labelled: boolean };
 
 /** The optional text that names a group of rows, such as dataLoader's `group`. */
@@ -74,8 +77,8 @@ export type Choice =
 export interface ChoiceState {
   choice: string;
   text: string;
-  /** Typed text of an object branch's fields, by property name. */
-  fields?: Record<string, string>;
+  /** An object branch's fields by property name: typed text, or the items of a `list` field. */
+  fields?: Record<string, string | ItemState[]>;
 }
 
 /** A stored row the schema rejects and the editor cannot show: it is not sent to the viewer. */
@@ -299,6 +302,10 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
   if (option.type === 'number' || option.type === 'integer') {
     return { kind: 'number', name, option, key };
   }
+  const columns = option.type === 'array' ? itemFields(resolveRef(option['items'] as OptionSchema | undefined, schema), schema, key) : null;
+  if (columns && !columns.some((c) => c.kind === 'ref')) {
+    return { kind: 'list', name, option, key, columns };
+  }
   return { kind: 'raw', name, option, key, rowType: option['x-sitmun-types']?.[0] ?? 'string' };
 }
 
@@ -356,6 +363,8 @@ function itemFields(object: OptionSchema | undefined, schema: UiOptionsSchema, k
     const reference = recordReference(target);
     if (reference) {
       fields.push({ kind: 'ref', name, option: property, key: subKey, required: isRequired, ...reference });
+    } else if (target?.enum) {
+      fields.push({ kind: 'enum', name, option: target, key: subKey, required: isRequired, values: target.enum });
     } else if (target?.type === 'string') {
       fields.push({ kind: 'text', name, option: target, key: subKey, required: isRequired });
     } else {
@@ -439,6 +448,9 @@ function listState(fields: ItemField[], value: unknown): ItemState[] | undefined
       if (field.kind === 'text') {
         if (sub !== undefined && typeof sub !== 'string') return undefined;
         item[field.name] = (sub as string | undefined) ?? '';
+      } else if (field.kind === 'enum') {
+        if (sub !== undefined && !field.values.includes(sub)) return undefined;
+        item[field.name] = (sub as string | undefined) ?? '';
       } else {
         const ref = sub as { sitmunRef?: unknown; id?: unknown } | undefined;
         if (sub !== undefined && (ref?.sitmunRef !== field.ref || typeof ref.id !== 'number')) return undefined;
@@ -459,7 +471,7 @@ function listValue(fields: ItemField[], items: ItemState[], names: RecordNames):
     const out: Record<string, unknown> = {};
     for (const field of fields) {
       const sub = item[field.name];
-      if (field.kind === 'text' && typeof sub === 'string' && sub !== '') {
+      if ((field.kind === 'text' || field.kind === 'enum') && typeof sub === 'string' && sub !== '') {
         out[field.name] = sub;
       } else if (field.kind === 'ref' && typeof sub === 'number') {
         out[field.name] = referenceTo(field, sub, names);
@@ -488,6 +500,8 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
     }
     case 'rows':
       return rowsState(field, value);
+    case 'list':
+      return listState(field.columns, value);
     case 'choice': {
       if (row.type === ROW_TYPE_SITMUN) {
         const ref = (value as { sitmunRef?: string }).sitmunRef;
@@ -507,10 +521,17 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
         if (objectChoice?.kind !== 'object') return undefined;
         const entries = Object.entries(value as Record<string, unknown>);
         if (!entries.every(([sub]) => objectChoice.fields.some((f) => f.name === sub))) return undefined;
-        const fields = Object.fromEntries(objectChoice.fields.map((f) => {
+        const fields: Record<string, string | ItemState[]> = {};
+        for (const f of objectChoice.fields) {
           const sub = (value as Record<string, unknown>)[f.name];
-          return [f.name, sub === undefined ? '' : String(sub)];
-        }));
+          if (f.kind === 'list') {
+            const items = listState(f.columns, sub ?? []);
+            if (!items) return undefined;
+            fields[f.name] = items;
+          } else {
+            fields[f.name] = sub === undefined ? '' : String(sub);
+          }
+        }
         return { choice: objectChoice.key, text: '', fields };
       }
       const kind = value === null ? 'null' : typeof value === 'string' ? 'text' : undefined;
@@ -555,6 +576,10 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
       return Array.isArray(state) && state.length
         ? { name, type: 'array', value: JSON.stringify(rowsValue(field, state as RowState[], names)) }
         : null;
+    case 'list':
+      return Array.isArray(state) && state.length
+        ? { name, type: 'array', value: JSON.stringify(listValue(field.columns, state as ItemState[], names)) }
+        : null;
     case 'choice': {
       const current = state as ChoiceState | undefined;
       const choice = field.choices.find((c) => c.key === current?.choice);
@@ -568,7 +593,7 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
         case 'value':
           return { name, type: typeof choice.value, value: JSON.stringify(choice.value) };
         case 'object':
-          return { name, type: 'object', value: JSON.stringify(objectValue(choice.fields, current?.fields ?? {})) };
+          return { name, type: 'object', value: JSON.stringify(objectValue(choice.fields, current?.fields ?? {}, names)) };
         default:
           return null;
       }
@@ -582,13 +607,19 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
 }
 
 /**
- * The object an object branch stores: each field that is set, a number field read as JSON. Text
- * that does not read as a number is kept as text, so the check reports the field.
+ * The object an object branch stores: each field that is set, a number field read as JSON, a list
+ * with at least one item. Text that does not read as a number is kept as text, so the check reports
+ * the field.
  */
-function objectValue(fields: OptionField[], texts: Record<string, string>): Record<string, unknown> {
+function objectValue(fields: OptionField[], values: Record<string, string | ItemState[]>, names: RecordNames): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const field of fields) {
-    const text = (texts[field.name] ?? '').trim();
+    const value = values[field.name];
+    if (field.kind === 'list') {
+      if (Array.isArray(value) && value.length) out[field.name] = listValue(field.columns, value, names);
+      continue;
+    }
+    const text = String(value ?? '').trim();
     if (text === '') continue;
     if (field.kind === 'number') {
       try {

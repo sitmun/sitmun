@@ -101,6 +101,9 @@
                   @if (option.kind === 'object' && chosen(field) === option.key) {
                     <div class="ui-option-choice-fields" formGroupName="fields">
                       @for (subField of option.fields; track subField.name) {
+                        @if (subField.kind === 'list') {
+                          <ng-container *ngTemplateOutlet="listTable; context: { $implicit: subField, items: listItems([field.name, 'fields', subField.name]), branch: option.key }"></ng-container>
+                        } @else {
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
                           <mat-label>{{ label(subField) | translate }}</mat-label>
                           <input matInput type="text" [formControlName]="subField.name" [errorStateMatcher]="matcher"
@@ -113,6 +116,7 @@
                             <mat-error [attr.data-testid]="'ui-option-' + subField.key + '-error'">{{ errorText(subField.option) }}</mat-error>
                           }
                         </mat-form-field>
+                        }
                       }
                       @if (form.get([field.name, 'fields'])?.hasError('required')) {
                         <mat-error class="ui-option-choice-error" [attr.data-testid]="'ui-option-' + field.key + '-' + option.key + '-error'">{{ 'entity.task.option.atLeastOne' | translate }}</mat-error>
@@ -316,6 +320,9 @@
             </fieldset>
           }
         }
+        @case ('list') {
+          <ng-container *ngTemplateOutlet="listTable; context: { $implicit: field, items: listItems([field.name]) }"></ng-container>
+        }
         @default {
           <!-- text: a string option; number: its text; raw: stored text of a type with no field of its own -->
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
@@ -337,4 +344,69 @@
   }
 </div>
 
-<!-- The items of a list field, one card each; a nested list renders with this same template. -->
+<!-- The items of a list field, a row each, in the order they are stored; drag a row to reorder. -->
+<ng-template #listTable let-field let-items="items" let-branch="branch">
+  <fieldset class="ui-option-rows" [attr.data-testid]="'ui-option-' + field.key">
+    <legend>{{ label(field) | translate }}</legend>
+    @if (field.option.description) {
+      <p class="ui-options-hint"><span>{{ field.option.description | translate }}</span></p>
+    }
+    @if (items.length) {
+      <table class="ui-option-rows-table">
+        <thead>
+          <tr>
+            <th class="ui-option-rows-handle"></th>
+            @for (column of field.columns; track column.name) {
+              <th>{{ label(column) | translate }}</th>
+            }
+            <th class="ui-option-rows-remove"></th>
+          </tr>
+        </thead>
+        <tbody cdkDropList (cdkDropListDropped)="moveItem(items, $event)">
+          @for (row of items.controls; track row; let i = $index) {
+            <tr cdkDrag cdkDragLockAxis="y" [formGroup]="row" [attr.data-testid]="'ui-option-' + field.key + '-row-' + i">
+              <td class="ui-option-rows-handle">
+                <mat-icon cdkDragHandle [attr.aria-label]="label(field) + '.move' | translate">drag_indicator</mat-icon>
+              </td>
+              @for (column of field.columns; track column.name) {
+                <td>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    @if (column.kind === 'enum') {
+                      <mat-select [formControlName]="column.name" [attr.aria-label]="label(column) | translate"
+                        [attr.data-testid]="'ui-option-' + column.key + '-' + i">
+                        @for (value of column.values; track value) {
+                          <mat-option [value]="value">{{ label(column) + '.' + value | translate }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else {
+                      <input matInput [formControlName]="column.name" [errorStateMatcher]="matcher"
+                        [placeholder]="(column.option.description ?? '') | translate"
+                        [attr.aria-label]="label(column) | translate"
+                        [attr.data-testid]="'ui-option-' + column.key + '-' + i" />
+                    }
+                    @if (row.get(column.name)?.hasError('required')) {
+                      <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ 'common.error.required' | translate }}</mat-error>
+                    } @else if (row.get(column.name)?.invalid) {
+                      <mat-error [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-error'">{{ errorText(column.option) }}</mat-error>
+                    }
+                  </mat-form-field>
+                </td>
+              }
+              <td class="ui-option-rows-remove">
+                <button mat-icon-button type="button" (click)="removeItem(items, i)"
+                  [attr.aria-label]="label(field) + '.remove' | translate"
+                  [attr.data-testid]="'ui-option-' + field.key + '-remove-' + i">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <button mat-stroked-button type="button" class="ui-option-rows-add" (click)="addItem(items, field, branch)"
+      [attr.data-testid]="'ui-option-' + field.key + '-add'">
+      <mat-icon>add</mat-icon>{{ label(field) + '.add' | translate }}
+    </button>
+  </fieldset>
+</ng-template>

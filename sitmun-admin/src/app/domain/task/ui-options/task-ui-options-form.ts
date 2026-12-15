@@ -76,7 +76,12 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       const fields = new FormGroup<Record<string, AbstractControl>>({});
       if (objectBranch?.kind === 'object') {
         for (const sub of objectBranch.fields) {
-          fields.addControl(sub.name, new FormControl(state.fields?.[sub.name] ?? '', {
+          if (sub.kind === 'list') {
+            const items = (state.fields?.[sub.name] as ItemState[] | undefined) ?? [];
+            fields.addControl(sub.name, new FormArray(items.map((item) => itemControl(sub.columns, item, objectBranch.key))));
+            continue;
+          }
+          fields.addControl(sub.name, new FormControl((state.fields?.[sub.name] as string | undefined) ?? '', {
             nonNullable: true,
             validators: whenChosen(objectBranch.key, sub.kind === 'number'
               ? numberValidators((v) => checkOption(sub.option, v))
@@ -87,7 +92,7 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       }
       const revalidate = (options = {}) => {
         text.updateValueAndValidity(options);
-        Object.values(fields.controls).forEach((c) => c.updateValueAndValidity(options));
+        Object.values(fields.controls).forEach((c) => revalidateAll(c, options));
         fields.updateValueAndValidity(options);
       };
       choice.valueChanges.subscribe(() => revalidate());
@@ -99,6 +104,8 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
     case 'rows':
       // No rows store no row, so it starts with none.
       return new FormArray(((value as RowState[] | undefined) ?? []).map((row) => rowControl(field, row)));
+    case 'list':
+      return new FormArray(((value as ItemState[] | undefined) ?? []).map((item) => itemControl(field.columns, item)));
     case 'group': {
       const current = (value as Record<string, unknown> | undefined) ?? {};
       const controls: Record<string, AbstractControl> = {};
@@ -112,16 +119,21 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
   }
 }
 
-/** Controls for one item: text or a record id, by property name; a required property is required. */
-function itemControl(columns: ItemField[], state: ItemState): FormGroup {
+/**
+ * Controls for one item: text, an enum value or a record id, by property name; a required property
+ * is required. `branch`: the item belongs to that oneOf branch and is checked only while it is chosen.
+ */
+function itemControl(columns: ItemField[], state: ItemState, branch?: string): FormGroup {
   const controls: Record<string, AbstractControl> = {};
+  const checked = (validators: ValidatorFn[]) => (branch ? [whenChosen(branch, validators)] : validators);
   for (const field of columns) {
     const value = state[field.name];
     switch (field.kind) {
       case 'text':
+      case 'enum':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: [...(field.required ? [Validators.required] : []), ...patternValidators(field.option)]
+          validators: checked([...(field.required ? [Validators.required] : []), ...patternValidators(field.option)])
         });
         break;
       case 'ref':
@@ -132,6 +144,24 @@ function itemControl(columns: ItemField[], state: ItemState): FormGroup {
     }
   }
   return new FormGroup(controls);
+}
+
+/**
+ * Adds an item to a `list` field and checks it in place, as its branch check reads the choice
+ * above it; `branch` as for itemControl.
+ */
+export function addListItem(items: FormArray, columns: ItemField[], state: ItemState = {}, branch?: string): void {
+  const item = itemControl(columns, state, branch);
+  items.push(item);
+  revalidateAll(item, {});
+}
+
+/** Revalidates a control and every control below it, deepest first. */
+function revalidateAll(control: AbstractControl, options: object): void {
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    Object.values(control.controls).forEach((child) => revalidateAll(child, options));
+  }
+  control.updateValueAndValidity(options);
 }
 
 /** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */
@@ -223,7 +253,9 @@ function numberValidators(check: (value: number) => string | null): ValidatorFn[
 
 /** An object branch stores at least one of its fields. */
 const atLeastOne: ValidatorFn = (group) =>
-  Object.values((group as FormGroup).controls).some((c) => String(c.value ?? '').trim() !== '') ? null : { required: true };
+  Object.values((group as FormGroup).controls).some((c) => Array.isArray(c.value) ? c.value.length > 0 : String(c.value ?? '').trim() !== '')
+    ? null
+    : { required: true };
 
 /** Applies validators to a part of a oneOf option only while its branch is chosen. */
 function whenChosen(key: string, validators: ValidatorFn[]): ValidatorFn {
