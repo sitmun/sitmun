@@ -160,18 +160,7 @@
       "div": "tc-slot-wfsquery"
     },
     "sitna.threed": {
-      "div": "tc-slot-threed",
-      "controls": [
-        "sitna.threed",
-        "sitna.navBar",
-        "sitna.navBarHome",
-        "sitna.basemapSelector",
-        "sitna.layerCatalog",
-        "sitna.scaleSelector",
-        "sitna.printMap",
-        "sitna.workLayerManager",
-        "sitna.legend"
-      ]
+      "div": "tc-slot-threed"
     },
     "sitna.helloWorld": {
       "div": "tc-slot-hello-world"

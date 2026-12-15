@@ -142,7 +142,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-share-3d',
-      testMatch: /share-3d-camera\.spec\.ts/,
+      testMatch: /(?:share-3d-camera|threed-view)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },
@@ -172,7 +172,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-wfs-edit',
-      testMatch: /(?:wfs-edit-write-access|layer-field-settings(?:-geoserver)?|wfs-query-results)\.spec\.ts/,
+      testMatch: /(?:wfs-edit-write-access|layer-field-settings(?:-geoserver)?|wfs-query-(?:results|geoserver))\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

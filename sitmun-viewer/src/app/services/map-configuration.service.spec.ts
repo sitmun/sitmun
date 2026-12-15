@@ -5,14 +5,12 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { AppConfigService } from './app-config.service';
 import { ConfigLookupService } from './config-lookup.service';
-import { ControlRegistryService } from './control-registry.service';
 import { MapConfigurationService } from './map-configuration.service';
 
 describe('MapConfigurationService', () => {
   let service: MapConfigurationService;
   let configLookup: ConfigLookupService;
   let appConfigService: jest.Mocked<AppConfigService>;
-  let controlRegistry: jest.Mocked<ControlRegistryService>;
   let mockAppCfg: AppCfg;
 
   beforeEach(() => {
@@ -23,16 +21,9 @@ describe('MapConfigurationService', () => {
       jest.Mocked<AppConfigService>
     > as jest.Mocked<AppConfigService>;
 
-    controlRegistry = {
-      getHandler: jest.fn().mockReturnValue(undefined)
-    } as Partial<
-      jest.Mocked<ControlRegistryService>
-    > as jest.Mocked<ControlRegistryService>;
-
     TestBed.configureTestingModule({
       providers: [
         { provide: AppConfigService, useValue: appConfigService },
-        { provide: ControlRegistryService, useValue: controlRegistry },
         {
           provide: TranslateService,
           useValue: {
@@ -254,47 +245,19 @@ describe('MapConfigurationService', () => {
       expect(result).toEqual({});
     });
 
-    it('should return 3D view configuration if 3D task present', () => {
-      appConfigService.getControlDefault.mockReturnValue({
-        div: 'tc-slot-threed',
-        controls: ['sitna.threeD', 'sitna.basemapSelector', 'sitna.legend']
-      });
-
-      // Mock handlers with sitnaConfigKey
-      controlRegistry.getHandler.mockImplementation((name: string) => {
-        const handlers: any = {
-          'sitna.threeD': { sitnaConfigKey: 'threeD' },
-          'sitna.basemapSelector': { sitnaConfigKey: 'basemapSelector' },
-          'sitna.legend': { sitnaConfigKey: 'legend' }
-        };
-        return handlers[name];
-      });
-
+    it('takes the 3D view element from the viewer configuration and sends no controls', () => {
+      appConfigService.getControlDefault.mockReturnValue({ div: 'tc-slot-threed' });
       const cfgWith3D: AppCfg = {
         ...mockAppCfg,
         tasks: [{ id: 'task-1', 'ui-control': 'sitna.threed' } as any]
       };
 
-      const result = service.toViews(cfgWith3D);
-
-      expect(result.threeD).toBeDefined();
-      expect(result.threeD?.div).toBe('tc-slot-threed');
-
-      // Controls should be translated from backend to SITNA names using handlers' sitnaConfigKey
-      expect(result.threeD?.controls).toContain('threeD'); // Not 'sitna.threeD'
-      expect(result.threeD?.controls).toContain('basemapSelector'); // Not 'sitna.basemapSelector'
-      expect(result.threeD?.controls).toContain('legend');
+      expect(service.toViews(cfgWith3D)).toEqual({ threeD: { div: 'tc-slot-threed' } });
+      expect(appConfigService.getControlDefault).toHaveBeenCalledWith('sitna.threed');
     });
 
-    it('should use div from task parameters if provided', () => {
-      appConfigService.getControlDefault.mockReturnValue({
-        controls: ['sitna.threeD']
-      });
-
-      controlRegistry.getHandler.mockReturnValue({
-        sitnaConfigKey: 'threeD'
-      } as any);
-
+    it('ignores a div in task parameters: the 3D view element is the viewer\'s own', () => {
+      appConfigService.getControlDefault.mockReturnValue({ div: 'tc-slot-threed' });
       const cfgWith3D: AppCfg = {
         ...mockAppCfg,
         tasks: [
@@ -306,74 +269,7 @@ describe('MapConfigurationService', () => {
         ]
       };
 
-      const result = service.toViews(cfgWith3D);
-
-      expect(result.threeD).toBeDefined();
-      expect(result.threeD?.div).toBe('custom-view3d-div');
-    });
-
-    it('should use div from default config if not in parameters', () => {
-      appConfigService.getControlDefault.mockReturnValue({
-        div: 'config-view3d',
-        controls: ['sitna.threeD']
-      });
-
-      controlRegistry.getHandler.mockReturnValue({
-        sitnaConfigKey: 'threeD'
-      } as any);
-
-      const cfgWith3D: AppCfg = {
-        ...mockAppCfg,
-        tasks: [{ id: 'task-1', 'ui-control': 'sitna.threed' } as any]
-      };
-
-      const result = service.toViews(cfgWith3D);
-
-      expect(result.threeD).toBeDefined();
-      expect(result.threeD?.div).toBe('config-view3d');
-    });
-
-    it('should prioritize task parameters over default config', () => {
-      appConfigService.getControlDefault.mockReturnValue({
-        div: 'config-view3d',
-        controls: ['sitna.threeD']
-      });
-
-      controlRegistry.getHandler.mockReturnValue({
-        sitnaConfigKey: 'threeD'
-      } as any);
-
-      const cfgWith3D: AppCfg = {
-        ...mockAppCfg,
-        tasks: [
-          {
-            id: 'task-1',
-            'ui-control': 'sitna.threed',
-            parameters: { div: 'param-view3d' }
-          } as any
-        ]
-      };
-
-      const result = service.toViews(cfgWith3D);
-
-      expect(result.threeD).toBeDefined();
-      // Task parameters should take precedence
-      expect(result.threeD?.div).toBe('param-view3d');
-    });
-
-    it('should omit controls array if empty/not configured', () => {
-      appConfigService.getControlDefault.mockReturnValue({});
-
-      const cfgWith3D: AppCfg = {
-        ...mockAppCfg,
-        tasks: [{ id: 'task-1', 'ui-control': 'sitna.threed' } as any]
-      };
-
-      const result = service.toViews(cfgWith3D);
-
-      expect(result.threeD).toBeDefined();
-      expect(result.threeD?.div).toBeUndefined();
-      expect(result.threeD?.controls).toBeUndefined();
+      expect(service.toViews(cfgWith3D).threeD?.div).toBe('tc-slot-threed');
     });
   });
 
@@ -506,6 +402,8 @@ describe('MapConfigurationService', () => {
       expect(wmtsLayer?.layerNames).toBe('wmts-layer-1'); // WMTS uses first layer name as string
       expect(wmtsLayer?.matrixSet).toBe('EPSG:25831');
       expect(wmtsLayer?.format).toBe('image/jpeg');
+      // The 3D view builds WMTS imagery only for a layer with an encoding.
+      expect(wmtsLayer?.encoding).toBe('KVP');
     });
 
     it('sends the default style once per layer name on a WMS background', () => {

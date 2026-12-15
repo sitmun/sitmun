@@ -1,0 +1,11 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "elevation with SITNA settings", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "boolean", "value": "true" } ] },
+  { "reason": "custom resolution", "valid": true, "rows": [
+    { "name": "displayElevation", "type": "object", "value": "{\"resolution\":20}" } ] },
+  { "reason": "div is the viewer's own, not a task option", "valid": false, "invalid": ["div"], "rows": [
+    { "name": "div", "type": "string", "value": "tc-slot-wfsquery" } ] },
+  { "reason": "styles is not declared", "valid": false, "invalid": ["styles"], "rows": [
+    { "name": "styles", "type": "object", "value": "{\"polygon\":{\"strokeColor\":\"#f00\"}}" } ] }
+]

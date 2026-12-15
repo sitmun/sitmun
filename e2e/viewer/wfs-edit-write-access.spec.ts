@@ -222,6 +222,20 @@ test.describe('WFS Edit new feature form', () => {
     await expect(wfsEdit.locator('.tc-ctl-attr-edit-remove')).toHaveCount(0);
   });
 
+  // The viewer default, downloadElevation true, passes elevation with no resolution to the download dialog.
+  test('the download dialog opens with the default elevation option', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const wfsEdit = await openLoadedLayer(page, seed!);
+    await wfsEdit.locator('.tc-ctl-edit-btn-other').click();
+    await wfsEdit.locator('.tc-ctl-edit-btn-dl').click();
+    const modal = page.locator('.tc-modal-body:visible').first().locator('xpath=..');
+    await expect(modal).toBeVisible({ timeout: 30_000 });
+    await expect(modal.locator('[class*="-elev"] sitna-toggle')).toBeVisible();
+    const path = testInfo.outputPath('wfs-edit-download-elevation.png');
+    await modal.screenshot({ path });
+    await testInfo.attach('wfs-edit-download-elevation', { path, contentType: 'image/png' });
+  });
+
   test('an existing feature shows each field once, unprefixed, without the envelope or a remove button', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     const wfsEdit = await openLoadedLayer(page, seed!);

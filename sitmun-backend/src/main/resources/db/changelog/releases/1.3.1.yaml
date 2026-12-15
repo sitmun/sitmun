@@ -1309,3 +1309,27 @@ databaseChangeLog:
               WHERE pgi_type = 'INFO' AND pgi_options LIKE '{"%' AND pgi_options NOT LIKE '%"show":%';
               UPDATE stm_par_gi SET pgi_options = '{"show":true}'
               WHERE pgi_type = 'INFO' AND pgi_options IS NULL;
+  - changeSet:
+      id: 1.3.1-task-ui-schema-threed-wfsquery-postgresql
+      author: sitmun
+      dbms: postgresql
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":[],"viewerOnly":["div"]},"properties":{}}'
+              WHERE tui_name = 'sitna.threed' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = '{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}'
+              WHERE tui_name = 'sitna.WFSQuery' AND tui_schema IS NULL;
+  - changeSet:
+      id: 1.3.1-task-ui-schema-threed-wfsquery-oracle
+      author: sitmun
+      dbms: oracle
+      logicalFilePath: master.xml
+      changes:
+        - sql:
+            sql: |
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":[],"viewerOnly":["div"]},"properties":{}}')
+              WHERE tui_name = 'sitna.threed' AND tui_schema IS NULL;
+              UPDATE stm_tsk_ui SET tui_schema = TO_CLOB('{"type":"object","additionalProperties":false,"x-sitmun":{"owner":"sitmun","version":1,"order":["displayElevation"],"viewerOnly":["div"]},"properties":{"displayElevation":{"title":"entity.task.option.queryElevation","description":"entity.task.option.queryElevation.hint","x-sitmun-types":["boolean","object"],"oneOf":[{"title":"entity.task.option.queryElevation.off","description":"entity.task.option.queryElevation.off.hint","type":"boolean","enum":[false]},{"title":"entity.task.option.queryElevation.on","description":"entity.task.option.queryElevation.on.hint","type":"boolean","enum":[true]},{"title":"entity.task.option.queryElevation.custom","description":"entity.task.option.queryElevation.custom.hint","type":"object","additionalProperties":false,"minProperties":1,"properties":{"resolution":{"title":"entity.task.option.elevation.resolution","description":"entity.task.option.elevation.resolution.hint","type":"number","minimum":1},"sampleNumber":{"title":"entity.task.option.elevation.sampleNumber","description":"entity.task.option.elevation.sampleNumber.hint","type":"integer","minimum":1}}}]}}}')
+              WHERE tui_name = 'sitna.WFSQuery' AND tui_schema IS NULL;

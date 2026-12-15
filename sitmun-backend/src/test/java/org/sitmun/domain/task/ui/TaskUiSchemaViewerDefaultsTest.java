@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,7 +19,8 @@ import tools.jackson.databind.ObjectMapper;
  * The admin shows a schema option's {@code default} as the value the viewer uses when the task
  * stores none. For a top-level option that value lives in the viewer's {@code controlDefaults}; the
  * two must agree. Sub-option defaults (such as {@code legend.orientation}) are SITNA's own and not
- * compared here.
+ * compared here. A key the schema lists in {@code x-sitmun.viewerOnly} is the viewer's own setting,
+ * not a task option.
  */
 @DisplayName("UI schema defaults match the viewer's control defaults")
 class TaskUiSchemaViewerDefaultsTest {
@@ -50,6 +52,19 @@ class TaskUiSchemaViewerDefaultsTest {
               }
             });
 
-    assertThat(declared).as("defaults in %s.schema.json", control).isEqualTo(viewer);
+    List<String> viewerOnly =
+        (List<String>)
+            ((Map<String, Object>) schema.get("x-sitmun")).getOrDefault("viewerOnly", List.of());
+    assertThat(viewerOnly)
+        .as("viewerOnly keys of %s.schema.json are viewer defaults, not options", control)
+        .allSatisfy(
+            key -> {
+              assertThat(viewer).containsKey(key);
+              assertThat((Map<String, Object>) schema.get("properties")).doesNotContainKey(key);
+            });
+    Map<String, Object> options = new HashMap<>(viewer);
+    viewerOnly.forEach(options::remove);
+
+    assertThat(declared).as("defaults in %s.schema.json", control).isEqualTo(options);
   }
 }

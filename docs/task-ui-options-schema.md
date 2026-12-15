@@ -14,7 +14,7 @@ Only database upgrades write the column. The REST API returns it read-only (`GET
 The canonical file for `sitna.printMap` is `sitmun-backend/src/main/resources/task-ui/sitna.printMap.schema.json`; the changesets in `releases/1.3.1.yaml` carry a minified copy, and `TaskUiSchemaChangelogTest` keeps them equal. Every schema must meet `task-ui/sitmun-ui-schema.meta.json`. A schema that does not is treated as accepting no row.
 
 - The top level is `type: object`, `additionalProperties: false`. Each property is one option, that is, one row name.
-- `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, and `order`, the order the admin shows the options in.
+- `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, `order`, the order the admin shows the options in, and `viewerOnly` (optional), the keys of the control's `controlDefaults` that are the viewer's own and not task options.
 - `x-sitmun-types` on each option: the row types it may be stored as.
 - `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo` or `service`.
 - `x-sitmun-editor` (optional): how the admin edits the option, when its shape alone does not say. `{"kind":"groupedRows","groupBy":"group","rows":"items"}` edits an array of groups as one table: a row per item of each group's `rows` array, with a column for the group's `groupBy` text. Rows with the same text are stored in one group, in the order the group first appears.
@@ -113,6 +113,21 @@ SITNA takes `displayElevation` (`sitna.measure`, `sitna.drawMeasureModify`) and 
 
 `displayMode`, `styles`, `featureCount` and the other `FeatureInfoCommons` options are not declared: `controlDefaults` sets none of them.
 
+## sitna.threed and sitna.WFSQuery
+
+Both list `div` in `x-sitmun.viewerOnly`.
+
+| Control | Options | Defaults | `viewerOnly` |
+|---|---|---|---|
+| `sitna.threed` | none | none | `div`, the element SITNA draws the 3D view in. An id the page lacks breaks 3D (`ThreeD.set3D` throws), so the viewer takes it from `controlDefaults` only (`map-configuration.service.ts`, `toViews`) |
+| `sitna.WFSQuery` | `displayElevation` | none | `div`: the handler passes no `div` to SITNA (`wfs-query-control.handler.ts`) |
+
+The admin shows the 3D View tab with a note that the control takes no options. The viewer sends SITNA no 3D control list: SITNA brings into 3D every control that has a 3D module (`TC/view/ThreeD.js`), and a list in `views.threeD.controls` changed nothing in a browser run.
+
+`displayElevation` (`sitna.WFSQuery`) is read by SITNA but not documented (`TC/control/WFSQuery.js`). It uses the elevation `oneOf` above. With a value, the download of query results offers **Include elevations**. With none, and no map elevation, it offers none. `styles` and `highlightStyles` are not declared: `controlDefaults` sets neither.
+
+Ticked, **Include elevations** adds a height to every position, from SITNA's default elevation services (IGN Spain's `api-processes.idee.es` in the GeoServer test). SITNA 4.10 failed to open the download dialog when the elevation options had no `resolution`, as with `true`. The viewer's patch of `api-sitna` fixes that (`patches/api-sitna@4.10.0.patch`, `FeatureDownloadDialog.js`).
+
 The canonical files are `task-ui/<control>.schema.json`; `ShippedTaskUiSchemas` lists every shipped control for the backend tests.
 
 An option's `default` is the value used when the task stores none. The admin shows it and never stores it:
@@ -120,7 +135,7 @@ An option's `default` is the value used when the task stores none. The admin sho
 - as the hint of the **Viewer default** choice;
 - as a select's starting value, named for example "Portrait (default)". A select left on, or set back to, its default stores no row.
 
-A top-level option's `default` is the control's entry in `controlDefaults` of `sitmun-viewer/src/assets/config/app-config.json`, and `TaskUiSchemaViewerDefaultsTest` fails when the two differ. A sub-option's `default` is SITNA's own, as `legend.orientation` is in `TC/control/PrintMap.js`.
+A top-level option's `default` is the control's entry in `controlDefaults` of `sitmun-viewer/src/assets/config/app-config.json`, and `TaskUiSchemaViewerDefaultsTest` fails when the two differ. A key in `x-sitmun.viewerOnly` is left out of the comparison, and must not be a declared option. A sub-option's `default` is SITNA's own, as `legend.orientation` is in `TC/control/PrintMap.js`.
 
 ## sitna.WFSEdit layers
 
