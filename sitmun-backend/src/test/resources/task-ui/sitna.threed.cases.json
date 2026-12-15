@@ -2,6 +2,10 @@
   { "reason": "no rows", "valid": true, "rows": [] },
   { "reason": "the 3D basemap is a SITMUN layer", "valid": true, "rows": [
     { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003}" } ] },
+  { "reason": "the reference may carry the layer's name, a label", "valid": true, "rows": [
+    { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003,\"name\":\"PNOA\"}" } ] },
+  { "reason": "the reference takes no other key", "valid": false, "invalid": ["baseLayer"], "rows": [
+    { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003,\"title\":\"PNOA\"}" } ] },
   { "reason": "the 3D basemap is not a service", "valid": false, "invalid": ["baseLayer"], "rows": [
     { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"service\",\"id\":7}" } ] },
   { "reason": "the 3D basemap is not written as a profile id", "valid": false, "invalid": ["baseLayer"], "rows": [

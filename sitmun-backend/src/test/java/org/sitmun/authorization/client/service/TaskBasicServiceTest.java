@@ -161,6 +161,23 @@ class TaskBasicServiceTest {
     assertThat(service.map(task, application, null, services(10)).getParameters()).isNull();
   }
 
+  @Test
+  @DisplayName("The name in a layer reference is a label: the profile sends the id alone")
+  void ignoresLayerReferenceName() throws IOException {
+    Task task =
+        task(
+            schema("sitna.threed"),
+            List.of(
+                row(
+                    "baseLayer",
+                    "sitmun",
+                    "{\"sitmunRef\":\"layer\",\"id\":10,\"name\":\"Renamed since\"}")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, layers(10)).getParameters())
+        .isEqualTo(Map.of("baseLayer", "layer/10"));
+  }
+
   private static final String SUGGESTIONS =
       "[{\"group\":\"Nacional\",\"items\":["
           + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},"

@@ -9,7 +9,8 @@
       "required": ["sitmunRef", "id"],
       "properties": {
         "sitmunRef": { "enum": ["layer"] },
-        "id": { "type": "integer", "minimum": 1 }
+        "id": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string", "pattern": "\\S" }
       }
     }
   },
