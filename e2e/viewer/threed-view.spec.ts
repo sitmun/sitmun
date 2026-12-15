@@ -102,7 +102,8 @@ test.describe('3D view element', () => {
       const geographic = (url: string): boolean => {
         if (!url.startsWith(PNOA_URL)) return false;
         const params = new Map([...new URL(url).searchParams].map(([key, value]) => [key.toUpperCase(), value]));
-        return params.get('REQUEST') === 'GetMap' && (params.get('CRS') ?? params.get('SRS')) === 'EPSG:4326';
+        // Cesium asks WMS 1.3.0 for CRS:84, geographic coordinates in longitude, latitude order.
+        return params.get('REQUEST') === 'GetMap' && ['CRS:84', 'EPSG:4326'].includes(params.get('CRS') ?? params.get('SRS') ?? '');
       };
       page.on('request', (request) => {
         if (geographic(request.url())) pending.add(request.url());
