@@ -162,6 +162,11 @@ test.describe('Elevation services named by the task', () => {
       const value = page.locator('.tc-ctl-finfo').getByText(new RegExp(`\\b${ELEVATION[order[0]]}\\b`)).first();
       await expect(value).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('.tc-ctl-finfo').getByText(new RegExp(`\\b${ELEVATION[order[1]]}\\b`))).toHaveCount(0);
+      // SITNA's toasts, such as its HTTPS notice on this http viewer, grey the map while they fade.
+      await page.locator('.tc-toast').evaluateAll((toasts) => toasts.forEach((toast) => (toast as HTMLElement).click()));
+      await expect(page.locator('.tc-toast')).toHaveCount(0);
+      await page.waitForFunction(() => document.getAnimations()
+        .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
       await shot(page, testInfo, `elevation-first-${order[0]}-after`);
     });
   }

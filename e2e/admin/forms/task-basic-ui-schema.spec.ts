@@ -70,6 +70,12 @@ async function createPrintMapTask(request: APIRequestContext, createdResources: 
   return id;
 }
 
+/** Waits until no finite animation runs, such as a field's hint fading in after its error. */
+async function animationsSettled(page: Page): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations()
+    .every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity));
+}
+
 /** Puts a seeded task back to no stored options. */
 async function resetTask(request: APIRequestContext, taskId: number): Promise<void> {
   const reset = await request.patch(`/backend/api/tasks/${taskId}`, {
@@ -688,6 +694,10 @@ test.describe('Basic task options declared by the UI control', () => {
       await width.blur();
       await expect(page.getByTestId('ui-option-ovmapW-error')).toBeVisible();
       await width.fill('40vw');
+      await width.blur();
+      await expect(page.getByTestId('ui-option-ovmapW-error')).toHaveCount(0);
+      await expect(page.getByText('Every viewer user receives it')).toBeVisible();
+      await animationsSettled(page);
       await shot(page, testInfo, 'street-view-options-after');
 
       await saveUpdate(page, 'tasks', STREET_VIEW_TASK_ID);
