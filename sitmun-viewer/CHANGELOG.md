@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **Search**: Typing in the search box lists CartoCiudad municipalities, towns, streets, addresses, place names and postcodes under one group, and picking one draws its geometry on the map and zooms to it. Only the typed text, and then the picked result's id, are sent to CartoCiudad.
+- **Tests**: Root E2E project `viewer-search` (`e2e/viewer/search-ign.spec.ts`) checks that the search box sends no request to IDENA, lists and draws CartoCiudad results from recorded answers, still finds coordinates, and leaves CartoCiudad out when a task stores `ignGeocoder` `false`.
 - **WFS Edit**: The control is no longer in `disabledControls` of `app-config.json`, so a WFS Edit task in the profile shows it. It sits in the left tools panel with the other editing tools, with the same header style, instead of over the map's search box.
 - **Data Loader**: A suggested WMS service, sent by the profile as `service/<id>`, is listed at the address the profile gives that service. A suggestion whose service the profile lacks is left out, as is a group left empty, and a typed address is no longer passed to SITNA.
 - **WFS Edit**: The layer list holds only the loaded layers the profile marks `editable`, named by their title, which was blank for a WFS layer. Other layers, external ones included, are not listed, cannot be selected, and have no edit toggle in **Loaded layers**. The proxy still refuses the edit.
@@ -25,6 +27,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Changed
 
 - **3D**: A 3D view whose task stores no terrain uses IGN's national terrain (`qm-mdt.idee.es`) and no fallback terrain. It used Navarra's 5 m terrain, which SITNA 4.10 picks unasked, so inside Navarra the relief now comes from IGN's model.
+- **Search**: A Search task that stores no search types searches coordinates and Spain through IGN's CartoCiudad geocoder, no longer Navarra's IDENA. The `controlDefaults` for `sitna.search` set `coordinates`, the SITMUN option `ignGeocoder`, and IDENA's `municipality`, `town`, `street`, `postalAddress` and `cadastralParcel` off. A task that stores `ignGeocoder` `false` leaves CartoCiudad out.
 - **3D**: The 3D view opens in `tc-slot-threed` whatever the 3D View task stores; a stored element id the page lacked broke 3D. `controlDefaults` `sitna.threed` has no `controls`: SITNA ignored the list.
 - **Map**: A WMTS background or catalog layer is sent to SITNA with `encoding: KVP`. SITNA's 3D view draws no WMTS layer without one.
 - **Multi Feature Info**: A task's stored `modes` now goes over the default modes, so a mode it leaves out keeps the viewer default. Before, the stored `modes` replaced the defaults whole.
