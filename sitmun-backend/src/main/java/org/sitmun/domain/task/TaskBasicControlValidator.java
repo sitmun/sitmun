@@ -5,6 +5,7 @@ import static org.sitmun.domain.DomainConstants.Tasks.*;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.sitmun.domain.DomainConstants.Services;
+import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.ui.SitmunReferences;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
@@ -26,6 +27,7 @@ public class TaskBasicControlValidator implements TaskValidator {
 
   private final TaskUiOptionsChecker checker;
   private final ServiceRepository serviceRepository;
+  private final CartographyRepository cartographyRepository;
 
   @Override
   public boolean accept(Task task) {
@@ -57,6 +59,17 @@ public class TaskBasicControlValidator implements TaskValidator {
                 new Object[] {result.name(), id, task.getUi().getName()},
                 String.format(
                     "[%s] names service %d, which is not a WMS service, for %s",
+                    result.name(), id, task.getUi().getName()));
+          }
+        }
+        for (Integer id : SitmunReferences.ids(result.value(), TaskUiOptionsChecker.REF_LAYER)) {
+          if (!cartographyRepository.existsById(id)) {
+            errors.rejectValue(
+                "properties",
+                "parameters.layerNotFound",
+                new Object[] {result.name(), id, task.getUi().getName()},
+                String.format(
+                    "[%s] names layer %d, which does not exist, for %s",
                     result.name(), id, task.getUi().getName()));
           }
         }

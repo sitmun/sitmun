@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 /**
  * Records that the options of a basic task refer to, read from the rows its UI control's schema
  * accepts. A task in a profile brings the services its options refer to, as it brings its own
- * service.
+ * service. It brings no layer: a layer its options refer to only stays in a profile that has it.
  */
 @Component
 @RequiredArgsConstructor
@@ -23,19 +23,24 @@ public class TaskOptionReferences {
 
   private final TaskUiOptionsChecker checker;
 
-  /** Ids of the services the task's accepted option rows refer to, in row order. */
-  public Set<Integer> serviceIds(Task task) {
-    Set<Integer> ids = new LinkedHashSet<>();
-    for (RowResult row : acceptedRows(task)) {
-      ids.addAll(SitmunReferences.ids(row.value(), TaskUiOptionsChecker.REF_SERVICE));
-    }
-    return ids;
-  }
-
   /** Ids of the services the options of any of {@code tasks} refer to. */
   public Set<Integer> serviceIds(Collection<Task> tasks) {
+    return ids(tasks, TaskUiOptionsChecker.REF_SERVICE);
+  }
+
+  /** Ids of the layers the options of any of {@code tasks} refer to. */
+  public Set<Integer> layerIds(Collection<Task> tasks) {
+    return ids(tasks, TaskUiOptionsChecker.REF_LAYER);
+  }
+
+  /** Ids of the {@code kind} references in the accepted option rows of {@code tasks}. */
+  private Set<Integer> ids(Collection<Task> tasks, String kind) {
     Set<Integer> ids = new LinkedHashSet<>();
-    tasks.forEach(task -> ids.addAll(serviceIds(task)));
+    for (Task task : tasks) {
+      for (RowResult row : acceptedRows(task)) {
+        ids.addAll(SitmunReferences.ids(row.value(), kind));
+      }
+    }
     return ids;
   }
 

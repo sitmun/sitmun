@@ -658,12 +658,14 @@ public class AuthorizationService {
             .map(Cartography::getId)
             .collect(Collectors.toUnmodifiableSet());
 
-    Set<Integer> taskLayerIds =
-        profile.getTasks().stream()
-            .map(Task::getCartography)
-            .filter(Objects::nonNull)
-            .map(Cartography::getId)
-            .collect(Collectors.toUnmodifiableSet());
+    // A task option keeps a layer the roles already reach; it never adds one to the profile.
+    Set<Integer> taskLayerIds = new LinkedHashSet<>();
+    profile.getTasks().stream()
+        .map(Task::getCartography)
+        .filter(Objects::nonNull)
+        .map(Cartography::getId)
+        .forEach(taskLayerIds::add);
+    taskLayerIds.addAll(taskOptionReferences.layerIds(profile.getTasks()));
 
     Set<Integer> backgroundLayerIds =
         profile.getBackgrounds().stream()

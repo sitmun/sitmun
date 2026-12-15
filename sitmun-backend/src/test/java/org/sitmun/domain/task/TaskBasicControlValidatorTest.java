@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.type.TaskType;
@@ -28,9 +29,10 @@ import tools.jackson.databind.ObjectMapper;
 class TaskBasicControlValidatorTest {
 
   private final ServiceRepository services = mock(ServiceRepository.class);
+  private final CartographyRepository layers = mock(CartographyRepository.class);
 
   private final TaskBasicControlValidator validator =
-      new TaskBasicControlValidator(new TaskUiOptionsChecker(), services);
+      new TaskBasicControlValidator(new TaskUiOptionsChecker(), services, layers);
 
   private static Map<String, Object> printMapSchema() throws IOException {
     return schema("sitna.printMap");
@@ -143,6 +145,36 @@ class TaskBasicControlValidatorTest {
                               + id
                               + ", which is not a WMS service, for sitna.printMap"));
     }
+  }
+
+  @Test
+  @DisplayName("The 3D basemap must be a layer that exists")
+  void threedBaseLayerMustExist() throws IOException {
+    when(layers.existsById(30)).thenReturn(true);
+    when(layers.existsById(31)).thenReturn(false);
+
+    Map<String, Object> schema = schema("sitna.threed");
+    assertThatCode(() -> validator.validate(task(schema, List.of(baseLayerRow(30)))))
+        .doesNotThrowAnyException();
+    assertThatThrownBy(() -> validator.validate(task(schema, List.of(baseLayerRow(31)))))
+        .isInstanceOf(RepositoryConstraintViolationException.class)
+        .satisfies(
+            e ->
+                assertThat(
+                        ((RepositoryConstraintViolationException) e).getErrors().getFieldErrors())
+                    .extracting(FieldError::getDefaultMessage)
+                    .containsExactly(
+                        "[baseLayer] names layer 31, which does not exist, for sitna.printMap"));
+  }
+
+  private static Map<String, Object> baseLayerRow(int id) {
+    return Map.of(
+        "name",
+        "baseLayer",
+        "type",
+        "sitmun",
+        "value",
+        "{\"sitmunRef\":\"layer\",\"id\":" + id + "}");
   }
 
   private static Map<String, Object> suggestionsRow(int... ids) {
