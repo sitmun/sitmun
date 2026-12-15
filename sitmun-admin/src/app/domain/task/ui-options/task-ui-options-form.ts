@@ -102,65 +102,28 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
     case 'list':
       return new FormArray(((value as ItemState[] | undefined) ?? []).map((item) => listItemControl(field, item)));
     case 'group': {
-      const group = groupControl(field, (value as Record<string, unknown> | undefined) ?? {});
-      // A required field is required only once the group has a value: revalidate it as others change.
-      const required = requiredControls(field, group);
-      group.valueChanges.subscribe(() => required.forEach((control) => {
+      const current = (value as Record<string, unknown> | undefined) ?? {};
+      const controls: Record<string, AbstractControl> = {};
+      for (const sub of field.fields) {
+        controls[sub.name] = sub.kind === 'enum' || sub.kind === 'boolean'
+          ? new FormControl(startValue(sub.option, current[sub.name]), { nonNullable: true })
+          : new FormControl((current[sub.name] as string) ?? '', { nonNullable: true, validators: patternValidators(sub.option) });
+      }
+      const group = new FormGroup(controls);
+      // A field the schema requires is required only once the group has a value: an empty group stores no row.
+      const unset = (v: unknown): boolean => v === undefined || v === null || v === '';
+      const whenSet: ValidatorFn = (control) => unset(control.value) && !Object.values(group.getRawValue()).every(unset) ? { required: true } : null;
+      const required = ((field.option['required'] as string[] | undefined) ?? []).map((name) => controls[name]);
+      const revalidate = () => required.forEach((control) => {
         control.updateValueAndValidity({ emitEvent: false });
         if (control.invalid) control.markAsTouched();
-      }));
-      required.forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
+      });
+      required.forEach((control) => control.addValidators(whenSet));
+      group.valueChanges.subscribe(revalidate);
+      revalidate();
       return group;
     }
   }
-}
-
-type GroupField = Extract<OptionField, { kind: 'group' }>;
-
-/** Controls for an object: one per field, a nested object as its own group. */
-function groupControl(field: GroupField, current: Record<string, unknown>): FormGroup {
-  const controls: Record<string, AbstractControl> = {};
-  for (const sub of field.fields) {
-    const value = current[sub.name];
-    if (sub.kind === 'group') {
-      controls[sub.name] = groupControl(sub, (value as Record<string, unknown> | undefined) ?? {});
-    } else if (sub.kind === 'enum' || sub.kind === 'boolean') {
-      controls[sub.name] = new FormControl(startValue(sub.option, value), { nonNullable: true });
-    } else {
-      controls[sub.name] = new FormControl((value as string) ?? '', {
-        nonNullable: true,
-        validators: sub.kind === 'number' ? numberValidators((v) => checkOption(sub.option, v)) : patternValidators(sub.option)
-      });
-    }
-  }
-  return new FormGroup(controls);
-}
-
-/**
- * The controls of the fields the object's schema requires, each made required while another field
- * of the top group is set: an object with no field set stores no row.
- */
-function requiredControls(field: GroupField, group: FormGroup, top: FormGroup = group): AbstractControl[] {
-  const names = (field.option['required'] as string[] | undefined) ?? [];
-  const whenSet: ValidatorFn = (control) => blank(control.value) && !blank(top.getRawValue()) ? { required: true } : null;
-  return field.fields.flatMap((sub) => {
-    const control = group.get(sub.name) as AbstractControl;
-    if (sub.kind === 'group') {
-      return requiredControls(sub, control as FormGroup, top);
-    }
-    if (!names.includes(sub.name)) {
-      return [];
-    }
-    control.addValidators(whenSet);
-    return [control];
-  });
-}
-
-/** Whether a value, or every value nested in it, is unset. */
-function blank(value: unknown): boolean {
-  return value && typeof value === 'object'
-    ? Object.values(value).every(blank)
-    : value === undefined || value === null || value === '';
 }
 
 /**

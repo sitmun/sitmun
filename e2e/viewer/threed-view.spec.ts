@@ -109,7 +109,7 @@ test.describe('3D view element', () => {
   test('the 3D view asks the terrain servers the 3D View task names', async ({ page }) => {
     test.setTimeout(240_000);
     await setTaskRows(admin, [
-      { name: 'terrain', type: 'object', value: JSON.stringify({ url: TERRAIN_URL, noDataValue: 0 }) },
+      { name: 'terrain', type: 'object', value: JSON.stringify({ url: TERRAIN_URL }) },
       // SITNA's own fallback stays last, so the globe has a terrain when the two below answer 404.
       { name: 'terrainFallback', type: 'array', value: JSON.stringify([{ type: 'QM', url: FALLBACK_URL, noDataValue: 0 }, DEFAULT_FALLBACK]) },
     ]);

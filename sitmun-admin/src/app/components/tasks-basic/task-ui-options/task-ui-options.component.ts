@@ -1,5 +1,4 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
@@ -50,7 +49,7 @@ export interface ReferenceTarget {
 @Component({
   selector: 'app-task-ui-options',
   standalone: true,
-  imports: [NgTemplateOutlet, ReactiveFormsModule, MaterialModule, TranslatePipe],
+  imports: [ReactiveFormsModule, MaterialModule, TranslatePipe],
   templateUrl: './task-ui-options.component.html',
   styleUrls: ['./task-ui-options.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -220,11 +219,6 @@ export class TaskUiOptionsComponent implements OnInit {
     rows.markAsDirty();
   }
 
-  /** The controls of a `group` field, for the template. */
-  groupOf(field: OptionField): FormGroup {
-    return this.form.get(field.name) as FormGroup;
-  }
-
   /** Whether an item of a list shows a column: the item's variant, if the list has them, has it. */
   shown(field: Extract<OptionField, { kind: 'list' }>, column: ItemField, item: FormGroup): boolean {
     return !field.variant || inVariant(column, item.get(field.variant)?.value);
@@ -325,14 +319,13 @@ export class TaskUiOptionsComponent implements OnInit {
     return this.translate.instant(VIEWER_DEFAULT, { value: text });
   }
 
-  /** The set values of an object, each after its field's label; a nested object in brackets. */
+  /** The set values of an object, each after its field's label. */
   private fieldsText(fields: (OptionField | ItemField)[], value: Record<string, unknown>): string {
     return fields
       .filter((field) => value[field.name] !== undefined)
       .map((field) => {
         const sub = value[field.name];
-        const text = field.kind === 'group' ? `(${this.fieldsText(field.fields, sub as Record<string, unknown>)})`
-          : field.kind === 'enum' ? this.columnValueLabel(field, sub) : this.defaultText(sub);
+        const text = field.kind === 'enum' ? this.columnValueLabel(field, sub) : this.defaultText(sub);
         return `${this.translate.instant(this.label(field))}: ${text}`;
       })
       .join(', ');

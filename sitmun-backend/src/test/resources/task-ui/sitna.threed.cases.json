@@ -15,19 +15,19 @@
   { "reason": "controls is not an option", "valid": false, "invalid": ["controls"], "rows": [
     { "name": "controls", "type": "array", "value": "[\"sitna.navBar\"]" } ] },
   { "reason": "the terrain is SITNA's own, the declared default", "valid": true, "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0,\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"}}" } ] },
-  { "reason": "a terrain needs no attributions, and its address may follow the page's protocol", "valid": true, "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\",\"noDataValue\":-32768}" } ] },
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\"}" } ] },
+  { "reason": "a terrain may name its credit, and its address may follow the page's protocol", "valid": true, "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\",\"credit\":\"Example\"}" } ] },
   { "reason": "a terrain has an address", "valid": false, "invalid": ["terrain"], "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"noDataValue\":0,\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"}}" } ] },
-  { "reason": "a terrain says which value means no data", "valid": false, "invalid": ["terrain"], "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"}}" } ] },
+    { "name": "terrain", "type": "object", "value": "{\"credit\":\"Example\"}" } ] },
   { "reason": "a terrain address is not plain http", "valid": false, "invalid": ["terrain"], "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"http://example.org/terrain/\",\"noDataValue\":0}" } ] },
-  { "reason": "a terrain takes no other key", "valid": false, "invalid": ["terrain"], "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0,\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"},\"type\":\"QM\"}" } ] },
-  { "reason": "terrain attributions take a name and a site only", "valid": false, "invalid": ["terrain"], "rows": [
-    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0,\"attributions\":{\"name\":\"A\",\"url\":\"https://example.org\"}}" } ] },
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"http://example.org/terrain/\"}" } ] },
+  { "reason": "a terrain is a quantized mesh: it has no type", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"type\":\"QM\"}" } ] },
+  { "reason": "a terrain has no no-data value: SITNA 4.10 does not read it", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0}" } ] },
+  { "reason": "a terrain has no attributions: SITNA 4.10 does not read them", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"attributions\":{\"name\":\"A\",\"site\":\"https://example.org\"}}" } ] },
   { "reason": "a terrain is not a bare address", "valid": false, "invalid": ["terrain"], "rows": [
     { "name": "terrain", "type": "string", "value": "https://example.org/terrain/" } ] },
   { "reason": "the fallback terrain is SITNA's own, the declared default", "valid": true, "rows": [

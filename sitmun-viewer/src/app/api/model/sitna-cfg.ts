@@ -432,11 +432,10 @@ export interface SitnaThreeDView {
   controls3D?: { scenes?: SitnaScenesOptions };
 }
 
-/** A Cesium terrain server: `url` is the folder of its `layer.json`. */
+/** A quantized mesh server: `url` is the folder of its `layer.json`; `credit` is its Cesium credit. */
 export interface SitnaTerrain {
   url: string;
-  noDataValue: number;
-  attributions?: { name?: string; site?: string };
+  credit?: string;
 }
 
 /** A quantized mesh server, or a coverage of a WCS; SITNA 4.10 has no other fallback terrain. */

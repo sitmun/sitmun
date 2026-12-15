@@ -273,7 +273,7 @@ describe('MapConfigurationService', () => {
     });
 
     describe('terrains and scenes', () => {
-      const terrain = { url: '//default.example.org/terrain/', noDataValue: 0 };
+      const terrain = { url: '//default.example.org/terrain/' };
       const terrainFallback = [
         { url: 'https://default.example.org/qm/', noDataValue: 0, type: 'QM' }
       ];
@@ -307,7 +307,7 @@ describe('MapConfigurationService', () => {
       });
 
       it('sends the terrain the task stores in place of the default, whole', () => {
-        const stored = { url: 'https://example.org/terrain/', noDataValue: -1 };
+        const stored = { url: 'https://example.org/terrain/', credit: 'Example' };
 
         expect(viewsOf({ terrain: stored })).toEqual({
           div: 'tc-slot-threed',
@@ -347,7 +347,7 @@ describe('MapConfigurationService', () => {
       });
 
       it('takes each option from the first 3D task that stores it', () => {
-        const stored = { url: 'https://example.org/terrain/', noDataValue: 0 };
+        const stored = { url: 'https://example.org/terrain/' };
         const scenes = [
           { title: 'Buildings', url: 'https://example.org/b/tileset.json' }
         ];

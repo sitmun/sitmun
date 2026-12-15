@@ -69,24 +69,11 @@
       "x-sitmun-types": ["object"],
       "type": "object",
       "additionalProperties": false,
-      "required": ["url", "noDataValue"],
-      "default": {
-        "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/",
-        "noDataValue": 0,
-        "attributions": { "name": "Álvaro Huarte", "site": "https://github.com/ahuarte47" }
-      },
+      "required": ["url"],
+      "default": { "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/" },
       "properties": {
         "url": { "title": "entity.task.option.threedTerrain.url", "$ref": "#/$defs/url" },
-        "noDataValue": { "title": "entity.task.option.threedTerrain.noDataValue", "type": "number" },
-        "attributions": {
-          "title": "entity.task.option.threedTerrain.attributions",
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "name": { "title": "entity.task.option.threedTerrain.attributions.name", "type": "string" },
-            "site": { "title": "entity.task.option.threedTerrain.attributions.site", "type": "string" }
-          }
-        }
+        "credit": { "title": "entity.task.option.threedTerrain.credit", "type": "string", "pattern": "\\S" }
       }
     },
     "terrainFallback": {

@@ -162,12 +162,7 @@
     "sitna.threed": {
       "div": "tc-slot-threed",
       "terrain": {
-        "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/",
-        "noDataValue": 0,
-        "attributions": {
-          "name": "Álvaro Huarte",
-          "site": "https://github.com/ahuarte47"
-        }
+        "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/"
       },
       "terrainFallback": [
         {

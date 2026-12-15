@@ -616,42 +616,16 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       const choice = field.choices.find((c) => c.kind === kind);
       return choice ? { choice: choice.key, text: typeof value === 'string' ? value : '' } : undefined;
     }
-    case 'group':
-      return groupState(field.fields, value);
-  }
-}
-
-/**
- * Editor state of a stored object: its values by property name, a number as its text and a nested
- * object as its own state; undefined when a property does not fit its field.
- */
-function groupState(fields: OptionField[], value: unknown): Record<string, unknown> | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  const state: Record<string, unknown> = {};
-  for (const [name, sub] of Object.entries(value as Record<string, unknown>)) {
-    const field = fields.find((f) => f.name === name);
-    if (!field || stateFor(field, { name, type: typeof sub, value: null }, sub) === undefined) return undefined;
-    state[name] = field.kind === 'number' ? String(sub) : field.kind === 'group' ? groupState(field.fields, sub) : sub;
-  }
-  return state;
-}
-
-/**
- * The object a group stores: each field that is set, a number field read as JSON and a nested
- * group as its own object; undefined when none is set.
- */
-function groupValue(fields: OptionField[], state: Record<string, unknown>): Record<string, unknown> | undefined {
-  const out: Record<string, unknown> = {};
-  for (const [name, sub] of Object.entries(state)) {
-    const field = fields.find((f) => f.name === name);
-    if (field?.kind === 'group') {
-      const nested = groupValue(field.fields, (sub ?? {}) as Record<string, unknown>);
-      if (nested) out[name] = nested;
-    } else if (sub !== undefined && sub !== null && sub !== '') {
-      out[name] = field?.kind === 'number' ? numberOrText(String(sub)) : sub;
+    case 'group': {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+      const entries = Object.entries(value as Record<string, unknown>);
+      const fits = entries.every(([sub, subValue]) => {
+        const subField = field.fields.find((f) => f.name === sub);
+        return !!subField && stateFor(subField, { name: sub, type: typeof subValue, value: null }, subValue) !== undefined;
+      });
+      return fits ? { ...(value as object) } : undefined;
     }
   }
-  return Object.keys(out).length ? out : undefined;
 }
 
 /** Whether the field can show the option's schema default as a value, as its hint then does. */
@@ -709,8 +683,9 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
       }
     }
     case 'group': {
-      const value = groupValue(field.fields, (state ?? {}) as Record<string, unknown>);
-      return value ? { name, type: 'object', value: JSON.stringify(value) } : null;
+      const entries = Object.entries((state ?? {}) as Record<string, unknown>)
+        .filter(([, value]) => value !== undefined && value !== null && value !== '');
+      return entries.length ? { name, type: 'object', value: JSON.stringify(Object.fromEntries(entries)) } : null;
     }
   }
 }
