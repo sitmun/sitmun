@@ -171,6 +171,9 @@
         }
         @case ('ref') {
           @if (field.kind === 'ref') {
+            @if (field.option.description) {
+              <p class="ui-options-hint"><span>{{ field.option.description | translate }}</span></p>
+            }
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="half">
               <mat-label>{{ label(field) | translate }}</mat-label>
               <input matInput [formControlName]="field.name" [matAutocomplete]="recordsPanel" [errorStateMatcher]="searchMatcher"
@@ -189,13 +192,10 @@
               @if (form.get(field.name)?.hasError('required')) {
                 <mat-error [attr.data-testid]="'ui-option-' + field.key + '-error'">{{ label(field) + '.required' | translate }}</mat-error>
               }
-              @if (field.option.description) {
-                <mat-hint>{{ field.option.description | translate }}</mat-hint>
+              @if (referenceWarning(field, form.get(field.name)?.value); as warning) {
+                <mat-hint class="ui-option-warning" [attr.data-testid]="'ui-option-' + field.key + '-warning'">{{ warning | translate }}</mat-hint>
               }
             </mat-form-field>
-            @if (optionWarning(field); as warning) {
-              <p class="ui-options-hint ui-option-warning" [attr.data-testid]="'ui-option-' + field.key + '-warning'">{{ warning | translate }}</p>
-            }
           }
         }
         @case ('rows') {
@@ -269,7 +269,7 @@
                                         <mat-option disabled>{{ label(column) + '.empty' | translate }}</mat-option>
                                       }
                                     </mat-autocomplete>
-                                    @if (targetWarning(column.ref, row.get(column.name)?.value); as warning) {
+                                    @if (referenceWarning(column, row.get(column.name)?.value); as warning) {
                                       <mat-hint class="ui-option-warning" [attr.data-testid]="'ui-option-' + column.key + '-' + i + '-warning'">{{ warning | translate }}</mat-hint>
                                     }
                                     @if (row.get(column.name)?.hasError('required')) {

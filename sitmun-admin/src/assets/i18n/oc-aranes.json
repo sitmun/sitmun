@@ -1064,6 +1064,7 @@
   "entity.task.option.wmsSuggestions.service.blocked": "Aguest servici ei blocat: eth visor non lo mostrarà enquia que se desbloque.",
   "entity.task.option.wmsSuggestions.service.blocked.short": "Blocat",
   "entity.task.option.wmsSuggestions.service.empty": "Non i a cap servici WMS registrat",
+  "entity.task.option.wmsSuggestions.service.missing": "Aguest servici ja non existís, o non ei un servici WMS: eth visor non lo mostrarà.",
   "entity.task.option.wmsSuggestions.service.notSent": "Damb proxy o blocats: non s’envien ath visor",
   "entity.task.option.wmsSuggestions.service.proxied": "Aguest servici utilize proxy: eth visor non lo mostrarà enquia que se desactive eth proxy.",
   "entity.task.option.wmsSuggestions.service.proxied.short": "Damb proxy",

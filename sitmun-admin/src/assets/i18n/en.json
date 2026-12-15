@@ -1064,6 +1064,7 @@
   "entity.task.option.wmsSuggestions.service.blocked": "This service is blocked: the viewer will not list it until it is unblocked.",
   "entity.task.option.wmsSuggestions.service.blocked.short": "Blocked",
   "entity.task.option.wmsSuggestions.service.empty": "No WMS service is registered",
+  "entity.task.option.wmsSuggestions.service.missing": "This service no longer exists, or is not a WMS service: the viewer will not list it.",
   "entity.task.option.wmsSuggestions.service.notSent": "Proxied or blocked: not sent to the viewer",
   "entity.task.option.wmsSuggestions.service.proxied": "This service is proxied: the viewer will not list it until its proxy is turned off.",
   "entity.task.option.wmsSuggestions.service.proxied.short": "Proxied",

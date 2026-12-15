@@ -107,7 +107,7 @@ export class TaskUiOptionsComponent implements OnInit {
   }
 
   /**
-   * WMS services a dataLoader suggestion can name. The backend checks the same on save. A proxied
+   * WMS services a dataLoader suggestion can name. The backend refuses another service on save. A proxied
    * or blocked service is not sent to the viewer, so choosing one warns; it is not refused, as
    * either can be turned off later.
    */
@@ -120,6 +120,7 @@ export class TaskUiOptionsComponent implements OnInit {
         ...serviceWarning(service),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    this.editor.nameRecords('service', services);
     this.redisplayReferences('service');
     this.changeDetector.markForCheck();
   }
@@ -170,14 +171,12 @@ export class TaskUiOptionsComponent implements OnInit {
       : String(value ?? '');
   }
 
-  /** The warning of the record a row's reference names, if any. */
-  targetWarning(ref: string, stored: unknown): string | undefined {
-    return typeof stored === 'number' ? this.targets[ref]?.find((t) => t.id === stored)?.warning : undefined;
-  }
-
-  /** The warning of the record an option names: its own, or that it is not among the loaded ones. */
-  optionWarning(field: Extract<OptionField, { kind: 'ref' }>): string | undefined {
-    return recordWarning(this.targets[field.ref], this.form.get(field.name)?.value, `${this.label(field)}.missing`);
+  /**
+   * The warning of the record a reference names: the record's own, or `<title>.missing` when it is
+   * not among the loaded ones.
+   */
+  referenceWarning(field: { ref: string; option: OptionSchema; name: string }, stored: unknown): string | undefined {
+    return recordWarning(this.targets[field.ref], stored, `${this.label(field)}.missing`);
   }
 
   /** A record picked for a row: an empty first text column takes its name. */

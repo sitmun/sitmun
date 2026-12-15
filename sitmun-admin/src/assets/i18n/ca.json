@@ -1064,6 +1064,7 @@
   "entity.task.option.wmsSuggestions.service.blocked": "Aquest servei està bloquejat: el visor no el mostrarà fins que es desbloquegi.",
   "entity.task.option.wmsSuggestions.service.blocked.short": "Bloquejat",
   "entity.task.option.wmsSuggestions.service.empty": "No hi ha cap servei WMS registrat",
+  "entity.task.option.wmsSuggestions.service.missing": "Aquest servei ja no existeix, o no és un servei WMS: el visor no el mostrarà.",
   "entity.task.option.wmsSuggestions.service.notSent": "Amb proxy o bloquejats: no s’envien al visor",
   "entity.task.option.wmsSuggestions.service.proxied": "Aquest servei fa servir proxy: el visor no el mostrarà fins que es desactivi el proxy.",
   "entity.task.option.wmsSuggestions.service.proxied.short": "Amb proxy",
