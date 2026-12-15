@@ -3,28 +3,26 @@ import path from 'node:path';
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 
 import { urls } from '../ports.mjs';
-import { SEARCH_TASK_ID } from './fixtures';
+import { APP_ID, SEARCH_TASK_ID, TERRITORY_ID } from './fixtures';
 import { ADMIN_HEADERS, loginAdmin } from './helpers/tasks';
 import { loginAndOpenMap, type ProfileTask } from './helpers/print-map';
 
 const CARTOCIUDAD = path.join(__dirname, '..', 'fixtures', 'cartociudad');
+/** Option keys that choose what the search box searches. */
+const SEARCH_TYPE_OPTIONS = /^(customSearchTypes|ignGeocoder|coordinates|municipality|town|street|postalAddress|cadastralParcel)$/;
 
 type Recorded = { idena: string[]; cartociudad: URL[] };
 
 /**
- * Records every request to IDENA's WFS, where SITNA's built-in search types look, and serves CartoCiudad
- * from recorded answers. All IDENA requests are aborted: SITNA's predefined base layers also ask IDENA's WMTS
- * for capabilities when the map loads, which is not the search box.
+ * Records every request to IDENA's WFS, where SITNA's built-in search types look, and aborts it.
+ * Serves CartoCiudad from recorded answers.
  */
 async function routeGeocoders(page: Page): Promise<Recorded> {
   const recorded: Recorded = { idena: [], cartociudad: [] };
   const candidates = await readFile(path.join(CARTOCIUDAD, 'candidates-gava.json'), 'utf8');
   const find = await readFile(path.join(CARTOCIUDAD, 'find-municipio-8089.json'), 'utf8');
-  await page.context().route(/idena\.navarra\.es/, async (route) => {
-    const url = route.request().url();
-    if (/idena\.navarra\.es\/ogc\/wfs/.test(url)) {
-      recorded.idena.push(url);
-    }
+  await page.context().route(/idena\.navarra\.es\/ogc\/wfs/, async (route) => {
+    recorded.idena.push(route.request().url());
     await route.abort();
   });
   await page.context().route(/cartociudad\.es\/geocoder\/api\/geocoder\/(candidates|find)/, async (route) => {
@@ -44,11 +42,16 @@ async function setSearchParameters(admin: APIRequestContext, parameters: Array<R
   expect(response.ok(), await response.text()).toBeTruthy();
 }
 
-async function openSearch(page: Page): Promise<ProfileTask | undefined> {
+/** Opens the map and returns every profile task placed on `sitna.search`. */
+async function openSearch(page: Page): Promise<ProfileTask[]> {
   const profile = await loginAndOpenMap(page);
   await page.locator('#tc-slot-search input.tc-ctl-search-txt').waitFor({ state: 'visible', timeout: 90_000 });
-  return profile.tasks?.find((task) => task.id === `task/${SEARCH_TASK_ID}`);
+  return profile.tasks?.filter((task) => task['ui-control'] === 'sitna.search') ?? [];
 }
+
+/** Every option key the profile's search tasks store that chooses a search type. */
+const storedSearchTypeOptions = (tasks: ProfileTask[]) =>
+  tasks.flatMap((task) => Object.keys(task.parameters ?? {})).filter((key) => SEARCH_TYPE_OPTIONS.test(key));
 
 async function type(page: Page, text: string): Promise<void> {
   const input = page.locator('#tc-slot-search input.tc-ctl-search-txt');
@@ -72,10 +75,9 @@ test.describe('Map search box', () => {
     await admin.dispose();
   });
 
-  test('with no stored options searches Spain through CartoCiudad and never calls IDENA', async ({ page }, testInfo) => {
+  test('with no stored search types searches Spain through CartoCiudad and never calls IDENA', async ({ page }, testInfo) => {
     const recorded = await routeGeocoders(page);
-    const task = await openSearch(page);
-    expect(task?.parameters ?? {}, 'seeded Search task stores no options').toEqual({});
+    expect(storedSearchTypeOptions(await openSearch(page))).toEqual([]);
 
     await type(page, 'gava');
     await expect.poll(() => recorded.idena.length + recorded.cartociudad.length).toBeGreaterThan(0);
@@ -99,16 +101,16 @@ test.describe('Map search box', () => {
 
     await labels.filter({ hasText: 'Gavà, Barcelona (Municipality)' }).click();
     await expect.poll(() => recorded.cartociudad.at(-1)?.pathname).toMatch(/\/find$/);
-    expect(Object.fromEntries(recorded.cartociudad.at(-1)!.searchParams)).toEqual({ id: '8089', type: 'Municipio' });
+    expect(Object.fromEntries(recorded.cartociudad.at(-1)!.searchParams)).toEqual({ type: 'Municipio', id: '8089' });
 
     await expect.poll(() => drawnResult(page)).toEqual({ features: 1, centreInsideExtent: true });
     await attach(page, testInfo, 'search-ign-result');
     expect(recorded.idena, 'requests to IDENA').toEqual([]);
   });
 
-  test('with no stored options still finds coordinates', async ({ page }) => {
+  test('with no stored search types still finds coordinates', async ({ page }) => {
     const recorded = await routeGeocoders(page);
-    await openSearch(page);
+    expect(storedSearchTypeOptions(await openSearch(page))).toEqual([]);
     await type(page, '622513 4674183');
     await expect(results(page).locator('li[data-role] a').first()).toContainText('622513');
     expect(recorded.idena, 'requests to IDENA').toEqual([]);
@@ -126,10 +128,18 @@ test.describe('Map search box', () => {
       { name: 'ignGeocoder', type: 'boolean', value: 'false' },
     ]);
     await admin.dispose();
+    // Fixture task 10041 also sits on sitna.search and, listed last, would configure the control instead.
+    await page.context().route(`**/config/client/profile/${APP_ID}/${TERRITORY_ID}**`, async (route) => {
+      const response = await route.fetch();
+      const profile = (await response.json()) as { tasks: ProfileTask[] };
+      const tasks = profile.tasks.filter((task) => task['ui-control'] !== 'sitna.search' || task.id === `task/${SEARCH_TASK_ID}`);
+      await route.fulfill({ response, json: { ...profile, tasks } });
+    });
 
     const recorded = await routeGeocoders(page);
-    const task = await openSearch(page);
-    expect(task?.parameters).toMatchObject({ ignGeocoder: false });
+    const [task, ...others] = await openSearch(page);
+    expect(others).toEqual([]);
+    expect(task.parameters, 'the backend stores and returns ignGeocoder').toMatchObject({ ignGeocoder: false });
     await type(page, 'gava');
     await type(page, '622513 4674183');
     await expect(results(page).locator('li[data-role] a').first()).toContainText('622513');
