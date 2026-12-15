@@ -193,7 +193,7 @@
                 <mat-hint>{{ field.option.description | translate }}</mat-hint>
               }
             </mat-form-field>
-            @if (targetWarning(field.ref, form.get(field.name)?.value); as warning) {
+            @if (optionWarning(field); as warning) {
               <p class="ui-options-hint ui-option-warning" [attr.data-testid]="'ui-option-' + field.key + '-warning'">{{ warning | translate }}</p>
             }
           }

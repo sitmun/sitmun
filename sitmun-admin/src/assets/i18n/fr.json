@@ -1105,6 +1105,7 @@
   "entity.task.option.threedBaseLayer": "Couche du fond de carte 3D",
   "entity.task.option.threedBaseLayer.empty": "Aucune couche WMS ou WMTS n'est enregistrée",
   "entity.task.option.threedBaseLayer.hint": "La vue 3D dessine cette couche à la place d'un fond de carte qu'elle ne peut pas dessiner en EPSG:4326. Elle n'arrive qu'aux utilisateurs dont les rôles atteignent la couche dans leur territoire. Vide : la vue 3D ne dessine que les fonds de carte qu'elle peut.",
+  "entity.task.option.threedBaseLayer.missing": "Cette couche n'existe plus, ou n'est pas une couche WMS ou WMTS : la vue 3D n'utilisera aucun fond de carte 3D.",
   "entity.task.option.threedBaseLayer.notGeographic": "Le service de cette couche ne déclare pas EPSG:4326, dont la vue 3D a besoin. Vérifiez que le service le propose.",
   "entity.task.option.threedBaseLayer.required": "Choisissez une couche dans la liste",
   "entity.task.option.threedBaseLayer.search": "Rechercher une couche",

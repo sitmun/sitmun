@@ -171,6 +171,11 @@ export class TaskUiOptionsComponent implements OnInit {
     return typeof stored === 'number' ? this.targets[ref]?.find((t) => t.id === stored)?.warning : undefined;
   }
 
+  /** The warning of the record an option names: its own, or that it is not among the loaded ones. */
+  optionWarning(field: Extract<OptionField, { kind: 'ref' }>): string | undefined {
+    return recordWarning(this.targets[field.ref], this.form.get(field.name)?.value, `${this.label(field)}.missing`);
+  }
+
   /** A record picked for a row: an empty first text column takes its name. */
   picked(field: Extract<OptionField, { kind: 'rows' }>, row: FormGroup, event: MatAutocompleteSelectedEvent, ref: string): void {
     const name = field.columns.find((c) => c.kind === 'text');
@@ -293,6 +298,18 @@ export class TaskUiOptionsComponent implements OnInit {
     const row = entry.row as { type?: unknown; value?: unknown } | null;
     return row && typeof row === 'object' ? `${String(row.type)} · ${String(row.value)}` : JSON.stringify(entry.row);
   }
+}
+
+/**
+ * The warning of the record with id `stored`: its own, or `missing` when the loaded `targets` lack
+ * it, as when the record was deleted. Undefined before the records load and for typed text.
+ */
+export function recordWarning(targets: ReferenceTarget[] | undefined, stored: unknown, missing: string): string | undefined {
+  if (!targets || typeof stored !== 'number') {
+    return undefined;
+  }
+  const target = targets.find((t) => t.id === stored);
+  return target ? target.warning : missing;
 }
 
 /**

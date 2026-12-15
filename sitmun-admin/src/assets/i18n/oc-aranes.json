@@ -1105,6 +1105,7 @@
   "entity.task.option.threedBaseLayer": "Capa deth mapa de basa 3D",
   "entity.task.option.threedBaseLayer.empty": "Non i a cap capa WMS o WMTS registrada",
   "entity.task.option.threedBaseLayer.hint": "Era vista 3D diboishe aguesta capa en lòc d'un mapa de basa que non pòt diboishar en EPSG:4326. Sonque arribe as usuaris qu'es sòns ròtles arriben ara capa en sòn territòri. Uet: era vista 3D sonque diboishe es mapes de basa que pòt.",
+  "entity.task.option.threedBaseLayer.missing": "Aguesta capa ja non existís, o non ei ua capa WMS o WMTS: era vista 3D non utilizarà cap mapa de basa 3D.",
   "entity.task.option.threedBaseLayer.notGeographic": "Eth servici d'aguesta capa non declare EPSG:4326, qu'era vista 3D a de besonh. Comprovatz qu'eth servici l'aufrís.",
   "entity.task.option.threedBaseLayer.required": "Trigatz ua capa dera lista",
   "entity.task.option.threedBaseLayer.search": "Cercar ua capa",

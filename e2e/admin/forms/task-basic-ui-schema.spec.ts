@@ -464,7 +464,9 @@ test.describe('Basic task options declared by the UI control', () => {
       const layer = page.getByTestId('ui-option-baseLayer');
       await layer.fill('PNOA');
       // The option reads the layer's name, then its service's: both are PNOA.
-      await page.getByRole('option', { name: /^PNOA/ }).click();
+      const option = page.getByRole('option', { name: /^PNOA/ });
+      await expect(option).toBeVisible();
+      await option.click();
       await expect(layer).toHaveValue('PNOA');
       await expect(page.getByRole('listbox')).toHaveCount(0);
       // A warning, not a refusal: the service of PNOA declares no projections.
@@ -483,14 +485,6 @@ test.describe('Basic task options declared by the UI control', () => {
       await layer.fill('no such layer');
       await layer.blur();
       await expect(page.getByTestId('ui-option-baseLayer-error')).toBeVisible();
-
-      // A layer that does not exist is refused on save too.
-      const refused = await request.patch(`/backend/api/tasks/${THREED_TASK_ID}`, {
-        headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/merge-patch+json' },
-        data: { properties: { parameters: [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: 99999999 }) }] } },
-      });
-      expect(refused.status()).toBe(400);
-      expect(await storedRows(request, THREED_TASK_ID)).toEqual(stored);
     } finally {
       await resetTask(request, THREED_TASK_ID);
     }

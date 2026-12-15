@@ -1180,6 +1180,7 @@
   "entity.task.option.threedBaseLayer": "Camada do mapa base 3D",
   "entity.task.option.threedBaseLayer.empty": "Não há nenhuma camada WMS ou WMTS registada",
   "entity.task.option.threedBaseLayer.hint": "A vista 3D desenha esta camada em vez de um mapa base que não consegue desenhar em EPSG:4326. Só chega aos utilizadores cujos papéis alcançam a camada no seu território. Vazio: a vista 3D só desenha os mapas base que consegue.",
+  "entity.task.option.threedBaseLayer.missing": "Esta camada já não existe, ou não é uma camada WMS ou WMTS: a vista 3D não usará nenhum mapa base 3D.",
   "entity.task.option.threedBaseLayer.notGeographic": "O serviço desta camada não declara EPSG:4326, de que a vista 3D precisa. Verifique que o serviço o oferece.",
   "entity.task.option.threedBaseLayer.required": "Escolha uma camada da lista",
   "entity.task.option.threedBaseLayer.search": "Pesquisar uma camada",

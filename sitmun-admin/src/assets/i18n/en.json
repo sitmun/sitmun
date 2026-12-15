@@ -1105,6 +1105,7 @@
   "entity.task.option.threedBaseLayer": "3D basemap layer",
   "entity.task.option.threedBaseLayer.empty": "No WMS or WMTS layer is registered",
   "entity.task.option.threedBaseLayer.hint": "The 3D view draws this layer in place of a basemap it cannot draw in EPSG:4326. It reaches only users whose roles reach the layer in their territory. Empty: the 3D view draws only the basemaps it can.",
+  "entity.task.option.threedBaseLayer.missing": "This layer no longer exists, or is not a WMS or WMTS layer: the 3D view will use no 3D basemap.",
   "entity.task.option.threedBaseLayer.notGeographic": "The service of this layer does not declare EPSG:4326, which the 3D view needs. Check that the service offers it.",
   "entity.task.option.threedBaseLayer.required": "Pick a layer from the list",
   "entity.task.option.threedBaseLayer.search": "Search a layer",

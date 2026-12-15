@@ -1105,6 +1105,7 @@
   "entity.task.option.threedBaseLayer": "Capa del mapa base 3D",
   "entity.task.option.threedBaseLayer.empty": "No hay ninguna capa WMS o WMTS registrada",
   "entity.task.option.threedBaseLayer.hint": "La vista 3D dibuja esta capa en lugar de un mapa base que no puede dibujar en EPSG:4326. Solo llega a los usuarios cuyos roles alcanzan la capa en su territorio. Vacío: la vista 3D solo dibuja los mapas base que puede.",
+  "entity.task.option.threedBaseLayer.missing": "Esta capa ya no existe, o no es una capa WMS o WMTS: la vista 3D no usará ningún mapa base 3D.",
   "entity.task.option.threedBaseLayer.notGeographic": "El servicio de esta capa no declara EPSG:4326, que la vista 3D necesita. Compruebe que el servicio lo ofrece.",
   "entity.task.option.threedBaseLayer.required": "Elija una capa de la lista",
   "entity.task.option.threedBaseLayer.search": "Buscar una capa",

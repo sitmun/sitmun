@@ -1,4 +1,4 @@
-import { geographicWarning } from './task-ui-options.component';
+import { geographicWarning, recordWarning } from './task-ui-options.component';
 
 describe('3D basemap layer warning', () => {
   const NOT_GEOGRAPHIC = 'entity.task.option.threedBaseLayer.notGeographic';
@@ -19,5 +19,26 @@ describe('3D basemap layer warning', () => {
     expect(geographicWarning([])).toBe(UNKNOWN);
     expect(geographicWarning(null)).toBe(UNKNOWN);
     expect(geographicWarning(undefined)).toBe(UNKNOWN);
+  });
+});
+
+describe('warning of a picked record', () => {
+  const MISSING = 'entity.task.option.threedBaseLayer.missing';
+  const layers = [{ id: 1, name: 'Ortho' }, { id: 2, name: 'Topo', warning: 'topo.warning' }];
+
+  it('warns that a stored record is not among the loaded ones', () => {
+    expect(recordWarning(layers, 99, MISSING)).toBe(MISSING);
+    expect(recordWarning([], 99, MISSING)).toBe(MISSING);
+  });
+
+  it('gives the warning of a loaded record, if it has one', () => {
+    expect(recordWarning(layers, 1, MISSING)).toBeUndefined();
+    expect(recordWarning(layers, 2, MISSING)).toBe('topo.warning');
+  });
+
+  it('does not warn before the records load, nor for no record or typed text', () => {
+    expect(recordWarning(undefined, 99, MISSING)).toBeUndefined();
+    expect(recordWarning(layers, null, MISSING)).toBeUndefined();
+    expect(recordWarning(layers, 'ort', MISSING)).toBeUndefined();
   });
 });
