@@ -70,13 +70,13 @@ class TaskUiSchemaDataRestTest extends BaseTest {
   }
 
   @ParameterizedTest(name = "{1}")
-  @CsvSource({DATA_LOADER_UI + ",sitna.dataLoader", THREED_UI + ",sitna.threed"})
-  @DisplayName("A database with a control's first shipped schema ends with its version 2")
-  void firstShippedSchemaIsUpgraded(int id, String control) throws Exception {
+  @CsvSource({DATA_LOADER_UI + ",sitna.dataLoader,2", THREED_UI + ",sitna.threed,3"})
+  @DisplayName("A database with a control's first shipped schema ends with its latest version")
+  void firstShippedSchemaIsUpgraded(int id, String control, int version) throws Exception {
     Map<String, Object> stored = taskUIRepository.findById(id).orElseThrow().getSchema();
 
     assertThat(stored).isEqualTo(schema(control));
-    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", 2);
+    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", version);
   }
 
   @Test

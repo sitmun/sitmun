@@ -178,6 +178,43 @@ class TaskBasicServiceTest {
         .isEqualTo(Map.of("baseLayer", "layer/10"));
   }
 
+  @Test
+  @DisplayName("Sends the 3D terrains and scenes as stored")
+  void sendsThreedTerrainsAndScenes() throws IOException {
+    Task task =
+        task(
+            schema("sitna.threed"),
+            List.of(
+                row("terrain", "object", "{\"url\":\"//example.org/terrain/\",\"noDataValue\":0}"),
+                row(
+                    "terrainFallback",
+                    "array",
+                    "[{\"type\":\"QM\",\"url\":\"https://example.org/qm/\",\"noDataValue\":0}]"),
+                row(
+                    "scenes",
+                    "array",
+                    "[{\"title\":\"Buildings\",\"url\":\"https://example.org/b/tileset.json\","
+                        + "\"height\":40}]")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, layers()).getParameters())
+        .isEqualTo(
+            Map.of(
+                "terrain",
+                Map.of("url", "//example.org/terrain/", "noDataValue", 0),
+                "terrainFallback",
+                List.of(Map.of("type", "QM", "url", "https://example.org/qm/", "noDataValue", 0)),
+                "scenes",
+                List.of(
+                    Map.of(
+                        "title",
+                        "Buildings",
+                        "url",
+                        "https://example.org/b/tileset.json",
+                        "height",
+                        40))));
+  }
+
   private static final String SUGGESTIONS =
       "[{\"group\":\"Nacional\",\"items\":["
           + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7,\"name\":\"IGN\"}},"

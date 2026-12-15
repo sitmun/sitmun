@@ -160,7 +160,22 @@
       "div": "tc-slot-wfsquery"
     },
     "sitna.threed": {
-      "div": "tc-slot-threed"
+      "div": "tc-slot-threed",
+      "terrain": {
+        "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/",
+        "noDataValue": 0,
+        "attributions": {
+          "name": "Álvaro Huarte",
+          "site": "https://github.com/ahuarte47"
+        }
+      },
+      "terrainFallback": [
+        {
+          "url": "https://qm-mdt.idee.es/1.0.0/terrain/",
+          "noDataValue": 0,
+          "type": "QM"
+        }
+      ]
     },
     "sitna.helloWorld": {
       "div": "tc-slot-hello-world"

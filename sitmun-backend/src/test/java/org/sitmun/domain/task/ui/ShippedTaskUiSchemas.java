@@ -44,13 +44,13 @@ final class ShippedTaskUiSchemas {
 
   /**
    * Controls with keys of the viewer's {@code controlDefaults} that are not task options: the view
-   * element of both. threed declares the layer of its 3D basemap.
+   * element of both. threed declares the layer of its 3D basemap, its terrains and its scenes.
    */
   static final List<String> VIEWER_ONLY = List.of("sitna.threed", "sitna.WFSQuery");
 
   /**
-   * Controls whose first changeset wrote an earlier schema; a later changeset writes the shipped
-   * file where that earlier text is still stored ({@code TaskUiSchemaChangelogTest.upgrades}).
+   * Controls whose first changeset wrote an earlier schema; later changesets write the shipped file
+   * where an earlier text is still stored ({@code TaskUiSchemaChangelogTest.upgrades}).
    */
   static final List<String> UPGRADED = List.of("sitna.dataLoader", "sitna.threed");
 

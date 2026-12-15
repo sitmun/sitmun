@@ -13,5 +13,65 @@
   { "reason": "the 3D view element is the viewer's own, not a task option", "valid": false, "invalid": ["div"], "rows": [
     { "name": "div", "type": "string", "value": "map-3d" } ] },
   { "reason": "controls is not an option", "valid": false, "invalid": ["controls"], "rows": [
-    { "name": "controls", "type": "array", "value": "[\"sitna.navBar\"]" } ] }
+    { "name": "controls", "type": "array", "value": "[\"sitna.navBar\"]" } ] },
+  { "reason": "the terrain is SITNA's own, the declared default", "valid": true, "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0,\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"}}" } ] },
+  { "reason": "a terrain needs no attributions, and its address may follow the page's protocol", "valid": true, "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\",\"noDataValue\":-32768}" } ] },
+  { "reason": "a terrain has an address", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"noDataValue\":0,\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"}}" } ] },
+  { "reason": "a terrain says which value means no data", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"}}" } ] },
+  { "reason": "a terrain address is not plain http", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"http://example.org/terrain/\",\"noDataValue\":0}" } ] },
+  { "reason": "a terrain takes no other key", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0,\"attributions\":{\"name\":\"Álvaro Huarte\",\"site\":\"https://github.com/ahuarte47\"},\"type\":\"QM\"}" } ] },
+  { "reason": "terrain attributions take a name and a site only", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"noDataValue\":0,\"attributions\":{\"name\":\"A\",\"url\":\"https://example.org\"}}" } ] },
+  { "reason": "a terrain is not a bare address", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "string", "value": "https://example.org/terrain/" } ] },
+  { "reason": "the fallback terrain is SITNA's own, the declared default", "valid": true, "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
+  { "reason": "fallback terrains: a coverage of a WCS, then a quantized mesh", "valid": true, "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5},{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
+  { "reason": "a WCS fallback needs no level, height or offset", "valid": true, "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999}]" } ] },
+  { "reason": "no fallback terrain is no row, not an empty list", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[]" } ] },
+  { "reason": "a fallback terrain is in a list", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "object", "value": "{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}" } ] },
+  { "reason": "a fallback terrain says its type", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
+  { "reason": "a fallback terrain says which value means no data", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\"}]" } ] },
+  { "reason": "a quantized mesh has no coverage name", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0,\"layerName\":\"mdt\"}]" } ] },
+  { "reason": "a WCS fallback names its coverage", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
+  { "reason": "a WCS fallback names a format SITNA reads", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"image/tiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
+  { "reason": "a WCS fallback says its format", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
+  { "reason": "SITNA 4.10 has no WMTS terrain", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WMTS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5}]" } ] },
+  { "reason": "a fallback terrain takes no constraints", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"layerName\":\"mdt\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5,\"constraints\":{\"meterPerPixel\":5}}]" } ] },
+  { "reason": "coverageName is not an alias of layerName", "valid": false, "invalid": ["terrainFallback"], "rows": [
+    { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"WCS\",\"url\":\"https://example.org/wcs\",\"format\":\"geotiff\",\"noDataValue\":-9999,\"minLevel\":8,\"maxLevel\":14,\"lowest\":0,\"highest\":3500,\"offset\":1.5,\"coverageName\":\"mdt\"}]" } ] },
+  { "reason": "one scene", "valid": true, "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\",\"title\":\"Buildings\"}]" } ] },
+  { "reason": "scenes, one raised 40 metres", "valid": true, "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\",\"title\":\"Buildings\"},{\"url\":\"//example.org/lidar\",\"title\":\"LiDAR\",\"height\":40}]" } ] },
+  { "reason": "no scene is no row, not an empty list", "valid": false, "invalid": ["scenes"], "rows": [
+    { "name": "scenes", "type": "array", "value": "[]" } ] },
+  { "reason": "a scene has a title", "valid": false, "invalid": ["scenes"], "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\"}]" } ] },
+  { "reason": "a scene has an address", "valid": false, "invalid": ["scenes"], "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"title\":\"Buildings\"}]" } ] },
+  { "reason": "a scene title is one text, not one per language", "valid": false, "invalid": ["scenes"], "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\",\"title\":{\"es\":\"Edificios\"}}]" } ] },
+  { "reason": "a scene does not start visible: SITNA 4.10 does not read it", "valid": false, "invalid": ["scenes"], "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\",\"title\":\"Buildings\",\"visible\":true}]" } ] },
+  { "reason": "a scene has no stored opacity: SITNA 4.10 does not read it", "valid": false, "invalid": ["scenes"], "rows": [
+    { "name": "scenes", "type": "array", "value": "[{\"url\":\"https://example.org/buildings/tileset.json\",\"title\":\"Buildings\",\"opacity\":50}]" } ] }
 ]
