@@ -406,6 +406,77 @@ describe('MapConfigurationService', () => {
       expect(wmtsLayer?.encoding).toBe('KVP');
     });
 
+    describe('3D basemap of the 3D View task', () => {
+      const ortho = { id: 'layer/10', title: 'Ortho', layers: ['ortho'], service: 'service-1' };
+      const tiles = { id: 'layer/11', title: 'Tiles', layers: ['tiles'], service: 'service-2' };
+      const features = { id: 'layer/12', title: 'Parcels', layers: ['parcels'], service: 'service-3' };
+      const withBaseLayer = (baseLayer?: string): AppCfg => {
+        const cfg: AppCfg = {
+          ...mockAppCfg,
+          layers: [...mockAppCfg.layers, ortho, tiles, features],
+          services: [
+            ...mockAppCfg.services,
+            { id: 'service-3', url: 'http://example.com/wfs', type: 'WFS', parameters: {} } as any
+          ],
+          tasks: [
+            { id: 'task/27', 'ui-control': 'sitna.threed', parameters: baseLayer ? { baseLayer } : null } as any
+          ]
+        };
+        configLookup.initialize(cfg);
+        return cfg;
+      };
+      const fallbacks = (cfg: AppCfg) =>
+        service.toBaseLayers(cfg).map((layer) => [layer.title, layer.fallbackLayer]);
+
+      it('goes as fallbackLayer on every WMS and WMTS background, built like one', () => {
+        const fallback = {
+          id: 'Ortho',
+          title: 'Ortho',
+          url: 'http://example.com/wms1',
+          type: 'WMS',
+          layerNames: ['ortho'],
+          matrixSet: undefined,
+          format: 'image/png',
+          isBase: true,
+          params: { STYLES: '' }
+        };
+        expect(fallbacks(withBaseLayer('layer/10'))).toEqual([
+          ['Base Layer 1', fallback],
+          ['Base Layer 2', fallback],
+          ['Base Layer 3', fallback],
+          ['No base map', undefined]
+        ]);
+      });
+
+      it('sends a WMTS layer with its encoding and one layer name', () => {
+        const [, fallback] = fallbacks(withBaseLayer('layer/11'))[0];
+        expect(fallback).toMatchObject({
+          type: 'WMTS',
+          url: 'http://example.com/wmts1',
+          layerNames: 'tiles',
+          matrixSet: 'EPSG:25831',
+          encoding: 'KVP'
+        });
+      });
+
+      it.each([
+        ['the task names no layer', undefined],
+        ['the profile lacks the layer', 'layer/99'],
+        ['the layer is not WMS or WMTS', 'layer/12']
+      ])('sets no fallbackLayer when %s', (_reason, baseLayer) => {
+        for (const layer of service.toBaseLayers(withBaseLayer(baseLayer))) {
+          expect(layer).not.toHaveProperty('fallbackLayer');
+        }
+      });
+
+      it('sets no fallbackLayer without a 3D View task', () => {
+        const cfg = { ...withBaseLayer('layer/10'), tasks: [] };
+        for (const layer of service.toBaseLayers(cfg)) {
+          expect(layer).not.toHaveProperty('fallbackLayer');
+        }
+      });
+    });
+
     it('sends the default style once per layer name on a WMS background', () => {
       const cfg: AppCfg = {
         ...mockAppCfg,
