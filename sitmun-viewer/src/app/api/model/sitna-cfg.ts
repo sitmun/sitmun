@@ -426,7 +426,10 @@ export interface SitnaThreeDView {
   div: string;
   /** The terrain server; SITNA uses its own when absent. */
   terrain?: SitnaTerrain;
-  /** Terrains tried, in order, where the one before has no data; SITNA uses its own when absent. */
+  /**
+   * Terrains tried, in order, where the one before has no data. SITNA adds IGN's when absent, so
+   * none is an empty list.
+   */
   terrainFallback?: SitnaTerrainFallback[];
   /** Controls that exist only in the 3D view. */
   controls3D?: { scenes?: SitnaScenesOptions };
@@ -435,6 +438,8 @@ export interface SitnaThreeDView {
 /** A quantized mesh server: `url` is the folder of its `layer.json`. */
 export interface SitnaTerrain {
   url: string;
+  /** SITMUN's, not SITNA's: the viewer shows it in the attribution line while in 3D. */
+  attribution?: string;
 }
 
 /** A quantized mesh server, the only fallback terrain SITNA 4.10 draws. */

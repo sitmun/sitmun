@@ -50,9 +50,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["url"],
-      "default": { "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/" },
+      "default": { "url": "https://qm-mdt.idee.es/1.0.0/terrain/", "attribution": "CC BY 4.0 scne.es" },
       "properties": {
-        "url": { "title": "entity.task.option.threedTerrain.url", "$ref": "#/$defs/url" }
+        "url": { "title": "entity.task.option.threedTerrain.url", "$ref": "#/$defs/url" },
+        "attribution": { "title": "entity.task.option.threedTerrain.attribution", "type": "string", "pattern": "\\S" }
       }
     },
     "terrainFallback": {
@@ -60,8 +61,7 @@
       "description": "entity.task.option.threedTerrainFallback.hint",
       "x-sitmun-types": ["array"],
       "type": "array",
-      "minItems": 1,
-      "default": [{ "url": "https://qm-mdt.idee.es/1.0.0/terrain/", "noDataValue": 0, "type": "QM" }],
+      "default": [],
       "items": { "$ref": "#/$defs/qm" }
     },
     "scenes": {

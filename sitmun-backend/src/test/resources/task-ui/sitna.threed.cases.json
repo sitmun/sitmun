@@ -14,8 +14,12 @@
     { "name": "div", "type": "string", "value": "map-3d" } ] },
   { "reason": "controls is not an option", "valid": false, "invalid": ["controls"], "rows": [
     { "name": "controls", "type": "array", "value": "[\"sitna.navBar\"]" } ] },
-  { "reason": "the terrain is SITNA's own, the declared default", "valid": true, "rows": [
+  { "reason": "the terrain is IGN's, the declared default, with its attribution", "valid": true, "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"attribution\":\"CC BY 4.0 scne.es\"}" } ] },
+  { "reason": "a terrain may have no attribution", "valid": true, "rows": [
     { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\"}" } ] },
+  { "reason": "a terrain attribution is text", "valid": false, "invalid": ["terrain"], "rows": [
+    { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\",\"attribution\":\" \"}" } ] },
   { "reason": "a terrain address may follow the page's protocol", "valid": true, "rows": [
     { "name": "terrain", "type": "object", "value": "{\"url\":\"//example.org/terrain/\"}" } ] },
   { "reason": "a terrain has an address", "valid": false, "invalid": ["terrain"], "rows": [
@@ -32,9 +36,9 @@
     { "name": "terrain", "type": "object", "value": "{\"url\":\"//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/\",\"attributions\":{\"name\":\"A\",\"site\":\"https://example.org\"}}" } ] },
   { "reason": "a terrain is not a bare address", "valid": false, "invalid": ["terrain"], "rows": [
     { "name": "terrain", "type": "string", "value": "https://example.org/terrain/" } ] },
-  { "reason": "the fallback terrain is SITNA's own, the declared default", "valid": true, "rows": [
+  { "reason": "a fallback terrain: IGN's quantized mesh", "valid": true, "rows": [
     { "name": "terrainFallback", "type": "array", "value": "[{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}]" } ] },
-  { "reason": "no fallback terrain is no row, not an empty list", "valid": false, "invalid": ["terrainFallback"], "rows": [
+  { "reason": "an empty list: no fallback terrain, the declared default", "valid": true, "rows": [
     { "name": "terrainFallback", "type": "array", "value": "[]" } ] },
   { "reason": "a fallback terrain is in a list", "valid": false, "invalid": ["terrainFallback"], "rows": [
     { "name": "terrainFallback", "type": "object", "value": "{\"type\":\"QM\",\"url\":\"https://qm-mdt.idee.es/1.0.0/terrain/\",\"noDataValue\":0}" } ] },

@@ -309,6 +309,7 @@ export class MapConfigurationService {
     if (terrain) {
       threeD.terrain = terrain;
     }
+    // An empty list is sent: without one SITNA adds IGN's terrain as a fallback.
     const terrainFallback = option<SitnaTerrainFallback[]>('terrainFallback');
     if (terrainFallback) {
       threeD.terrainFallback = terrainFallback;

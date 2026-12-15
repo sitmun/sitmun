@@ -14,8 +14,9 @@ import { ADMIN_JSON } from './helpers/wfs-t';
  * reads the PNOA WMS at www.ign.es, so it needs that service.
  *
  * The task also names the terrain servers (`terrain`, `terrainFallback`) and the 3D Tiles scenes
- * (`scenes`) of SITNA's Scenes control. Those tests answer for hosts under `sitmun.test` themselves,
- * except the relief test, which reads IGN's terrain at qm-mdt.idee.es.
+ * (`scenes`) of SITNA's Scenes control. Those tests answer for hosts under `sitmun.test` themselves.
+ * The default terrain is IGN's at qm-mdt.idee.es, so every test that opens 3D with it reads that
+ * service.
  */
 // Seeded basic task on sitna.threed.
 const THREED_TASK_ID = 27;
@@ -23,17 +24,18 @@ const THREED_TASK_ID = 27;
 const PNOA_LAYER_ID = 10003;
 const PNOA_URL = 'https://www.ign.es/wms-inspire/pnoa-ma';
 const mapUrl = `/user/map/${APP_ID}/${TERRITORY_ID}`;
-// SITNA's own terrain, the viewer default.
-const DEFAULT_TERRAIN = 'idena.navarra.es/cesiumTerrain';
+// IGN's national quantized mesh, the viewer default, and SITNA's own terrain, which it replaces.
+const IGN_TERRAIN = 'https://qm-mdt.idee.es/1.0.0/terrain/';
+const IGN_ATTRIBUTION = 'CC BY 4.0 scne.es';
+const NAVARRA_TERRAIN = 'idena.navarra.es/cesiumTerrain';
 const TERRAIN_URL = 'https://terrain.sitmun.test/5m/';
 const FALLBACK_URL = 'https://fallback.sitmun.test/terrain/';
-const DEFAULT_FALLBACK = { url: 'https://qm-mdt.idee.es/1.0.0/terrain/', noDataValue: 0, type: 'QM' };
+const IGN_FALLBACK = { url: IGN_TERRAIN, noDataValue: 0, type: 'QM' };
 const SCENE_URL = 'https://scenes.sitmun.test/buildings/tileset.json';
 // One red box 200 m wide in Barcelona's Eixample.
 const BOX_AT = { lon: 2.1744, lat: 41.4036 };
 const BOX = boxTileset(BOX_AT.lon, BOX_AT.lat);
-// IGN's national quantized mesh, and Montserrat's summit as IGN's 25 m WCS grid places it.
-const IGN_TERRAIN = 'https://qm-mdt.idee.es/1.0.0/terrain/';
+// Montserrat's summit as IGN's 25 m WCS grid places it.
 const SUMMIT = { lon: 1.8115, lat: 41.6055, height: 1229 };
 
 async function setTaskRows(admin: APIRequestContext, rows: unknown[]): Promise<void> {
@@ -170,12 +172,45 @@ test.describe('3D view element', () => {
     await shot(page, testInfo, 'threed-view');
   });
 
+  test('with no terrain stored, the 3D view asks IGN\'s terrain and no fallback', async ({ page }) => {
+    test.setTimeout(240_000);
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(request.url()));
+    await openMap(page);
+    await page.locator('.tc-ctl-3d-btn').click();
+    await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+    await expect.poll(() => asked, { timeout: 90_000 }).toContain(`${IGN_TERRAIN}layer.json`);
+    await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+    const layerJsons = asked.filter((url) => url.split('?')[0].endsWith('/layer.json'));
+    expect([...new Set(layerJsons.map((url) => url.split('?')[0]))], 'terrain servers asked').toEqual([`${IGN_TERRAIN}layer.json`]);
+    expect(asked.filter((url) => url.includes(NAVARRA_TERRAIN)), 'SITNA\'s own terrain is not asked').toEqual([]);
+  });
+
+  test('the attribution line credits the terrain while the 3D view is open', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    await openMap(page);
+    const attribution = page.locator('sitna-attribution');
+    await expect(attribution).toBeVisible();
+    await expect(attribution).not.toContainText(IGN_ATTRIBUTION);
+
+    await page.locator('.tc-ctl-3d-btn').click();
+    await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+    await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+    await attribution.locator('.tc-ctl-attrib-cmd').click();
+    await expect(attribution.getByText(IGN_ATTRIBUTION)).toBeVisible();
+    await shot(page, testInfo, 'threed-terrain-attribution');
+
+    await page.locator('.tc-ctl-3d-btn').click();
+    await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(false);
+    await expect(attribution).not.toContainText(IGN_ATTRIBUTION);
+  });
+
   test('the 3D view asks the terrain servers the 3D View task names', async ({ page }) => {
     test.setTimeout(240_000);
     await setTaskRows(admin, [
       { name: 'terrain', type: 'object', value: JSON.stringify({ url: TERRAIN_URL }) },
-      // SITNA's own fallback stays last, so the globe has a terrain when the two below answer 404.
-      { name: 'terrainFallback', type: 'array', value: JSON.stringify([{ type: 'QM', url: FALLBACK_URL, noDataValue: 0 }, DEFAULT_FALLBACK]) },
+      // IGN's terrain stays last, so the globe has relief when the two below answer 404.
+      { name: 'terrainFallback', type: 'array', value: JSON.stringify([{ type: 'QM', url: FALLBACK_URL, noDataValue: 0 }, IGN_FALLBACK]) },
     ]);
     try {
       const asked: string[] = [];
@@ -189,7 +224,7 @@ test.describe('3D view element', () => {
       await expect.poll(() => asked, { timeout: 90_000 }).toContain(`${TERRAIN_URL}layer.json`);
       await expect.poll(() => asked, { timeout: 90_000 }).toContain(`${FALLBACK_URL}layer.json`);
       await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
-      expect(asked.filter((url) => url.includes(DEFAULT_TERRAIN)), 'the default terrain is replaced').toEqual([]);
+      expect(asked.filter((url) => url.includes(NAVARRA_TERRAIN)), 'SITNA\'s own terrain is not asked').toEqual([]);
     } finally {
       await setTaskRows(admin, []);
     }
@@ -218,7 +253,7 @@ test.describe('3D view element', () => {
     await setTaskRows(admin, [
       { name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID }) },
       { name: 'terrain', type: 'object', value: JSON.stringify({ url: IGN_TERRAIN }) },
-      { name: 'terrainFallback', type: 'array', value: JSON.stringify([DEFAULT_FALLBACK]) },
+      { name: 'terrainFallback', type: 'array', value: JSON.stringify([IGN_FALLBACK]) },
     ]);
     try {
       await openMap(page);

@@ -584,10 +584,13 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
   }
 }
 
-/** Whether the field can show the option's schema default as a value, as its hint then does. */
+/**
+ * Whether the field can show the option's schema default as a value, as its hint then does. An
+ * empty list shows nothing; the option's description says what none listed means.
+ */
 export function showsDefault(field: OptionField): boolean {
   const value = field.option.default;
-  return value !== undefined && stateFor(field, { name: field.name, type: typeof value, value: null }, value) !== undefined;
+  return value !== undefined && !(Array.isArray(value) && !value.length) && stateFor(field, { name: field.name, type: typeof value, value: null }, value) !== undefined;
 }
 
 /** The row for an editor state; null when the option is left unset. */

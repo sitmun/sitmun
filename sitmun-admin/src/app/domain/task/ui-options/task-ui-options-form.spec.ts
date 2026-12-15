@@ -190,7 +190,7 @@ describe('buildOptionsForm', () => {
   });
 
   describe('threed terrain: an object with a required field', () => {
-    const NAVARRA = '//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/';
+    const IGN = 'https://qm-mdt.idee.es/1.0.0/terrain/';
     const stored = [{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/"}' }];
     const threed = (rows: unknown[] = []) => {
       const editor = new UiOptionsEditor(read('sitna.threed'), rows);
@@ -198,20 +198,20 @@ describe('buildOptionsForm', () => {
       return { editor, form, terrain: form.get('terrain') };
     };
 
-    it('has a text field for its address only', () => {
+    it('has text fields for its address and its attribution', () => {
       const { editor } = threed();
       const terrain = editor.fields.find((f) => f.name === 'terrain');
-      expect(terrain?.kind === 'group' && terrain.fields.map((f) => [f.name, f.kind])).toEqual([['url', 'text']]);
+      expect(terrain?.kind === 'group' && terrain.fields.map((f) => [f.name, f.kind])).toEqual([['url', 'text'], ['attribution', 'text']]);
     });
 
     it('starts empty and stores no row: the viewer uses the declared default', () => {
       const { editor, form, terrain } = threed();
-      expect(terrain?.value).toEqual({ url: '' });
+      expect(terrain?.value).toEqual({ url: '', attribution: '' });
       expect(form.valid).toBe(true);
       expect(editor.rows()).toEqual([]);
       const field = editor.fields.find((f) => f.name === 'terrain');
       expect(field && showsDefault(field)).toBe(true);
-      expect(field?.option.default).toEqual({ url: NAVARRA });
+      expect(field?.option.default).toEqual({ url: IGN, attribution: 'CC BY 4.0 scne.es' });
     });
 
     it('stores the address', () => {
@@ -219,6 +219,16 @@ describe('buildOptionsForm', () => {
       terrain?.get('url')?.setValue('https://example.org/t/');
       expect(form.valid).toBe(true);
       expect(editor.rows()).toEqual(stored);
+    });
+
+    it('stores an attribution with the address, and needs the address once the attribution is set', () => {
+      const { editor, form, terrain } = threed();
+      terrain?.get('attribution')?.setValue('Example terrain');
+      expect(terrain?.get('url')?.hasError('required')).toBe(true);
+      expect(form.valid).toBe(false);
+      terrain?.get('url')?.setValue('https://example.org/t/');
+      expect(form.valid).toBe(true);
+      expect(editor.rows()).toEqual([{ name: 'terrain', type: 'object', value: '{"url":"https://example.org/t/","attribution":"Example terrain"}' }]);
     });
 
     it('refuses a plain http address', () => {
@@ -229,11 +239,11 @@ describe('buildOptionsForm', () => {
 
     it('shows a stored terrain, keeps its row untouched, and stores none once emptied', () => {
       const { editor, form, terrain } = threed(stored);
-      expect(terrain?.value).toEqual({ url: 'https://example.org/t/' });
+      expect(terrain?.value).toEqual({ url: 'https://example.org/t/', attribution: '' });
       expect(editor.rows()).toEqual(stored);
       expect(editor.dirty).toBe(false);
 
-      terrain?.setValue({ url: '' });
+      terrain?.setValue({ url: '', attribution: '' });
       expect(form.valid).toBe(true);
       expect(editor.rows()).toEqual([]);
     });
@@ -265,7 +275,8 @@ describe('buildOptionsForm', () => {
         ['url', 'text', true],
         ['noDataValue', 'number', true],
       ]);
-      expect(showsDefault(field)).toBe(true);
+      expect(field.option.default).toEqual([]);
+      expect(showsDefault(field)).toBe(false);
     });
 
     it('starts with no item and stores no row', () => {

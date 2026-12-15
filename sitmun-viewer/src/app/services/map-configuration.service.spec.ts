@@ -332,6 +332,20 @@ describe('MapConfigurationService', () => {
         });
       });
 
+      it('sends an empty fallback list, which SITNA reads as no fallback', () => {
+        appConfigService.getControlDefault.mockReturnValue({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback: []
+        });
+
+        expect(viewsOf(null)).toEqual({
+          div: 'tc-slot-threed',
+          terrain,
+          terrainFallback: []
+        });
+      });
+
       it('adds the Scenes control to the 3D view only when the task stores scenes', () => {
         const scenes = [
           { title: 'Buildings', url: 'https://example.org/b/tileset.json' }

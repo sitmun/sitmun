@@ -162,15 +162,10 @@
     "sitna.threed": {
       "div": "tc-slot-threed",
       "terrain": {
-        "url": "//idena.navarra.es/cesiumTerrain/2017/epsg4326/5m/"
+        "url": "https://qm-mdt.idee.es/1.0.0/terrain/",
+        "attribution": "CC BY 4.0 scne.es"
       },
-      "terrainFallback": [
-        {
-          "url": "https://qm-mdt.idee.es/1.0.0/terrain/",
-          "noDataValue": 0,
-          "type": "QM"
-        }
-      ]
+      "terrainFallback": []
     },
     "sitna.helloWorld": {
       "div": "tc-slot-hello-world"

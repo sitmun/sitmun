@@ -30,6 +30,7 @@ import {
 
 import { LayerCatalogControlHandler } from '@app/controls/handlers/layer-catalog-control.handler';
 import { ShareControlHandler } from '@app/controls/handlers/share-control.handler';
+import { showTerrainAttribution } from '@app/map/terrain-attribution';
 import { AppConfigService } from '@app/services/app-config.service';
 import { ConfigLookupService } from '@app/services/config-lookup.service';
 import { ControlRegistryService } from '@app/services/control-registry.service';
@@ -519,6 +520,10 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
       this.loadingState = 'creating-map';
       this.baseLayerGuard.ensurePatched();
       this.map = new SitnaMap(MAP_CONTAINER_ID, cfg);
+      const terrainAttribution = cfg.views?.threeD?.terrain?.attribution;
+      if (terrainAttribution) {
+        showTerrainAttribution(this.map, terrainAttribution);
+      }
     } catch (error) {
       this.loadingState = 'error';
       console.error('[AbstractMapComponent] Failed to initialize map:', error);
