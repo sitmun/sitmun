@@ -192,10 +192,10 @@
               @if (form.get(field.name)?.hasError('required')) {
                 <mat-error [attr.data-testid]="'ui-option-' + field.key + '-error'">{{ label(field) + '.required' | translate }}</mat-error>
               }
-              @if (referenceWarning(field, form.get(field.name)?.value); as warning) {
-                <mat-hint class="ui-option-warning" [attr.data-testid]="'ui-option-' + field.key + '-warning'">{{ warning | translate }}</mat-hint>
-              }
             </mat-form-field>
+            @if (referenceWarning(field, form.get(field.name)?.value); as warning) {
+              <p class="ui-options-hint ui-option-warning ui-option-warning-below" [attr.data-testid]="'ui-option-' + field.key + '-warning'">{{ warning | translate }}</p>
+            }
           }
         }
         @case ('rows') {

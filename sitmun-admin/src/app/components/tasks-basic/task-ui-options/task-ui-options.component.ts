@@ -64,6 +64,8 @@ export class TaskUiOptionsComponent implements OnInit {
 
   /** Records each reference kind offers, by kind; loaded when a field needs them. */
   readonly targets: Record<string, ReferenceTarget[]> = {};
+  /** Ids of the records that exist and cannot be named, such as a WFS service, by reference kind. */
+  private readonly unsuitable: Record<string, Set<number>> = {};
 
   constructor(
     private readonly translate: TranslateService,
@@ -92,8 +94,9 @@ export class TaskUiOptionsComponent implements OnInit {
       firstValueFrom(this.serviceService.fetchAllItems()),
     ]);
     const projections = new Map(services.map((service) => [service.id, service.supportedSRS]));
-    this.targets['layer'] = layers
-      .filter((layer) => RASTER_TYPES.includes((layer.serviceType ?? '').toUpperCase()))
+    const [raster, other] = split(layers, (layer) => RASTER_TYPES.includes((layer.serviceType ?? '').toUpperCase()));
+    this.unsuitable['layer'] = new Set(other.map((layer) => layer.id));
+    this.targets['layer'] = raster
       .map((layer) => ({
         id: layer.id,
         name: layer.name,
@@ -112,8 +115,10 @@ export class TaskUiOptionsComponent implements OnInit {
    * either can be turned off later.
    */
   private async loadServices(): Promise<void> {
-    const services = await firstValueFrom(this.serviceService.fetchWmsItems());
-    this.targets['service'] = services
+    const services = await firstValueFrom(this.serviceService.fetchAllItems());
+    const [wms, other] = split(services, (service) => (service.type ?? '').toUpperCase() === 'WMS');
+    this.unsuitable['service'] = new Set(other.map((service) => service.id));
+    this.targets['service'] = wms
       .map((service) => ({
         id: service.id,
         name: service.name,
@@ -172,11 +177,13 @@ export class TaskUiOptionsComponent implements OnInit {
   }
 
   /**
-   * The warning of the record a reference names: the record's own, or `<title>.missing` when it is
-   * not among the loaded ones.
+   * The warning of the record a reference names: the record's own, `<title>.unsuitable` when the
+   * record exists and cannot be named, or `<title>.missing` when it no longer exists.
    */
   referenceWarning(field: { ref: string; option: OptionSchema; name: string }, stored: unknown): string | undefined {
-    return recordWarning(this.targets[field.ref], stored, `${this.label(field)}.missing`);
+    const label = this.label(field);
+    return recordWarning(this.targets[field.ref], stored, `${label}.missing`,
+      { ids: this.unsuitable[field.ref] ?? new Set(), warning: `${label}.unsuitable` });
   }
 
   /** A record picked for a row: an empty first text column takes its name. */
@@ -309,15 +316,29 @@ export function recordLabel(targets: ReferenceTarget[] | undefined, stored: stri
 }
 
 /**
- * The warning of the record with id `stored`: its own, or `missing` when the loaded `targets` lack
- * it, as when the record was deleted. Undefined before the records load and for typed text.
+ * The warning of the record with id `stored`: its own when it is among the loaded `targets`; else
+ * that of `others` when the record is one of those, which exist and cannot be named; else
+ * `missing`, as when the record was deleted. Undefined before the records load and for typed text.
  */
-export function recordWarning(targets: ReferenceTarget[] | undefined, stored: unknown, missing: string): string | undefined {
+export function recordWarning(
+  targets: ReferenceTarget[] | undefined,
+  stored: unknown,
+  missing: string,
+  others?: { ids: Set<number>; warning: string },
+): string | undefined {
   if (!targets || typeof stored !== 'number') {
     return undefined;
   }
   const target = targets.find((t) => t.id === stored);
-  return target ? target.warning : missing;
+  if (target) {
+    return target.warning;
+  }
+  return others?.ids.has(stored) ? others.warning : missing;
+}
+
+/** The items that pass a test, and the rest. */
+function split<T>(items: T[], test: (item: T) => boolean): [T[], T[]] {
+  return [items.filter(test), items.filter((item) => !test(item))];
 }
 
 /**

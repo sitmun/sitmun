@@ -38,6 +38,14 @@ describe('warning of a picked record', () => {
     expect(recordLabel(layers, 'Old ortho', 1)).toBe('Ortho');
   });
 
+  it('tells a record that exists but cannot be named from one that no longer exists', () => {
+    const UNSUITABLE = 'entity.task.option.threedBaseLayer.unsuitable';
+    const others = { ids: new Set([50]), warning: UNSUITABLE };
+    expect(recordWarning(layers, 50, MISSING, others)).toBe(UNSUITABLE);
+    expect(recordWarning(layers, 99, MISSING, others)).toBe(MISSING);
+    expect(recordWarning(layers, 2, MISSING, others)).toBe('topo.warning');
+  });
+
   it('gives the warning of a loaded record, if it has one', () => {
     expect(recordWarning(layers, 1, MISSING)).toBeUndefined();
     expect(recordWarning(layers, 2, MISSING)).toBe('topo.warning');
