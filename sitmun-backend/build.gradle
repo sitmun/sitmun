@@ -482,6 +482,17 @@ jacocoTestReport {
 
 test.finalizedBy jacocoTestReport
 
+// CI fills a shared Gradle cache with this before parallel jobs run backend tests offline from it.
+tasks.register('resolveTestRuntime') {
+  group = 'build setup'
+  description = 'Downloads every file the backend tests need to run, including the JaCoCo agent'
+  def testRuntime = configurations.testRuntimeClasspath + configurations.jacocoAgent
+  inputs.files(testRuntime)
+  doLast {
+    logger.lifecycle("Resolved ${testRuntime.files.size()} test runtime files")
+  }
+}
+
 // Spotless code formatting
 
 spotless {

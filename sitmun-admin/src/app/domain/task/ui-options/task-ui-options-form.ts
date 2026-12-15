@@ -14,13 +14,15 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { checkOption, checkValue, OptionSchema, UiOptionsSchema } from './task-ui-options';
 import { ChoiceState, ItemField, ItemState, OptionField, RowState, UiOptionsEditor } from './task-ui-options-editor';
 
+type ListField = Extract<OptionField, { kind: 'list' }>;
+
 /**
  * Reactive controls for the options of a UI control, one per option, with validators taken from
  * the schema. The validators decide validity; OptionErrorStateMatcher decides when it shows.
  *
- * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, or a
- * chosen object branch with no field set),
- * `schema` (any other way the value fails the option's schema).
+ * Error keys: `pattern` (Validators.pattern), `required` (a chosen text branch left empty, a
+ * chosen object branch with no field set, or a required field of a row, an item or a group that
+ * has another field set), `schema` (any other way the value fails the option's schema).
  */
 export function buildOptionsForm(editor: UiOptionsEditor): FormGroup {
   const group = new FormGroup<Record<string, AbstractControl>>({});
@@ -78,7 +80,7 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
         for (const sub of objectBranch.fields) {
           if (sub.kind === 'list') {
             const items = (state.fields?.[sub.name] as ItemState[] | undefined) ?? [];
-            fields.addControl(sub.name, new FormArray(items.map((item) => itemControl(sub.columns, item, objectBranch.key))));
+            fields.addControl(sub.name, new FormArray(items.map((item) => listItemControl(sub, item, objectBranch.key))));
             continue;
           }
           fields.addControl(sub.name, new FormControl((state.fields?.[sub.name] as string | undefined) ?? '', {
@@ -105,7 +107,7 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
       // No rows store no row, so it starts with none.
       return new FormArray(((value as RowState[] | undefined) ?? []).map((row) => rowControl(field, row)));
     case 'list':
-      return new FormArray(((value as ItemState[] | undefined) ?? []).map((item) => itemControl(field.columns, item)));
+      return new FormArray(((value as ItemState[] | undefined) ?? []).map((item) => listItemControl(field, item)));
     case 'group': {
       const current = (value as Record<string, unknown> | undefined) ?? {};
       const controls: Record<string, AbstractControl> = {};
@@ -114,7 +116,19 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
           ? new FormControl(startValue(sub.option, current[sub.name]), { nonNullable: true })
           : new FormControl((current[sub.name] as string) ?? '', { nonNullable: true, validators: patternValidators(sub.option) });
       }
-      return new FormGroup(controls);
+      const group = new FormGroup(controls);
+      // A field the schema requires is required only once the group has a value: an empty group stores no row.
+      const unset = (v: unknown): boolean => v === undefined || v === null || v === '';
+      const whenSet: ValidatorFn = (control) => unset(control.value) && !Object.values(group.getRawValue()).every(unset) ? { required: true } : null;
+      const required = ((field.option['required'] as string[] | undefined) ?? []).map((name) => controls[name]);
+      const revalidate = () => required.forEach((control) => {
+        control.updateValueAndValidity({ emitEvent: false });
+        if (control.invalid) control.markAsTouched();
+      });
+      required.forEach((control) => control.addValidators(whenSet));
+      group.valueChanges.subscribe(revalidate);
+      revalidate();
+      return group;
     }
   }
 }
@@ -126,14 +140,26 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
 function itemControl(columns: ItemField[], state: ItemState, branch?: string): FormGroup {
   const controls: Record<string, AbstractControl> = {};
   const checked = (validators: ValidatorFn[]) => (branch ? [whenChosen(branch, validators)] : validators);
+  const required = (field: ItemField): ValidatorFn[] => (field.required ? [Validators.required] : []);
   for (const field of columns) {
     const value = state[field.name];
     switch (field.kind) {
       case 'text':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: checked([...required(field), ...patternValidators(field.option)])
+        });
+        break;
+      case 'number':
+        controls[field.name] = new FormControl((value as string | undefined) ?? '', {
+          nonNullable: true,
+          validators: checked([...required(field), ...numberValidators((v) => checkOption(field.option, v))])
+        });
+        break;
       case 'enum':
         controls[field.name] = new FormControl((value as string | undefined) ?? '', {
           nonNullable: true,
-          validators: checked([...(field.required ? [Validators.required] : []), ...patternValidators(field.option)])
+          validators: checked(required(field))
         });
         break;
       case 'ref':
@@ -150,8 +176,8 @@ function itemControl(columns: ItemField[], state: ItemState, branch?: string): F
  * Adds an item to a `list` field and checks it in place, as its branch check reads the choice
  * above it; `branch` as for itemControl.
  */
-export function addListItem(items: FormArray, columns: ItemField[], state: ItemState = {}, branch?: string): void {
-  const item = itemControl(columns, state, branch);
+export function addListItem(items: FormArray, field: ListField, state: ItemState = {}, branch?: string): void {
+  const item = listItemControl(field, state, branch);
   items.push(item);
   revalidateAll(item, {});
 }
@@ -162,6 +188,17 @@ function revalidateAll(control: AbstractControl, options: object): void {
     Object.values(control.controls).forEach((child) => revalidateAll(child, options));
   }
   control.updateValueAndValidity(options);
+}
+
+/**
+ * Controls for one item of a `list` field; a new item starts each enum of one value on that value.
+ * `branch` as for itemControl.
+ */
+export function listItemControl(field: ListField, state: ItemState = {}, branch?: string): FormGroup {
+  const single = field.columns
+    .filter((column) => column.kind === 'enum' && column.values.length === 1 && state[column.name] === undefined)
+    .map((column) => [column.name, String((column as Extract<ItemField, { kind: 'enum' }>).values[0])]);
+  return itemControl(field.columns, { ...Object.fromEntries(single), ...state }, branch);
 }
 
 /** Controls for one row of a `rows` field: its columns, as a list item, and its group text. */

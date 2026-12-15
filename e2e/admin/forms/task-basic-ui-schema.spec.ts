@@ -101,6 +101,13 @@ async function faded(hint: Locator): Promise<void> {
   ));
 }
 
+/** Waits for the options form's animations (hint fade-in, tab ripple) to end before a screenshot. */
+async function settled(page: Page): Promise<void> {
+  await page.locator('mat-tab-group').first().evaluate((element) => Promise.all(
+    element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)),
+  ));
+}
+
 test.describe('Basic task options declared by the UI control', () => {
   test('UI control form shows the printMap options schema read-only', async ({ page }, testInfo) => {
     await gotoFormRoute(page, PRINT_MAP_UI_PATH, 'name');
@@ -558,6 +565,80 @@ test.describe('Basic task options declared by the UI control', () => {
       await layer.fill('no such layer');
       await layer.blur();
       await expect(page.getByTestId('ui-option-baseLayer-error')).toBeVisible();
+    } finally {
+      await resetTask(request, THREED_TASK_ID);
+    }
+  });
+
+  test('3D View declares its terrain, fallback terrains and scenes', async ({ page, request }, testInfo) => {
+    const terrain = { url: 'https://terrain.example.org/5m/', attribution: 'Example terrain' };
+    const fallback = [{ type: 'QM', url: 'https://fallback.example.org/terrain/', noDataValue: 0 }];
+    const scenes = [{ title: 'Buildings', url: '//scenes.example.org/b/tileset.json', height: 40 }];
+    // Tall enough for the whole tab, so the screenshots are not cut by the page header.
+    await page.setViewportSize({ width: 1280, height: 1500 });
+    try {
+      await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^3D View/ }).click();
+      await expect(page.getByTestId('ui-options-form')).toBeVisible();
+      await settled(page);
+      await shot(page, testInfo, 'threed-terrain-scenes-before');
+
+      // With no stored row the viewer uses the declared defaults: IGN's terrain with its attribution, and no fallback.
+      await expect(page.getByTestId('ui-option-terrain-default')).toContainText('https://qm-mdt.idee.es/1.0.0/terrain/');
+      await expect(page.getByTestId('ui-option-terrain-default')).toContainText('CC BY 4.0 scne.es');
+      await expect(page.getByTestId('ui-option-terrainFallback-default')).toHaveCount(0);
+      await expect(page.getByTestId('ui-option-terrainFallback')).toContainText('With none listed, the 3D view asks no other server.');
+      await expect(page.getByTestId('ui-option-scenes-default')).toHaveCount(0);
+
+      // The terrain has an address and the attribution SITMUN shows; SITNA 4.10 reads no no-data value or attributions for it, and shows no credit.
+      await expect(page.getByTestId('ui-option-terrain-noDataValue')).toHaveCount(0);
+      await expect(page.getByTestId('ui-option-terrain-attributions-name')).toHaveCount(0);
+      await expect(page.getByTestId('ui-option-terrain-credit')).toHaveCount(0);
+      const terrainUrl = page.getByTestId('ui-option-terrain-url');
+      await terrainUrl.fill(terrain.url);
+      await page.getByTestId('ui-option-terrain-attribution').fill(terrain.attribution);
+
+      await page.getByTestId('ui-option-terrainFallback-add').click();
+      // A new fallback starts as a quantized mesh, the only kind.
+      await expect(page.getByTestId('ui-option-terrainFallback-type-0')).toContainText('QM');
+      await page.getByTestId('ui-option-terrainFallback-url-0').fill(fallback[0].url);
+      await page.getByTestId('ui-option-terrainFallback-noDataValue-0').fill(String(fallback[0].noDataValue));
+
+      await page.getByTestId('ui-option-scenes-add').click();
+      await page.getByTestId('ui-option-scenes-title-0').fill(scenes[0].title);
+      await page.getByTestId('ui-option-scenes-url-0').fill(scenes[0].url);
+      const height = page.getByTestId('ui-option-scenes-height-0');
+      await height.fill(String(scenes[0].height));
+      await height.blur();
+      await settled(page);
+      await shot(page, testInfo, 'threed-terrain-scenes-after');
+
+      await saveUpdate(page, 'tasks', THREED_TASK_ID);
+      expect(await storedRows(request, THREED_TASK_ID)).toEqual([
+        { name: 'terrain', type: 'object', value: JSON.stringify(terrain) },
+        { name: 'terrainFallback', type: 'array', value: JSON.stringify(fallback) },
+        { name: 'scenes', type: 'array', value: JSON.stringify(scenes) },
+      ]);
+
+      await page.reload();
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^3D View/ }).click();
+      await expect(terrainUrl).toHaveValue(terrain.url);
+      await expect(page.getByTestId('ui-option-terrain-attribution')).toHaveValue(terrain.attribution);
+      await expect(page.getByTestId('ui-option-terrainFallback-url-0')).toHaveValue(fallback[0].url);
+      await expect(page.getByTestId('ui-option-scenes-title-0')).toHaveValue(scenes[0].title);
+      await expect(page.getByTestId('ui-option-scenes-height-0')).toHaveValue(String(scenes[0].height));
+
+      // A fallback is a quantized mesh: SITNA 4.10 draws no WCS coverage.
+      await page.getByTestId('ui-option-terrainFallback-type-0').click();
+      await expect(page.getByRole('option')).toHaveText([/^QM/]);
+      await page.keyboard.press('Escape');
+
+      // A plain http address is refused: the browser blocks it on an https viewer.
+      await terrainUrl.fill('http://terrain.example.org/5m/');
+      await terrainUrl.blur();
+      await expect(page.getByTestId('ui-option-terrain-url-error')).toBeVisible();
     } finally {
       await resetTask(request, THREED_TASK_ID);
     }

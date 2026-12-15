@@ -723,5 +723,15 @@
   "errorCarregarCapa": "Erro ao carregar a camada ",
   "helloWorld.title": "Olá Mundo",
   "helloWorld.message": "Este controlo está registado a partir de Angular e renderizado através de um template Handlebars.",
-  "helloWorld.buttonLabel": "Saudar"
+  "helloWorld.buttonLabel": "Saudar",
+  "scene.title": "Cenas 3D",
+  "scene.show.hide": "Mostrar/ocultar",
+  "scene.zoomTo": "Zoom para a cena",
+  "scene.show.hide.shadow": "Mostrar/ocultar sombra",
+  "scene.opacity": "Opacidade",
+  "scene.shadow.moment": "Momento da sombra",
+  "scene.point.size": "Tamanho do ponto",
+  "scene.point.style.rgb": "RGB",
+  "scene.point.style.classification": "Classificação",
+  "scene.point.style.height": "Altura"
 }

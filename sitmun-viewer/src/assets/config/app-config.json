@@ -144,7 +144,14 @@
       "div": "tc-slot-ovmap"
     },
     "sitna.search": {
-      "div": "tc-slot-search"
+      "div": "tc-slot-search",
+      "coordinates": true,
+      "ignGeocoder": true,
+      "municipality": false,
+      "town": false,
+      "street": false,
+      "postalAddress": false,
+      "cadastralParcel": false
     },
     "sitna.share": {
       "div": "tc-slot-share"
@@ -160,7 +167,12 @@
       "div": "tc-slot-wfsquery"
     },
     "sitna.threed": {
-      "div": "tc-slot-threed"
+      "div": "tc-slot-threed",
+      "terrain": {
+        "url": "https://qm-mdt.idee.es/1.0.0/terrain/",
+        "attribution": "CC BY 4.0 scne.es"
+      },
+      "terrainFallback": []
     },
     "sitna.helloWorld": {
       "div": "tc-slot-hello-world"

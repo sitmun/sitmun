@@ -44,7 +44,7 @@ A reference with an `id` names one record: `{"sitmunRef":"layer","id":10,"name":
 - The profile sends the reference as its profile id, `layer/10` or `service/7`, and only when it publishes that record; otherwise it leaves the option or the item out (`ProfileReferences`, `TaskBasicService`).
 - The admin shows the record's current name. When the records load it takes the current name of each one a stored reference names; that does not mark the task as changed, and the next save writes it. For a record that no longer exists it shows the stored `name`, or `#id` without one, and a warning; a record that exists and is of a type the option cannot name gets its own warning (`task-ui-options-editor.ts`, `nameRecords`; `task-ui-options.component.ts`, `recordLabel`, `recordWarning`).
 
-`sitna.dataLoader` and `sitna.threed` are at schema version 2, which adds `name` (and `baseLayer` for `sitna.threed`). Their first 1.3.1 changesets wrote version 1, so the changesets `1.3.1-task-ui-schema-dataloader-v2-*` and `1.3.1-task-ui-schema-threed-v2-*` write version 2 only where the stored schema is exactly the version 1 text SITMUN shipped. A schema an installation wrote or edited is left as it is.
+`sitna.dataLoader` is at schema version 2, which adds `name`. `sitna.threed` is at version 3: version 2 adds `baseLayer` with its `name`, and version 3 adds `terrain`, `terrainFallback` and `scenes`. Their first 1.3.1 changesets wrote version 1, so the changesets `1.3.1-task-ui-schema-dataloader-v2-*`, `1.3.1-task-ui-schema-threed-v2-*` and `1.3.1-task-ui-schema-threed-v3-*` each write the next version only where the stored schema is exactly the text SITMUN shipped before it. A schema an installation wrote or edited is left as it is.
 
 A reference can also sit inside an `array` or `object` row, as `{"sitmunRef":"service","id":7}` does in each dataLoader suggestion. The profile replaces each one by its value; one that does not resolve takes with it the array element that holds it, or the whole option when no array holds it (`SitmunReferences`).
 
@@ -210,7 +210,7 @@ Both list `div` in `x-sitmun.viewerOnly`.
 
 | Control | Options | Defaults | `viewerOnly` |
 |---|---|---|---|
-| `sitna.threed` | `baseLayer` | none | `div`, the element SITNA draws the 3D view in. An id the page lacks breaks 3D (`ThreeD.set3D` throws), so the viewer takes it from `controlDefaults` only (`map-configuration.service.ts`, `toViews`) |
+| `sitna.threed` | `baseLayer`, `terrain`, `terrainFallback`, `scenes` | none, IGN's terrain, no fallback, none | `div`, the element SITNA draws the 3D view in. An id the page lacks breaks 3D (`ThreeD.set3D` throws), so the viewer takes it from `controlDefaults` only (`map-configuration.service.ts`, `toViews`) |
 | `sitna.WFSQuery` | `displayElevation` | none | `div`: the handler passes no `div` to SITNA (`wfs-query-control.handler.ts`) |
 
 The viewer sends SITNA no 3D control list: SITNA brings into 3D every control that has a 3D module (`TC/view/ThreeD.js`), and a list in `views.threeD.controls` changed nothing in a browser run.
@@ -222,6 +222,44 @@ The viewer sends SITNA no 3D control list: SITNA brings into 3D every control th
 - **Profile**: the reference never adds a layer. The layer stays in the profile only when the user's roles already reach it in the territory, and then the task sends `baseLayer` as `layer/<id>`; otherwise the option is left out (`AuthorizationService.pruneProfile`, `ProfileReferences`).
 - **Viewer**: builds that layer's SITNA options as it does for a background and sets them as `fallbackLayer` on every WMS and WMTS background (`map-configuration.service.ts`, `toBaseLayers`).
 - **SITNA**: in 3D it draws a background itself when the background has EPSG:4326, and its `fallbackLayer` otherwise (`TC/view/ThreeD.js`, `setBaseLayer`). With neither, the globe is blank and the selector greys the background. In the flat map SITNA reads `fallbackLayer` only for a background it cannot draw in the map's projection (`TC/Map.js`, `setBaseLayer`).
+
+### 3D terrain and scenes
+
+`terrain`, `terrainFallback` and `scenes` (`sitna.threed`) name the servers the 3D view takes its relief and its 3D Tiles from. SITNA 4.10 reads them in `views.threeD` (`TC/view/ThreeD.js`, `viewProto.init`).
+
+| Option | Row type | Accepted values | Default |
+|---|---|---|---|
+| `terrain` | `object` | `{"url", "attribution"?}`; `url` is the folder of a quantized mesh's `layer.json` | `{"url": "https://qm-mdt.idee.es/1.0.0/terrain/", "attribution": "CC BY 4.0 scne.es"}` |
+| `terrainFallback` | `array` | `{"type": "QM", "url", "noDataValue"}` items; empty is no fallback | `[]` |
+| `scenes` | `array` | one or more of `{"title", "url", "height"?}`; `url` is a 3D Tiles `tileset.json` or its folder | none: the 3D view has no Scenes control |
+
+Every `url` starts with `https://` or with `//`, which follows the viewer's protocol (`$defs/url`).
+
+- **Defaults**: the terrain is IGN's national quantized mesh, and there is no fallback. Both are written in `controlDefaults` `sitna.threed` of `app-config.json`, so the viewer always sends them or the task's own, and `TaskUiSchemaViewerDefaultsTest` keeps schema and viewer equal. SITNA's own defaults differ: Navarra's 5 m terrain (`ThreeD.js:1900-1910`), and IGN's as fallback when `terrainFallback` is absent. The viewer therefore sends `terrainFallback: []` rather than leaving it out.
+- **IGN's terrain**: its `layer.json` names the layer `sistema05`, has tiles to level 16, and leaves `attribution` empty (confirmed by fetching it on 2026-12-15). A 5 m grid is inferred from that name, not confirmed by IGN. IGN's conditions of use ask for CC BY 4.0 attribution, and IDEE catalogue records give it as "CC BY 4.0 scne.es". That text is inferred for this service: no record for `qm-mdt.idee.es` itself was found.
+- **What SITNA reads**: given `terrainFallback`, empty included, the view builds a `MergeTerrainProvider` from `terrain` and the fallbacks (`ThreeD.js:1920-1942`, `:3162-3163`). That provider asks each in order for a tile and takes the first whose heights are not 0, or the last one's (`MergeTerrainProvider.js:85-122`). The schema declares a field only where 4.10 reads it and uses it; the lines are those of `api-sitna` 4.10.0 under `TC/`.
+
+  | Entry | Field | Read at |
+  |---|---|---|
+  | `terrain` | `url` | `cesium/MergeTerrainProvider.js:46`, passed to `CesiumTerrainProvider.fromUrl` |
+  | fallback | `type` | `view/ThreeD.js:1922` and `:1931`; `cesium/MergeTerrainProvider.js:42` |
+  | fallback | `noDataValue` | `view/ThreeD.js:1922`: an entry without it is replaced by SITNA's default fallback |
+  | fallback | `url` | `view/ThreeD.js:1927`, then `cesium/MergeTerrainProvider.js:46` |
+
+  | `terrain` | `attribution` | not SITNA: the viewer (`terrain-attribution.ts`) |
+
+  Not declared:
+  - `terrain.credit`: SITNA passes it to Cesium (`MergeTerrainProvider.js:47`), but the 3D view removes Cesium's credit container (`ThreeD.js:3316-3319`). In a browser run the credit text was nowhere in the page.
+  - `terrain.noDataValue` and `terrain.attributions`: read only without fallbacks (`ThreeD.js:3166-3190`), which the view never reaches. A fallback's `credit` is not copied (`ThreeD.js:1926-1938`).
+  - `terrain.type`: without one, SITNA takes an address that contains `WMTS` or `WCS` for that kind of server (`MergeTerrainProvider.js:36`, `:42`), so a quantized mesh address must contain neither.
+  - A `WCS` fallback: in browser runs against IGN's WCS (`https://servicios.idee.es/wcs-inspire/mdt`, coverage `Elevacion4258_25`) SITNA drew no relief. A TIFF format fails on every tile with `cesium.createTaskProcessorWorker(...) is not a function` (`OGCTerrainProvider.js:165-171`), so the tile is the ellipsoid, height 0. A PNG, JPEG or GIF is read as one 8-bit band scaled from `lowest` to `highest` (`OGCTerrainProvider.js:454-462`), and IGN stretches each PNG to its own range: Montserrat's summit, 1229 m, read about 3600 m. `x-bil` is fetched as an image. Its fields `layerName`, `coverageName`, `format`, `minLevel`, `maxLevel`, `lowest`, `highest`, `offset` and `constraints` go with it.
+  - A `WMTS` fallback: SITNA 4.10 names a `WMTSTerrainProvider` that it does not ship.
+- **Attribution**: SITNA removes Cesium's credits, so the viewer shows `terrain.attribution` itself, in SITNA's attribution line under **Others…**, while the 3D view is open (`terrain-attribution.ts`). A terrain the task stores replaces the default whole, so it shows its own attribution or none.
+- **Order of fallbacks**: any order loads. SITNA 4.10 gave the ellipsoid for a tile whose server had it with heights of 0 (sea) when no later server gave it (`MergeTerrainProvider.js:85-122`); Cesium could then not refine that tile's children, and the 3D view never finished loading, its **2D** button disabled. The viewer's patch of `api-sitna` gives the server's own tile instead (`patches/api-sitna@4.10.0.patch`). Order still decides which server's heights a tile takes.
+- **Scenes**: `scenes` becomes `controls3D.scenes.list` (`TC/control/Scenes.js`), a control that exists only in the 3D view. `visible` and `opacity` are not declared: SITNA 4.10 loads no scene from a configured `visible`, and passes no `opacity` when the user shows one (`setSceneVisibility`). `title` is one text; SITNA also takes one per language. SITNA adds the control when the 3D view first opens, collapsed under **3D Scenes** at the end of the viewer's Layers panel.
+- **Admin**: the 3D View tab has **Terrain**, an address and an attribution, and **Fallback terrains** and **Scenes**, lists of items that are added, removed and dragged into order. A fallback's **Type** has one value, QM, on which a new fallback starts. **Terrain** shows the default under its description, as "The viewer uses …"; **Fallback terrains** says that with none listed the 3D view asks no other server. An option whose value is an array of closed objects is edited as such a list (`task-ui-options-editor.ts`, `listField`).
+- **Save and profile**: the rows are checked against the schema and sent as stored. They hold no SITMUN reference.
+- **Viewer**: `toViews` takes each option from the first 3D task that stores it, else from `controlDefaults`; a stored value replaces the default whole (`map-configuration.service.ts`).
 
 `displayElevation` (`sitna.WFSQuery`) is read by SITNA but not documented (`TC/control/WFSQuery.js`). It uses the elevation `oneOf` above. With a value, the download of query results offers **Include elevations**. With none, and no map elevation, it offers none. `styles` and `highlightStyles` are not declared: `controlDefaults` sets neither.
 

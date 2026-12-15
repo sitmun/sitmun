@@ -17,6 +17,7 @@ import {
   ItemField,
   NotSentRow,
   OptionField,
+  showsDefault,
   UiOptionsEditor
 } from '@app/domain/task/ui-options/task-ui-options-editor';
 import { addListItem, OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
@@ -221,6 +222,13 @@ export class TaskUiOptionsComponent implements OnInit {
     rows.markAsDirty();
   }
 
+  /** The name of a value of an enum column: `<title>.<value>` when translated, else the value. */
+  columnValueLabel(column: { name: string; option: OptionSchema }, value: unknown): string {
+    const key = `${this.label(column)}.${String(value)}`;
+    const text = this.translate.instant(key);
+    return text === key ? String(value) : text;
+  }
+
   removeRow(field: OptionField, index: number): void {
     const rows = this.rowsArray(field);
     rows.removeAt(index);
@@ -233,8 +241,8 @@ export class TaskUiOptionsComponent implements OnInit {
   }
 
   /** Adds an empty item; `branch` names the oneOf branch the list belongs to, if any. */
-  addItem(items: FormArray<FormGroup>, field: { columns: ItemField[] }, branch?: string): void {
-    addListItem(items, field.columns, {}, branch);
+  addItem(items: FormArray<FormGroup>, field: Extract<OptionField, { kind: 'list' }>, branch?: string): void {
+    addListItem(items, field, {}, branch);
     items.markAsDirty();
   }
 
@@ -318,6 +326,34 @@ export class TaskUiOptionsComponent implements OnInit {
       default:
         return null;
     }
+  }
+
+  /**
+   * The hint of a group or a list that tells the option's schema `default`, the value the viewer
+   * uses when the task stores none, under the names of its fields; null when the fields cannot
+   * show that default as a value, as with the selection modes.
+   */
+  defaultHint(field: OptionField): string | null {
+    if (!showsDefault(field)) {
+      return null;
+    }
+    const value = field.option.default;
+    const text = field.kind === 'list'
+      ? (value as Record<string, unknown>[]).map((item) => this.fieldsText(field.columns, item)).join('; ')
+      : field.kind === 'group' ? this.fieldsText(field.fields, value as Record<string, unknown>) : this.defaultText(value);
+    return this.translate.instant(VIEWER_DEFAULT, { value: text });
+  }
+
+  /** The set values of an object, each after its field's label. */
+  private fieldsText(fields: (OptionField | ItemField)[], value: Record<string, unknown>): string {
+    return fields
+      .filter((field) => value[field.name] !== undefined)
+      .map((field) => {
+        const sub = value[field.name];
+        const text = field.kind === 'enum' ? this.columnValueLabel(field, sub) : this.defaultText(sub);
+        return `${this.translate.instant(this.label(field))}: ${text}`;
+      })
+      .join(', ');
   }
 
   /** A default as the hint shows it: Yes or No, `resolution: 100` for an object, else the text. */

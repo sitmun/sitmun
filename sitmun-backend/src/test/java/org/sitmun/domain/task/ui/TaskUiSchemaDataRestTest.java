@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
 import org.sitmun.domain.task.type.TaskTypeRepository;
@@ -71,21 +72,34 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
   @ParameterizedTest(name = "{1}")
   @CsvSource({
-    DATA_LOADER_UI + ",sitna.dataLoader",
-    THREED_UI + ",sitna.threed",
-    "14,sitna.measure",
-    "7,sitna.drawMeasureModify",
-    "28,sitna.WFSEdit",
-    "8,sitna.featureInfo",
-    "15,sitna.multiFeatureInfo",
-    "29,sitna.WFSQuery"
+    DATA_LOADER_UI + ",sitna.dataLoader,2",
+    THREED_UI + ",sitna.threed,3",
+    "14,sitna.measure,2",
+    "7,sitna.drawMeasureModify,2",
+    "28,sitna.WFSEdit,2",
+    "8,sitna.featureInfo,2",
+    "15,sitna.multiFeatureInfo,2",
+    "29,sitna.WFSQuery,2"
   })
-  @DisplayName("A database with a control's first shipped schema ends with its version 2")
-  void firstShippedSchemaIsUpgraded(int id, String control) throws Exception {
+  @DisplayName("A database with a control's first shipped schema ends with its latest version")
+  void firstShippedSchemaIsUpgraded(int id, String control, int version) throws Exception {
     Map<String, Object> stored = taskUIRepository.findById(id).orElseThrow().getSchema();
 
     assertThat(stored).isEqualTo(schema(control));
-    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", 2);
+    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", version);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
+  @DisplayName("Liquibase stores each control's shipped schema")
+  void storesEveryShippedSchema(String control) throws Exception {
+    TaskUI ui =
+        taskUIRepository.findAll().stream()
+            .filter(candidate -> control.equals(candidate.getName()))
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(ui.getSchema()).isEqualTo(schema(control));
   }
 
   @Test
