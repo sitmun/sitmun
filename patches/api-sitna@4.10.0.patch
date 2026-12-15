@@ -61,6 +61,20 @@ diff --git a/TC/Map.js b/TC/Map.js
                      TC.control[ctorName] ??= module.default;
                  }
                  ctl = new TC.control[ctorName](undefined, options);
+diff --git a/TC/cesium/MergeTerrainProvider.js b/TC/cesium/MergeTerrainProvider.js
+--- a/TC/cesium/MergeTerrainProvider.js
++++ b/TC/cesium/MergeTerrainProvider.js
+@@ -119,7 +119,9 @@
+             }
+         }
+ 
+-        return this.defaultFallbackProvider.requestTileGeometry(x, y, level, request);
++        // Cesium cannot refine the ellipsoid's tile, so the globe would never finish loading;
++        // a tile a server gave with heights of 0, such as sea, it can.
++        return terrain ?? this.defaultFallbackProvider.requestTileGeometry(x, y, level, request);
+     }
+ 
+     async sampleTerrainMostDetailed(positions) {
 diff --git a/TC/control/AttributesEdit.js b/TC/control/AttributesEdit.js
 index a5706eab52ee9c846c86735eaf732478a1b5228d..2f0128f30ae21bac675a1c1e40a6deb019304283 100644
 --- a/TC/control/AttributesEdit.js

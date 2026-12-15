@@ -98,14 +98,19 @@ async function lookAt(page: Page, lon: number, lat: number, height: number, rang
     viewer.camera.lookAtTransform(c.Matrix4.IDENTITY);
     viewer.scene.requestRender();
   }, [lon, lat, height, range] as const);
-  await expect.poll(() => page.evaluate(() => {
+  await expect.poll(() => globeLoaded(page), { timeout: 90_000 }).toBe(true);
+}
+
+/** Whether Cesium has loaded every globe tile the 3D camera sees. */
+function globeLoaded(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
     const w = window as unknown as { TC?: { getMap?: (el: Element) => any } };
     const map = Array.from(document.querySelectorAll('.tc-map, #mapa'))
       .map((el) => w.TC?.getMap?.(el))
       .find((candidate) => candidate?.on3DView);
     map.view3D.viewer.scene.requestRender();
     return map.view3D.viewer.scene.globe.tilesLoaded;
-  }), { timeout: 90_000 }).toBe(true);
+  });
 }
 
 /** The root tile of the Cesium tileset loaded from `url`: whether its content and the tileset have loaded. */
@@ -185,6 +190,24 @@ test.describe('3D view element', () => {
       await expect.poll(() => asked, { timeout: 90_000 }).toContain(`${FALLBACK_URL}layer.json`);
       await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
       expect(asked.filter((url) => url.includes(DEFAULT_TERRAIN)), 'the default terrain is replaced').toEqual([]);
+    } finally {
+      await setTaskRows(admin, []);
+    }
+  });
+
+  test('the 3D view finishes loading when a fallback terrain after IGN\'s has no tiles', async ({ page }) => {
+    test.setTimeout(240_000);
+    await setTaskRows(admin, [
+      { name: 'terrain', type: 'object', value: JSON.stringify({ url: IGN_TERRAIN }) },
+      { name: 'terrainFallback', type: 'array', value: JSON.stringify([{ type: 'QM', url: FALLBACK_URL, noDataValue: 0 }]) },
+    ]);
+    try {
+      await page.context().route(/^https:\/\/fallback\.sitmun\.test\//, (route) => route.fulfill({ status: 404 }));
+      await openMap(page);
+      await page.locator('.tc-ctl-3d-btn').click();
+      await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+      await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+      await expect.poll(() => globeLoaded(page), { timeout: 30_000 }).toBe(true);
     } finally {
       await setTaskRows(admin, []);
     }
