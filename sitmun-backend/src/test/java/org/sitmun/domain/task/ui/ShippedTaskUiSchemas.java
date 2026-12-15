@@ -36,10 +36,7 @@ final class ShippedTaskUiSchemas {
   static final List<String> ELEVATION =
       List.of("sitna.measure", "sitna.drawMeasureModify", "sitna.WFSEdit");
 
-  /**
-   * Controls whose options refer to SITMUN services. A second changeset per dialect, {@code
-   * 1.3.1-task-ui-schema-dataloader-v2}, writes the shipped file.
-   */
+  /** Controls whose options refer to SITMUN services. */
   static final List<String> SERVICE_REFERENCES = List.of("sitna.dataLoader");
 
   /** Feature info controls: highlights, sharing, elevation and, for multiFeatureInfo, modes. */
@@ -50,6 +47,12 @@ final class ShippedTaskUiSchemas {
    * element of both. threed declares the layer of its 3D basemap.
    */
   static final List<String> VIEWER_ONLY = List.of("sitna.threed", "sitna.WFSQuery");
+
+  /**
+   * Controls whose first changeset wrote an earlier schema; a later changeset writes the shipped
+   * file where that earlier text is still stored ({@code TaskUiSchemaChangelogTest.upgrades}).
+   */
+  static final List<String> UPGRADED = List.of("sitna.dataLoader", "sitna.threed");
 
   private ShippedTaskUiSchemas() {}
 

@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "x-sitmun": { "owner": "sitmun", "version": 1, "order": ["baseLayer"], "viewerOnly": ["div"] },
+  "x-sitmun": { "owner": "sitmun", "version": 2, "order": ["baseLayer"], "viewerOnly": ["div"] },
   "$defs": {
     "layer": {
       "type": "object",
