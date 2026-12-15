@@ -227,6 +227,43 @@ describe('buildOptionsForm', () => {
       expect(editor.rows()).toEqual([]);
     });
 
+    describe('the name beside the id is a label', () => {
+      const labelled = (name: string) => [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: 10003, name }) }];
+
+      it('stores the picked layer with its current name', () => {
+        const { editor, layer } = threed();
+        editor.nameRecords('layer', [{ id: 10003, name: 'PNOA' }]);
+        layer?.setValue(10003);
+        expect(editor.rows()).toEqual(labelled('PNOA'));
+      });
+
+      it('takes a renamed layer\'s name on load without an edit: the next save writes it', () => {
+        const { editor, form, layer } = threed(labelled('Old name'));
+        expect(editor.recordName('layer', 10003)).toBe('Old name');
+        editor.nameRecords('layer', [{ id: 10003, name: 'PNOA' }]);
+        expect(editor.recordName('layer', 10003)).toBe('PNOA');
+        expect(layer?.value).toBe(10003);
+        expect(form.pristine).toBe(true);
+        expect(editor.dirty).toBe(false);
+        expect(editor.rows()).toEqual(labelled('PNOA'));
+      });
+
+      it('gives a stored row without a name its layer\'s name', () => {
+        const { editor } = threed(stored);
+        editor.nameRecords('layer', [{ id: 10003, name: 'PNOA' }]);
+        expect(editor.dirty).toBe(false);
+        expect(editor.rows()).toEqual(labelled('PNOA'));
+      });
+
+      it('keeps the stored name of a layer that no longer exists', () => {
+        const { editor, form } = threed(labelled('Old name'));
+        editor.nameRecords('layer', [{ id: 7, name: 'Topo' }]);
+        expect(editor.recordName('layer', 10003)).toBe('Old name');
+        expect(form.pristine).toBe(true);
+        expect(editor.rows()).toEqual(labelled('Old name'));
+      });
+    });
+
     it('lists a stored reference of another kind as not sent', () => {
       const { editor } = threed([{ name: 'baseLayer', type: 'sitmun', value: '{"sitmunRef":"service","id":7}' }]);
       expect(editor.notSent.map((e) => [e.name, e.code])).toEqual([['baseLayer', 'reference']]);

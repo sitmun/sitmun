@@ -1,4 +1,4 @@
-import { geographicWarning, recordWarning } from './task-ui-options.component';
+import { geographicWarning, recordLabel, recordWarning } from './task-ui-options.component';
 
 describe('3D basemap layer warning', () => {
   const NOT_GEOGRAPHIC = 'entity.task.option.threedBaseLayer.notGeographic';
@@ -29,6 +29,13 @@ describe('warning of a picked record', () => {
   it('warns that a stored record is not among the loaded ones', () => {
     expect(recordWarning(layers, 99, MISSING)).toBe(MISSING);
     expect(recordWarning([], 99, MISSING)).toBe(MISSING);
+  });
+
+  it('shows a record that no longer exists by its stored name, with the warning', () => {
+    expect(recordLabel(layers, 'Old ortho', 99)).toBe('Old ortho');
+    expect(recordWarning(layers, 99, MISSING)).toBe(MISSING);
+    expect(recordLabel(layers, undefined, 99)).toBe('#99');
+    expect(recordLabel(layers, 'Old ortho', 1)).toBe('Ortho');
   });
 
   it('gives the warning of a loaded record, if it has one', () => {

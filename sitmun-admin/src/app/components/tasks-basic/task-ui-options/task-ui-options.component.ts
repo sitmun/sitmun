@@ -101,6 +101,7 @@ export class TaskUiOptionsComponent implements OnInit {
         warning: geographicWarning(projections.get(layer.serviceId)),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    this.editor.nameRecords('layer', layers);
     this.redisplayReferences('layer');
     this.changeDetector.markForCheck();
   }
@@ -159,10 +160,13 @@ export class TaskUiOptionsComponent implements OnInit {
     return (this.targets[ref] ?? []).filter((t) => t.name.toLowerCase().includes(text));
   }
 
-  /** Shows a picked record by its name; a record not loaded (yet) by its id. */
+  /**
+   * Shows a picked record by its name; one not loaded, yet or any more, by the name its stored row
+   * carries, else by its id.
+   */
   displayTarget(ref: string): (value: unknown) => string {
     return (value) => typeof value === 'number'
-      ? this.targets[ref]?.find((t) => t.id === value)?.name ?? `#${value}`
+      ? recordLabel(this.targets[ref], this.editor.recordName(ref, value), value)
       : String(value ?? '');
   }
 
@@ -298,6 +302,11 @@ export class TaskUiOptionsComponent implements OnInit {
     const row = entry.row as { type?: unknown; value?: unknown } | null;
     return row && typeof row === 'object' ? `${String(row.type)} · ${String(row.value)}` : JSON.stringify(entry.row);
   }
+}
+
+/** A record's current name, else the label stored with its id, else `#id`. */
+export function recordLabel(targets: ReferenceTarget[] | undefined, stored: string | undefined, id: number): string {
+  return targets?.find((t) => t.id === id)?.name ?? stored ?? `#${id}`;
 }
 
 /**

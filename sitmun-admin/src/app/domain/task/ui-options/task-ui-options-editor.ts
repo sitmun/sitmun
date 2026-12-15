@@ -23,7 +23,10 @@ export type OptionField =
    * text are stored in one group, in the order the group first appears; empty stores no row.
    */
   | { kind: 'rows'; name: string; option: OptionSchema; key: string; groupBy: GroupByField; rows: string; columns: ItemField[] }
-  /** One record of a SITMUN reference kind, such as a layer, picked from a search by its id. */
+  /**
+   * One record of a SITMUN reference kind, such as a layer, picked from a search by its id. The row
+   * also stores the record's name, a label shown when the id no longer names a record.
+   */
   | { kind: 'ref'; name: string; option: OptionSchema; key: string; ref: string }
   | { kind: 'raw'; name: string; option: OptionSchema; key: string; rowType: string };
 
@@ -95,6 +98,10 @@ export class UiOptionsEditor {
 
   private readonly owner = new Map<number, string>();
   private readonly touched = new Set<string>();
+  /** Options whose stored row has a record name that is out of date; not an edit. */
+  private readonly renamed = new Set<string>();
+  /** Record names by reference kind and id: the stored labels, then the current names. */
+  private readonly names = new Map<string, Map<number, string>>();
   private removed = false;
 
   constructor(readonly schema: UiOptionsSchema, private readonly stored: unknown[]) {
@@ -105,6 +112,10 @@ export class UiOptionsEditor {
       if (field && state !== undefined) {
         this.owner.set(check.index, field.name);
         this.values[field.name] = state;
+        const label = (check.value as { name?: unknown } | null)?.name;
+        if (field.kind === 'ref' && typeof state === 'number' && typeof label === 'string') {
+          this.namesOf(field.ref).set(state, label);
+        }
       } else {
         this.notSent.push({ index: check.index, row: check.row, name: check.name ?? '?', problem: check.problem ?? '', code: check.code ?? 'value' });
       }
@@ -122,6 +133,39 @@ export class UiOptionsEditor {
     return this.touched.has(name);
   }
 
+  /** The name of a record: its current one once loaded, else the label a stored row carries. */
+  recordName(ref: string, id: number): string | undefined {
+    return this.names.get(ref)?.get(id);
+  }
+
+  /**
+   * Takes the current names of the records of a reference kind. A stored row that names one of
+   * them under another name, or none, is written with the current name by the next save; that is
+   * not an edit, so it does not make the editor dirty. A row whose record is not among them keeps
+   * its stored label.
+   */
+  nameRecords(ref: string, records: { id: number; name: string }[]): void {
+    const names = this.namesOf(ref);
+    for (const field of this.fields) {
+      const id = this.values[field.name];
+      if (field.kind !== 'ref' || field.ref !== ref || typeof id !== 'number') continue;
+      const current = records.find((record) => record.id === id)?.name;
+      if (current !== undefined && current !== names.get(id)) {
+        this.renamed.add(field.name);
+      }
+    }
+    records.forEach((record) => names.set(record.id, record.name));
+  }
+
+  private namesOf(ref: string): Map<number, string> {
+    let names = this.names.get(ref);
+    if (!names) {
+      names = new Map();
+      this.names.set(ref, names);
+    }
+    return names;
+  }
+
   remove(entry: NotSentRow): void {
     this.notSent = this.notSent.filter((item) => item !== entry);
     this.removed = true;
@@ -130,7 +174,7 @@ export class UiOptionsEditor {
   /** Why the option's current value does not meet the schema, or null. */
   error(name: string): string | null {
     const field = this.fields.find((f) => f.name === name);
-    const row = field ? rowFor(field, this.values[name]) : null;
+    const row = field ? this.rowFor(field) : null;
     if (!row) {
       return null;
     }
@@ -157,21 +201,33 @@ export class UiOptionsEditor {
       const name = this.owner.get(index);
       if (name === undefined) {
         if (kept.has(index)) rows.push(row);
-      } else if (!this.touched.has(name)) {
+      } else if (!this.touched.has(name) && !this.renamed.has(name)) {
         rows.push(row);
       } else {
-        const next = rowFor(this.field(name), this.values[name]);
+        const next = this.rowFor(this.field(name));
         if (next) rows.push(next);
       }
     });
     const owned = new Set(this.owner.values());
     for (const field of this.fields) {
       if (!owned.has(field.name)) {
-        const next = rowFor(field, this.values[field.name]);
+        const next = this.rowFor(field);
         if (next) rows.push(next);
       }
     }
     return rows;
+  }
+
+  private rowFor(field: OptionField): OptionRow | null {
+    const state = this.values[field.name];
+    if (field.kind === 'ref') {
+      // Text typed in the search is not a record yet: it stores no row.
+      if (typeof state !== 'number') return null;
+      const name = this.recordName(field.ref, state);
+      const reference = { sitmunRef: field.ref, id: state, ...(name ? { name } : {}) };
+      return { name: field.name, type: ROW_TYPE_SITMUN, value: JSON.stringify(reference) };
+    }
+    return rowFor(field, state);
   }
 
   private field(name: string): OptionField {
@@ -465,10 +521,8 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
     case 'raw':
       return typeof state === 'string' && state !== '' ? { name, type: field.rowType, value: state } : null;
     case 'ref':
-      // Text typed in the search is not a record yet: it stores no row.
-      return typeof state === 'number'
-        ? { name, type: ROW_TYPE_SITMUN, value: JSON.stringify({ sitmunRef: field.ref, id: state }) }
-        : null;
+      // UiOptionsEditor writes it: the row carries the record's name, which the editor holds.
+      return null;
     case 'rows':
       return Array.isArray(state) && state.length
         ? { name, type: 'array', value: JSON.stringify(rowsValue(field, state as RowState[])) }
