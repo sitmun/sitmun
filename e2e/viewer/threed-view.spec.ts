@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { urls } from '../ports.mjs';
 import { APP_ID, isBackendRequest, readViewerCredentials, TERRITORY_ID } from './fixtures';
+import { boxTileset } from './helpers/box-tileset';
 import { loginAdmin } from './helpers/tasks';
 import { ADMIN_JSON } from './helpers/wfs-t';
 
@@ -13,8 +14,8 @@ import { ADMIN_JSON } from './helpers/wfs-t';
  * reads the PNOA WMS at www.ign.es, so it needs that service.
  *
  * The task also names the terrain servers (`terrain`, `terrainFallback`) and the 3D Tiles scenes
- * (`scenes`) of SITNA's Scenes control. Those tests answer for hosts under `sitmun.test` themselves;
- * relief and tileset painting are not asserted.
+ * (`scenes`) of SITNA's Scenes control. Those tests answer for hosts under `sitmun.test` themselves,
+ * except the relief test, which reads IGN's terrain at qm-mdt.idee.es.
  */
 // Seeded basic task on sitna.threed.
 const THREED_TASK_ID = 27;
@@ -28,12 +29,12 @@ const TERRAIN_URL = 'https://terrain.sitmun.test/5m/';
 const FALLBACK_URL = 'https://fallback.sitmun.test/terrain/';
 const DEFAULT_FALLBACK = { url: 'https://qm-mdt.idee.es/1.0.0/terrain/', noDataValue: 0, type: 'QM' };
 const SCENE_URL = 'https://scenes.sitmun.test/buildings/tileset.json';
-// A 3D Tiles tileset with no content, over Barcelona; the region is in radians.
-const TILESET = {
-  asset: { version: '1.0' },
-  geometricError: 500,
-  root: { boundingVolume: { region: [0.037, 0.7215, 0.0388, 0.7233, 0, 100] }, geometricError: 0, refine: 'ADD' },
-};
+// One red box 200 m wide in Barcelona's Eixample.
+const BOX_AT = { lon: 2.1744, lat: 41.4036 };
+const BOX = boxTileset(BOX_AT.lon, BOX_AT.lat);
+// IGN's national quantized mesh, and Montserrat's summit as IGN's 25 m WCS grid places it.
+const IGN_TERRAIN = 'https://qm-mdt.idee.es/1.0.0/terrain/';
+const SUMMIT = { lon: 1.8115, lat: 41.6055, height: 1229 };
 
 async function setTaskRows(admin: APIRequestContext, rows: unknown[]): Promise<void> {
   const response = await admin.patch(`/backend/api/tasks/${THREED_TASK_ID}`, {
@@ -63,6 +64,64 @@ function on3D(page: Page): Promise<boolean> {
       .map((el) => TC?.getMap?.(el))
       .some((map) => map?.on3DView);
   });
+}
+
+/**
+ * The height at a point of the terrain the 3D view draws: the tile SITNA's terrain provider gives for
+ * `level`, read as Cesium's `sampleTerrain` does. A point with no terrain reads 0, the ellipsoid.
+ */
+function terrainHeight(page: Page, lon: number, lat: number, level = 15): Promise<number> {
+  return page.evaluate(async ([lon, lat, level]) => {
+    const w = window as unknown as { TC?: { getMap?: (el: Element) => any }; cesium: any };
+    const map = Array.from(document.querySelectorAll('.tc-map, #mapa'))
+      .map((el) => w.TC?.getMap?.(el))
+      .find((candidate) => candidate?.on3DView);
+    const provider = map.view3D.viewer.terrainProvider;
+    const position = w.cesium.Cartographic.fromDegrees(lon, lat);
+    const tile = provider.tilingScheme.positionToTileXY(position, level);
+    const data = await provider.requestTileGeometry(tile.x, tile.y, level);
+    const rectangle = provider.tilingScheme.tileXYToRectangle(tile.x, tile.y, level);
+    return data.interpolateHeight(rectangle, position.longitude, position.latitude);
+  }, [lon, lat, level] as const);
+}
+
+/** Turns the 3D camera to look at a point from `range` metres, 30° down, and waits for the globe. */
+async function lookAt(page: Page, lon: number, lat: number, height: number, range: number): Promise<void> {
+  await page.evaluate(([lon, lat, height, range]) => {
+    const w = window as unknown as { TC?: { getMap?: (el: Element) => any }; cesium: any };
+    const map = Array.from(document.querySelectorAll('.tc-map, #mapa'))
+      .map((el) => w.TC?.getMap?.(el))
+      .find((candidate) => candidate?.on3DView);
+    const viewer = map.view3D.viewer;
+    const c = w.cesium;
+    viewer.camera.lookAt(c.Cartesian3.fromDegrees(lon, lat, height), new c.HeadingPitchRange(0, c.Math.toRadians(-30), range));
+    viewer.camera.lookAtTransform(c.Matrix4.IDENTITY);
+    viewer.scene.requestRender();
+  }, [lon, lat, height, range] as const);
+  await expect.poll(() => page.evaluate(() => {
+    const w = window as unknown as { TC?: { getMap?: (el: Element) => any } };
+    const map = Array.from(document.querySelectorAll('.tc-map, #mapa'))
+      .map((el) => w.TC?.getMap?.(el))
+      .find((candidate) => candidate?.on3DView);
+    map.view3D.viewer.scene.requestRender();
+    return map.view3D.viewer.scene.globe.tilesLoaded;
+  }), { timeout: 90_000 }).toBe(true);
+}
+
+/** The root tile of the Cesium tileset loaded from `url`: whether its content and the tileset have loaded. */
+function sceneTile(page: Page, url: string): Promise<{ contentReady: boolean; tilesLoaded: boolean } | null> {
+  return page.evaluate((url) => {
+    const w = window as unknown as { TC?: { getMap?: (el: Element) => any }; cesium: any };
+    const map = Array.from(document.querySelectorAll('.tc-map, #mapa'))
+      .map((el) => w.TC?.getMap?.(el))
+      .find((candidate) => candidate?.on3DView);
+    const primitives = (collection: any): any[] => Array.from({ length: collection.length }, (_, i) => collection.get(i))
+      .flatMap((primitive) => (typeof primitive?.get === 'function' && 'length' in primitive ? primitives(primitive) : [primitive]));
+    const tileset = primitives(map.view3D.viewer.scene.primitives)
+      .find((primitive) => primitive instanceof w.cesium.Cesium3DTileset && primitive.resource?.url?.startsWith(url));
+    map.view3D.viewer.scene.requestRender();
+    return tileset ? { contentReady: !!tileset.root?.contentReady, tilesLoaded: !!tileset.tilesLoaded } : null;
+  }, url);
 }
 
 async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
@@ -131,6 +190,26 @@ test.describe('3D view element', () => {
     }
   });
 
+  test('the globe has the relief of the terrain the 3D View task names', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    await setTaskRows(admin, [
+      { name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID }) },
+      { name: 'terrain', type: 'object', value: JSON.stringify({ url: IGN_TERRAIN }) },
+      { name: 'terrainFallback', type: 'array', value: JSON.stringify([DEFAULT_FALLBACK]) },
+    ]);
+    try {
+      await openMap(page);
+      await page.locator('.tc-ctl-3d-btn').click();
+      await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+      await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+      expect(Math.abs((await terrainHeight(page, SUMMIT.lon, SUMMIT.lat)) - SUMMIT.height), 'Montserrat summit').toBeLessThan(40);
+      await lookAt(page, SUMMIT.lon, SUMMIT.lat, SUMMIT.height, 6_000);
+      await shot(page, testInfo, 'threed-terrain-relief');
+    } finally {
+      await setTaskRows(admin, []);
+    }
+  });
+
   test('the 3D view lists the scenes the 3D View task names', async ({ page }, testInfo) => {
     test.setTimeout(240_000);
     await setTaskRows(admin, [
@@ -139,8 +218,12 @@ test.describe('3D view element', () => {
     try {
       const asked: string[] = [];
       page.on('request', (request) => asked.push(request.url()));
-      await page.context().route(/^https:\/\/scenes\.sitmun\.test\//, (route) =>
-        route.fulfill({ json: TILESET, headers: { 'Access-Control-Allow-Origin': '*' } }));
+      await page.context().route(/^https:\/\/scenes\.sitmun\.test\//, (route) => {
+        const headers = { 'Access-Control-Allow-Origin': '*' };
+        return route.request().url().split('?')[0].endsWith('/box.glb')
+          ? route.fulfill({ body: BOX.glb, contentType: 'model/gltf-binary', headers })
+          : route.fulfill({ json: BOX.tileset, headers });
+      });
 
       await openMap(page);
       // SITNA adds the control when the 3D view first opens, collapsed, at the end of the Layers panel.
@@ -173,6 +256,13 @@ test.describe('3D view element', () => {
       const path = testInfo.outputPath('threed-scenes-panel.png');
       await panel.screenshot({ path });
       await testInfo.attach('threed-scenes-panel', { path, contentType: 'image/png' });
+
+      // In view, the scene's one tile has its box loaded and drawn by Cesium. The camera is turned to
+      // it here: SITNA's zoom button left the box below the camera's view in a browser run.
+      await lookAt(page, BOX_AT.lon, BOX_AT.lat, 100, 1_500);
+      await expect.poll(() => sceneTile(page, SCENE_URL), { timeout: 90_000 }).toEqual({ contentReady: true, tilesLoaded: true });
+      await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+      await shot(page, testInfo, 'threed-scene-box');
     } finally {
       await setTaskRows(admin, []);
     }
