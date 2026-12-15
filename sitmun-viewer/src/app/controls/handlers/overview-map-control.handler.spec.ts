@@ -127,24 +127,88 @@ describe('OverviewMapControlHandler', () => {
       expect(mockUIStateService.enableOverviewMapButton).toHaveBeenCalled();
     });
 
-    it('should return parameters AS-IS without merge', () => {
-      const task: AppTasks = {
-        'ui-control': 'sitna.overviewMap',
-        parameters: {
-          div: 'custom-div',
-          layer: 'custom-layer'
-        }
-      } as any;
-      const context: AppCfg = { ...mockAppCfg };
+    describe('layer the task names (layer/<id>)', () => {
+      const wmsService = {
+        id: 'service/10002',
+        url: 'https://www.ign.es/wms-inspire/pnoa-ma',
+        type: 'WMS',
+        parameters: {}
+      };
+      const pnoa = {
+        id: 'layer/10003',
+        title: 'PNOA',
+        service: 'service/10002',
+        layers: ['OI.OrthoimageCoverage']
+      };
+      const firstBackground = {
+        id: 'layer/1',
+        title: 'Base',
+        service: 'service/10002',
+        layers: ['base']
+      };
+      const context = (): AppCfg => ({
+        ...mockAppCfg,
+        backgrounds: [{ id: 'group/base', title: 'Base', thumbnail: '' }],
+        groups: [{ id: 'group/base', title: 'Base', layers: ['layer/1'] }],
+        layers: [firstBackground, pnoa],
+        services: [wmsService]
+      } as any);
 
-      const config = handler.buildConfiguration(task, context);
+      it('keeps the viewer default div and draws the named layer', () => {
+        const task = {
+          'ui-control': 'sitna.overviewMap',
+          parameters: { layer: 'layer/10003' }
+        } as any;
 
-      expect(config).toEqual({
-        div: 'custom-div',
-        layer: 'custom-layer'
+        expect(handler.buildConfiguration(task, context())).toEqual({
+          div: 'tc-slot-ovmap',
+          layer: {
+            id: 'PNOA',
+            title: 'PNOA',
+            url: 'https://www.ign.es/wms-inspire/pnoa-ma',
+            type: 'WMS',
+            layerNames: ['OI.OrthoimageCoverage'],
+            matrixSet: undefined,
+            format: undefined
+          }
+        });
       });
-      // Should not merge with default div
-      expect(config?.div).toBe('custom-div');
+
+      it('a stored div replaces the default div', () => {
+        const task = {
+          'ui-control': 'sitna.overviewMap',
+          parameters: { div: 'custom-div', layer: 'layer/10003' }
+        } as any;
+
+        const config = handler.buildConfiguration(task, context());
+
+        expect(config?.['div']).toBe('custom-div');
+        expect(config?.['layer']?.title).toBe('PNOA');
+      });
+
+      it('a stored div alone keeps the first background as the layer', () => {
+        const task = {
+          'ui-control': 'sitna.overviewMap',
+          parameters: { div: 'custom-div' }
+        } as any;
+
+        const config = handler.buildConfiguration(task, context());
+
+        expect(config?.['div']).toBe('custom-div');
+        expect(config?.['layer']?.title).toBe('Base');
+      });
+
+      it('a layer the profile lacks falls back to the first background', () => {
+        const task = {
+          'ui-control': 'sitna.overviewMap',
+          parameters: { layer: 'layer/999' }
+        } as any;
+
+        const config = handler.buildConfiguration(task, context());
+
+        expect(config?.['div']).toBe('tc-slot-ovmap');
+        expect(config?.['layer']?.title).toBe('Base');
+      });
     });
 
     it('should return first basemap when no situation-map and no parameters', () => {

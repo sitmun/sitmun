@@ -14,12 +14,13 @@ import { SitnaControlConfig } from '../control-handler.interface';
 
 /**
  * Handler for the native SITNA overviewMap control.
- * Resolves layer from application situation-map: uses first layer from the group.
- * Falls back to first basemap from backgrounds when situation-map is not configured.
+ * Stored parameters are merged over controlDefaults. The layer is the one the task names
+ * (`layer`, a profile layer id); else the first layer of the application's situation map; else
+ * the first layer of the first background.
  *
  * Control Type: sitna.overviewMap
  * Patches: None (native SITNA control)
- * Configuration: div + layer (string or SitnaBaseLayer object)
+ * Configuration: div + layer (SitnaBaseLayer)
  */
 @Injectable({
   providedIn: 'root'
@@ -41,55 +42,33 @@ export class OverviewMapControlHandler extends ControlHandlerBase {
     task: AppTasks,
     context: AppCfg
   ): SitnaControlConfig | null {
-    // Initialize ConfigLookupService before use
     this.configLookup.initialize(context);
-
-    // Enable UI button (matches legacy line 582-584)
     this.uiStateService.enableOverviewMapButton();
 
-    const defaultConfig = this.getDefaultConfig();
+    const config = this.mergeWithParameters(
+      this.getDefaultConfig(),
+      task.parameters
+    );
+    const layer =
+      this.resolveLayer(context, task.parameters?.['layer']) ??
+      this.resolveLayerFromSituationMap(context) ??
+      this.resolveFirstBasemap(context);
+    return layer ? { ...config, layer } : null;
+  }
 
-    // If parameters provided, use AS-IS without merge (legacy line 579)
-    if (!this.areParametersEmpty(task.parameters)) {
-      return task.parameters;
-    }
-
-    // Parameters empty - check situation-map (legacy line 535)
-    const situationMapId = context.application?.['situation-map'];
-
-    if (!situationMapId) {
-      // No situation-map: use first basemap from backgrounds
-      const defaultLayer = this.resolveFirstBasemap(context);
-      if (defaultLayer) {
-        return {
-          div: defaultConfig['div'],
-          layer: defaultLayer
-        };
-      }
-      // No basemaps available: disable control
+  /** The layer a profile layer id names, with its service; null when the profile lacks either. */
+  private resolveLayer(context: AppCfg, layerId: unknown): SitnaBaseLayer | null {
+    if (typeof layerId !== 'string') {
       return null;
     }
-
-    // Situation-map exists: try to resolve (legacy lines 536-568)
-    const resolvedLayer = this.resolveLayerFromSituationMap(context);
-    if (resolvedLayer) {
-      return {
-        div: defaultConfig['div'],
-        layer: resolvedLayer
-      };
-    }
-
-    // Resolution failed: try first basemap as fallback
-    const fallbackLayer = this.resolveFirstBasemap(context);
-    if (fallbackLayer) {
-      return {
-        div: defaultConfig['div'],
-        layer: fallbackLayer
-      };
-    }
-
-    // No basemaps available: disable control
-    return null;
+    const layer =
+      this.configLookup.findLayer(layerId) ||
+      context.layers.find((l) => l.id === layerId);
+    const service =
+      layer &&
+      (this.configLookup.findService(layer.service) ||
+        context.services.find((s) => s.id === layer.service));
+    return layer && service?.url ? this.toBaseLayer(layer, service) : null;
   }
 
   /**
