@@ -1145,7 +1145,6 @@
   "entity.task.option.threedScenes.add": "Higer scèna",
   "entity.task.option.threedScenes.remove": "Treir scèna",
   "entity.task.option.threedScenes.move": "Arrossegar entà reordenar",
-  "entity.task.option.rowRequired": "Obligatòri",
   "entity.task.parameters.provided": "Proporcionat (només backend)",
   "entity.task.parameters.provided.hint": "Marcar entà variables només backend. Eth camp deu estar vueit. Utilizar #{VARIABLE_NAME} en era plantilla URL; era backend ho resol e s'exclutz der client.",
   "entity.task.parameters.providedHint": "Es paràmetres proporcionadi sonèque suportadi entàs àmbits SQL, API Web (proxied) e Consulta Cartografia.",

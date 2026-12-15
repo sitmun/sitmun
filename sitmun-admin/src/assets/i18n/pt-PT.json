@@ -1220,7 +1220,6 @@
   "entity.task.option.threedScenes.add": "Adicionar cena",
   "entity.task.option.threedScenes.remove": "Remover cena",
   "entity.task.option.threedScenes.move": "Arrastar para reordenar",
-  "entity.task.option.rowRequired": "Obrigatório",
   "entity.task.parameters.provided": "Fornecido (apenas backend)",
   "entity.task.parameters.provided.hint": "Marcar para variáveis apenas de backend. O campo deve estar vazio. Usar #{VARIABLE_NAME} no template da URL; o backend resolve e é excluído do cliente.",
   "entity.task.parameters.providedHint": "Os parâmetros fornecidos são compatíveis apenas com os âmbitos SQL, API Web (proxied) e Consulta de Cartografia.",

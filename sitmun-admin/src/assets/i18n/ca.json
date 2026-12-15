@@ -1145,7 +1145,6 @@
   "entity.task.option.threedScenes.add": "Afegir escena",
   "entity.task.option.threedScenes.remove": "Treure escena",
   "entity.task.option.threedScenes.move": "Arrossegar per reordenar",
-  "entity.task.option.rowRequired": "Obligatori",
   "entity.task.parameters.provided": "Proporcionat (només backend)",
   "entity.task.parameters.provided.hint": "Marqueu per a variables només backend. El camp ha d'estar buit. Utilitzar #{VARIABLE_NAME} a la plantilla URL; el backend ho resol i s'exclou del client.",
   "entity.task.parameters.providedHint": "Els paràmetres proporcionats només són compatibles amb els àmbits SQL, API Web (proxied) i Consulta de Cartografia.",

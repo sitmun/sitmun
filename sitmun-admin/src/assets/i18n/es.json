@@ -1145,7 +1145,6 @@
   "entity.task.option.threedScenes.add": "Añadir escena",
   "entity.task.option.threedScenes.remove": "Quitar escena",
   "entity.task.option.threedScenes.move": "Arrastrar para reordenar",
-  "entity.task.option.rowRequired": "Obligatorio",
   "entity.task.parameters.provided": "Proporcionado (solo backend)",
   "entity.task.parameters.provided.hint": "Marcar para variables solo backend. El campo debe estar vacío. Usar #{VARIABLE_NAME} en la plantilla URL; el backend lo resuelve y se excluye del cliente.",
   "entity.task.parameters.providedHint": "Los parámetros proporcionados solo son compatibles con los ámbitos SQL, API Web (proxied) y Consulta de Cartografía.",

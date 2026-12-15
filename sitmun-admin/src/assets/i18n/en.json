@@ -1145,7 +1145,6 @@
   "entity.task.option.threedScenes.add": "Add scene",
   "entity.task.option.threedScenes.remove": "Remove scene",
   "entity.task.option.threedScenes.move": "Drag to reorder",
-  "entity.task.option.rowRequired": "Required",
   "entity.task.parameters.provided": "Provided (backend-only)",
   "entity.task.parameters.provided.hint": "Check this for backend-only variables. Field must be empty. Use #{VARIABLE_NAME} directly in the URL template; backend resolves it and it is excluded from client.",
   "entity.task.parameters.providedHint": "Provided parameters are only supported for SQL, Web API (proxied), and Cartography Query scopes.",

@@ -1145,7 +1145,6 @@
   "entity.task.option.threedScenes.add": "Ajouter une scène",
   "entity.task.option.threedScenes.remove": "Supprimer la scène",
   "entity.task.option.threedScenes.move": "Glisser pour réordonner",
-  "entity.task.option.rowRequired": "Obligatoire",
   "entity.task.parameters.provided": "Fourni (backend uniquement)",
   "entity.task.parameters.provided.hint": "Cocher pour les variables backend uniquement. Le champ doit être vide. Utiliser #{VARIABLE_NAME} dans le modèle URL ; le backend le résout et l'exclut du client.",
   "entity.task.parameters.providedHint": "Les paramètres fournis ne sont pris en charge que pour les portées SQL, API Web (proxied) et Consultation Cartographique.",
