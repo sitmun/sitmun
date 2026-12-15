@@ -63,9 +63,14 @@ describe('IGN CartoCiudad search type', () => {
     ]);
   });
 
-  it('escapes markup in CartoCiudad labels, which SITNA inserts as HTML', () => {
-    const [suggestion] = toSuggestions([candidate('toponimo', '1', '<img src=x onerror=alert(1)>')], labels, 'r');
-    expect(suggestion.label).toBe('&#60;img src=x onerror=alert(1)&#62; (Place name)');
+  it('escapes markup in CartoCiudad labels, which SITNA inserts as HTML, and keeps apostrophes', () => {
+    const [markup, apostrophe] = toSuggestions(
+      [candidate('toponimo', '1', '<img src=x onerror=alert(1)> & co'), candidate('Municipio', '8101', "L'Hospitalet de Llobregat, Barcelona")],
+      labels,
+      'r'
+    );
+    expect(markup.label).toBe('&#60;img src=x onerror=alert(1)&#62; &#38; co (Place name)');
+    expect(apostrophe.label).toBe("L'Hospitalet de Llobregat, Barcelona (Municipality)");
   });
 
   it('reads a find answer geometry as coordinates in EPSG:4326', () => {

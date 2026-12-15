@@ -38,8 +38,8 @@ interface Suggestion {
 
 const isKnownType = (type: string): type is CartoCiudadType => Object.hasOwn(IGN_RESULT_KINDS, type);
 
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** SITNA writes a label as element text, so `&`, `<` and `>` are enough; quotes stay readable when it copies a label into the box. */
+const escapeHtml = (text: string) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Joins a CartoCiudad type and id into one suggestion id; ids contain dots and underscores, never `|`. */
 const toSuggestionId = (type: CartoCiudadType, id: string) => `${type}|${id}`;
