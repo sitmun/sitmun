@@ -8,8 +8,11 @@ const PRINT_MAP_UI_PATH = '/#/task-ui/20/taskUIForm';
 const STORED_ROWS_TASK_ID = 9040;
 // Seeded basic task on sitna.dataLoader, a UI control without a schema.
 const DATA_LOADER_TASK_ID = 5;
-// Overview Map: a seed UI control that still declares no options.
+// Seeded basic task on sitna.search, a UI control that still declares no options.
+const SEARCH_TASK_ID = 24;
+// Seeded basic tasks on sitna.overviewMap (its layer) and sitna.streetView (Google Maps key).
 const OVERVIEW_MAP_TASK_ID = 18;
+const STREET_VIEW_TASK_ID = 26;
 // Seeded basic task on sitna.scaleBar, a control whose only option is div.
 const SCALE_BAR_TASK_ID = 22;
 // Seeded basic tasks on sitna.layerCatalog (boolean enableSearch) and sitna.offlineMapMaker (number averageTileSize).
@@ -74,6 +77,15 @@ async function resetTask(request: APIRequestContext, taskId: number): Promise<vo
     data: { properties: null },
   });
   expect(reset.ok(), await reset.text()).toBeTruthy();
+}
+
+/** Stores option rows on a seeded task through the API, as an earlier save would have. */
+async function setRows(request: APIRequestContext, taskId: number, rows: unknown[]): Promise<void> {
+  const patch = await request.patch(`/backend/api/tasks/${taskId}`, {
+    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' },
+    data: { properties: { parameters: rows } },
+  });
+  expect(patch.ok(), await patch.text()).toBeTruthy();
 }
 
 /** Waits for a form-field hint's fade-in to end, so a screenshot shows it at full strength. */
@@ -563,8 +575,133 @@ test.describe('Basic task options declared by the UI control', () => {
     await resetTask(request, WFS_QUERY_TASK_ID);
   });
 
+  test('elevation asks the services listed, in order, each at its own or another https address', async ({ page, request }, testInfo) => {
+    try {
+      await gotoFormRoute(page, basicTaskPath(MEASURE_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Measure/ }).click();
+      await page.getByTestId('ui-option-displayElevation-choice-custom').click();
+      const custom = page.locator('fieldset.ui-option-choice').filter({ has: page.getByTestId('ui-option-displayElevation-choice-custom') });
+      await shot(page, testInfo, 'elevation-services-before', custom);
+
+      const add = page.getByTestId('ui-option-displayElevation-custom-services-add');
+      await add.click();
+      await page.getByTestId('ui-option-displayElevation-custom-services-name-0').click();
+      await page.getByRole('option', { name: 'IGN Spain' }).click();
+      await add.click();
+      await page.getByTestId('ui-option-displayElevation-custom-services-name-1').click();
+      await page.getByRole('option', { name: 'IDENA (Navarre)' }).click();
+      // Google is left out until its key is settled.
+      await page.getByTestId('ui-option-displayElevation-custom-services-name-1').click();
+      await expect(page.getByRole('option')).toHaveText(['IDENA (Navarre)', 'IGN Spain', 'IGN France']);
+      await page.keyboard.press('Escape');
+
+      const url = page.getByTestId('ui-option-displayElevation-custom-services-url-1');
+      await url.fill('http://idena.example.org/ogc/wps');
+      await url.blur();
+      await expect(page.getByTestId('ui-option-displayElevation-custom-services-url-1-error')).toBeVisible();
+      await expect(page.getByTestId('form-save')).toBeDisabled();
+      await url.fill('https://idena.example.org/ogc/wps');
+      await expect(page.getByTestId('ui-option-displayElevation-custom-services-url-1-error')).toHaveCount(0);
+      await shot(page, testInfo, 'elevation-services-after', custom);
+
+      await saveUpdate(page, 'tasks', MEASURE_TASK_ID);
+      expect(await storedRows(request, MEASURE_TASK_ID)).toEqual([
+        {
+          name: 'displayElevation',
+          type: 'object',
+          value: '{"services":[{"name":"elevationServiceIGNEs"},{"name":"elevationServiceIDENA","url":"https://idena.example.org/ogc/wps"}]}',
+        },
+      ]);
+
+      await page.reload();
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Measure/ }).click();
+      await expect(page.getByTestId('ui-option-displayElevation-choice-custom').locator('input')).toBeChecked();
+      await expect(page.getByTestId('ui-option-displayElevation-custom-services-name-0')).toContainText('IGN Spain');
+      await expect(page.getByTestId('ui-option-displayElevation-custom-services-url-1')).toHaveValue('https://idena.example.org/ogc/wps');
+    } finally {
+      await resetTask(request, MEASURE_TASK_ID);
+    }
+  });
+
+  test('Overview Map names its layer among the WMS and WMTS layers', async ({ page, request }, testInfo) => {
+    const stored = [{ name: 'layer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID, name: 'PNOA' }) }];
+    try {
+      await gotoFormRoute(page, basicTaskPath(OVERVIEW_MAP_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await shot(page, testInfo, 'overview-layer-before');
+
+      await page.getByRole('tab', { name: /^Overview Map/ }).click();
+      await expect(page.getByTestId('ui-options-form')).toBeVisible();
+      await expect(page.getByTestId('ui-option-div')).toHaveValue('tc-slot-ovmap');
+      await expect(page.getByLabel('Overview map layer')).toBeVisible();
+      const layer = page.getByTestId('ui-option-layer');
+      await layer.fill('PNOA');
+      const option = page.getByRole('option', { name: /^PNOA/ });
+      await expect(option).toBeVisible();
+      await option.click();
+      await expect(layer).toHaveValue('PNOA');
+      // The 3D basemap's EPSG:4326 check is not the overview's: the overview draws in the map's projection.
+      await expect(page.getByTestId('ui-option-layer-warning')).toHaveCount(0);
+      await shot(page, testInfo, 'overview-layer-after');
+
+      await saveUpdate(page, 'tasks', OVERVIEW_MAP_TASK_ID);
+      expect(await storedRows(request, OVERVIEW_MAP_TASK_ID)).toEqual(stored);
+
+      // A layer deleted after the save: the row still saves, and the field shows its stored name.
+      await setRows(request, OVERVIEW_MAP_TASK_ID, [
+        { name: 'layer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: 999999, name: 'Old situation map' }) },
+      ]);
+      await page.reload();
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Overview Map/ }).click();
+      await expect(layer).toHaveValue('Old situation map');
+      const warning = page.getByTestId('ui-option-layer-warning');
+      await expect(warning).toContainText('no longer exists');
+      await shot(page, testInfo, 'overview-layer-missing-after');
+    } finally {
+      await resetTask(request, OVERVIEW_MAP_TASK_ID);
+    }
+  });
+
+  test('Street View takes a Google Maps key and the size of the map beside it', async ({ page, request }, testInfo) => {
+    try {
+      await gotoFormRoute(page, basicTaskPath(STREET_VIEW_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await shot(page, testInfo, 'street-view-options-before');
+
+      await page.getByRole('tab', { name: /^Street View/ }).click();
+      await expect(page.getByTestId('ui-option-div')).toHaveValue('tc-slot-streetview');
+      await expect(page.getByTestId('ui-option-viewDiv')).toHaveCount(0);
+      await expect(page.getByLabel('Google Maps key')).toBeVisible();
+      const key = page.getByTestId('ui-option-googleMapsKey');
+      // SITNA appends the key to the Google Maps address as it is: no & or = may reach it.
+      await key.fill('AIzaSyD&callback=alert');
+      await key.blur();
+      await expect(page.getByTestId('ui-option-googleMapsKey-error')).toBeVisible();
+      await expect(page.getByTestId('form-save')).toBeDisabled();
+      await key.fill('AIzaSyD-e2e_TestKey0123456789abcdefghi');
+      await expect(page.getByTestId('ui-option-googleMapsKey-error')).toHaveCount(0);
+      const width = page.getByTestId('ui-option-ovmapW');
+      await width.fill('40');
+      await width.blur();
+      await expect(page.getByTestId('ui-option-ovmapW-error')).toBeVisible();
+      await width.fill('40vw');
+      await shot(page, testInfo, 'street-view-options-after');
+
+      await saveUpdate(page, 'tasks', STREET_VIEW_TASK_ID);
+      expect(await storedRows(request, STREET_VIEW_TASK_ID)).toEqual([
+        { name: 'googleMapsKey', type: 'string', value: 'AIzaSyD-e2e_TestKey0123456789abcdefghi' },
+        { name: 'ovmapW', type: 'string', value: '40vw' },
+      ]);
+    } finally {
+      await resetTask(request, STREET_VIEW_TASK_ID);
+    }
+  });
+
   test('a UI control without a schema keeps the Parameters grid', async ({ page }) => {
-    await gotoFormRoute(page, basicTaskPath(OVERVIEW_MAP_TASK_ID), 'name');
+    await gotoFormRoute(page, basicTaskPath(SEARCH_TASK_ID), 'name');
     await waitForFormReady(page, 'name');
     await expect(page.getByRole('tab', { name: /^Parameters/ })).toBeVisible();
     await expect(page.getByTestId('ui-options-form')).toHaveCount(0);

@@ -1064,7 +1064,7 @@
   "entity.task.option.overviewLayer.search": "Chercher une couche",
   "entity.task.option.overviewLayer.unsuitable": "Cette couche n'est pas une couche WMS ou WMTS. La carte de situation dessinera celle de l'application ou le premier fond de carte.",
   "entity.task.option.googleMapsKey": "Clé Google Maps",
-  "entity.task.option.googleMapsKey.hint": "Envoyée à chaque utilisateur de la visionneuse, comme Google l'exige. Restreignez la clé à l'adresse de la visionneuse dans la console Google Cloud. Vide, Street View charge Google Maps sans clé.",
+  "entity.task.option.googleMapsKey.hint": "Chaque utilisateur de la visionneuse la reçoit. Restreignez-la à son adresse dans Google Cloud.",
   "entity.task.option.googleMapsKey.error": "Utilisez uniquement des lettres, des chiffres, _ et - (100 caractères au plus).",
   "entity.task.option.streetViewMapWidth": "Largeur de la carte à côté de Street View",
   "entity.task.option.streetViewMapWidth.hint": "Une longueur CSS comme 320px ou 40vw. Vide, 25vh.",

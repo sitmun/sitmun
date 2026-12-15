@@ -1064,7 +1064,7 @@
   "entity.task.option.overviewLayer.search": "Buscar una capa",
   "entity.task.option.overviewLayer.unsuitable": "Esta capa no es una capa WMS o WMTS: el mapa de situación dibujará el de la aplicación o el primer mapa base.",
   "entity.task.option.googleMapsKey": "Clave de Google Maps",
-  "entity.task.option.googleMapsKey.hint": "Se envía a cada usuario del visor, como exige Google. Restrinja la clave a la dirección del visor en la consola de Google Cloud. Vacío: Street View carga Google Maps sin clave.",
+  "entity.task.option.googleMapsKey.hint": "Lo recibe cada usuario del visor: restrínjala a la dirección del visor en Google Cloud.",
   "entity.task.option.googleMapsKey.error": "Use solo letras, dígitos, _ y - (hasta 100 caracteres).",
   "entity.task.option.streetViewMapWidth": "Ancho del mapa junto a Street View",
   "entity.task.option.streetViewMapWidth.hint": "Una longitud CSS como 320px o 40vw. Vacío: 25vh.",

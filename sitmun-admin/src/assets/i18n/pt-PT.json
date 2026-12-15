@@ -1139,7 +1139,7 @@
   "entity.task.option.overviewLayer.search": "Pesquisar uma camada",
   "entity.task.option.overviewLayer.unsuitable": "Esta camada não é uma camada WMS ou WMTS: o mapa de situação desenhará o da aplicação ou o primeiro mapa base.",
   "entity.task.option.googleMapsKey": "Chave do Google Maps",
-  "entity.task.option.googleMapsKey.hint": "É enviada a cada utilizador do visualizador, como o Google exige. Restrinja a chave ao endereço do visualizador na consola do Google Cloud. Vazio: o Street View carrega o Google Maps sem chave.",
+  "entity.task.option.googleMapsKey.hint": "Cada utilizador do visualizador recebe-a: restrinja-a ao endereço do visualizador no Google Cloud.",
   "entity.task.option.googleMapsKey.error": "Use apenas letras, algarismos, _ e - (até 100 caracteres).",
   "entity.task.option.streetViewMapWidth": "Largura do mapa ao lado do Street View",
   "entity.task.option.streetViewMapWidth.hint": "Um comprimento CSS como 320px ou 40vw. Vazio: 25vh.",

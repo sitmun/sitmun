@@ -1064,7 +1064,7 @@
   "entity.task.option.overviewLayer.search": "Search a layer",
   "entity.task.option.overviewLayer.unsuitable": "This layer is not a WMS or WMTS layer: the overview map will draw the situation map or the first basemap.",
   "entity.task.option.googleMapsKey": "Google Maps key",
-  "entity.task.option.googleMapsKey.hint": "Sent to every viewer user, as Google requires. Restrict the key to the viewer address in the Google Cloud console. Empty: Street View loads Google Maps without a key.",
+  "entity.task.option.googleMapsKey.hint": "Every viewer user receives it: restrict it to the viewer address in Google Cloud.",
   "entity.task.option.googleMapsKey.error": "Use letters, digits, _ and - only (up to 100 characters).",
   "entity.task.option.streetViewMapWidth": "Map width beside Street View",
   "entity.task.option.streetViewMapWidth.hint": "A CSS length such as 320px or 40vw. Empty: 25vh.",

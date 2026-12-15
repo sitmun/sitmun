@@ -1064,7 +1064,7 @@
   "entity.task.option.overviewLayer.search": "Cercar una capa",
   "entity.task.option.overviewLayer.unsuitable": "Aquesta capa no és una capa WMS o WMTS: el mapa de situació dibuixarà el de l'aplicació o el primer mapa base.",
   "entity.task.option.googleMapsKey": "Clau de Google Maps",
-  "entity.task.option.googleMapsKey.hint": "S'envia a cada usuari del visor, com exigeix Google. Restringiu la clau a l'adreça del visor a la consola de Google Cloud. Buit: Street View carrega Google Maps sense clau.",
+  "entity.task.option.googleMapsKey.hint": "La rep cada usuari del visor: restringiu-la a l'adreça del visor a Google Cloud.",
   "entity.task.option.googleMapsKey.error": "Feu servir només lletres, dígits, _ i - (fins a 100 caràcters).",
   "entity.task.option.streetViewMapWidth": "Amplada del mapa al costat de Street View",
   "entity.task.option.streetViewMapWidth.hint": "Una longitud CSS com 320px o 40vw. Buit: 25vh.",
