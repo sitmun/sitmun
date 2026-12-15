@@ -189,6 +189,19 @@ index 58e069a93607a4e7f6be9c2f73a488cc9295f523..5d6136f1e835851818f95765964b57fb
      }
  
      async persist(options = {}) {
+diff --git a/TC/control/FeatureInfoCommons.js b/TC/control/FeatureInfoCommons.js
+index 750bb3e394e7f2ef6927ab81e62eea2e0d8dc271..a031d313951ca4f55df764f52fa4472252c170c2 100644
+--- a/TC/control/FeatureInfoCommons.js
++++ b/TC/control/FeatureInfoCommons.js
+@@ -1168,7 +1168,7 @@ class FeatureInfoCommons extends Click {
+             self.popup.hide();
+         }
+         if (!self.options.persistentHighlights) {
+-            self.resultsLayer.features.slice().forEach(f => self.downplayFeature(f));
++            self.resultsLayer?.features.slice().forEach(f => self.downplayFeature(f));
+             self.info = null;
+             self.#infoHistory = {};
+         }
 diff --git a/TC/control/PrintMap.js b/TC/control/PrintMap.js
 index af35b69d8494ae9dd9d5fd86377d5cc7deb9d744..ba01e27a86c42b4b9a8fda438dc7eb7d67e04dc8 100644
 --- a/TC/control/PrintMap.js

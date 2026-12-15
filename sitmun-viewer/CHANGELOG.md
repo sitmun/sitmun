@@ -45,6 +45,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Feature Info**: A profile with both Feature Information and Multi Feature Information loads the map without a `TypeError` in the console.
 - **Download**: The download dialog of WFS Edit, and of WFS Query results with `displayElevation`, opens. With elevation on and no resolution, as in WFS Edit's default, it opened nothing. **Include elevations** adds a height to each position.
 - **WFS Edit**: A read-only field's value lines up with the inputs of the form, instead of being centered in its cell.
 - **WFS Edit**: Clearing a number field sets it to no value. **Sync changes** sent `NaN` as the field's value instead.
