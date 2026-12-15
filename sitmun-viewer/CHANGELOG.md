@@ -19,11 +19,13 @@ All notable changes to this project will be documented in this file. The format 
 
 - **MIA**: The More Info Advanced render request sends `clickCoordinates`, the map coordinates of the identify click ([#359](https://github.com/sitmun/sitmun/issues/359)).
 - **3D**: The 3D view draws the layer the 3D View task names as **3D basemap layer** in place of a background that has no EPSG:4326. The layer goes to SITNA as each WMS or WMTS background's `fallbackLayer`.
+- **Overview map**: The overview draws the layer its task names, sent by the profile as `layer/<id>`. With none, it draws the situation map or the first background, as before.
 
 ### Changed
 
 - **3D**: The 3D view opens in `tc-slot-threed` whatever the 3D View task stores; a stored element id the page lacked broke 3D. `controlDefaults` `sitna.threed` has no `controls`: SITNA ignored the list.
 - **Map**: A WMTS background or catalog layer is sent to SITNA with `encoding: KVP`. SITNA's 3D view draws no WMTS layer without one.
+- **Overview map**: A task's stored options now go over the defaults, so a task that stores no `div` keeps `tc-slot-ovmap`. Before, the stored options replaced them.
 - **Multi Feature Info**: A task's stored `modes` now goes over the default modes, so a mode it leaves out keeps the viewer default. Before, the stored `modes` replaced the defaults whole.
 - **Print**: The `sitna.printMap` defaults in `app-config.json` no longer set `legend: {visible: true}`. SITNA 4.10 never reads `legend.visible`, so printing is unchanged. The remaining defaults, `div` and `logo`, are the `default` values the admin shows for the control, and a backend test keeps the two in step.
 - **i18n**: The skipped background map warning quotes its title with “…” in English and « … » in French.
