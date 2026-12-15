@@ -11,6 +11,10 @@ import { ADMIN_JSON } from './helpers/wfs-t';
  * the task names a 3D basemap (`baseLayer`): the viewer sends that layer as every basemap's
  * `fallbackLayer`, and SITNA draws it in 3D when it cannot draw the basemap. The basemap test
  * reads the PNOA WMS at www.ign.es, so it needs that service.
+ *
+ * The task also names the terrain servers (`terrain`, `terrainFallback`) and the 3D Tiles scenes
+ * (`scenes`) of SITNA's Scenes control. Those tests answer for hosts under `sitmun.test` themselves;
+ * relief and tileset painting are not asserted.
  */
 // Seeded basic task on sitna.threed.
 const THREED_TASK_ID = 27;
@@ -18,6 +22,18 @@ const THREED_TASK_ID = 27;
 const PNOA_LAYER_ID = 10003;
 const PNOA_URL = 'https://www.ign.es/wms-inspire/pnoa-ma';
 const mapUrl = `/user/map/${APP_ID}/${TERRITORY_ID}`;
+// SITNA's own terrain, the viewer default.
+const DEFAULT_TERRAIN = 'idena.navarra.es/cesiumTerrain';
+const TERRAIN_URL = 'https://terrain.sitmun.test/5m/';
+const FALLBACK_URL = 'https://fallback.sitmun.test/terrain/';
+const DEFAULT_FALLBACK = { url: 'https://qm-mdt.idee.es/1.0.0/terrain/', noDataValue: 0, type: 'QM' };
+const SCENE_URL = 'https://scenes.sitmun.test/buildings/tileset.json';
+// A 3D Tiles tileset with no content, over Barcelona; the region is in radians.
+const TILESET = {
+  asset: { version: '1.0' },
+  geometricError: 500,
+  root: { boundingVolume: { region: [0.037, 0.7215, 0.0388, 0.7233, 0, 100] }, geometricError: 0, refine: 'ADD' },
+};
 
 async function setTaskRows(admin: APIRequestContext, rows: unknown[]): Promise<void> {
   const response = await admin.patch(`/backend/api/tasks/${THREED_TASK_ID}`, {
@@ -88,6 +104,78 @@ test.describe('3D view element', () => {
     await expect(page.locator('#tc-slot-threed .cesium-widget canvas')).toBeVisible();
     await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
     await shot(page, testInfo, 'threed-view');
+  });
+
+  test('the 3D view asks the terrain servers the 3D View task names', async ({ page }) => {
+    test.setTimeout(240_000);
+    await setTaskRows(admin, [
+      { name: 'terrain', type: 'object', value: JSON.stringify({ url: TERRAIN_URL, noDataValue: 0 }) },
+      // SITNA's own fallback stays last, so the globe has a terrain when the two below answer 404.
+      { name: 'terrainFallback', type: 'array', value: JSON.stringify([{ type: 'QM', url: FALLBACK_URL, noDataValue: 0 }, DEFAULT_FALLBACK]) },
+    ]);
+    try {
+      const asked: string[] = [];
+      page.on('request', (request) => asked.push(request.url()));
+      // context.route also sees the request when the viewer service worker makes it (Chromium).
+      await page.context().route(/^https:\/\/(terrain|fallback)\.sitmun\.test\//, (route) => route.fulfill({ status: 404 }));
+
+      await openMap(page);
+      await page.locator('.tc-ctl-3d-btn').click();
+      await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+      await expect.poll(() => asked, { timeout: 90_000 }).toContain(`${TERRAIN_URL}layer.json`);
+      await expect.poll(() => asked, { timeout: 90_000 }).toContain(`${FALLBACK_URL}layer.json`);
+      await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+      expect(asked.filter((url) => url.includes(DEFAULT_TERRAIN)), 'the default terrain is replaced').toEqual([]);
+    } finally {
+      await setTaskRows(admin, []);
+    }
+  });
+
+  test('the 3D view lists the scenes the 3D View task names', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    await setTaskRows(admin, [
+      { name: 'scenes', type: 'array', value: JSON.stringify([{ title: 'E2E buildings', url: SCENE_URL }]) },
+    ]);
+    try {
+      const asked: string[] = [];
+      page.on('request', (request) => asked.push(request.url()));
+      await page.context().route(/^https:\/\/scenes\.sitmun\.test\//, (route) =>
+        route.fulfill({ json: TILESET, headers: { 'Access-Control-Allow-Origin': '*' } }));
+
+      await openMap(page);
+      // SITNA adds the control when the 3D view first opens, collapsed, at the end of the Layers panel.
+      const scenes = page.locator('sitna-3d-scenes');
+      await expect(scenes).toHaveCount(0);
+      await page.locator('.tc-ctl-3d-btn').click();
+      await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+      await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+      const panel = page.locator('.tc-tools-panel');
+      await panel.locator('> h1.tc-panel-tab').click();
+      await scenes.locator('h2').click();
+      const item = scenes.locator('.tc-ctl-scenes-list-item', { hasText: 'E2E buildings' });
+      await expect(item).toBeVisible();
+      expect(asked, 'a scene is asked for only once shown').not.toContain(SCENE_URL);
+
+      await item.locator('.tc-ctl-scenes-list-show').click();
+      await expect.poll(() => asked, { timeout: 90_000 }).toContain(SCENE_URL);
+      await expect(item.locator('.tc-ctl-scenes-list-zoom')).toBeEnabled();
+      // The opacity slider's thumb, taller than its 2px track, clears the title above it.
+      const title = await item.locator('span').evaluate((span) => {
+        const range = document.createRange();
+        range.selectNodeContents(span.firstChild as Node);
+        return range.getBoundingClientRect().bottom;
+      });
+      const slider = await item.locator('input[type="range"]').boundingBox();
+      expect((slider?.y ?? 0) - title, 'gap between the scene title and its slider').toBeGreaterThanOrEqual(8);
+      await panel.evaluate((element) => Promise.all(
+        element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)),
+      ));
+      const path = testInfo.outputPath('threed-scenes-panel.png');
+      await panel.screenshot({ path });
+      await testInfo.attach('threed-scenes-panel', { path, contentType: 'image/png' });
+    } finally {
+      await setTaskRows(admin, []);
+    }
   });
 
   test('the globe paints the layer the 3D View task names', async ({ page }, testInfo) => {
