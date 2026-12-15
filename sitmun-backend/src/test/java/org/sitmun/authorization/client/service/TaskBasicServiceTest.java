@@ -138,12 +138,49 @@ class TaskBasicServiceTest {
   }
 
   private static ProfileReferences services(Integer... ids) {
-    return new ProfileReferences(Set.of(ids));
+    return new ProfileReferences(Set.of(ids), Set.of());
+  }
+
+  private static ProfileReferences layers(Integer... ids) {
+    return new ProfileReferences(Set.of(), Set.of(ids));
+  }
+
+  @Test
+  @DisplayName(
+      "Resolves the 3D basemap to its profile id only when the profile publishes the layer")
+  void resolvesThreedBaseLayer() throws IOException {
+    Task task =
+        task(
+            schema("sitna.threed"),
+            List.of(row("baseLayer", "sitmun", "{\"sitmunRef\":\"layer\",\"id\":10}")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, layers(10)).getParameters())
+        .isEqualTo(Map.of("baseLayer", "layer/10"));
+    assertThat(service.map(task, application, null, layers(11)).getParameters()).isNull();
+    assertThat(service.map(task, application, null, services(10)).getParameters()).isNull();
+  }
+
+  @Test
+  @DisplayName("The name in a layer reference is a label: the profile sends the id alone")
+  void ignoresLayerReferenceName() throws IOException {
+    Task task =
+        task(
+            schema("sitna.threed"),
+            List.of(
+                row(
+                    "baseLayer",
+                    "sitmun",
+                    "{\"sitmunRef\":\"layer\",\"id\":10,\"name\":\"Renamed since\"}")));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(service.map(task, application, null, layers(10)).getParameters())
+        .isEqualTo(Map.of("baseLayer", "layer/10"));
   }
 
   private static final String SUGGESTIONS =
       "[{\"group\":\"Nacional\",\"items\":["
-          + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7}},"
+          + "{\"name\":\"Mapa base\",\"url\":{\"sitmunRef\":\"service\",\"id\":7,\"name\":\"IGN\"}},"
           + "{\"name\":\"Ortofotos\",\"url\":{\"sitmunRef\":\"service\",\"id\":8}}]},"
           + "{\"items\":[{\"name\":\"Catastro\",\"url\":{\"sitmunRef\":\"service\",\"id\":9}}]}]";
 

@@ -133,6 +133,11 @@ public class TaskBasicService implements TaskMapper {
         && profile.directServiceIds().contains(id)) {
       return Optional.of(PROFILE_SERVICE_ID_PREFIX + id);
     }
+    if (TaskUiOptionsChecker.REF_LAYER.equals(kind)
+        && id != null
+        && profile.layerIds().contains(id)) {
+      return Optional.of(PROFILE_LAYER_ID_PREFIX + id);
+    }
     if (APPLICATION_LOGO.equals(kind) && application != null) {
       String logo = application.getLogo();
       return logo == null || logo.isBlank() ? Optional.empty() : Optional.of(logo);

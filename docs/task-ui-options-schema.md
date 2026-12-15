@@ -16,7 +16,7 @@ The canonical file for `sitna.printMap` is `sitmun-backend/src/main/resources/ta
 - The top level is `type: object`, `additionalProperties: false`. Each property is one option, that is, one row name.
 - `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, `order`, the order the admin shows the options in, and `viewerOnly` (optional), the keys of the control's `controlDefaults` that are the viewer's own and not task options.
 - `x-sitmun-types` on each option: the row types it may be stored as.
-- `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo` or `service`.
+- `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo`, `layer` or `service`.
 - `x-sitmun-editor` (optional): how the admin edits the option, when its shape alone does not say. `{"kind":"groupedRows","groupBy":"group","rows":"items"}` edits an array of groups as one table: a row per item of each group's `rows` array, with a column for the group's `groupBy` text. Rows with the same text are stored in one group, in the order the group first appears.
 - Value keywords: `type`, `enum`, `pattern`, `minimum`, `maximum`, `items`, `minItems`, `uniqueItems`, `properties`, `additionalProperties: false`, `required`, `oneOf`, `$ref` to `#/$defs/…`, `default`, `title`, `description`. `format` is not allowed, so the backend (networknt) and the admin (ajv) apply the same rules.
 - `title` and `description` hold admin translation keys.
@@ -36,6 +36,15 @@ The cases both implementations are tested against are in `sitmun-backend/src/tes
 ## The `sitmun` row type
 
 `{"name":"logo","type":"sitmun","value":"{\"sitmunRef\":\"application.logo\"}"}` asks the backend for a value at profile time. `application.logo` becomes the application's logo URL. When the application has none, the option is left out and the viewer's default applies.
+
+A reference with an `id` names one record: `{"sitmunRef":"layer","id":10,"name":"PNOA"}` a layer, as the 3D basemap of `sitna.threed` does, and `{"sitmunRef":"service","id":7,"name":"IGN base"}` a service. Both kinds follow the same rules:
+
+- The `id` is the reference. `name` is optional and is a label: the record's name when the admin last saved the task. Nothing checks it against the record, and the profile and the viewer ignore it.
+- The record may be deleted while a task names it. Saving does not refuse a reference to a record that does not exist; it answers 400 only for a service that exists and is not a WMS (`TaskBasicControlValidator`).
+- The profile sends the reference as its profile id, `layer/10` or `service/7`, and only when it publishes that record; otherwise it leaves the option or the item out (`ProfileReferences`, `TaskBasicService`).
+- The admin shows the record's current name. When the records load it takes the current name of each one a stored reference names; that does not mark the task as changed, and the next save writes it. For a record that no longer exists it shows the stored `name`, or `#id` without one, and a warning; a record that exists and is of a type the option cannot name gets its own warning (`task-ui-options-editor.ts`, `nameRecords`; `task-ui-options.component.ts`, `recordLabel`, `recordWarning`).
+
+`sitna.dataLoader` and `sitna.threed` are at schema version 2, which adds `name` (and `baseLayer` for `sitna.threed`). Their first 1.3.1 changesets wrote version 1, so the changesets `1.3.1-task-ui-schema-dataloader-v2-*` and `1.3.1-task-ui-schema-threed-v2-*` write version 2 only where the stored schema is exactly the version 1 text SITMUN shipped. A schema an installation wrote or edited is left as it is.
 
 A reference can also sit inside an `array` or `object` row, as `{"sitmunRef":"service","id":7}` does in each dataLoader suggestion. The profile replaces each one by its value; one that does not resolve takes with it the array element that holds it, or the whole option when no array holds it (`SitmunReferences`).
 
@@ -119,10 +128,18 @@ Both list `div` in `x-sitmun.viewerOnly`.
 
 | Control | Options | Defaults | `viewerOnly` |
 |---|---|---|---|
-| `sitna.threed` | none | none | `div`, the element SITNA draws the 3D view in. An id the page lacks breaks 3D (`ThreeD.set3D` throws), so the viewer takes it from `controlDefaults` only (`map-configuration.service.ts`, `toViews`) |
+| `sitna.threed` | `baseLayer` | none | `div`, the element SITNA draws the 3D view in. An id the page lacks breaks 3D (`ThreeD.set3D` throws), so the viewer takes it from `controlDefaults` only (`map-configuration.service.ts`, `toViews`) |
 | `sitna.WFSQuery` | `displayElevation` | none | `div`: the handler passes no `div` to SITNA (`wfs-query-control.handler.ts`) |
 
-The admin shows the 3D View tab with a note that the control takes no options. The viewer sends SITNA no 3D control list: SITNA brings into 3D every control that has a 3D module (`TC/view/ThreeD.js`), and a list in `views.threeD.controls` changed nothing in a browser run.
+The viewer sends SITNA no 3D control list: SITNA brings into 3D every control that has a 3D module (`TC/view/ThreeD.js`), and a list in `views.threeD.controls` changed nothing in a browser run.
+
+`baseLayer` (`sitna.threed`) names the layer of the 3D basemap, as the `sitmun` row `{"sitmunRef":"layer","id":N,"name":"…"}`. It has no default.
+
+- **Admin**: the 3D View tab has **3D basemap layer**, a search among the WMS and WMTS layers. It warns, and still saves, when the layer's service declares projections without EPSG:4326, or declares none to check (`task-ui-options.component.ts`, `geographicWarning`). A stored layer that was deleted shows its stored name and the warning that it no longer exists; one that exists and is not WMS or WMTS warns of that instead.
+- **Save**: checks the shape of the reference only.
+- **Profile**: the reference never adds a layer. The layer stays in the profile only when the user's roles already reach it in the territory, and then the task sends `baseLayer` as `layer/<id>`; otherwise the option is left out (`AuthorizationService.pruneProfile`, `ProfileReferences`).
+- **Viewer**: builds that layer's SITNA options as it does for a background and sets them as `fallbackLayer` on every WMS and WMTS background (`map-configuration.service.ts`, `toBaseLayers`).
+- **SITNA**: in 3D it draws a background itself when the background has EPSG:4326, and its `fallbackLayer` otherwise (`TC/view/ThreeD.js`, `setBaseLayer`). With neither, the globe is blank and the selector greys the background. In the flat map SITNA reads `fallbackLayer` only for a background it cannot draw in the map's projection (`TC/Map.js`, `setBaseLayer`).
 
 `displayElevation` (`sitna.WFSQuery`) is read by SITNA but not documented (`TC/control/WFSQuery.js`). It uses the elevation `oneOf` above. With a value, the download of query results offers **Include elevations**. With none, and no map elevation, it offers none. `styles` and `highlightStyles` are not declared: `controlDefaults` sets neither.
 
@@ -147,9 +164,9 @@ A top-level option's `default` is the control's entry in `controlDefaults` of `s
 |---|---|---|
 | `div` | `string` | an element id; default `tc-slot-xdata` |
 | `enableDragAndDrop` | `boolean` | default `true` |
-| `wmsSuggestions` | `array` | one or more groups `{"group"?: text, "items": [{"name": text, "url": {"sitmunRef":"service","id":N}}, …]}`, each with one or more items |
+| `wmsSuggestions` | `array` | one or more groups `{"group"?: text, "items": [{"name": text, "url": {"sitmunRef":"service","id":N,"name"?: text}}, …]}`, each with one or more items |
 
-A suggestion names a SITMUN service, never a typed address. Saving answers 400 when the service does not exist or is not a WMS. The admin edits the suggestions as a table (`x-sitmun-editor` `groupedRows`): one row per suggestion, with the name shown, the service, searched among the WMS services, and an optional group; rows are reordered by dragging. The search lists proxied and blocked services apart, and the admin warns when one is chosen.
+A suggestion names a SITMUN service, never a typed address. Saving answers 400 when the service exists and is not a WMS. A suggestion of a deleted service is saved, left out of the profile, and shown in the admin with the stored service name and a warning. The admin edits the suggestions as a table (`x-sitmun-editor` `groupedRows`): one row per suggestion, with the name shown, the service, searched among the WMS services, and an optional group; rows are reordered by dragging. The search lists proxied and blocked services apart, and the admin warns when one is chosen.
 
 Only direct services are suggested: services neither proxied nor blocked (`ProfileReferences.isDirect`). A task brings the direct services its suggestions name into the profile, as it brings its own service (`TaskOptionReferences`, `AuthorizationService`), so everyone who has the task gets them. The profile sends `url` as `service/<id>`, and the viewer replaces it with the service's stored URL (`dataloader-control.handler.ts`). A suggestion of a proxied or blocked service is left out of the profile; the viewer also leaves out a group left with none. Saving does not refuse such a suggestion, since the service can be changed later: it is sent again once the service is direct.
 

@@ -1,5 +1,15 @@
 [
   { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "the 3D basemap is a SITMUN layer", "valid": true, "rows": [
+    { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003}" } ] },
+  { "reason": "the reference may carry the layer's name, a label", "valid": true, "rows": [
+    { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003,\"name\":\"PNOA\"}" } ] },
+  { "reason": "the reference takes no other key", "valid": false, "invalid": ["baseLayer"], "rows": [
+    { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"layer\",\"id\":10003,\"title\":\"PNOA\"}" } ] },
+  { "reason": "the 3D basemap is not a service", "valid": false, "invalid": ["baseLayer"], "rows": [
+    { "name": "baseLayer", "type": "sitmun", "value": "{\"sitmunRef\":\"service\",\"id\":7}" } ] },
+  { "reason": "the 3D basemap is not written as a profile id", "valid": false, "invalid": ["baseLayer"], "rows": [
+    { "name": "baseLayer", "type": "string", "value": "layer/10003" } ] },
   { "reason": "the 3D view element is the viewer's own, not a task option", "valid": false, "invalid": ["div"], "rows": [
     { "name": "div", "type": "string", "value": "map-3d" } ] },
   { "reason": "controls is not an option", "valid": false, "invalid": ["controls"], "rows": [

@@ -1,6 +1,26 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "x-sitmun": { "owner": "sitmun", "version": 1, "order": [], "viewerOnly": ["div"] },
-  "properties": {}
+  "x-sitmun": { "owner": "sitmun", "version": 2, "order": ["baseLayer"], "viewerOnly": ["div"] },
+  "$defs": {
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sitmunRef", "id"],
+      "properties": {
+        "sitmunRef": { "enum": ["layer"] },
+        "id": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string", "pattern": "\\S" }
+      }
+    }
+  },
+  "properties": {
+    "baseLayer": {
+      "title": "entity.task.option.threedBaseLayer",
+      "description": "entity.task.option.threedBaseLayer.hint",
+      "x-sitmun-types": ["sitmun"],
+      "x-sitmun-refs": ["layer"],
+      "$ref": "#/$defs/layer"
+    }
+  }
 }

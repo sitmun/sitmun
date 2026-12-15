@@ -1,5 +1,6 @@
 import {
   checkRows,
+  findReferences,
   OptionRow,
   OptionSchema,
   optionOrder,
@@ -23,15 +24,21 @@ export type OptionField =
    * text are stored in one group, in the order the group first appears; empty stores no row.
    */
   | { kind: 'rows'; name: string; option: OptionSchema; key: string; groupBy: GroupByField; rows: string; columns: ItemField[] }
+  /**
+   * One record of a SITMUN reference kind, such as a layer, picked from a search by its id.
+   * `labelled`: the reference also stores the record's name, shown when the id names no record.
+   */
+  | { kind: 'ref'; name: string; option: OptionSchema; key: string; ref: string; labelled: boolean }
   | { kind: 'raw'; name: string; option: OptionSchema; key: string; rowType: string };
 
 /**
  * A column of a `rows` field: a property of the items it holds. `required`: the item schema
- * requires it. A `ref` names one record of a SITMUN reference kind, such as a service.
+ * requires it. A `ref` names one record of a SITMUN reference kind, such as a service; `labelled`
+ * as for a top-level reference.
  */
 export type ItemField =
   | { kind: 'text'; name: string; option: OptionSchema; key: string; required: boolean }
-  | { kind: 'ref'; name: string; option: OptionSchema; key: string; required: boolean; ref: string };
+  | { kind: 'ref'; name: string; option: OptionSchema; key: string; required: boolean; ref: string; labelled: boolean };
 
 /** The optional text that names a group of rows, such as dataLoader's `group`. */
 export interface GroupByField {
@@ -93,6 +100,12 @@ export class UiOptionsEditor {
 
   private readonly owner = new Map<number, string>();
   private readonly touched = new Set<string>();
+  /** Options whose stored row has a record name that is out of date; not an edit. */
+  private readonly renamed = new Set<string>();
+  /** The references each stored row holds, by option name. */
+  private readonly storedReferences = new Map<string, StoredReference[]>();
+  /** Record names by reference kind and id: the stored labels, then the current names. */
+  private readonly names = new Map<string, Map<number, string>>();
   private removed = false;
 
   constructor(readonly schema: UiOptionsSchema, private readonly stored: unknown[]) {
@@ -103,6 +116,13 @@ export class UiOptionsEditor {
       if (field && state !== undefined) {
         this.owner.set(check.index, field.name);
         this.values[field.name] = state;
+        const references = findReferences(check.value) as StoredReference[];
+        this.storedReferences.set(field.name, references);
+        for (const reference of references) {
+          if (typeof reference.id === 'number' && typeof reference.name === 'string') {
+            this.namesOf(String(reference.sitmunRef)).set(reference.id, reference.name);
+          }
+        }
       } else {
         this.notSent.push({ index: check.index, row: check.row, name: check.name ?? '?', problem: check.problem ?? '', code: check.code ?? 'value' });
       }
@@ -120,6 +140,40 @@ export class UiOptionsEditor {
     return this.touched.has(name);
   }
 
+  /** The name of a record: its current one once loaded, else the label a stored row carries. */
+  recordName(ref: string, id: number): string | undefined {
+    return this.names.get(ref)?.get(id);
+  }
+
+  /**
+   * Takes the current names of the records of a reference kind. A stored row that names one of
+   * them under another name, or none, is written with the current names by the next save; that is
+   * not an edit, so it does not make the editor dirty. A reference whose record is not among them
+   * keeps its stored label.
+   */
+  nameRecords(ref: string, records: { id: number; name: string }[]): void {
+    const current = new Map(records.map((record) => [record.id, record.name]));
+    for (const field of this.fields) {
+      const outdated = labels(field, ref) && (this.storedReferences.get(field.name) ?? []).some((reference) =>
+        reference.sitmunRef === ref && typeof reference.id === 'number'
+        && current.has(reference.id) && current.get(reference.id) !== reference.name);
+      if (outdated) {
+        this.renamed.add(field.name);
+      }
+    }
+    const names = this.namesOf(ref);
+    current.forEach((name, id) => names.set(id, name));
+  }
+
+  private namesOf(ref: string): Map<number, string> {
+    let names = this.names.get(ref);
+    if (!names) {
+      names = new Map();
+      this.names.set(ref, names);
+    }
+    return names;
+  }
+
   remove(entry: NotSentRow): void {
     this.notSent = this.notSent.filter((item) => item !== entry);
     this.removed = true;
@@ -128,7 +182,7 @@ export class UiOptionsEditor {
   /** Why the option's current value does not meet the schema, or null. */
   error(name: string): string | null {
     const field = this.fields.find((f) => f.name === name);
-    const row = field ? rowFor(field, this.values[name]) : null;
+    const row = field ? this.rowFor(field) : null;
     if (!row) {
       return null;
     }
@@ -155,21 +209,25 @@ export class UiOptionsEditor {
       const name = this.owner.get(index);
       if (name === undefined) {
         if (kept.has(index)) rows.push(row);
-      } else if (!this.touched.has(name)) {
+      } else if (!this.touched.has(name) && !this.renamed.has(name)) {
         rows.push(row);
       } else {
-        const next = rowFor(this.field(name), this.values[name]);
+        const next = this.rowFor(this.field(name));
         if (next) rows.push(next);
       }
     });
     const owned = new Set(this.owner.values());
     for (const field of this.fields) {
       if (!owned.has(field.name)) {
-        const next = rowFor(field, this.values[field.name]);
+        const next = this.rowFor(field);
         if (next) rows.push(next);
       }
     }
     return rows;
+  }
+
+  private rowFor(field: OptionField): OptionRow | null {
+    return rowFor(field, this.values[field.name], (ref, id) => this.recordName(ref, id));
   }
 
   private field(name: string): OptionField {
@@ -228,6 +286,10 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
       return rows;
     }
   }
+  const reference = recordReference(resolveRef(option, schema));
+  if (reference) {
+    return { kind: 'ref', name, option, key, ...reference };
+  }
   if (option.type === 'string') {
     return { kind: 'text', name, option, key };
   }
@@ -245,6 +307,38 @@ function resolveRef(option: OptionSchema | undefined, schema: UiOptionsSchema): 
   return option?.$ref ? schema.$defs?.[option.$ref.replace('#/$defs/', '')] : option;
 }
 
+/** A reference a stored value holds. */
+interface StoredReference {
+  sitmunRef?: unknown;
+  id?: unknown;
+  name?: unknown;
+}
+
+/** Gives the name of the record of a reference kind with an id, if known. */
+type RecordNames = (ref: string, id: number) => string | undefined;
+
+/**
+ * The reference kind of a subschema that names one record, a `sitmunRef` and an `id`, and whether
+ * it also takes the record's `name`; undefined for any other subschema.
+ */
+function recordReference(target: OptionSchema | undefined): { ref: string; labelled: boolean } | undefined {
+  const ref = (target?.properties?.['sitmunRef']?.enum as string[] | undefined)?.[0];
+  return ref && target?.properties?.['id'] ? { ref, labelled: !!target.properties['name'] } : undefined;
+}
+
+/** Whether the field stores the names of the records of kind `ref` it refers to. */
+function labels(field: OptionField, ref: string): boolean {
+  return field.kind === 'ref'
+    ? field.ref === ref && field.labelled
+    : field.kind === 'rows' && field.columns.some((c) => c.kind === 'ref' && c.ref === ref && c.labelled);
+}
+
+/** A reference to a record, with the record's name when the field stores it and it is known. */
+function referenceTo(field: { ref: string; labelled: boolean }, id: number, names: RecordNames): Record<string, unknown> {
+  const name = field.labelled ? names(field.ref, id) : undefined;
+  return { sitmunRef: field.ref, id, ...(name ? { name } : {}) };
+}
+
 /**
  * Columns for the objects a `rows` field holds, or null when a property has a shape the table
  * cannot show; the option then falls back to its raw text.
@@ -259,9 +353,9 @@ function itemFields(object: OptionSchema | undefined, schema: UiOptionsSchema, k
     const target = resolveRef(property, schema);
     const subKey = `${key}-${name}`;
     const isRequired = required.includes(name);
-    const ref = (target?.properties?.['sitmunRef']?.enum as string[] | undefined)?.[0];
-    if (ref && target?.properties?.['id']) {
-      fields.push({ kind: 'ref', name, option: property, key: subKey, required: isRequired, ref });
+    const reference = recordReference(target);
+    if (reference) {
+      fields.push({ kind: 'ref', name, option: property, key: subKey, required: isRequired, ...reference });
     } else if (target?.type === 'string') {
       fields.push({ kind: 'text', name, option: target, key: subKey, required: isRequired });
     } else {
@@ -317,7 +411,7 @@ function rowsState(field: Extract<OptionField, { kind: 'rows' }>, value: unknown
  * The groups the rows store: rows with the same group text in one group, groups in the order they
  * first appear; a group with empty text stores no group name.
  */
-function rowsValue(field: Extract<OptionField, { kind: 'rows' }>, rows: RowState[]): Record<string, unknown>[] {
+function rowsValue(field: Extract<OptionField, { kind: 'rows' }>, rows: RowState[], names: RecordNames): Record<string, unknown>[] {
   const groups = new Map<string, ItemState[]>();
   for (const row of rows) {
     const text = String(row[field.groupBy.name] ?? '');
@@ -327,7 +421,7 @@ function rowsValue(field: Extract<OptionField, { kind: 'rows' }>, rows: RowState
   }
   return [...groups.entries()].map(([text, items]) => ({
     ...(text === '' ? {} : { [field.groupBy.name]: text }),
-    [field.rows]: listValue(field.columns, items)
+    [field.rows]: listValue(field.columns, items, names)
   }));
 }
 
@@ -360,7 +454,7 @@ function listState(fields: ItemField[], value: unknown): ItemState[] | undefined
  * The array the items store: each with its set properties, a record id as its SITMUN reference.
  * Unset properties are left out, so the check reports the ones the schema requires.
  */
-function listValue(fields: ItemField[], items: ItemState[]): Record<string, unknown>[] {
+function listValue(fields: ItemField[], items: ItemState[], names: RecordNames): Record<string, unknown>[] {
   return items.map((item) => {
     const out: Record<string, unknown> = {};
     for (const field of fields) {
@@ -368,7 +462,7 @@ function listValue(fields: ItemField[], items: ItemState[]): Record<string, unkn
       if (field.kind === 'text' && typeof sub === 'string' && sub !== '') {
         out[field.name] = sub;
       } else if (field.kind === 'ref' && typeof sub === 'number') {
-        out[field.name] = { sitmunRef: field.ref, id: sub };
+        out[field.name] = referenceTo(field, sub, names);
       }
     }
     return out;
@@ -388,6 +482,10 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       return typeof value === 'number' ? row.value : undefined;
     case 'raw':
       return row.value ?? '';
+    case 'ref': {
+      const reference = value as { sitmunRef?: unknown; id?: unknown } | null;
+      return reference?.sitmunRef === field.ref && typeof reference.id === 'number' ? reference.id : undefined;
+    }
     case 'rows':
       return rowsState(field, value);
     case 'choice': {
@@ -432,7 +530,7 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
 }
 
 /** The row for an editor state; null when the option is left unset. */
-function rowFor(field: OptionField, state: unknown): OptionRow | null {
+function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionRow | null {
   const name = field.name;
   switch (field.kind) {
     case 'text':
@@ -448,9 +546,14 @@ function rowFor(field: OptionField, state: unknown): OptionRow | null {
       return typeof state === 'string' && state.trim() !== '' ? { name, type: 'number', value: state.trim() } : null;
     case 'raw':
       return typeof state === 'string' && state !== '' ? { name, type: field.rowType, value: state } : null;
+    case 'ref':
+      // Text typed in the search is not a record yet: it stores no row.
+      return typeof state === 'number'
+        ? { name, type: ROW_TYPE_SITMUN, value: JSON.stringify(referenceTo(field, state, names)) }
+        : null;
     case 'rows':
       return Array.isArray(state) && state.length
-        ? { name, type: 'array', value: JSON.stringify(rowsValue(field, state as RowState[])) }
+        ? { name, type: 'array', value: JSON.stringify(rowsValue(field, state as RowState[], names)) }
         : null;
     case 'choice': {
       const current = state as ChoiceState | undefined;

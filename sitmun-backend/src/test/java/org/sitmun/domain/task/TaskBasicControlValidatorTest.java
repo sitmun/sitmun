@@ -118,7 +118,8 @@ class TaskBasicControlValidatorTest {
   }
 
   @Test
-  @DisplayName("dataLoader accepts suggested WMS services and rejects other or missing services")
+  @DisplayName(
+      "dataLoader accepts suggested WMS services and missing ones, and rejects other services")
   void suggestedServicesMustBeWms() throws IOException {
     when(services.findById(20))
         .thenReturn(Optional.of(Service.builder().id(20).type("WMS").build()));
@@ -129,7 +130,10 @@ class TaskBasicControlValidatorTest {
     Map<String, Object> schema = schema("sitna.dataLoader");
     assertThatCode(() -> validator.validate(task(schema, List.of(suggestionsRow(20)))))
         .doesNotThrowAnyException();
-    for (int id : List.of(21, 22)) {
+    // A service may be deleted while a suggestion names it: the profile then leaves it out.
+    assertThatCode(() -> validator.validate(task(schema, List.of(suggestionsRow(20, 22)))))
+        .doesNotThrowAnyException();
+    for (int id : List.of(21)) {
       assertThatThrownBy(() -> validator.validate(task(schema, List.of(suggestionsRow(20, id)))))
           .as("service %d", id)
           .isInstanceOf(RepositoryConstraintViolationException.class)
@@ -143,6 +147,25 @@ class TaskBasicControlValidatorTest {
                               + id
                               + ", which is not a WMS service, for sitna.printMap"));
     }
+  }
+
+  @Test
+  @DisplayName("The 3D basemap is saved without looking the layer up: a named layer may be deleted")
+  void threedBaseLayerIsNotLookedUp() throws IOException {
+    Map<String, Object> schema = schema("sitna.threed");
+
+    assertThatCode(() -> validator.validate(task(schema, List.of(baseLayerRow(31)))))
+        .doesNotThrowAnyException();
+  }
+
+  private static Map<String, Object> baseLayerRow(int id) {
+    return Map.of(
+        "name",
+        "baseLayer",
+        "type",
+        "sitmun",
+        "value",
+        "{\"sitmunRef\":\"layer\",\"id\":" + id + "}");
   }
 
   private static Map<String, Object> suggestionsRow(int... ids) {

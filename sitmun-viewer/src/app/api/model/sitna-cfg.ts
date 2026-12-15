@@ -22,6 +22,8 @@ export interface SitnaBaseLayer {
   maxResolution?: number;
   overviewMapLayer?: string;
   params?: Record<string, string>;
+  /** Layer SITNA draws when it cannot draw this one in the view's projection, as the 3D view. */
+  fallbackLayer?: SitnaBaseLayer;
 }
 
 //WorkLayers

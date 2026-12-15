@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
+import type { APIRequestContext, Locator, Page, TestInfo } from '@playwright/test';
 import { test, expect, type CreatedResource } from '../fixtures';
 import { gotoFormRoute, saveUpdate, waitForFormReady } from '../helpers/form';
 
@@ -21,8 +21,10 @@ const WFS_EDIT_TASK_ID = 28;
 // Seeded basic tasks on sitna.featureInfo and sitna.multiFeatureInfo.
 const FEATURE_INFO_TASK_ID = 8;
 const MULTI_FEATURE_INFO_TASK_ID = 15;
-// Seeded basic tasks on sitna.threed (no options; div and controls are viewer-only) and sitna.WFSQuery.
+// Seeded basic tasks on sitna.threed (its 3D basemap layer; div is viewer-only) and sitna.WFSQuery.
+// Seed layer PNOA; its WMS service declares no projections.
 const THREED_TASK_ID = 27;
+const PNOA_LAYER_ID = 10003;
 const WFS_QUERY_TASK_ID = 29;
 
 const basicTaskPath = (id: number) => `/#/taskBasic/${id}/1`;
@@ -72,6 +74,13 @@ async function resetTask(request: APIRequestContext, taskId: number): Promise<vo
     data: { properties: null },
   });
   expect(reset.ok(), await reset.text()).toBeTruthy();
+}
+
+/** Waits for a form-field hint's fade-in to end, so a screenshot shows it at full strength. */
+async function faded(hint: Locator): Promise<void> {
+  await hint.evaluate((element) => Promise.all(
+    (element.closest('mat-form-field') ?? element).getAnimations({ subtree: true }).map((animation) => animation.finished),
+  ));
 }
 
 test.describe('Basic task options declared by the UI control', () => {
@@ -335,6 +344,7 @@ test.describe('Basic task options declared by the UI control', () => {
       // Picking a service names an empty row after it.
       await expect(name(0)).toHaveValue(proxiedName);
       await panelClosed();
+      await faded(warning);
       await shot(page, testInfo, 'data-loader-suggestions-proxied');
 
       await service(0).fill(wmsName);
@@ -371,8 +381,8 @@ test.describe('Basic task options declared by the UI control', () => {
         name: 'wmsSuggestions',
         type: 'array',
         value: JSON.stringify([{ group: 'Intranet', items: [
-          { name: 'Topography', url: { sitmunRef: 'service', id: wmsId } },
-          { name: 'Cadastre', url: { sitmunRef: 'service', id: wmsId } },
+          { name: 'Topography', url: { sitmunRef: 'service', id: wmsId, name: wmsName } },
+          { name: 'Cadastre', url: { sitmunRef: 'service', id: wmsId, name: wmsName } },
         ] }]),
       }]);
 
@@ -398,6 +408,52 @@ test.describe('Basic task options declared by the UI control', () => {
       await request.delete(`/backend/api/services/${wmsId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
       await request.delete(`/backend/api/services/${wfsId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
       await request.delete(`/backend/api/services/${proxiedId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
+    }
+  });
+
+  test('a suggestion keeps the name of a deleted service, warns, and still saves', async ({ page, request }, testInfo) => {
+    const headers = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' };
+    const serviceName = `E2E deleted WMS ${Date.now()}`;
+    const created = await request.post('/backend/api/services', {
+      headers,
+      data: { name: serviceName, type: 'WMS', serviceURL: 'http://localhost/wms', isProxied: false, blocked: false },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const serviceId = Number((created.headers().location ?? '').match(/\/services\/(\d+)/)?.[1]);
+    const suggestions = (shown: string) => [{
+      name: 'wmsSuggestions',
+      type: 'array',
+      value: JSON.stringify([{ items: [{ name: shown, url: { sitmunRef: 'service', id: serviceId, name: serviceName } }] }]),
+    }];
+    try {
+      const saved = await request.patch(`/backend/api/tasks/${DATA_LOADER_TASK_ID}`, {
+        headers,
+        data: { properties: { parameters: suggestions('Orthophoto') } },
+      });
+      expect(saved.ok(), await saved.text()).toBeTruthy();
+      const deleted = await request.delete(`/backend/api/services/${serviceId}`, { headers });
+      expect(deleted.ok(), await deleted.text()).toBeTruthy();
+
+      await gotoFormRoute(page, basicTaskPath(DATA_LOADER_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Data Loader/ }).click();
+      const shown = page.getByTestId('ui-option-wmsSuggestions-items-name-0');
+      await expect(shown).toHaveValue('Orthophoto');
+      await shot(page, testInfo, 'dataloader-missing-service-before');
+
+      await expect(page.getByTestId('ui-option-wmsSuggestions-items-url-0')).toHaveValue(serviceName);
+      const gone = page.getByTestId('ui-option-wmsSuggestions-items-url-0-warning');
+      await expect(gone).toHaveText('This service no longer exists: the viewer will not list it.');
+      await faded(gone);
+      await shot(page, testInfo, 'dataloader-missing-service-after');
+
+      // Opening the task changed nothing to save; an edit saves, and keeps the stored service name.
+      await shown.fill('Orthophoto 2024');
+      await saveUpdate(page, 'tasks', DATA_LOADER_TASK_ID);
+      expect(await storedRows(request, DATA_LOADER_TASK_ID)).toEqual(suggestions('Orthophoto 2024'));
+    } finally {
+      await resetTask(request, DATA_LOADER_TASK_ID);
+      await request.delete(`/backend/api/services/${serviceId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
     }
   });
 
@@ -447,17 +503,46 @@ test.describe('Basic task options declared by the UI control', () => {
     await resetTask(request, MULTI_FEATURE_INFO_TASK_ID);
   });
 
-  test('3D View declares no options', async ({ page }, testInfo) => {
-    await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
-    await waitForFormReady(page, 'name');
-    await shot(page, testInfo, 'threed-options-before');
+  test('3D View names the layer of its 3D basemap', async ({ page, request }, testInfo) => {
+    // The name beside the id is a label, shown when the layer no longer exists.
+    const stored = [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID, name: 'PNOA' }) }];
+    try {
+      await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^3D View/ }).click();
+      await expect(page.getByTestId('ui-options-form')).toBeVisible();
+      await shot(page, testInfo, 'threed-baselayer-before');
 
-    await page.getByRole('tab', { name: /^3D View/ }).click();
-    // The view element and its controls are the viewer's own: an id the page lacks breaks 3D.
-    await expect(page.getByTestId('ui-options-none')).toBeVisible();
-    await expect(page.getByTestId('ui-option-div')).toHaveCount(0);
-    await expect(page.getByTestId('ui-option-controls')).toHaveCount(0);
-    await shot(page, testInfo, 'threed-options-after');
+      // The view element and its controls are the viewer's own: an id the page lacks breaks 3D.
+      await expect(page.getByTestId('ui-option-div')).toHaveCount(0);
+      await expect(page.getByTestId('ui-option-controls')).toHaveCount(0);
+      const layer = page.getByTestId('ui-option-baseLayer');
+      await layer.fill('PNOA');
+      // The option reads the layer's name, then its service's: both are PNOA.
+      const option = page.getByRole('option', { name: /^PNOA/ });
+      await expect(option).toBeVisible();
+      await option.click();
+      await expect(layer).toHaveValue('PNOA');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      // A warning, not a refusal: the service of PNOA declares no projections.
+      await expect(page.getByTestId('ui-option-baseLayer-warning')).toContainText('EPSG:4326');
+      await shot(page, testInfo, 'threed-baselayer-after');
+
+      await saveUpdate(page, 'tasks', THREED_TASK_ID);
+      expect(await storedRows(request, THREED_TASK_ID)).toEqual(stored);
+
+      await page.reload();
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^3D View/ }).click();
+      await expect(layer).toHaveValue('PNOA');
+
+      // Text that names no layer does not save.
+      await layer.fill('no such layer');
+      await layer.blur();
+      await expect(page.getByTestId('ui-option-baseLayer-error')).toBeVisible();
+    } finally {
+      await resetTask(request, THREED_TASK_ID);
+    }
   });
 
   test('WFS Query offers elevation in result downloads', async ({ page, request }, testInfo) => {

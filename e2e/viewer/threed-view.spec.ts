@@ -7,10 +7,16 @@ import { ADMIN_JSON } from './helpers/wfs-t';
 /**
  * The 3D view element is the viewer's own (`controlDefaults` `sitna.threed.div`), not a task option:
  * an id the page lacks breaks 3D. Saving a `div` row on the 3D View task answers 400, and the view
- * opens in `#tc-slot-threed`. The globe stays blank here: no seed background has EPSG:4326 tiles.
+ * opens in `#tc-slot-threed`. No seed background has EPSG:4326 tiles, so the globe is blank until
+ * the task names a 3D basemap (`baseLayer`): the viewer sends that layer as every basemap's
+ * `fallbackLayer`, and SITNA draws it in 3D when it cannot draw the basemap. The basemap test
+ * reads the PNOA WMS at www.ign.es, so it needs that service.
  */
 // Seeded basic task on sitna.threed.
 const THREED_TASK_ID = 27;
+// Seed layer PNOA (WMS service 10002), which the viewer user's role reaches in the territory.
+const PNOA_LAYER_ID = 10003;
+const PNOA_URL = 'https://www.ign.es/wms-inspire/pnoa-ma';
 const mapUrl = `/user/map/${APP_ID}/${TERRITORY_ID}`;
 
 async function setTaskRows(admin: APIRequestContext, rows: unknown[]): Promise<void> {
@@ -82,5 +88,41 @@ test.describe('3D view element', () => {
     await expect(page.locator('#tc-slot-threed .cesium-widget canvas')).toBeVisible();
     await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
     await shot(page, testInfo, 'threed-view');
+  });
+
+  test('the globe paints the layer the 3D View task names', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    await setTaskRows(admin, [
+      { name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID }) },
+    ]);
+    try {
+      // GetMap requests to PNOA in geographic coordinates: only the 3D view asks for them.
+      const pending = new Set<string>();
+      let painted = 0;
+      const geographic = (url: string): boolean => {
+        if (!url.startsWith(PNOA_URL)) return false;
+        const params = new Map([...new URL(url).searchParams].map(([key, value]) => [key.toUpperCase(), value]));
+        // Cesium asks WMS 1.3.0 for CRS:84, geographic coordinates in longitude, latitude order.
+        return params.get('REQUEST') === 'GetMap' && ['CRS:84', 'EPSG:4326'].includes(params.get('CRS') ?? params.get('SRS') ?? '');
+      };
+      page.on('request', (request) => {
+        if (geographic(request.url())) pending.add(request.url());
+      });
+      page.on('response', (response) => {
+        if (pending.delete(response.url()) && response.ok()) painted += 1;
+      });
+      page.on('requestfailed', (request) => pending.delete(request.url()));
+
+      await openMap(page);
+      expect(painted + pending.size, 'no geographic imagery before 3D').toBe(0);
+      await page.locator('.tc-ctl-3d-btn').click();
+      await expect.poll(() => on3D(page), { timeout: 90_000 }).toBe(true);
+      await expect.poll(() => painted, { timeout: 90_000 }).toBeGreaterThan(0);
+      await expect(page.locator('.tc-ctl-3d-btn')).toBeEnabled({ timeout: 90_000 });
+      await expect.poll(() => pending.size, { timeout: 90_000 }).toBe(0);
+      await shot(page, testInfo, 'threed-view-basemap');
+    } finally {
+      await setTaskRows(admin, []);
+    }
   });
 });

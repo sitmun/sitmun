@@ -189,6 +189,87 @@ describe('buildOptionsForm', () => {
     });
   });
 
+  describe('threed baseLayer: one layer picked from a search', () => {
+    const stored = [{ name: 'baseLayer', type: 'sitmun', value: '{"sitmunRef":"layer","id":10003}' }];
+    const threed = (rows: unknown[] = []) => {
+      const editor = new UiOptionsEditor(read('sitna.threed'), rows);
+      const form = buildOptionsForm(editor);
+      return { editor, form, layer: form.get('baseLayer') };
+    };
+
+    it('is a reference to a layer', () => {
+      const { editor } = threed();
+      expect(editor.fields.map((f) => [f.name, f.kind, f.kind === 'ref' && f.ref])).toEqual([['baseLayer', 'ref', 'layer']]);
+    });
+
+    it('starts unset and stores the picked layer as a sitmun row', () => {
+      const { editor, layer } = threed();
+      expect(layer?.value).toBeNull();
+      expect(editor.rows()).toEqual([]);
+      layer?.setValue(10003);
+      expect(layer?.valid).toBe(true);
+      expect(editor.rows()).toEqual(stored);
+    });
+
+    it('shows a stored layer and keeps its row untouched', () => {
+      const { editor, layer } = threed(stored);
+      expect(layer?.value).toBe(10003);
+      expect(editor.rows()).toEqual(stored);
+      expect(editor.dirty).toBe(false);
+    });
+
+    it('does not accept text that names no layer, and a cleared search stores no row', () => {
+      const { editor, layer } = threed(stored);
+      layer?.setValue('pno');
+      expect(layer?.hasError('required')).toBe(true);
+      layer?.setValue('');
+      expect(layer?.valid).toBe(true);
+      expect(editor.rows()).toEqual([]);
+    });
+
+    describe('the name beside the id is a label', () => {
+      const labelled = (name: string) => [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: 10003, name }) }];
+
+      it('stores the picked layer with its current name', () => {
+        const { editor, layer } = threed();
+        editor.nameRecords('layer', [{ id: 10003, name: 'PNOA' }]);
+        layer?.setValue(10003);
+        expect(editor.rows()).toEqual(labelled('PNOA'));
+      });
+
+      it('takes a renamed layer\'s name on load without an edit: the next save writes it', () => {
+        const { editor, form, layer } = threed(labelled('Old name'));
+        expect(editor.recordName('layer', 10003)).toBe('Old name');
+        editor.nameRecords('layer', [{ id: 10003, name: 'PNOA' }]);
+        expect(editor.recordName('layer', 10003)).toBe('PNOA');
+        expect(layer?.value).toBe(10003);
+        expect(form.pristine).toBe(true);
+        expect(editor.dirty).toBe(false);
+        expect(editor.rows()).toEqual(labelled('PNOA'));
+      });
+
+      it('gives a stored row without a name its layer\'s name', () => {
+        const { editor } = threed(stored);
+        editor.nameRecords('layer', [{ id: 10003, name: 'PNOA' }]);
+        expect(editor.dirty).toBe(false);
+        expect(editor.rows()).toEqual(labelled('PNOA'));
+      });
+
+      it('keeps the stored name of a layer that no longer exists', () => {
+        const { editor, form } = threed(labelled('Old name'));
+        editor.nameRecords('layer', [{ id: 7, name: 'Topo' }]);
+        expect(editor.recordName('layer', 10003)).toBe('Old name');
+        expect(form.pristine).toBe(true);
+        expect(editor.rows()).toEqual(labelled('Old name'));
+      });
+    });
+
+    it('lists a stored reference of another kind as not sent', () => {
+      const { editor } = threed([{ name: 'baseLayer', type: 'sitmun', value: '{"sitmunRef":"service","id":7}' }]);
+      expect(editor.notSent.map((e) => [e.name, e.code])).toEqual([['baseLayer', 'reference']]);
+    });
+  });
+
   describe('wmsSuggestions: one table row per suggested service', () => {
     const value = (groups: unknown) => ({ name: 'wmsSuggestions', type: 'array', value: JSON.stringify(groups) });
     const service = (id: number) => ({ sitmunRef: 'service', id });
@@ -274,6 +355,55 @@ describe('buildOptionsForm', () => {
     it('lists a typed address as not sent', () => {
       const { editor } = loader([value([{ items: [{ name: 'IGN', url: 'www.ign.es/wms-inspire/ign-base' }] }])]);
       expect(editor.notSent.map((entry) => entry.name)).toEqual(['wmsSuggestions']);
+    });
+
+    describe('the name beside a service id is a label', () => {
+      const named = (id: number, name?: string) => ({ sitmunRef: 'service', id, ...(name ? { name } : {}) });
+      const suggestion = (url: unknown) => [value([{ items: [{ name: 'Base', url }] }])];
+
+      it('stores a picked service with its current name', () => {
+        const { editor, field, rows } = loader();
+        editor.nameRecords('service', [{ id: 7, name: 'IGN base' }]);
+        const row = rowControl(field);
+        rows.push(row);
+        row.patchValue({ name: 'Base', url: 7 });
+        expect(editor.rows()).toEqual(suggestion(named(7, 'IGN base')));
+      });
+
+      it('takes a renamed service\'s name on load without an edit: the next save writes it', () => {
+        const { editor, form } = loader(suggestion(named(7, 'Old name')));
+        expect(editor.recordName('service', 7)).toBe('Old name');
+        editor.nameRecords('service', [{ id: 7, name: 'IGN base' }]);
+        expect(form.pristine).toBe(true);
+        expect(editor.dirty).toBe(false);
+        expect(editor.rows()).toEqual(suggestion(named(7, 'IGN base')));
+      });
+
+      it('gives a stored suggestion without a service name the service\'s name', () => {
+        const { editor } = loader(suggestion(named(7)));
+        editor.nameRecords('service', [{ id: 7, name: 'IGN base' }]);
+        expect(editor.rows()).toEqual(suggestion(named(7, 'IGN base')));
+      });
+
+      it('keeps the stored name of a service that no longer exists, through an edit too', () => {
+        const { editor, form, rows } = loader(suggestion(named(7, 'Old name')));
+        editor.nameRecords('service', [{ id: 9, name: 'Catastro' }]);
+        expect(editor.recordName('service', 7)).toBe('Old name');
+        expect(form.pristine).toBe(true);
+        expect(editor.rows()).toEqual(suggestion(named(7, 'Old name')));
+        rows.at(0).get('name')?.setValue('Base map');
+        expect(editor.rows()).toEqual([value([{ items: [{ name: 'Base map', url: named(7, 'Old name') }] }])]);
+      });
+
+      it('writes no name for a schema whose service reference declares none', () => {
+        const schema = read('sitna.dataLoader');
+        delete (schema.$defs?.['service'].properties as Record<string, unknown>)['name'];
+        const editor = new UiOptionsEditor(schema, suggestion(named(7)));
+        const form = buildOptionsForm(editor);
+        editor.nameRecords('service', [{ id: 7, name: 'IGN base' }]);
+        (form.get('wmsSuggestions') as FormArray).at(0).get('name')?.setValue('Base map');
+        expect(editor.rows()).toEqual([value([{ items: [{ name: 'Base map', url: named(7) }] }])]);
+      });
     });
   });
 

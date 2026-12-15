@@ -1,6 +1,12 @@
 import { Injectable } from '@angular/core';
 
-import type { AppBackground, AppCfg, AppGroup } from '@api/model/app-cfg';
+import type {
+  AppBackground,
+  AppCfg,
+  AppGroup,
+  AppLayer,
+  AppService
+} from '@api/model/app-cfg';
 import type { SitnaBaseLayer, SitnaViews } from '@api/model/sitna-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -132,29 +138,11 @@ export class MapConfigurationService {
           }
           if (service != undefined) {
             const a: SitnaBaseLayer = {
-              id: layer.title,
-              title: layer.title,
-              url: service.url,
-              type: service.type,
-              layerNames: layer.layers,
-              matrixSet: service.parameters.matrixSet,
-              format: service.parameters.format,
-              isBase: true,
+              ...this.baseLayerOptions(layer, service),
               thumbnail:
                 thumbnail || MapConfigurationService.DEFAULT_THUMBNAIL_URL
             };
             const protocol = constants.codeValue.serviceType;
-            if (service.type === protocol.wms) {
-              a.params = { STYLES: wmsStyles(layer.layers, layer.style) };
-            }
-            if (service.type === protocol.wmts) {
-              a.layerNames = layer.layers[0];
-              // SITMUN sends WMTS requests as KVP, through the proxy too.
-              a.encoding = 'KVP';
-              if (layer.style) {
-                a.style = layer.style;
-              }
-            }
             if (service.type === protocol.wfs) {
               const names = featureTypeNames(layer.layers);
               const featureTypes = names.length > 0 ? names : [undefined];
@@ -200,6 +188,14 @@ export class MapConfigurationService {
         createNoBaseMapLayer(this.translate.instant('map.basemap.none'))
       );
     }
+    const fallbackLayer = this.threeDBaseLayer(apiConfig);
+    if (fallbackLayer) {
+      for (const item of baseLayers) {
+        if (MapConfigurationService.isRaster(item.type)) {
+          item.fallbackLayer = fallbackLayer;
+        }
+      }
+    }
     const featureService = constants.codeValue.serviceType.wfs;
     const overviewId = baseLayers.find((item) => item.type !== featureService)?.id;
     if (overviewId) {
@@ -210,6 +206,63 @@ export class MapConfigurationService {
       }
     }
     return baseLayers;
+  }
+
+  /** SITNA options of a layer drawn as a base layer: the WMS styles, or the WMTS encoding and style. */
+  private baseLayerOptions(layer: AppLayer, service: AppService): SitnaBaseLayer {
+    const options: SitnaBaseLayer = {
+      id: layer.title,
+      title: layer.title,
+      url: service.url,
+      type: service.type,
+      layerNames: layer.layers,
+      matrixSet: service.parameters.matrixSet,
+      format: service.parameters.format,
+      isBase: true
+    };
+    const protocol = constants.codeValue.serviceType;
+    if (service.type === protocol.wms) {
+      options.params = { STYLES: wmsStyles(layer.layers, layer.style) };
+    }
+    if (service.type === protocol.wmts) {
+      options.layerNames = layer.layers[0];
+      // SITMUN sends WMTS requests as KVP, through the proxy too.
+      options.encoding = 'KVP';
+      if (layer.style) {
+        options.style = layer.style;
+      }
+    }
+    return options;
+  }
+
+  /**
+   * The layer a 3D View task names as its 3D basemap (`baseLayer`, a profile layer id), as SITNA
+   * options; undefined when no task names one, the profile lacks it, or it is not WMS or WMTS.
+   * SITNA draws it in 3D in place of a background it cannot draw in EPSG:4326.
+   */
+  private threeDBaseLayer(apiConfig: AppCfg): SitnaBaseLayer | undefined {
+    const id = apiConfig.tasks
+      .filter((task) => task['ui-control'] === 'sitna.threed')
+      .map((task) => task.parameters?.baseLayer)
+      .find((baseLayer) => typeof baseLayer === 'string');
+    if (!id) {
+      return undefined;
+    }
+    const layer =
+      this.configLookup.findLayer(id) ||
+      apiConfig.layers.find((elem) => elem.id === id);
+    const service =
+      layer &&
+      (this.configLookup.findService(layer.service) ||
+        apiConfig.services.find((elem) => elem.id === layer.service));
+    return layer && service && MapConfigurationService.isRaster(service.type)
+      ? this.baseLayerOptions(layer, service)
+      : undefined;
+  }
+
+  private static isRaster(type: string | undefined): boolean {
+    const protocol = constants.codeValue.serviceType;
+    return type === protocol.wms || type === protocol.wmts;
   }
 
   /** SITNA default base layer id from ordered {@link toBaseLayers} output. */

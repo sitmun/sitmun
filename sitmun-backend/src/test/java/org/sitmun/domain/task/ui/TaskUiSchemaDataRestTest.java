@@ -1,6 +1,7 @@
 package org.sitmun.domain.task.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
 import org.sitmun.domain.task.type.TaskTypeRepository;
@@ -31,6 +34,7 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
   private static final int PRINT_MAP_UI = 20;
   private static final int DATA_LOADER_UI = 5;
+  private static final int THREED_UI = 27;
   private static final int PRINT_MAP_TASK = 20;
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -63,6 +67,16 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
     Map<String, Object> ui = MAPPER.readValue(body, new TypeReference<>() {});
     assertThat(ui.get("schema")).isEqualTo(printMapSchema());
+  }
+
+  @ParameterizedTest(name = "{1}")
+  @CsvSource({DATA_LOADER_UI + ",sitna.dataLoader", THREED_UI + ",sitna.threed"})
+  @DisplayName("A database with a control's first shipped schema ends with its version 2")
+  void firstShippedSchemaIsUpgraded(int id, String control) throws Exception {
+    Map<String, Object> stored = taskUIRepository.findById(id).orElseThrow().getSchema();
+
+    assertThat(stored).isEqualTo(schema(control));
+    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", 2);
   }
 
   @Test

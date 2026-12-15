@@ -58,6 +58,12 @@ public class TaskUiOptionsChecker {
   /** {@code sitmunRef} of a service; the value's {@code id} is the service id. */
   public static final String REF_SERVICE = "service";
 
+  /**
+   * {@code sitmunRef} of a layer; the value's {@code id} is the layer id. A {@code name} beside it
+   * is a label for the admin, not checked against the layer.
+   */
+  public static final String REF_LAYER = "layer";
+
   private final ObjectMapper mapper = new ObjectMapper();
   private final SchemaRegistry registry =
       SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);

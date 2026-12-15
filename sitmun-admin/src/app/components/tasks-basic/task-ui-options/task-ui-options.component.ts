@@ -7,6 +7,8 @@ import { ErrorStateMatcher } from '@angular/material/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
+import { CartographyProjection } from '@app/domain/cartography/models/cartography.model';
+import { CartographyService } from '@app/domain/cartography/services/cartography.service';
 import { ServiceService } from '@app/domain/service/services/service.service';
 import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
@@ -23,6 +25,9 @@ const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
 const DEFAULT_CHOICE = 'entity.task.option.defaultChoice';
 const YES = 'entity.task.option.yes';
 const NO = 'entity.task.option.no';
+const BASE_LAYER = 'entity.task.option.threedBaseLayer';
+/** Service types SITNA draws as a 3D basemap. */
+const RASTER_TYPES = ['WMS', 'WMTS'];
 
 /** A record a SITMUN reference with an id can name. */
 export interface ReferenceTarget {
@@ -30,6 +35,8 @@ export interface ReferenceTarget {
   name: string;
   /** Translation key of a warning shown when this record is chosen. */
   warning?: string;
+  /** Tells apart records with the same name, such as the service of a layer. */
+  detail?: string;
 }
 
 /**
@@ -57,10 +64,13 @@ export class TaskUiOptionsComponent implements OnInit {
 
   /** Records each reference kind offers, by kind; loaded when a field needs them. */
   readonly targets: Record<string, ReferenceTarget[]> = {};
+  /** Ids of the records that exist and cannot be named, such as a WFS service, by reference kind. */
+  private readonly unsuitable: Record<string, Set<number>> = {};
 
   constructor(
     private readonly translate: TranslateService,
     private readonly serviceService: ServiceService,
+    private readonly cartographyService: CartographyService,
     private readonly changeDetector: ChangeDetectorRef
   ) {}
 
@@ -68,32 +78,68 @@ export class TaskUiOptionsComponent implements OnInit {
     if (this.editor.fields.some((field) => field.kind === 'rows' && field.columns.some((c) => c.kind === 'ref' && c.ref === 'service'))) {
       void this.loadServices();
     }
+    if (this.editor.fields.some((field) => field.kind === 'ref' && field.ref === 'layer')) {
+      void this.loadLayers();
+    }
   }
 
   /**
-   * WMS services a dataLoader suggestion can name. The backend checks the same on save. A proxied
+   * WMS and WMTS layers the 3D basemap can name, the only layer reference so far, each with its
+   * service's name. The 3D view draws in EPSG:4326, so a layer whose service does not declare it
+   * warns; it is not refused, as the declared projections may be incomplete.
+   */
+  private async loadLayers(): Promise<void> {
+    const [layers, services] = await Promise.all([
+      firstValueFrom(this.cartographyService.fetchAllProjectionItems(CartographyProjection)),
+      firstValueFrom(this.serviceService.fetchAllItems()),
+    ]);
+    const projections = new Map(services.map((service) => [service.id, service.supportedSRS]));
+    const [raster, other] = split(layers, (layer) => RASTER_TYPES.includes((layer.serviceType ?? '').toUpperCase()));
+    this.unsuitable['layer'] = new Set(other.map((layer) => layer.id));
+    this.targets['layer'] = raster
+      .map((layer) => ({
+        id: layer.id,
+        name: layer.name,
+        detail: layer.serviceName,
+        warning: geographicWarning(projections.get(layer.serviceId)),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.editor.nameRecords('layer', layers);
+    this.redisplayReferences('layer');
+    this.changeDetector.markForCheck();
+  }
+
+  /**
+   * WMS services a dataLoader suggestion can name. The backend refuses another service on save. A proxied
    * or blocked service is not sent to the viewer, so choosing one warns; it is not refused, as
    * either can be turned off later.
    */
   private async loadServices(): Promise<void> {
-    const services = await firstValueFrom(this.serviceService.fetchWmsItems());
-    this.targets['service'] = services
+    const services = await firstValueFrom(this.serviceService.fetchAllItems());
+    const [wms, other] = split(services, (service) => (service.type ?? '').toUpperCase() === 'WMS');
+    this.unsuitable['service'] = new Set(other.map((service) => service.id));
+    this.targets['service'] = wms
       .map((service) => ({
         id: service.id,
         name: service.name,
         ...serviceWarning(service),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    this.editor.nameRecords('service', services);
     this.redisplayReferences('service');
     this.changeDetector.markForCheck();
   }
 
   /**
-   * Writes each row's record id back into its search field, so a field shown before the records
-   * loaded displays the record's name instead of its id.
+   * Writes each record id back into its search field, so a field shown before the records loaded
+   * displays the record's name instead of its id.
    */
   private redisplayReferences(ref: string): void {
     for (const field of this.editor.fields) {
+      if (field.kind === 'ref' && field.ref === ref) {
+        const control = this.form.get(field.name);
+        control?.setValue(control.value, { emitEvent: false });
+      }
       if (field.kind !== 'rows') continue;
       const columns = field.columns.filter((c) => c.kind === 'ref' && c.ref === ref);
       for (const row of this.rowsArray(field).controls) {
@@ -110,21 +156,34 @@ export class TaskUiOptionsComponent implements OnInit {
    * those the viewer gets and those it does not (with a warning), each sorted by name.
    */
   searchTargets(ref: string, typed: unknown): { sent: ReferenceTarget[]; notSent: ReferenceTarget[] } {
-    const text = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
-    const matches = (this.targets[ref] ?? []).filter((t) => t.name.toLowerCase().includes(text));
+    const matches = this.matchingTargets(ref, typed);
     return { sent: matches.filter((t) => !t.warning), notSent: matches.filter((t) => t.warning) };
   }
 
-  /** Shows a picked record by its name; a record not loaded (yet) by its id. */
+  /** Records a reference can name that match the text typed in its search field, by name. */
+  matchingTargets(ref: string, typed: unknown): ReferenceTarget[] {
+    const text = typeof typed === 'string' ? typed.trim().toLowerCase() : '';
+    return (this.targets[ref] ?? []).filter((t) => t.name.toLowerCase().includes(text));
+  }
+
+  /**
+   * Shows a picked record by its name; one not loaded, yet or any more, by the name its stored row
+   * carries, else by its id.
+   */
   displayTarget(ref: string): (value: unknown) => string {
     return (value) => typeof value === 'number'
-      ? this.targets[ref]?.find((t) => t.id === value)?.name ?? `#${value}`
+      ? recordLabel(this.targets[ref], this.editor.recordName(ref, value), value)
       : String(value ?? '');
   }
 
-  /** The warning of the record a row's reference names, if any. */
-  targetWarning(ref: string, stored: unknown): string | undefined {
-    return typeof stored === 'number' ? this.targets[ref]?.find((t) => t.id === stored)?.warning : undefined;
+  /**
+   * The warning of the record a reference names: the record's own, `<title>.unsuitable` when the
+   * record exists and cannot be named, or `<title>.missing` when it no longer exists.
+   */
+  referenceWarning(field: { ref: string; option: OptionSchema; name: string }, stored: unknown): string | undefined {
+    const label = this.label(field);
+    return recordWarning(this.targets[field.ref], stored, `${label}.missing`,
+      { ids: this.unsuitable[field.ref] ?? new Set(), warning: `${label}.unsuitable` });
   }
 
   /** A record picked for a row: an empty first text column takes its name. */
@@ -249,6 +308,49 @@ export class TaskUiOptionsComponent implements OnInit {
     const row = entry.row as { type?: unknown; value?: unknown } | null;
     return row && typeof row === 'object' ? `${String(row.type)} · ${String(row.value)}` : JSON.stringify(entry.row);
   }
+}
+
+/** A record's current name, else the label stored with its id, else `#id`. */
+export function recordLabel(targets: ReferenceTarget[] | undefined, stored: string | undefined, id: number): string {
+  return targets?.find((t) => t.id === id)?.name ?? stored ?? `#${id}`;
+}
+
+/**
+ * The warning of the record with id `stored`: its own when it is among the loaded `targets`; else
+ * that of `others` when the record is one of those, which exist and cannot be named; else
+ * `missing`, as when the record was deleted. Undefined before the records load and for typed text.
+ */
+export function recordWarning(
+  targets: ReferenceTarget[] | undefined,
+  stored: unknown,
+  missing: string,
+  others?: { ids: Set<number>; warning: string },
+): string | undefined {
+  if (!targets || typeof stored !== 'number') {
+    return undefined;
+  }
+  const target = targets.find((t) => t.id === stored);
+  if (target) {
+    return target.warning;
+  }
+  return others?.ids.has(stored) ? others.warning : missing;
+}
+
+/** The items that pass a test, and the rest. */
+function split<T>(items: T[], test: (item: T) => boolean): [T[], T[]] {
+  return [items.filter(test), items.filter((item) => !test(item))];
+}
+
+/**
+ * Why a layer of a service with these declared projections may not draw as the 3D basemap: they
+ * leave out EPSG:4326, or there are none to check. Undefined when the service declares it.
+ */
+export function geographicWarning(supportedSRS: string[] | null | undefined): string | undefined {
+  if (!supportedSRS?.length) {
+    return `${BASE_LAYER}.unknownProjections`;
+  }
+  const geographic = supportedSRS.some((srs) => /^(EPSG:4326|CRS:84)$/i.test(srs.trim()));
+  return geographic ? undefined : `${BASE_LAYER}.notGeographic`;
 }
 
 /** Why the viewer would not get a suggested service, as a target warning. */
