@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
 import org.sitmun.domain.task.type.TaskTypeRepository;
@@ -77,6 +78,19 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
     assertThat(stored).isEqualTo(schema(control));
     assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", version);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
+  @DisplayName("Liquibase stores each control's shipped schema")
+  void storesEveryShippedSchema(String control) throws Exception {
+    TaskUI ui =
+        taskUIRepository.findAll().stream()
+            .filter(candidate -> control.equals(candidate.getName()))
+            .findFirst()
+            .orElseThrow();
+
+    assertThat(ui.getSchema()).isEqualTo(schema(control));
   }
 
   @Test
