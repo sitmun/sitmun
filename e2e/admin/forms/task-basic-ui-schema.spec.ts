@@ -373,8 +373,8 @@ test.describe('Basic task options declared by the UI control', () => {
         name: 'wmsSuggestions',
         type: 'array',
         value: JSON.stringify([{ group: 'Intranet', items: [
-          { name: 'Topography', url: { sitmunRef: 'service', id: wmsId } },
-          { name: 'Cadastre', url: { sitmunRef: 'service', id: wmsId } },
+          { name: 'Topography', url: { sitmunRef: 'service', id: wmsId, name: wmsName } },
+          { name: 'Cadastre', url: { sitmunRef: 'service', id: wmsId, name: wmsName } },
         ] }]),
       }]);
 
@@ -400,6 +400,50 @@ test.describe('Basic task options declared by the UI control', () => {
       await request.delete(`/backend/api/services/${wmsId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
       await request.delete(`/backend/api/services/${wfsId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
       await request.delete(`/backend/api/services/${proxiedId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
+    }
+  });
+
+  test('a suggestion keeps the name of a deleted service, warns, and still saves', async ({ page, request }, testInfo) => {
+    const headers = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json' };
+    const serviceName = `E2E deleted WMS ${Date.now()}`;
+    const created = await request.post('/backend/api/services', {
+      headers,
+      data: { name: serviceName, type: 'WMS', serviceURL: 'http://localhost/wms', isProxied: false, blocked: false },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const serviceId = Number((created.headers().location ?? '').match(/\/services\/(\d+)/)?.[1]);
+    const suggestions = (shown: string) => [{
+      name: 'wmsSuggestions',
+      type: 'array',
+      value: JSON.stringify([{ items: [{ name: shown, url: { sitmunRef: 'service', id: serviceId, name: serviceName } }] }]),
+    }];
+    try {
+      const saved = await request.patch(`/backend/api/tasks/${DATA_LOADER_TASK_ID}`, {
+        headers,
+        data: { properties: { parameters: suggestions('Orthophoto') } },
+      });
+      expect(saved.ok(), await saved.text()).toBeTruthy();
+      const deleted = await request.delete(`/backend/api/services/${serviceId}`, { headers });
+      expect(deleted.ok(), await deleted.text()).toBeTruthy();
+
+      await gotoFormRoute(page, basicTaskPath(DATA_LOADER_TASK_ID), 'name');
+      await waitForFormReady(page, 'name');
+      await page.getByRole('tab', { name: /^Data Loader/ }).click();
+      const shown = page.getByTestId('ui-option-wmsSuggestions-items-name-0');
+      await expect(shown).toHaveValue('Orthophoto');
+      await shot(page, testInfo, 'dataloader-missing-service-before');
+
+      await expect(page.getByTestId('ui-option-wmsSuggestions-items-url-0')).toHaveValue(serviceName);
+      await expect(page.getByTestId('ui-option-wmsSuggestions-items-url-0-warning')).toContainText('no longer exists');
+      await shot(page, testInfo, 'dataloader-missing-service-after');
+
+      // Opening the task changed nothing to save; an edit saves, and keeps the stored service name.
+      await shown.fill('Orthophoto 2024');
+      await saveUpdate(page, 'tasks', DATA_LOADER_TASK_ID);
+      expect(await storedRows(request, DATA_LOADER_TASK_ID)).toEqual(suggestions('Orthophoto 2024'));
+    } finally {
+      await resetTask(request, DATA_LOADER_TASK_ID);
+      await request.delete(`/backend/api/services/${serviceId}`, { headers: { 'X-SITMUN-Client': 'admin' } });
     }
   });
 
@@ -450,7 +494,8 @@ test.describe('Basic task options declared by the UI control', () => {
   });
 
   test('3D View names the layer of its 3D basemap', async ({ page, request }, testInfo) => {
-    const stored = [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID }) }];
+    // The name beside the id is a label, shown when the layer no longer exists.
+    const stored = [{ name: 'baseLayer', type: 'sitmun', value: JSON.stringify({ sitmunRef: 'layer', id: PNOA_LAYER_ID, name: 'PNOA' }) }];
     try {
       await gotoFormRoute(page, basicTaskPath(THREED_TASK_ID), 'name');
       await waitForFormReady(page, 'name');
