@@ -38,6 +38,10 @@
               <div
                 class="col-3 list-img-container-sm my-auto"
                 (click)="openModalImg($event, elem['image'])"
+                role="button"
+                tabindex="0"
+                (keydown.enter)="openModalImg($event, elem['image'])"
+                (keydown.space)="$event.preventDefault(); openModalImg($event, elem['image'])"
               >
                 <ion-img
                   class="list-img-sm img-cover"
@@ -154,8 +158,14 @@
                       <div [innerHTML]="elem['description']"></div>
                     </div>
                     } @if (elem['graphic']) {
-                    <div (click)="openModalImg($event, elem['graphic'])">
-                      <img class="route-img" src="{{elem['graphic']}}" />
+                    <div
+                      (click)="openModalImg($event, elem['graphic'])"
+                      role="button"
+                      tabindex="0"
+                      (keydown.enter)="openModalImg($event, elem['graphic'])"
+                      (keydown.space)="$event.preventDefault(); openModalImg($event, elem['graphic'])"
+                    >
+                      <img class="route-img" src="{{elem['graphic']}}" [alt]="elem['name']" />
                     </div>
                     } @if (elem['leftbtn'] || elem['rightbtn'] ||
                     taskNode.children) {
@@ -291,7 +301,14 @@
 <ion-footer [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <div class="vertical-btn" (click)="startPage()">
+      <div
+        class="vertical-btn"
+        (click)="startPage()"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="startPage()"
+        (keydown.space)="$event.preventDefault(); startPage()"
+      >
         <ion-icon name="home" size="large"></ion-icon>
         <ion-label class="ion-text-wrap text-dark"
           >{{'home.title' | translate}}</ion-label

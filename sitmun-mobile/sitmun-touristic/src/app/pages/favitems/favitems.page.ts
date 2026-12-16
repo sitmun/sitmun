@@ -34,7 +34,7 @@ export class FavitemsPage implements OnInit {
     private authorizationService: AuthorizationService,
     private loadingCtrl: LoadingController,
   ) {
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.subscribe(() => {
       const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;

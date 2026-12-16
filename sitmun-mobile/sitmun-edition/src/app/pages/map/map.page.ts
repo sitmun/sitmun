@@ -287,9 +287,9 @@ export class MapPage implements OnInit {
       console.warn("No hay capas guardadas para este territorio.");
     } else {
       this.offlineMap = true;
-      let zoom = layers[0].zoom;
-      let extent = layers[0].extension.split(",").map(Number);
-      let proj = layers[0].proj;
+      const zoom = layers[0].zoom;
+      const extent = layers[0].extension.split(",").map(Number);
+      const proj = layers[0].proj;
       this.mapa = await this.mapService.initMapOffline(
         "map",
         zoom,
@@ -481,7 +481,7 @@ export class MapPage implements OnInit {
         this.currentEditionTask.fields[f].editable ||
         this.currentEditionTask.fields[f].required,
     );
-    for (let fk of fieldsKeysFiltered) {
+    for (const fk of fieldsKeysFiltered) {
       const field = this.currentEditionTask.fields[fk];
       const data: Record<string, any> = {
         key: fk,
@@ -769,9 +769,11 @@ export class MapPage implements OnInit {
         index = this.featureEditions[layer].updates.findIndex(
           (edition) => edition === this.feature,
         );
-        index !== -1
-          ? (this.featureEditions[layer].updates[index] = this.feature)
-          : this.featureEditions[layer].updates.push(this.feature);
+        if (index !== -1) {
+          this.featureEditions[layer].updates[index] = this.feature;
+        } else {
+          this.featureEditions[layer].updates.push(this.feature);
+        }
       }
     } else if (operation === "deletes") {
       let index = this.featureEditions[layer].inserts.findIndex(

@@ -35,9 +35,15 @@
     <div class="container">
       <div class="row row-cols-3 g-2">
         @for (node of nodes; track node) {
-        <div (click)="nextPage(node['id'])">
+        <div
+          (click)="nextPage(node['id'])"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="nextPage(node['id'])"
+          (keydown.space)="$event.preventDefault(); nextPage(node['id'])"
+        >
           <div class="card menu-item mx-auto">
-            <img src="{{node['image']}}" class="mx-auto d-block" />
+            <img src="{{node['image']}}" class="mx-auto d-block" alt="" />
             <div class="card-body">
               <p class="card-title menu-text">{{node.title}}</p>
             </div>

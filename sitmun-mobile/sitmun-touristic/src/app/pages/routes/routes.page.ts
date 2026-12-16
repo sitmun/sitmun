@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 
 import { LoadingController } from "@ionic/angular";
 
@@ -18,7 +18,7 @@ import { RoutingService } from "@app/services/routing.service";
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class RoutesPage implements OnInit {
+export class RoutesPage {
   selectedLanguage: string | null = null;
   languageOptions: any[] = [];
   rootNode: Node | any = {};
@@ -41,8 +41,6 @@ export class RoutesPage implements OnInit {
     private databaseService: DatabaseService,
     private loadingCtrl: LoadingController,
   ) {}
-
-  ngOnInit() {}
 
   ionViewWillEnter() {
     this.loaded = false;

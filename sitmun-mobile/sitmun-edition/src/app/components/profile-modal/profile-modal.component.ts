@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 
@@ -16,7 +16,7 @@ import { LanguageService } from "@app/services/language.service";
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [IonicModule, TranslatePipe, FormsModule],
 })
-export class ProfileModalComponent implements OnInit {
+export class ProfileModalComponent {
   selectedLanguage: string | null = null;
   languageOptions: any[] = [];
   isProfileOpen = false;
@@ -29,8 +29,6 @@ export class ProfileModalComponent implements OnInit {
     private animationCtrl: AnimationController,
     private databaseService: DatabaseService,
   ) {}
-
-  ngOnInit() {}
 
   onModalOpen() {
     this.selectedLanguage = this.languageService.getLanguage();

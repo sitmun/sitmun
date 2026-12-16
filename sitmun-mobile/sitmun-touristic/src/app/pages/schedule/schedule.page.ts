@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, untracked } from "@angular/core";
+import { Component, ChangeDetectionStrategy, untracked } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 
 import { LoadingController } from "@ionic/angular";
@@ -19,7 +19,7 @@ import { RoutingService } from "@app/services/routing.service";
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class SchedulePage implements OnInit {
+export class SchedulePage {
   selectedLanguage: string | null = null;
   languageOptions: any[] = [];
   rootNode: Node | any = {};
@@ -41,7 +41,7 @@ export class SchedulePage implements OnInit {
     private databaseService: DatabaseService,
     private loadingCtrl: LoadingController,
   ) {
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.subscribe(() => {
       const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
@@ -56,8 +56,6 @@ export class SchedulePage implements OnInit {
       }
     });
   }
-
-  ngOnInit(): void {}
 
   ionViewWillEnter() {
     this.loaded = false;
@@ -83,7 +81,6 @@ export class SchedulePage implements OnInit {
   }
 
   getSchedule() {
-    const proxyParams = this.task.id.split("/");
     this.requestService
       .templateRequest(this.task, this.taskNode.mapping, this.parentData)
       .then((results) => {

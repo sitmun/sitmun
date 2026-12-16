@@ -51,7 +51,7 @@ export class NearmePage implements OnInit {
     private mapService: MapaService,
     private loadingCtrl: LoadingController,
   ) {
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.subscribe(() => {
       const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;
@@ -185,9 +185,9 @@ export class NearmePage implements OnInit {
     }
 
     //Reconvertir distancia a metros
-    this.metricSystem
-      ? this.distance
-      : (this.distance = Math.round(this.distanceMiles * 1609.34708789));
+    if (!this.metricSystem) {
+      this.distance = Math.round(this.distanceMiles * 1609.34708789);
+    }
 
     if (this.searchPoint === "location") {
       //usuario selecciona su ubicacion

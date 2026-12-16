@@ -47,15 +47,12 @@ export class MapaService {
     const srs = application.srs;
     let center = [application.pointOfInterest.x, application.pointOfInterest.y];
     let bbox = application.initialExtent;
-    const zoom = application.defaultZoomLevel;
     center = ol.proj.transform(center, srs, 'EPSG:3857');
     const bboxMin = ol.proj.transform([bbox[0], bbox[1]], srs, 'EPSG:3857');
     const bboxMax = ol.proj.transform([bbox[2], bbox[3]], srs, 'EPSG:3857');
     bbox = bboxMin.concat(bboxMax);
     console.log(`Estableciendo bbox: ${bbox}`);
     mapa.setBbox(bbox);
-    /*console.log(`Estableciendo zoom: ${zoom}`);
-    mapa.setZoom(zoom);*/
     console.log(`Estableciendo centro: ${center}`);
     mapa.setCenter(center);
   }
@@ -249,8 +246,6 @@ export class MapaService {
     } else {
       feature = this.createFeatureByGeoJson(obj.geom, obj.proj, mapProj);
     }
-    const id = `featureid_${obj.id}`;
-    //feature.setId(id);
     feature.setAttributes(obj);
     return feature;
   }

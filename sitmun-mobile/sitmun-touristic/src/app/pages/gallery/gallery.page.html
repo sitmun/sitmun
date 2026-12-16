@@ -25,7 +25,7 @@
 <ion-content [fullscreen]="true">
   <div class="grid-container">
     <div class="container">
-      @if (loaded) { @if (elements.length == 0) {
+      @if (loaded) { @if (elements.length === 0) {
       <div
         class="d-flex justify-content-center align-items-center"
         style="height: 100vh"
@@ -38,6 +38,10 @@
         <div
           class="img-container"
           (click)="openModalImg($event, elem['image'])"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="openModalImg($event, elem['image'])"
+          (keydown.space)="$event.preventDefault(); openModalImg($event, elem['image'])"
         >
           <ion-img
             class="img img-cover"
@@ -73,7 +77,14 @@
 <ion-footer [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <div class="vertical-btn" (click)="startPage()">
+      <div
+        class="vertical-btn"
+        (click)="startPage()"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="startPage()"
+        (keydown.space)="$event.preventDefault(); startPage()"
+      >
         <ion-icon name="home" size="large"></ion-icon>
         <ion-label class="ion-text-wrap text-dark"
           >{{'home.title' | translate}}</ion-label
