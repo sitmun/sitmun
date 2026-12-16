@@ -368,3 +368,23 @@ describe('MapPage expired session (#195)', () => {
     expect(page.router.navigate).toHaveBeenCalledWith(['home']);
   });
 });
+
+describe('MapPage placement pin', () => {
+  const html = readFileSync(join(__dirname, 'map.page.html'), 'utf8');
+  const scss = readFileSync(join(__dirname, 'map.page.scss'), 'utf8');
+  const rule = (selector: string) =>
+    scss.match(new RegExp(`(?:^|\\n)${selector.replace(/[.#]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+
+  // saveGeom() saves mapa.getCenter(), the centre of #map, not of the screen.
+  it('puts the pin at the centre of the map element', () => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const box = doc.querySelector('.geomEditionPin')!.parentElement!;
+    expect(box).toBe(doc.querySelector('#map')!.parentElement);
+    expect(rule(`.${box.classList[0]}`)).toMatch(/position:\s*relative/);
+
+    const pin = rule('.geomEditionPin');
+    expect(pin).toMatch(/top:\s*50%/);
+    expect(pin).toMatch(/left:\s*50%/);
+    expect(pin).not.toMatch(/\dv[hw]/);
+  });
+});

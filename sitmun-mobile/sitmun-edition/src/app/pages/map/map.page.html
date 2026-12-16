@@ -65,13 +65,14 @@
     }
   </ion-fab>
 
-  @if (geomEdition) {
-  <div class="geomEditionPin">
-    <ion-icon name="pin" size="large"></ion-icon>
+  <div class="map-wrapper">
+    <div #map id="map"></div>
+    @if (geomEdition) {
+    <div class="geomEditionPin">
+      <ion-icon name="pin" size="large"></ion-icon>
+    </div>
+    }
   </div>
-  }
-
-  <div #map id="map"></div>
 
   <ion-modal #modal [isOpen]="isTocModalOpen" (didDismiss)="closeTocModal()">
     <ng-template>

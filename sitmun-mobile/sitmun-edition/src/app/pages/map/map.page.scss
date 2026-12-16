@@ -114,12 +114,21 @@ ion-range {
   width: 20vw;
 }
 
+.map-wrapper {
+    position: relative;
+    height: 100%;
+    width: 100%;
+}
+
 .geomEditionPin {
     position: absolute;
-    top: calc(50vh + 36px);
-    left: 50vw;
+    top: 50%;
+    left: 50%;
     transform: translate(-50%, -100%);
     color: orange;
     pointer-events: none;
     z-index: 10;
+}
+.geomEditionPin ion-icon {
+    display: block;
 }
