@@ -141,7 +141,14 @@
 <ion-footer [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <div class="vertical-btn" (click)="startPage()">
+      <div
+        class="vertical-btn"
+        (click)="startPage()"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="startPage()"
+        (keydown.space)="$event.preventDefault(); startPage()"
+      >
         <ion-icon name="home" size="large"></ion-icon>
         <ion-label class="ion-text-wrap text-dark"
           >{{'home.title' | translate}}</ion-label

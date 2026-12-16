@@ -35,7 +35,7 @@ export class InstancesService {
         });
       });
     } else {
-      return new Promise<object>((resolve, reject) => {
+      return new Promise<object>((resolve) => {
         resolve(environment.instancesData);
       });
     }

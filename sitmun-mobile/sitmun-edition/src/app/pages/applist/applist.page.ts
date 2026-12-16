@@ -1,6 +1,5 @@
 import {
   Component,
-  OnInit,
   ViewChild,
   ChangeDetectionStrategy,
 } from "@angular/core";
@@ -29,7 +28,7 @@ import { NetworkService } from "@app/services/network.service";
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class ApplistPage implements OnInit {
+export class ApplistPage {
   readonly applicationListLabel = applicationListLabel;
   messages_: any = {};
   applications: any[] = [];
@@ -57,10 +56,6 @@ export class ApplistPage implements OnInit {
     this.updateNetworkStatus(await this.networkService.getStatus());
     this.networkService.addListener(this.updateNetworkStatus.bind(this));
     this.refreshApplications();
-  }
-
-  ngOnInit() {
-    //this.refreshApplications();
   }
 
   async refreshApplications() {

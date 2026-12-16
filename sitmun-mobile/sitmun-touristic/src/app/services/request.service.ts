@@ -104,8 +104,8 @@ export class RequestService {
               response = JSON.parse(response);
               responseFormat = 'json';
             }
-          } catch (error) {
-            
+          } catch {
+            // not JSON: cache the response as received
           }
           this.addCache(urlParts[0], JSON.stringify(params), saveCache, responseFormat).then(() => {
             resolve(this.mappingResponse(response, mapping));

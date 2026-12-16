@@ -57,7 +57,7 @@ export class MapPage implements OnInit {
     private treeviewService: TreeviewService,
     private loadingCtrl: LoadingController,
   ) {
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.subscribe(() => {
       const navigation = untracked(this.router.currentNavigation);
       if (navigation) {
         const tempState = navigation.extras.state;

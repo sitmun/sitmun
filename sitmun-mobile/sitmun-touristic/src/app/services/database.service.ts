@@ -294,9 +294,9 @@ export class DatabaseService {
     try {
       if (this.db) {
         console.log('Eliminando favoritos de la categoria');
-        (await this.db.run(favStatement, values)).changes;
+        await this.db.run(favStatement, values);
         console.log('Eliminando categoria');
-        (await this.db.run(catStatement, values)).changes;
+        await this.db.run(catStatement, values);
       }
       console.log('Categoria eliminada');
     } catch (error) {
@@ -435,7 +435,7 @@ export class DatabaseService {
     try {
       if (this.db) {
         console.log('Eliminando cache');
-        (await this.db.run(statement, values)).changes;
+        await this.db.run(statement, values);
       }
       console.log('Cache eliminada');
     } catch (error) {
