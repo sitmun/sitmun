@@ -33,7 +33,6 @@ export default defineConfig({
       url: `${urls.backend}/api/dashboard/health`,
       timeout: 180_000,
       reuseExistingServer: false,
-      stdout: 'pipe',
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     },
     {
