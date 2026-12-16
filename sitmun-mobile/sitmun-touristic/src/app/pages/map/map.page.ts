@@ -334,6 +334,10 @@ export class MapPage implements OnInit {
     this.addFeaturesToLayer(mFeatures, true);
   }
 
+  exit() {
+    this.router.navigate(["/"]);
+  }
+
   async startPage() {
     const data = await this.authorizationService.getPagesNodesBD();
     this.routingService.redirect(data);

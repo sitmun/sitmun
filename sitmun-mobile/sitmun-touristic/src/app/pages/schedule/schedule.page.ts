@@ -91,6 +91,10 @@ export class SchedulePage {
       });
   }
 
+  exit() {
+    this.router.navigate(["/"]);
+  }
+
   async startPage() {
     const data = await this.authorizationService.getPagesNodesBD();
     this.routingService.redirect(data);
