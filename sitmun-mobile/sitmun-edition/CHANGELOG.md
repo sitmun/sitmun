@@ -26,6 +26,7 @@
 
 ### Fixed
 
+- **Map**: After the point form or another map panel is closed with the Android back button, it opens again from its button (Fixes [#590](https://github.com/sitmun/sitmun/issues/590)).
 - **Accessibility**: In the application list, the application name is a button that a keyboard can reach with Tab and open with Enter or Space. `ng lint` reports no problems and CI runs it without a problem-count allowance (Fixes [#305](https://github.com/sitmun/sitmun/issues/305)).
 - **Map**: The online map uses the application projection (`application.srs`, for example EPSG:25831) instead of always EPSG:3857, and falls back to EPSG:3857 when the projection is unknown. WMTS layers whose only grid is in that projection now draw: the IDEIB 1956 and 1984 orthophotos showed nothing over Menorca because API-CNIG built their EPSG:25831 tile grid from an EPSG:3857 extent ([#313](https://github.com/sitmun/sitmun/issues/313)). The offline MBTiles map stays in EPSG:3857.
 - **Download**: A background job that fails, returns an error, or does not finish stops the progress dialog and shows `download.backgroundFailed`. The application and its layers are not stored as downloaded ([#312](https://github.com/sitmun/sitmun/issues/312)).

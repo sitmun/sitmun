@@ -407,6 +407,14 @@ export class MapPage implements OnInit {
     }
   }
 
+  // Ionic closes the modal itself on the back button or gesture and leaves the flag true;
+  // when the app closed it (X, save, editGeometry) the flag is already false.
+  onFeatureModalDismissed() {
+    if (this.isFeatureModalOpen) {
+      this.closeFeatureModal(true);
+    }
+  }
+
   async openTocModal() {
     this.isTocModalOpen = true;
   }
