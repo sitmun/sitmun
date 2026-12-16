@@ -105,6 +105,10 @@ export class FavitemsPage implements OnInit {
     await this.databaseService.visitFavoriteChange(fav, visitChange);
   }
 
+  exit() {
+    this.router.navigate(["/"]);
+  }
+
   async startPage() {
     const data = await this.authorizationService.getPagesNodesBD();
     this.routingService.redirect(data);

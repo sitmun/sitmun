@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { Router } from "@angular/router";
 
 import { LoadingController } from "@ionic/angular";
 
@@ -31,6 +32,7 @@ export class GalleryPage {
   arraySkeleton: any[] = new Array(3);
 
   constructor(
+    private router: Router,
     private authorizationService: AuthorizationService,
     private routingService: RoutingService,
     private languageService: LanguageService,
@@ -72,6 +74,10 @@ export class GalleryPage {
     this.elements = results;
     console.log("Elementos obtenidos");
     this.loaded = true;
+  }
+
+  exit() {
+    this.router.navigate(["/"]);
   }
 
   async startPage() {

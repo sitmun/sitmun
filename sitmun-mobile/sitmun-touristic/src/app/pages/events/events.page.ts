@@ -98,6 +98,10 @@ export class EventsPage implements OnInit {
     this.languageOptions = this.languageService.getLanguageOptions();
   }
 
+  exit() {
+    this.router.navigate(["/"]);
+  }
+
   async startPage() {
     const data = await this.authorizationService.getPagesNodesBD();
     this.routingService.redirect(data);

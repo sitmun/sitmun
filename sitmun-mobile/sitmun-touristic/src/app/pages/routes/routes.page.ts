@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { Router } from "@angular/router";
 
 import { LoadingController } from "@ionic/angular";
 
@@ -34,6 +35,7 @@ export class RoutesPage {
   arraySkeleton: any[] = new Array(3);
 
   constructor(
+    private router: Router,
     private authorizationService: AuthorizationService,
     private routingService: RoutingService,
     private languageService: LanguageService,
@@ -137,6 +139,10 @@ export class RoutesPage {
     //this.routingService.navigate('map', mapData);
     const data = await this.authorizationService.getPagesMapNode();
     this.routingService.redirect(data, mapData);
+  }
+
+  exit() {
+    this.router.navigate(["/"]);
   }
 
   async startPage() {
