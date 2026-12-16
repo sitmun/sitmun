@@ -47,6 +47,31 @@ describe('MapPage point form', () => {
     expect(clearSelectedFeatures).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the form again with "+" after the back button closed it (#590)', async () => {
+    const html = readFileSync(join(__dirname, 'map.page.html'), 'utf8');
+    const modalTag = html.match(/<ion-modal[^>]*\[isOpen\]="isFeatureModalOpen"[^>]*>/)![0];
+    const onDidDismiss = modalTag.match(/\(didDismiss\)="(\w+)\(\)"/)?.[1];
+    expect(onDidDismiss).toBeDefined();
+
+    const page = barePage() as any;
+    page.mapa = { getFeatureHandler: () => ({ clearSelectedFeatures() {} }) };
+    page.layerEdit = {};
+    page.featureAttrForm = { value: {} };
+    page.setAttrData = async () => {};
+    page.centerMapByFeature = () => {};
+    page.disableCameraBtn = () => {};
+
+    await page.createNewFeature();
+    expect(page.isFeatureModalOpen).toBe(true);
+
+    // Ionic closes the modal itself on the hardware back button and then emits didDismiss.
+    page[onDidDismiss!]();
+    expect(page.isFeatureModalOpen).toBe(false);
+
+    await page.createNewFeature();
+    expect(page.isFeatureModalOpen).toBe(true);
+  });
+
   it('keeps the selected point while its geometry is edited', () => {
     const page = barePage();
     const clearSelectedFeatures = jest.fn();

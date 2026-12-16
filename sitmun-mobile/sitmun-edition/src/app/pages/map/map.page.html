@@ -73,7 +73,7 @@
 
   <div #map id="map"></div>
 
-  <ion-modal #modal [isOpen]="isTocModalOpen">
+  <ion-modal #modal [isOpen]="isTocModalOpen" (didDismiss)="closeTocModal()">
     <ng-template>
       <ion-header>
         <ion-toolbar>
@@ -203,7 +203,7 @@
     </ng-template>
   </ion-modal>
 
-  <ion-modal #modal [isOpen]="isBgModalOpen">
+  <ion-modal #modal [isOpen]="isBgModalOpen" (didDismiss)="closeBgModal()">
     <ng-template>
       <ion-header>
         <ion-toolbar>
@@ -248,7 +248,11 @@
     </ng-template>
   </ion-modal>
 
-  <ion-modal #modal [isOpen]="isFeatureModalOpen">
+  <ion-modal
+    #modal
+    [isOpen]="isFeatureModalOpen"
+    (didDismiss)="onFeatureModalDismissed()"
+  >
     <ng-template>
       <ion-header>
         <ion-toolbar>
@@ -448,7 +452,7 @@
   </ion-modal>
   } }
 
-  <ion-modal #modal [isOpen]="isSaveModalOpen">
+  <ion-modal #modal [isOpen]="isSaveModalOpen" (didDismiss)="closeSaveModal()">
     <ng-template>
       <ion-header>
         <ion-toolbar>
