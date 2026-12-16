@@ -19,6 +19,7 @@ declare var ol: any;
 declare var cordova: any;
 
 const WEB_MERCATOR = 'EPSG:3857';
+const PROFILE_SRS_FALLBACK = 'EPSG:25831';
 
 
 @Injectable({
@@ -206,7 +207,9 @@ export class MapService {
         bbox = bboxMin.concat(bboxMax);
       }    
     }else{
-      srs = application.srs;
+      // A profile with no known srs still carries its extent in SITMUN coordinates; the viewer
+      // reads them as EPSG:25831 (virtual-wms-capabilities.service.ts, locator-control.logic.ts).
+      srs = ol.proj.get(application.srs) ? application.srs : PROFILE_SRS_FALLBACK;
       center = [application.pointOfInterest.x, application.pointOfInterest.y];
       bbox = application.initialExtent;
     //let zoom = application.defaultZoomLevel;
