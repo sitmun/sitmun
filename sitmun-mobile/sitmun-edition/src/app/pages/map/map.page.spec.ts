@@ -373,7 +373,7 @@ describe('MapPage placement pin', () => {
   const html = readFileSync(join(__dirname, 'map.page.html'), 'utf8');
   const scss = readFileSync(join(__dirname, 'map.page.scss'), 'utf8');
   const rule = (selector: string) =>
-    scss.match(new RegExp(`(?:^|\\n)${selector.replace(/[.#]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    scss.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\#]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
 
   // saveGeom() saves mapa.getCenter(), the centre of #map, not of the screen.
   it('puts the pin at the centre of the map element', () => {
