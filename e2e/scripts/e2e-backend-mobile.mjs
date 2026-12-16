@@ -32,6 +32,9 @@ const springArgs = [
   '--spring.datasource.driver-class-name=org.h2.Driver',
   '--spring.datasource.username=sa',
   '--spring.datasource.password=',
+  // H2 builds an IN check constraint with the session that created it; once Hikari retires
+  // Liquibase's connection (30 minutes by default), every insert the check guards fails with 23514.
+  '--spring.datasource.hikari.max-lifetime=0',
   `--spring.liquibase.change-log=file:${changelog}`,
   '--server.forward-headers-strategy=framework',
   `--sitmun.proxy-middleware.url=${urls.gateway}/middleware`,
