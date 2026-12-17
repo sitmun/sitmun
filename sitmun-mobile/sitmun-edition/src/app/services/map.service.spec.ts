@@ -107,6 +107,40 @@ describe('MapService.initMap projection', () => {
       expect.objectContaining({ name: 'Edition', layers: [expect.objectContaining({ layers: [layer] })] }),
     ]);
   });
+
+  it('builds the map when a tree has folders with no children', async () => {
+    const layer = { id: 'layer/1', service: 'service/1', title: 'Roads' };
+    jest.spyOn(service, 'createLayer').mockReturnValue(layer);
+    const withEmptyFolders = {
+      ...profile('EPSG:25831'),
+      trees: [
+        {
+          title: 'Edition',
+          rootNode: 'node/tree/1',
+          nodes: {
+            'node/tree/1': { title: 'Edition', children: ['node/1', 'node/2'] },
+            'node/1': { title: 'Roads', resource: 'layer/1' },
+            'node/2': { title: 'Routes', children: null },
+          },
+        },
+        { title: 'Municipal', rootNode: 'node/3', nodes: { 'node/3': { title: 'Municipal root', children: null } } },
+        { title: 'Empty', rootNode: 'node/tree/2', nodes: { 'node/tree/2': { title: 'Empty', children: null } } },
+      ],
+      layers: [layer],
+      services: [{ id: 'service/1', type: 'WMS' }],
+    };
+
+    await expect(service.initMap('map', withEmptyFolders, 9, [], '')).resolves.toBe(facade);
+
+    expect(facade.addLayers).toHaveBeenCalledWith([
+      expect.objectContaining({
+        name: 'Edition',
+        layers: [expect.objectContaining({ layers: [layer] }), expect.objectContaining({ name: 'Routes', layers: [] })],
+      }),
+      expect.objectContaining({ name: 'Municipal', layers: [expect.objectContaining({ name: 'Municipal root', layers: [] })] }),
+      expect.objectContaining({ name: 'Empty', layers: [] }),
+    ]);
+  });
 });
 
 describe('MapService.createLayer parameters', () => {
