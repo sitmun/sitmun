@@ -262,8 +262,7 @@ export class MapService {
       const rootNode: string = t.rootNode;
       const treeNodes = t.nodes;
       if (rootNode.includes('/tree/')) { //root "falso"
-        const children = treeNodes[rootNode].children;
-        for (const c of children) {
+        for (const c of treeNodes[rootNode].children ?? []) {
           const node = treeNodes[c];
           const MLayer = await this.processCartographyNode(node, treeNodes, layers, services, tasks);
           groupOpts.layers.push(MLayer);
@@ -342,8 +341,7 @@ export class MapService {
         legend: node.title,
         layers: groupLayers
       };
-      const children = node.children;
-      for (const c of children) {
+      for (const c of node.children ?? []) {
         const child = treeNodes[c];
         const MLayer = await this.processCartographyNode(child, treeNodes, layers, services, tasks);
         groupOpts.layers.push(MLayer);
