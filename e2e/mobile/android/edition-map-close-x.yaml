@@ -1,0 +1,27 @@
+# X closes the point form → "+" opens it again (#590).
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: common/edition-edit-map.yaml
+- tapOn:
+    id: "map-add-point"
+- extendedWaitUntil:
+    visible:
+      id: "feature-add-title"
+    timeout: 10000
+- tapOn:
+    id: "feature-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "feature-add-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: after-close
+- tapOn:
+    id: "map-add-point"
+- extendedWaitUntil:
+    visible:
+      id: "feature-add-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: form-open-again

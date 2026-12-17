@@ -1,12 +1,7 @@
 appId: org.sitmun.mobile.editor
 androidWebViewHierarchy: devtools
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "instance-settings"
-    timeout: 30000
+- runFlow: common/edition-launch.yaml
 - tapOn:
     id: "instance-settings"
 - extendedWaitUntil:
@@ -23,18 +18,24 @@ androidWebViewHierarchy: devtools
     visible:
       id: "login-user"
     timeout: 10000
-- tapOn:
-    id: "login-user"
-- inputText: ${EDITION_USERNAME}
-- tapOn:
-    id: "login-password"
-- inputText: ${EDITION_PASSWORD}
-- hideKeyboard
-- tapOn:
-    id: "login-access"
-- extendedWaitUntil:
-    visible:
-      id: "applist-title"
-    timeout: 60000
+# Under load a field can miss its typed text; each try clears both fields first.
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn:
+          id: "login-user"
+      - eraseText
+      - inputText: ${EDITION_USERNAME}
+      - tapOn:
+          id: "login-password"
+      - eraseText
+      - inputText: ${EDITION_PASSWORD}
+      - hideKeyboard
+      - tapOn:
+          id: "login-access"
+      - extendedWaitUntil:
+          visible:
+            id: "applist-title"
+          timeout: 60000
 - assertVisible:
     id: "applist-title"

@@ -33,6 +33,10 @@ const TOURISTIC_APP_ID = 10006;
 const WMTS_SERVICE_ID = 10001;
 const WMTS_LAYER_ID = 10001;
 const WMTS_UPSTREAM_URL = `${urls.wmtsStub}/wmts`;
+// The WMS stub's /wfs-t feature type, saved with its prefix as the viewer WFS-T suite does.
+const EDITABLE_TYPE_NAME = 'app:e2e_wfs_point';
+const EDITABLE_FOLDER = 'E2E Edition';
+const EDITABLE_LAYER = 'E2E Puntos';
 const PROXY_KEY = 'test-only-insecure-middleware-secret';
 const GATEWAY = urls.gateway;
 const MIDDLEWARE = `${GATEWAY}/middleware`;
@@ -254,6 +258,7 @@ async function provisionMobileBackend(gatewayBackend) {
   // Fixture touristic app 10006 has no trees; touristic home navigation requires a type=touristic tree
   // with a menu root node or redirect throws on undefined rootNode.type.
   await provisionTouristicTree(gatewayBackend, cookieHeader);
+  const editionTask = await provisionEditableLayer(gatewayBackend, cookieHeader);
 
   return {
     username,
@@ -262,6 +267,7 @@ async function provisionMobileBackend(gatewayBackend) {
     territoryId: EDITION_TERRITORY_ID,
     serviceId: WMTS_SERVICE_ID,
     layerId: WMTS_LAYER_ID,
+    editionTask,
   };
 }
 
@@ -489,6 +495,81 @@ async function provisionTouristicTree(gatewayBackend, cookieHeader) {
   }
 }
 
+/**
+ * Edition tree with one editable point layer: an edit task (type 0) on a WFS cartography served by
+ * the WMS stub's /wfs-t, which answers every GetFeature with one point at 422500,4608500 (EPSG:25831).
+ */
+async function provisionEditableLayer(gatewayBackend, cookieHeader) {
+  const api = `${gatewayBackend}/api`;
+  const headers = { 'X-SITMUN-Client': 'admin', 'Content-Type': 'application/json', Cookie: cookieHeader };
+  const uriHeaders = { ...headers, 'Content-Type': 'text/uri-list' };
+  const create = async (path, data) => {
+    const response = await jsonFetch(`${api}/${path}`, { method: 'POST', headers, body: JSON.stringify(data) });
+    requireOk(`create ${path}`, response.res, response.text);
+    const href = response.body?._links?.self?.href ?? response.res.headers.get('location');
+    if (!href) throw new Error(`create ${path} returned no self link`);
+    return href;
+  };
+  const link = async (path, uris) => {
+    const response = await jsonFetch(`${api}/${path}`, { method: 'PUT', headers: uriHeaders, body: uris.join('\n') });
+    requireOk(`link ${path}`, response.res, response.text);
+  };
+  const idOf = (href) => href.split('/').pop();
+
+  const service = await create('services', {
+    name: 'e2e-android-wfs',
+    type: 'WFS',
+    serviceURL: `${urls.wmsStub}/wfs-t`,
+    isProxied: true,
+    blocked: false,
+  });
+  const cartography = await create('cartographies', {
+    name: 'E2E Puntos',
+    layers: [EDITABLE_TYPE_NAME],
+    queryableFeatureAvailable: false,
+    queryableFeatureEnabled: false,
+    useAllStyles: false,
+    blocked: false,
+    service,
+  });
+  await create('cartography-availabilities', { cartography, territory: `${api}/territories/${EDITION_TERRITORY_ID}` });
+  const permission = await create('cartography-groups', { name: 'E2E Puntos permission', type: 'C' });
+  await link(`cartography-groups/${idOf(permission)}/members`, [cartography]);
+  await create('cartography-group-roles', { permission, role: `${api}/roles/${EDITION_ROLE_ID}`, access: 'readWrite' });
+
+  const task = await create('tasks', {
+    name: 'E2E Puntos edition',
+    properties: {
+      fields: [
+        { name: 'code', label: 'Code', type: 'text', editable: true },
+        { name: 'place', label: 'Place', type: 'text', editable: true },
+      ],
+    },
+  });
+  await link(`tasks/${idOf(task)}/type`, [`${api}/task-types/0`]);
+  await link(`tasks/${idOf(task)}/cartography`, [cartography]);
+  await link(`tasks/${idOf(task)}/roles`, [`${api}/roles/${EDITION_ROLE_ID}`]);
+  await create('task-availabilities', { task, territory: `${api}/territories/${EDITION_TERRITORY_ID}` });
+
+  const tree = await create('trees', { name: 'E2E Edition', type: 'edition', description: 'android e2e' });
+  const folder = await create('tree-nodes', { name: EDITABLE_FOLDER, type: 'folder', order: 1, tree });
+  await create('tree-nodes', {
+    name: EDITABLE_LAYER,
+    type: 'cartography',
+    order: 1,
+    tree,
+    parent: folder,
+    task,
+  });
+  await create('application-trees', { application: `${api}/applications/${EDITION_APP_ID}`, tree });
+  const roleTrees = await jsonFetch(`${api}/roles/${EDITION_ROLE_ID}/trees`, { headers });
+  requireOk('list role trees', roleTrees.res, roleTrees.text);
+  const existing = roleTrees.body?._embedded?.trees?.map((t) => t._links?.self?.href).filter(Boolean) ?? [];
+  await link(`roles/${EDITION_ROLE_ID}/trees`, [...existing, tree]);
+  // The profile names a task node's action `task/<id>`; the TOC edit button id carries it.
+  return `task/${idOf(task)}`;
+}
+
 function patchTouristicEnvironment(touristicWork, backendUrl) {
   // ionic build --configuration=development replaces environment.ts with
   // environment.dev.ts, so both files must point at the local gateway.
@@ -605,6 +686,7 @@ async function main() {
       ['e2e:mbtiles', `${urls.mbtiles}/actuator/health`],
       ['e2e:proxy:mobile', `${urls.proxy}/actuator/health`],
       ['e2e:wmts-stub', `${urls.wmtsStub}/health`],
+      ['e2e:wms-stub', `${urls.wmsStub}/health`],
       ['e2e:mobile:gateway', `${urls.gateway}/health`],
     ];
 
@@ -703,11 +785,20 @@ async function main() {
       `GATEWAY_URL=${GATEWAY}`,
       '-e',
       `GATEWAY_BACKEND_URL=${gatewayBackend}`,
+      '-e',
+      `EDITION_TASK=${fixture.editionTask}`,
     ];
     const flows = [
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-denied.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'touristic-public.yaml'),
+      ...[
+        'edition-map-add-back',
+        'edition-map-point-back',
+        'edition-map-choose-on-map',
+        'edition-map-close-x',
+        'edition-map-form-back',
+      ].map((name) => join(stackRoot, 'e2e', 'mobile', 'android', `${name}.yaml`)),
     ];
     for (const flow of flows) {
       run('adb', ['shell', 'am', 'force-stop', 'org.sitmun.mobile.editor']);

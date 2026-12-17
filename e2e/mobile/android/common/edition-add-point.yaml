@@ -1,0 +1,37 @@
+# Adds a point at a place chosen on the map and saves it; the map then centres on the point.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- tapOn:
+    id: "map-add-point"
+- extendedWaitUntil:
+    visible:
+      id: "feature-add-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: "feature-choose-on-map"
+- extendedWaitUntil:
+    visible:
+      id: "map-confirm-place"
+    timeout: 10000
+- swipe:
+    start: 50%, 65%
+    end: 40%, 50%
+    duration: 600
+- waitForAnimationToEnd
+- takeScreenshot: choose-on-map
+- tapOn:
+    id: "map-confirm-place"
+- extendedWaitUntil:
+    visible:
+      id: "feature-add-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: confirmed-place
+- tapOn:
+    id: "feature-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "feature-add-title"
+    timeout: 15000
