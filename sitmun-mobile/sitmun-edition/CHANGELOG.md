@@ -26,6 +26,7 @@
 
 ### Fixed
 
+- **WFS**: Edited points upload through the SITMUN proxy again, instead of failing with "No teniu permís per canviar aquesta capa" (Fixes [#629](https://github.com/sitmun/sitmun/issues/629)).
 - **Map**: After the point form or another map panel is closed with the Android back button, it opens again from its button (Fixes [#590](https://github.com/sitmun/sitmun/issues/590)).
 - **Map**: When a point is placed on the map, the pin tip is drawn at the centre of the map, where the point is saved, instead of at a fixed screen position that missed it when the header was taller, as on edge-to-edge Android (Fixes [#591](https://github.com/sitmun/sitmun/issues/591)).
 - **Map**: The map opens when a layer tree has a folder with no children. The empty folder adds no layers (Fixes [#626](https://github.com/sitmun/sitmun/issues/626)).

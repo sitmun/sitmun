@@ -51,7 +51,7 @@ export class WfsService {
   }
 
   async saveFeatures(layer: any, featuresEdition: any, mapProj: string): Promise<any> {
-    const data = await this.createWFSTrasaction(featuresEdition, layer.name, `${layer.url}?request=DescribeFeatureType`, mapProj);
+    const data = await this.createWFSTrasaction(featuresEdition, layer.name, layer.url, mapProj);
     const options = {
       url: layer.url,
       method: 'POST',
