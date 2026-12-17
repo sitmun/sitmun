@@ -43,6 +43,7 @@ public class TaskUiOptionsChecker {
       @Nullable String name,
       @Nullable Object value,
       @Nullable String reference,
+      @Nullable LayerRule layerRule,
       @Nullable String problem) {
 
     public boolean accepted() {
@@ -50,9 +51,27 @@ public class TaskUiOptionsChecker {
     }
   }
 
+  /**
+   * Which layers an option's layer references may name ({@code x-sitmun-layer}): a saved reference
+   * names a layer whose service type is one of {@code serviceTypes}; with {@code direct}, the
+   * profile resolves only a layer whose service is neither proxied nor blocked.
+   */
+  public record LayerRule(List<String> serviceTypes, boolean direct) {
+
+    public LayerRule {
+      serviceTypes = List.copyOf(serviceTypes);
+    }
+
+    /** Whether a service of this type may back a reference. */
+    public boolean accepts(@Nullable String serviceType) {
+      return serviceTypes.stream().anyMatch(type -> type.equalsIgnoreCase(serviceType));
+    }
+  }
+
   private static final String META_SCHEMA = "/task-ui/sitmun-ui-schema.meta.json";
   private static final String TYPES = "x-sitmun-types";
   private static final String REFS = "x-sitmun-refs";
+  private static final String LAYER = "x-sitmun-layer";
   private static final String SITMUN_REF = SitmunReferences.SITMUN_REF;
 
   /** {@code sitmunRef} of a service; the value's {@code id} is the service id. */
@@ -114,7 +133,7 @@ public class TaskUiOptionsChecker {
     if (!(item instanceof Map<?, ?> row)
         || !(row.get(PARAMETERS_NAME) instanceof String name)
         || !(row.get(PARAMETERS_TYPE) instanceof String type)) {
-      return new RowResult(index, null, null, null, "is not a {name, type, value} row");
+      return new RowResult(index, null, null, null, null, "is not a {name, type, value} row");
     }
     if (!schemaUsable) {
       return problem(index, name, "cannot be checked: the options schema is invalid");
@@ -158,7 +177,16 @@ public class TaskUiOptionsChecker {
     if (!errors.isEmpty()) {
       return problem(index, name, "has an invalid value: " + errors.get(0).getMessage());
     }
-    return new RowResult(index, name, value, reference, null);
+    return new RowResult(index, name, value, reference, layerRule(option), null);
+  }
+
+  private static @Nullable LayerRule layerRule(Map<?, ?> option) {
+    if (!(option.get(LAYER) instanceof Map<?, ?> rule)
+        || !(rule.get("serviceTypes") instanceof List<?> types)) {
+      return null;
+    }
+    return new LayerRule(
+        types.stream().map(String::valueOf).toList(), Boolean.TRUE.equals(rule.get("direct")));
   }
 
   /**
@@ -202,6 +230,6 @@ public class TaskUiOptionsChecker {
   }
 
   private static RowResult problem(int index, String name, String problem) {
-    return new RowResult(index, name, null, null, problem);
+    return new RowResult(index, name, null, null, null, problem);
   }
 }

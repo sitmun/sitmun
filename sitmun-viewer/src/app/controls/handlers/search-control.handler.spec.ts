@@ -197,6 +197,63 @@ describe('SearchControlHandler', () => {
     });
   });
 
+  describe('buildConfiguration() with search types on layers', () => {
+    const context = {
+      layers: [
+        { id: 'layer/7', title: 'Places', layers: ['app:places'], service: 'service/3', geometryName: 'geom' },
+        { id: 'layer/8', title: 'Parcels', layers: ['parcels'], service: 'service/4' },
+        { id: 'layer/9', title: 'Ortho', layers: ['ortho'], service: 'service/5' }
+      ],
+      services: [
+        { id: 'service/3', url: 'https://wfs.example.org/wfs', type: 'WFS', parameters: { VERSION: '1.1.0' } },
+        { id: 'service/4', url: 'https://other.example.org/wfs', type: 'wfs', parameters: {} },
+        { id: 'service/5', url: 'https://wms.example.org/wms', type: 'WMS', parameters: {} }
+      ]
+    } as unknown as AppCfg;
+    const build = (parameters: Record<string, unknown>) =>
+      handler.buildConfiguration({ 'ui-control': 'sitna.search', parameters } as AppTasks, context);
+
+    it('a named type reads its WFS address, type name, version and geometry from the layer', () => {
+      const config = build({ placeName: { layer: 'layer/7', outputProperties: ['nom'] } });
+
+      expect(config?.['placeName']).toEqual({
+        outputFormat: 'JSON',
+        outputProperties: ['nom'],
+        url: 'https://wfs.example.org/wfs',
+        featurePrefix: '',
+        featureType: 'app:places',
+        version: '1.1.0',
+        geometryName: 'geom'
+      });
+    });
+
+    it('a custom type on a layer keeps its parser and leaves out what the layer does not give', () => {
+      const config = build({ customSearchTypes: [{ layer: 'layer/8', parserPattern: '^[0-9]+$' }], ignGeocoder: false });
+      const [type] = config?.['customSearchTypes'] as Array<Record<string, unknown>>;
+
+      expect(type).toEqual({
+        outputFormat: 'JSON',
+        url: 'https://other.example.org/wfs',
+        featurePrefix: '',
+        featureType: 'parcels',
+        parser: expect.any(Function)
+      });
+    });
+
+    it('turns a named type off and drops a custom type when the layer is missing or not on a WFS', () => {
+      const config = build({
+        street: { layer: 'layer/99' },
+        town: { layer: 'layer/9' },
+        customSearchTypes: [{ layer: 'layer/99', parserPattern: '^a' }],
+        ignGeocoder: false
+      });
+
+      expect(config?.['street']).toBe(false);
+      expect(config?.['town']).toBe(false);
+      expect(config).not.toHaveProperty('customSearchTypes');
+    });
+  });
+
   describe('loadPatches()', () => {
     it('restores Map.trigger and guard marker on cleanup', async () => {
       const trigger = jest.fn();

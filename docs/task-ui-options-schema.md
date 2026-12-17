@@ -17,6 +17,7 @@ Each schema is a file in `sitmun-backend/src/main/resources/db/changelog/release
 - `x-sitmun`: `owner` (`sitmun` or `installation`), `version`, `order`, the order the admin shows the options in, and `viewerOnly` (optional), the keys of the control's `controlDefaults` that are the viewer's own and not task options.
 - `x-sitmun-types` on each option: the row types it may be stored as.
 - `x-sitmun-refs` on an option whose value holds SITMUN references, as a `sitmun` row or nested in an `array` or `object` row: the references it allows: `application.logo`, `layer` or `service`.
+- `x-sitmun-layer` (optional) on an option that allows `layer`: which layers its references may name. `serviceTypes` lists the service types a saved reference may have (`WMS`, `WMTS`, `WFS`); with `direct: true` the profile resolves only a layer whose service is neither proxied nor blocked. `sitna.search` sets `{"serviceTypes":["WFS"],"direct":true}`.
 - `x-sitmun-editor` (optional): how the admin edits the option, when its shape alone does not say. `{"kind":"groupedRows","groupBy":"group","rows":"items"}` edits an array of groups as one table: a row per item of each group's `rows` array, with a column for the group's `groupBy` text. Rows with the same text are stored in one group, in the order the group first appears.
 - Value keywords: `type`, `enum`, `pattern`, `minimum`, `maximum`, `items`, `minItems`, `uniqueItems`, `properties`, `additionalProperties: false`, `required`, `oneOf`, `$ref` to `#/$defs/…`, `default`, `title`, `description`. `format` is not allowed, so the backend (networknt) and the admin (ajv) apply the same rules.
 - `title` and `description` hold admin translation keys.
@@ -40,8 +41,8 @@ The cases both implementations are tested against are in `sitmun-backend/src/tes
 A reference with an `id` names one record: `{"sitmunRef":"layer","id":10,"name":"PNOA"}` a layer, as the 3D basemap of `sitna.threed` does, and `{"sitmunRef":"service","id":7,"name":"IGN base"}` a service. Both kinds follow the same rules:
 
 - The `id` is the reference. `name` is optional and is a label: the record's name when the admin last saved the task. Nothing checks it against the record, and the profile and the viewer ignore it.
-- The record may be deleted while a task names it. Saving does not refuse a reference to a record that does not exist; it answers 400 only for a service that exists and is not a WMS (`TaskBasicControlValidator`).
-- The profile sends the reference as its profile id, `layer/10` or `service/7`, and only when it publishes that record; otherwise it leaves the option or the item out (`ProfileReferences`, `TaskBasicService`).
+- The record may be deleted while a task names it. Saving does not refuse a reference to a record that does not exist; it answers 400 only for a service that exists and is not a WMS, and for a layer that exists and whose service type the option's `x-sitmun-layer` does not list (`TaskBasicControlValidator`).
+- The profile sends the reference as its profile id, `layer/10` or `service/7`, and only when it publishes that record, and, under `x-sitmun-layer` `direct`, when the layer's service is direct; otherwise it leaves the option or the item out (`ProfileReferences`, `TaskBasicService`).
 - The admin shows the record's current name. When the records load it takes the current name of each one a stored reference names; that does not mark the task as changed, and the next save writes it. For a record that no longer exists it shows the stored `name`, or `#id` without one, and a warning; a record that exists and is of a type the option cannot name gets its own warning (`task-ui-options-editor.ts`, `nameRecords`; `task-ui-options.component.ts`, `recordLabel`, `recordWarning`).
 
 `sitna.dataLoader` references carry `name`. `sitna.threed` declares `baseLayer` with its `name`, `terrain`, `terrainFallback` and `scenes`.
@@ -173,7 +174,7 @@ Left out:
 
 ## sitna.search
 
-The search box (`TC/control/Search.js`, SITNA 4.10). Schema version 1 declares the box's own options and which search types run. Each search type's settings stay open JSON until the layer editor replaces them.
+The search box (`TC/control/Search.js`, SITNA 4.10). Schema version 1 declares the box's own options and which search types run. Each search type's settings stay open JSON until the layer editor replaces them, except `layer`: a reference to the SITMUN layer the type searches.
 
 | Option | Row type | Accepted values |
 |---|---|---|
@@ -187,6 +188,13 @@ The search box (`TC/control/Search.js`, SITNA 4.10). Schema version 1 declares t
 | `placeName`, `placeNameMunicipality`, `council` | `boolean`, `object` | `false`, or an object with at least one key; no default |
 | `placename`, `placenamemunicipality`, `urban`, `locality`, `number`, `cadastral` | `boolean`, `object` | as above. SITNA renames each to its current type (lines 3737-3743); rows stored in 1.2 use these names |
 | `customSearchTypes` | `array` | one or more objects |
+
+A search type, named or custom, may name a layer: `{"layer":{"sitmunRef":"layer","id":7},"queryProperties":{"firstQueryWord":["nom"]},"outputProperties":["nom"]}`.
+
+- Saving refuses a layer whose service is not a WFS (400, `TaskBasicControlValidator`).
+- The profile sends the type only when it publishes the layer and the layer's service is neither proxied nor blocked; a proxied layer needs the proxy to answer search requests (#508). A named type is then left out, a custom type dropped from the list.
+- The viewer replaces `layer` with the layer's WFS: `url` (the service address), `featureType` (the layer's type names, kept as saved, `prefix:name`), `featurePrefix: ""`, `outputFormat: "JSON"` unless the type stores one, so SITNA sends that name unchanged (lines 1495-1503), `version` when the service has a `VERSION` parameter, and `geometryName` when the profile publishes one (`search-control.handler.ts`). These replace what SITNA would take from IDENA for a named type (line 3451). The other keys, such as `queryProperties`, `outputProperties` and `dataIdProperty`, come from the stored object: SITNA's IDENA values apply to any key it leaves out.
+- A custom type inherits nothing from IDENA, so it needs `suggestionTemplate` (`{0}` for the first of `outputProperties`) and `dataIdProperty`, and, when its `suggestionListHead` `color` names a style key such as `strokeColor`, `styles`. Without them SITNA throws and lists "No results found" (`#fetchSearch`, `getColor`).
 
 A search type stored as `true` or `{}` is refused: SITNA would then search Navarra's IDENA WFS with its own settings, and an object merges shallowly over those settings (line 3802). The admin edits each search type as its JSON text, and stores the row as `boolean` or `object` from what the text reads as.
 
@@ -222,6 +230,11 @@ Left out:
 | search: a type stored under its 1.2 name | `sitna.search`: every legacy name | — | `search-ign.spec.ts`: the type's WFS is asked; admin `task-basic-ui-schema.spec.ts` shows its JSON and saves it unchanged |
 | search: a type stored as `true` or `{}` | `sitna.search` (invalid) | — | `search-ign.spec.ts`: not sent, no IDENA request |
 | search: `minimumPatternLength` 0 or 2.5, empty `customSearchTypes`, `road`, `share`, `url` | `sitna.search` (invalid) | — | admin `task-basic-ui-schema.spec.ts` for the length |
+| search: a named or custom type on a direct WFS layer | `sitna.search`: a SITMUN layer | `search-control.handler.spec.ts` | `search-layer.spec.ts`: GetFeature to the layer, its feature listed |
+| search: a type on a proxied layer | same; the profile leaves it out (`TaskBasicService`) | — | `search-layer.spec.ts`: not in the profile |
+| search: a layer missing from the profile or not on a WFS | — | same: named type off, custom type dropped | — |
+| search: a layer on a WMS service | — (needs the database) | — | `search-layer.spec.ts`: 400 |
+| search: a service instead of a layer, no `id`, a profile id string | `sitna.search` (invalid) | — | — |
 
 ## Feature info controls
 

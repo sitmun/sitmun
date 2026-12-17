@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test, type APIRequest, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { urls } from '../ports.mjs';
-import { APP_ID, SEARCH_TASK_ID, TERRITORY_ID } from './fixtures';
-import { ADMIN_HEADERS, loginAdmin } from './helpers/tasks';
-import { loginAndOpenMap, type ProfileTask } from './helpers/print-map';
+import { loginAdmin } from './helpers/tasks';
+import { type ProfileTask } from './helpers/print-map';
+import { attach, onlySearchTask, openSearch, results, setSearchParameters, storeSearchParameters, type } from './helpers/search';
 
 const CARTOCIUDAD = path.join(__dirname, '..', 'fixtures', 'cartociudad');
 /** Option keys that choose what the search box searches. */
@@ -34,58 +34,12 @@ async function routeGeocoders(page: Page): Promise<Recorded> {
   return recorded;
 }
 
-async function setSearchParameters(admin: APIRequestContext, parameters: Array<Record<string, string>> | null): Promise<void> {
-  const response = await admin.patch(`/backend/api/tasks/${SEARCH_TASK_ID}`, {
-    headers: { ...ADMIN_HEADERS, 'Content-Type': parameters ? 'application/merge-patch+json' : 'application/json' },
-    data: { properties: parameters ? { parameters } : null },
-  });
-  expect(response.ok(), await response.text()).toBeTruthy();
-}
-
 /** Fixture task in `e2e/fixtures/40_task_ui_schema_e2e.yaml`: a search task that stores `municipality` as `true`. */
 const STORED_TRUE_TASK_ID = 9041;
-
-/** Fixture tasks 9041 and 10041 also sit on sitna.search and, listed last, would configure the control instead. */
-async function onlySearchTask(page: Page, taskId = SEARCH_TASK_ID): Promise<void> {
-  await page.context().route(`**/config/client/profile/${APP_ID}/${TERRITORY_ID}**`, async (route) => {
-    const response = await route.fetch();
-    const profile = (await response.json()) as { tasks: ProfileTask[] };
-    const tasks = profile.tasks.filter((task) => task['ui-control'] !== 'sitna.search' || task.id === `task/${taskId}`);
-    await route.fulfill({ response, json: { ...profile, tasks } });
-  });
-}
-
-async function storeSearchParameters(request: APIRequest, parameters: Array<Record<string, string>>): Promise<void> {
-  const admin = await request.newContext({ baseURL: urls.viewer });
-  await loginAdmin(admin);
-  await setSearchParameters(admin, parameters);
-  await admin.dispose();
-}
-
-/** Opens the map and returns every profile task placed on `sitna.search`. */
-async function openSearch(page: Page): Promise<ProfileTask[]> {
-  const profile = await loginAndOpenMap(page);
-  await page.locator('#tc-slot-search input.tc-ctl-search-txt').waitFor({ state: 'visible', timeout: 90_000 });
-  return profile.tasks?.filter((task) => task['ui-control'] === 'sitna.search') ?? [];
-}
 
 /** Every option key the profile's search tasks store that chooses a search type. */
 const storedSearchTypeOptions = (tasks: ProfileTask[]) =>
   tasks.flatMap((task) => Object.keys(task.parameters ?? {})).filter((key) => SEARCH_TYPE_OPTIONS.test(key));
-
-async function type(page: Page, text: string): Promise<void> {
-  const input = page.locator('#tc-slot-search input.tc-ctl-search-txt');
-  await input.fill('');
-  await input.pressSequentially(text, { delay: 50 });
-}
-
-async function attach(page: Page, testInfo: TestInfo, name: string): Promise<void> {
-  const file = testInfo.outputPath(`${name}.png`);
-  await page.screenshot({ path: file });
-  await testInfo.attach(name, { path: file, contentType: 'image/png' });
-}
-
-const results = (page: Page) => page.locator('ul.tc-ctl-search-results');
 
 test.describe('Map search box', () => {
   test.afterEach(async ({ playwright }) => {

@@ -44,5 +44,14 @@
   { "reason": "share is dropped before the search box reads it", "valid": false, "invalid": ["share"], "rows": [
     { "name": "share", "type": "boolean", "value": "true" } ] },
   { "reason": "the IDENA source of SITNA's own types", "valid": false, "invalid": ["url"], "rows": [
-    { "name": "url", "type": "string", "value": "https://idena.navarra.es/ogc/wfs" } ] }
+    { "name": "url", "type": "string", "value": "https://idena.navarra.es/ogc/wfs" } ] },
+  { "reason": "a search type and a custom type on a SITMUN layer", "valid": true, "rows": [
+    { "name": "placeName", "type": "object", "value": "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":7,\"name\":\"Place names\"},\"queryProperties\":{\"firstQueryWord\":[\"nom\"]},\"outputProperties\":[\"nom\"]}" },
+    { "name": "customSearchTypes", "type": "array", "value": "[{\"layer\":{\"sitmunRef\":\"layer\",\"id\":8},\"parserPattern\":\"^[0-9]{14}$\"}]" } ] },
+  { "reason": "a search type that names a service instead of a layer", "valid": false, "invalid": ["street"], "rows": [
+    { "name": "street", "type": "object", "value": "{\"layer\":{\"sitmunRef\":\"service\",\"id\":7}}" } ] },
+  { "reason": "a layer reference with no id", "valid": false, "invalid": ["street"], "rows": [
+    { "name": "street", "type": "object", "value": "{\"layer\":{\"sitmunRef\":\"layer\"}}" } ] },
+  { "reason": "a layer given as its profile id", "valid": false, "invalid": ["customSearchTypes"], "rows": [
+    { "name": "customSearchTypes", "type": "array", "value": "[{\"layer\":\"layer/8\",\"parserPattern\":\"^a\"}]" } ] }
 ]

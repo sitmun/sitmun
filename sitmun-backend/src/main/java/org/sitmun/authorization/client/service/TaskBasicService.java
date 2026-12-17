@@ -18,6 +18,7 @@ import org.sitmun.domain.task.parameter.TaskParameter;
 import org.sitmun.domain.task.parameter.TaskParameterProcessor;
 import org.sitmun.domain.task.ui.SitmunReferences;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
+import org.sitmun.domain.task.ui.TaskUiOptionsChecker.LayerRule;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker.RowResult;
 import org.sitmun.domain.territory.Territory;
 import org.sitmun.infrastructure.util.ParameterValidator;
@@ -110,7 +111,8 @@ public class TaskBasicService implements TaskMapper {
       } else if (SitmunReferences.find(row.value()).isEmpty()) {
         parameters.put(row.name(), row.value());
       } else {
-        SitmunReferences.resolve(row.value(), ref -> resolve(ref, application, profile))
+        SitmunReferences.resolve(
+                row.value(), ref -> resolve(ref, row.layerRule(), application, profile))
             .ifPresentOrElse(
                 resolved -> parameters.put(row.name(), resolved),
                 () ->
@@ -124,7 +126,10 @@ public class TaskBasicService implements TaskMapper {
   }
 
   private static Optional<Object> resolve(
-      Map<?, ?> reference, Application application, ProfileReferences profile) {
+      Map<?, ?> reference,
+      @Nullable LayerRule layerRule,
+      Application application,
+      ProfileReferences profile) {
     Object kind = reference.get(SitmunReferences.SITMUN_REF);
     Integer id =
         reference.get(SitmunReferences.ID) instanceof Number n ? (Integer) n.intValue() : null;
@@ -135,7 +140,8 @@ public class TaskBasicService implements TaskMapper {
     }
     if (TaskUiOptionsChecker.REF_LAYER.equals(kind)
         && id != null
-        && profile.layerIds().contains(id)) {
+        && (layerRule != null && layerRule.direct() ? profile.directLayerIds() : profile.layerIds())
+            .contains(id)) {
       return Optional.of(PROFILE_LAYER_ID_PREFIX + id);
     }
     if (APPLICATION_LOGO.equals(kind) && application != null) {

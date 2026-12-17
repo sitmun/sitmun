@@ -29,6 +29,38 @@
     ]
   },
   "$defs": {
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sitmunRef",
+        "id"
+      ],
+      "properties": {
+        "sitmunRef": {
+          "enum": [
+            "layer"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "typeSettings": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "layer": {
+          "$ref": "#/$defs/layer"
+        }
+      }
+    },
     "searchType": {
       "oneOf": [
         {
@@ -38,8 +70,7 @@
           ]
         },
         {
-          "type": "object",
-          "minProperties": 1
+          "$ref": "#/$defs/typeSettings"
         }
       ]
     }
@@ -103,6 +134,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -113,6 +153,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -123,6 +172,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -132,6 +190,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -141,6 +208,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -151,6 +227,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -161,6 +246,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -170,6 +264,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -179,6 +282,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -188,6 +300,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -197,6 +318,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -206,6 +336,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -215,6 +354,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -225,6 +373,15 @@
         "boolean",
         "object"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -234,11 +391,19 @@
       "x-sitmun-types": [
         "array"
       ],
+      "x-sitmun-refs": [
+        "layer"
+      ],
+      "x-sitmun-layer": {
+        "serviceTypes": [
+          "WFS"
+        ],
+        "direct": true
+      },
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "object",
-        "minProperties": 1
+        "$ref": "#/$defs/typeSettings"
       }
     }
   }
