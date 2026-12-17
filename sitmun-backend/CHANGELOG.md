@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Basic tasks**: In the `sitna.search` schema, each search type declares `"x-sitmun-editor": {"kind":"searchType"}`, a 1.2 name with `"currentName"` naming the option it stands for, and `customSearchTypes` declares `{"kind":"searchTypes"}`. The UI meta-schema accepts these shapes. The admin draws them as one **Search types** table.
 - **Layer permissions**: Each role on a layer permission has an access level, `read` or `readWrite`, in the new column `STM_ROL_GGI.RGG_ACCESS`. Existing links become `read`. `/api/cartography-group-roles` (id `<permission>-<role>`) reads and sets it. When several permissions reach a layer, the highest level wins.
 - **Proxy**: A WFS `Transaction` on a layer path is refused with 403 unless a role of the user reaches the layer with `readWrite`. A feature type whose prefix is the only one the service declares in `NAMESPACES` (`ms:roads`) matches a layer named without one (`roads`); a layer named with a prefix needs that prefix.
 - **Profile**: A layer the user reaches with `readWrite` has `"editable": true`; others omit the key.

@@ -63,35 +63,69 @@ describe('UiOptionsEditor', () => {
     expect(editor.error('div')).not.toBeNull();
     expect(editor.valid).toBe(false);
   });
+});
 
-  describe('sitna.search', () => {
-    const search = shippedSchema<UiOptionsSchema>('sitna.search');
-    const placename = { name: 'placename', type: 'object', value: '{"featureType":"toponyms","queryProperties":{"firstQueryWord":["nom"]}}' };
+describe('UiOptionsEditor on search types', () => {
+  const search = shippedSchema<UiOptionsSchema>('sitna.search');
+  const onLayer = { layer: { sitmunRef: 'layer', id: 7 }, outputProperties: ['nom'] };
 
-    it('edits each search type, legacy names too, as its JSON', () => {
-      const editor = new UiOptionsEditor(search, [placename]);
-      const kinds = Object.fromEntries(editor.fields.map((f) => [f.name, f.kind]));
-      expect(kinds).toMatchObject({ municipality: 'raw', placename: 'raw', customSearchTypes: 'raw', minimumPatternLength: 'number' });
-      expect(editor.values['placename']).toBe(placename.value);
-      expect(editor.notSent).toEqual([]);
-      expect(editor.rows()).toEqual([placename]);
-    });
+  it('edits each search type and the custom list as search-type fields; a 1.2 name names its current option', () => {
+    const editor = new UiOptionsEditor(search, []);
+    const kinds = Object.fromEntries(editor.fields.map((f) => [f.name, f.kind]));
+    expect(kinds['placeName']).toBe('searchType');
+    expect(kinds['customSearchTypes']).toBe('searchTypes');
+    expect(kinds['placeHolder']).toBe('text');
+    expect(kinds['minimumPatternLength']).toBe('number');
+    const placename = editor.fields.find((f) => f.name === 'placename');
+    expect(placename?.kind === 'searchType' && placename.currentName).toBe('placeName');
+  });
 
-    it('stores a typed search type as the JSON type it reads as', () => {
-      const editor = new UiOptionsEditor(search, []);
-      editor.set('street', 'false');
-      editor.set('town', '{"featureType":"towns"}');
-      expect(editor.rows()).toEqual([
-        { name: 'town', type: 'object', value: '{"featureType":"towns"}' },
-        { name: 'street', type: 'boolean', value: 'false' },
-      ]);
-    });
+  it('stores off as false, settings as an object and custom types as an array', () => {
+    const editor = new UiOptionsEditor(search, []);
+    editor.set('street', false);
+    editor.set('placeName', onLayer);
+    editor.set('customSearchTypes', [{ ...onLayer, parserPattern: '^a' }]);
+    expect(editor.rows()).toEqual([
+      { name: 'street', type: 'boolean', value: 'false' },
+      { name: 'placeName', type: 'object', value: JSON.stringify(onLayer) },
+      { name: 'customSearchTypes', type: 'array', value: JSON.stringify([{ ...onLayer, parserPattern: '^a' }]) }
+    ]);
+    expect(editor.valid).toBe(true);
+  });
 
-    it('keeps the first type for text that is not JSON, so the check reports it', () => {
-      const editor = new UiOptionsEditor(search, []);
-      editor.set('street', 'off');
-      expect(editor.rows()).toEqual([{ name: 'street', type: 'boolean', value: 'off' }]);
-      expect(editor.error('street')).not.toBeNull();
-    });
+  it('moves a type stored under its 1.2 name to the current option on save', () => {
+    const stored = [{ name: 'placename', type: 'object', value: JSON.stringify(onLayer) }];
+    const editor = new UiOptionsEditor(search, stored);
+    expect(editor.values['placename']).toEqual(onLayer);
+    expect(editor.rows()).toEqual(stored);
+    expect(editor.canRename('placename')).toBe(true);
+
+    editor.rename('placename');
+    expect(editor.rows()).toEqual([{ name: 'placeName', type: 'object', value: JSON.stringify(onLayer) }]);
+    expect(editor.canRename('placename')).toBe(false);
+  });
+
+  it('takes null, as a form control holds for a type not set, as not set', () => {
+    const editor = new UiOptionsEditor(search, [{ name: 'placename', type: 'boolean', value: 'false' }]);
+    editor.set('placeName', null);
+    expect(editor.canRename('placename')).toBe(true);
+    editor.set('street', null);
+    expect(editor.rows()).toEqual([{ name: 'placename', type: 'boolean', value: 'false' }]);
+  });
+
+  it('does not rename a 1.2 name whose current option is already set', () => {
+    const editor = new UiOptionsEditor(search, [
+      { name: 'placename', type: 'boolean', value: 'false' },
+      { name: 'placeName', type: 'object', value: JSON.stringify(onLayer) }
+    ]);
+    expect(editor.canRename('placename')).toBe(false);
+    editor.rename('placename');
+    expect(editor.dirty).toBe(false);
+  });
+
+  it('reports a type stored as true or {} on its field', () => {
+    const editor = new UiOptionsEditor(search, [{ name: 'town', type: 'object', value: '{}' }]);
+    expect(editor.values['town']).toEqual({});
+    expect(editor.error('town')).not.toBeNull();
   });
 });

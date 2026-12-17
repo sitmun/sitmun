@@ -793,7 +793,7 @@ test.describe('Basic task options declared by the UI control', () => {
     }
   });
 
-  test('Search offers the box options and keeps a search type stored in 1.2 as its JSON', async ({ page, request }, testInfo) => {
+  test('Search offers the box options and lists a search type stored in 1.2 in the Search types table', async ({ page, request }, testInfo) => {
     const placename = JSON.stringify({
       url: 'https://ide.example.org/wfs', featurePrefix: 'base', geometryName: 'the_geom', featureType: 'toponyms',
       dataIdProperty: ['gid'], queryProperties: { firstQueryWord: ['nom'] },
@@ -809,8 +809,9 @@ test.describe('Basic task options declared by the UI control', () => {
       await expect(page.getByTestId('ui-option-div')).toHaveValue('tc-slot-search');
       await expect(page.getByLabel('Search coordinates')).toBeVisible();
       await expect(page.getByLabel('Search Spain with IGN CartoCiudad')).toBeVisible();
-      await expect(page.getByTestId('ui-option-placename')).toHaveValue(placename);
-      await expect(page.getByTestId('ui-option-municipality')).toHaveValue('');
+      await expect(page.getByTestId('search-type-placename')).toContainText('1.2 name');
+      await expect(page.getByTestId('search-type-placename-layer')).toHaveText('https://ide.example.org/wfs');
+      await expect(page.getByTestId('search-type-municipality-state')).toHaveText('Not set');
       const length = page.getByTestId('ui-option-minimumPatternLength');
       await length.fill('0');
       await length.blur();
@@ -819,12 +820,10 @@ test.describe('Basic task options declared by the UI control', () => {
       await length.fill('2');
       await length.blur();
       await expect(page.getByTestId('ui-option-minimumPatternLength-error')).toHaveCount(0);
-      await page.getByTestId('ui-option-street').fill('false');
+      await page.getByTestId('search-type-street-state').click();
+      await page.getByRole('option', { name: 'Off' }).click();
       await animationsSettled(page);
       await shot(page, testInfo, 'search-options-after');
-      const placenameField = page.locator('mat-form-field', { has: page.getByTestId('ui-option-placename') });
-      await placenameField.scrollIntoViewIfNeeded();
-      await shot(page, testInfo, 'search-options-placename-after', placenameField);
 
       await saveUpdate(page, 'tasks', SEARCH_TASK_ID);
       expect(await storedRows(request, SEARCH_TASK_ID)).toEqual([

@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import {Component, inject, TemplateRef, ViewChild, ChangeDetectionStrategy} from '@angular/core';
 import {
   AbstractControl,
@@ -31,7 +31,7 @@ import {
 import {RelationGridComponent} from '@app/components/shared/relation-grid/relation-grid.component';
 import {Configuration} from "@app/core/config/configuration";
 import {FeatureFlagService} from '@app/core/features/feature-flag.service';
-import {MessagesInterceptorStateService, SKIP_MESSAGES_INTERCEPTOR} from '@app/core/interceptors/messages.interceptor';
+import {MessagesInterceptorStateService} from '@app/core/interceptors/messages.interceptor';
 import {
   Cartography,
   CartographyAvailability,
@@ -51,7 +51,6 @@ import {
   parameterLeadProtocol,
   persistedCartographyParameter,
   withEditableFormatOptions,
-  GetInfoService,
   CartographyProjection,
   CartographyService,
   CartographyStyle,
@@ -79,12 +78,11 @@ import {
   describeFeatureTypeRetryUrl,
   describeLayerFeatureTypeUrl,
   describeLayerRequestUrl,
-  FeatureTypeDocument,
   resolveFeatureType
 } from './feature-type-elements';
+import { FeatureTypeFieldsService } from './feature-type-fields.service';
 
 /** INSPIRE feature types reach `gml:AbstractFeatureType` within a few schemas; this caps a runaway import chain. */
-const MAX_SCHEMA_ROUNDS = 8;
 
 type FormatOptionsCellParams = {
   data?: CartographyParameter & Partial<Status>;
@@ -169,7 +167,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     this.codeValues.preferredGeometryType.multipolygon,
   ];
 
-  private readonly getInfoService = inject(GetInfoService);
+  private readonly featureTypeFields = inject(FeatureTypeFieldsService);
   private readonly wmsCapabilitiesService = inject(WMSCapabilitiesService);
 
   unpublishedLayers: string[] = [];
@@ -1409,7 +1407,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     describeLayerUrl: string,
     layerName: string
   ): Promise<string | null> {
-    const described = await this.fetchFeatureDocument(describeLayerUrl);
+    const described = await this.featureTypeFields.document(describeLayerUrl);
     const next = describeLayerFeatureTypeUrl(described?.asJson, layerName);
     if (next.kind === 'featureType') {
       return next.url;
@@ -1423,7 +1421,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
   }
 
   private async addFeatureTypeProperties(url: string): Promise<boolean> {
-    const resolved = resolveFeatureType(await this.fetchFeatureTypeSchemas(url));
+    const resolved = resolveFeatureType(await this.featureTypeFields.schemas(url));
     const { names, geometryProperties: properties } = resolved;
     this.applyFeatureTypeSettings(resolved);
     if (names.length === 0 && properties.length === 0) {
@@ -1465,35 +1463,6 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
       this.parametersGrid?.dataGrid?.addItems(drafts);
     }
     return true;
-  }
-
-  private async fetchFeatureTypeSchemas(url: string): Promise<FeatureTypeDocument[]> {
-    const documents: FeatureTypeDocument[] = [
-      { url, asJson: (await this.fetchFeatureDocument(url))?.asJson ?? null }
-    ];
-    for (let round = 0; round < MAX_SCHEMA_ROUNDS; round++) {
-      const pending = resolveFeatureType(documents).pendingSchemas;
-      if (pending.length === 0) {
-        break;
-      }
-      documents.push(...await Promise.all(pending.map(async (schemaUrl) => ({
-        url: schemaUrl,
-        asJson: (await this.fetchFeatureDocument(schemaUrl))?.asJson ?? null
-      }))));
-    }
-    return documents;
-  }
-
-  private async fetchFeatureDocument(url: string): Promise<{ asJson?: unknown } | null> {
-    const context = new HttpContext().set(SKIP_MESSAGES_INTERCEPTOR, true);
-    try {
-      return await firstValueFrom(
-        this.getInfoService.getInfo(encodeURIComponent(url), context)
-      ) as { asJson?: unknown };
-    } catch (error: unknown) {
-      const body = (error as { error?: { asJson?: unknown } })?.error;
-      return body?.asJson ? { asJson: body.asJson } : null;
-    }
   }
 
   private renderFormatOptionsCell(params: FormatOptionsCellParams): HTMLElement {
@@ -1789,7 +1758,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     if (!url) {
       return;
     }
-    this.applyFeatureTypeSettings(resolveFeatureType(await this.fetchFeatureTypeSchemas(url)));
+    this.applyFeatureTypeSettings(resolveFeatureType(await this.featureTypeFields.schemas(url)));
   }
 
   private applyFeatureTypeSettings(resolved: { namespace?: string }): void {

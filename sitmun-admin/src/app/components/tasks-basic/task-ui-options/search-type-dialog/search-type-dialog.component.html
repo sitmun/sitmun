@@ -1,0 +1,120 @@
+<div data-testid="search-type-dialog" class="search-type-dialog">
+  <h2 mat-dialog-title>{{ data.title | translate }}</h2>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+      <mat-label>{{ key + '.layer' | translate }}</mat-label>
+      <mat-select [(ngModel)]="layerId" (selectionChange)="layerChanged()" data-testid="search-type-layer">
+        <mat-option [value]="null">{{ key + '.noLayer' | translate }}</mat-option>
+        @for (layer of data.layers; track layer.id) {
+          <mat-option [value]="layer.id">
+            {{ layer.name }}
+            @if (layer.detail) { <span class="search-type-detail">· {{ layer.detail }}</span> }
+            @if (layer.warning) { <span class="search-type-warning">· {{ layer.warning | translate }}</span> }
+          </mat-option>
+        }
+      </mat-select>
+      <mat-hint>
+        @if (missingLayer) {
+          <span class="search-type-warning">{{ key + '.missingLayer' | translate: { name: missingLayer } }}</span>
+        } @else if (layer?.warning) {
+          <span class="search-type-warning">{{ layer!.warning! | translate }}</span>
+        } @else {
+          {{ key + '.layer.hint' | translate }}
+        }
+      </mat-hint>
+    </mat-form-field>
+
+    <h3>{{ key + '.fields' | translate }}</h3>
+    <p class="search-type-hint">{{ key + '.fields.hint' | translate }}</p>
+    @if (loading) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+    @if (fieldsMessage) {
+      <p class="search-type-warning" data-testid="search-type-fields-message">{{ fieldsMessage | translate }}</p>
+    }
+    @if (form.fields.length) {
+      <table class="search-type-fields">
+        <thead>
+          <tr>
+            <th>{{ key + '.field' | translate }}</th>
+            <th>{{ key + '.word1' | translate }}</th>
+            <th>{{ key + '.word2' | translate }}</th>
+            <th>{{ key + '.word3' | translate }}</th>
+            <th>{{ key + '.show' | translate }}</th>
+            <th>{{ key + '.key' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of form.fields; track row.name) {
+            <tr [attr.data-testid]="'search-type-field-' + row.name + '-row'">
+              <td [attr.data-testid]="'search-type-field-' + row.name">{{ row.name }}</td>
+              @for (flag of ['word1', 'word2', 'word3', 'show', 'key']; track flag) {
+                <td>
+                  <mat-checkbox [(ngModel)]="$any(row)[flag]"
+                    [attr.aria-label]="row.name + ' · ' + (key + '.' + flag | translate)"
+                    [attr.data-testid]="'search-type-field-' + row.name + '-' + flag"></mat-checkbox>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <div class="search-type-add-field">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ key + '.addField' | translate }}</mat-label>
+        <input matInput [(ngModel)]="newField" (keydown.enter)="addField(); $event.preventDefault()" data-testid="search-type-add-field" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="addField()" [disabled]="!newField.trim()">
+        <mat-icon>add</mat-icon>{{ key + '.addField.button' | translate }}
+      </button>
+    </div>
+
+    <div class="search-type-row">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ key + '.template' | translate }}</mat-label>
+        <input matInput [(ngModel)]="form.template" data-testid="search-type-template" />
+        <mat-hint>{{ key + '.template.hint' | translate }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ key + '.header' | translate }}</mat-label>
+        <input matInput [(ngModel)]="form.header" data-testid="search-type-header" />
+        <mat-hint>{{ key + '.header.hint' | translate }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ key + '.colorSource' | translate }}</mat-label>
+        <input matInput [(ngModel)]="form.colorSource" data-testid="search-type-color-source" />
+        <mat-hint>{{ key + '.colorSource.hint' | translate }}</mat-hint>
+      </mat-form-field>
+    </div>
+
+    @if (data.custom) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>{{ key + '.pattern' | translate }}</mat-label>
+        <input matInput [(ngModel)]="form.pattern" data-testid="search-type-pattern" />
+        <mat-hint>{{ key + '.pattern.hint' | translate }}</mat-hint>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+      <mat-label>{{ key + '.styles' | translate }}</mat-label>
+      <textarea matInput rows="4" [(ngModel)]="form.styles" data-testid="search-type-styles"></textarea>
+      <mat-hint>{{ key + '.styles.hint' | translate }}</mat-hint>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+      <mat-label>{{ key + '.other' | translate }}</mat-label>
+      <textarea matInput rows="4" [(ngModel)]="form.other" data-testid="search-type-other"></textarea>
+      <mat-hint>{{ key + '.other.hint' | translate }}</mat-hint>
+    </mat-form-field>
+
+    @if (problem) {
+      <p class="search-type-error" role="alert" data-testid="search-type-error">{{ problem | translate }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close data-testid="search-type-cancel">{{ 'common.button.cancel' | translate }}</button>
+    <button mat-flat-button color="primary" type="button" (click)="save()" [disabled]="!!problem" data-testid="search-type-save">
+      {{ 'common.button.accept' | translate }}
+    </button>
+  </mat-dialog-actions>
+</div>

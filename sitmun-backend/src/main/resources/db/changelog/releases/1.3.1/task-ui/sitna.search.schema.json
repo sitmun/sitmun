@@ -143,6 +143,9 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType"
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -161,6 +164,9 @@
           "WFS"
         ],
         "direct": true
+      },
+      "x-sitmun-editor": {
+        "kind": "searchType"
       },
       "$ref": "#/$defs/searchType",
       "default": false,
@@ -181,6 +187,10 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType",
+        "currentName": "town"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -199,6 +209,10 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType",
+        "currentName": "town"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -216,6 +230,9 @@
           "WFS"
         ],
         "direct": true
+      },
+      "x-sitmun-editor": {
+        "kind": "searchType"
       },
       "$ref": "#/$defs/searchType",
       "default": false,
@@ -236,6 +253,9 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType"
+      },
       "$ref": "#/$defs/searchType",
       "default": false,
       "description": "entity.task.option.search.searchType.hint"
@@ -255,6 +275,10 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType",
+        "currentName": "postalAddress"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -272,6 +296,9 @@
           "WFS"
         ],
         "direct": true
+      },
+      "x-sitmun-editor": {
+        "kind": "searchType"
       },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
@@ -291,6 +318,10 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType",
+        "currentName": "placeName"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -308,6 +339,9 @@
           "WFS"
         ],
         "direct": true
+      },
+      "x-sitmun-editor": {
+        "kind": "searchType"
       },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
@@ -327,6 +361,10 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType",
+        "currentName": "placeNameMunicipality"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -345,6 +383,9 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -362,6 +403,9 @@
           "WFS"
         ],
         "direct": true
+      },
+      "x-sitmun-editor": {
+        "kind": "searchType"
       },
       "$ref": "#/$defs/searchType",
       "default": false,
@@ -382,6 +426,10 @@
         ],
         "direct": true
       },
+      "x-sitmun-editor": {
+        "kind": "searchType",
+        "currentName": "cadastralParcel"
+      },
       "$ref": "#/$defs/searchType",
       "description": "entity.task.option.search.searchType.hint"
     },
@@ -399,6 +447,9 @@
           "WFS"
         ],
         "direct": true
+      },
+      "x-sitmun-editor": {
+        "kind": "searchTypes"
       },
       "type": "array",
       "minItems": 1,
