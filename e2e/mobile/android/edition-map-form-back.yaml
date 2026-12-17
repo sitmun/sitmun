@@ -18,4 +18,5 @@ androidWebViewHierarchy: devtools
     id: "map-add-point"
 - assertNotVisible:
     id: "applist-title"
+- waitForAnimationToEnd
 - takeScreenshot: map-after-back

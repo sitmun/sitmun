@@ -9,12 +9,14 @@ androidWebViewHierarchy: devtools
     visible:
       id: "feature-add-title"
     timeout: 10000
+- waitForAnimationToEnd
 - takeScreenshot: form-open
 - back
 - extendedWaitUntil:
     notVisible:
       id: "feature-add-title"
     timeout: 10000
+- waitForAnimationToEnd
 - takeScreenshot: after-back
 - tapOn:
     id: "map-add-point"
@@ -22,4 +24,5 @@ androidWebViewHierarchy: devtools
     visible:
       id: "feature-add-title"
     timeout: 10000
+- waitForAnimationToEnd
 - takeScreenshot: form-open-again

@@ -4,6 +4,7 @@ androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - runFlow: common/edition-add-point.yaml
+- waitForAnimationToEnd
 - takeScreenshot: saved
 - tapOn:
     id: "map"
@@ -11,4 +12,5 @@ androidWebViewHierarchy: devtools
     visible:
       id: "feature-edit-title"
     timeout: 10000
+- waitForAnimationToEnd
 - takeScreenshot: saved-point-form
