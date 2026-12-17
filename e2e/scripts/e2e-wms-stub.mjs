@@ -26,6 +26,9 @@
  *   TransactionResponse and is counted in /wfs-t/transactions, which also returns the last body (WFS Edit write access).
  *   GetFeature (GET or POST) returns only the properties it names, as a WFS does; GetFeatureInfo answers JSON with
  *   code, place and secret. /wfs-t/transactions also returns the last other POST body as `lastPost`.
+ * /wfs-edit: the Android edition layer. GeoServer-style schema (`xsd:` prefix) with optional place, population,
+ *   surveyed and photo; GetFeature returns one point at the edition map's opening centre with population 0. Every
+ *   POST Transaction body is kept, in order, at /wfs-edit/transactions.
  * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
 import { createServer } from 'node:http';
@@ -338,6 +341,66 @@ function getMapPng(url, rgba = [255, 0, 0, 127]) {
     chunk('IDAT', deflateSync(Buffer.concat(Array(height).fill(row)))),
     chunk('IEND', Buffer.alloc(0)),
   ]);
+}
+
+const STUB_WFS_EDIT_URL = `${urls.wmsStub}/wfs-edit`;
+const EDIT_TYPE_NAME = 'e2e_edit_point';
+const WFS_EDIT_CAPABILITIES_XML = WFS_T_CAPABILITIES_XML.replaceAll(STUB_WFS_T_URL, STUB_WFS_EDIT_URL).replaceAll(
+  `>${WFS_TYPE_NAME}<`,
+  `>${EDIT_TYPE_NAME}<`,
+);
+/** GeoServer-style schema: the edition app finds the geometry column among `xsd:element`s. */
+const WFS_EDIT_SCHEMA_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml" xmlns:app="http://e2e.sitmun/edit" targetNamespace="http://e2e.sitmun/edit" elementFormDefault="qualified">
+  <xsd:import namespace="http://www.opengis.net/gml" schemaLocation="http://schemas.opengis.net/gml/3.1.1/base/gml.xsd"/>
+  <xsd:complexType name="${EDIT_TYPE_NAME}Type">
+    <xsd:complexContent>
+      <xsd:extension base="gml:AbstractFeatureType">
+        <xsd:sequence>
+          <xsd:element name="code" type="xsd:string" minOccurs="1" nillable="false"/>
+          <xsd:element name="place" type="xsd:string" minOccurs="0" nillable="true"/>
+          <xsd:element name="population" type="xsd:int" minOccurs="0" nillable="true"/>
+          <xsd:element name="surveyed" type="xsd:date" minOccurs="0" nillable="true"/>
+          <xsd:element name="photo" type="xsd:string" minOccurs="0" nillable="true"/>
+          <xsd:element name="geom" type="gml:PointPropertyType" minOccurs="0" nillable="true"/>
+        </xsd:sequence>
+      </xsd:extension>
+    </xsd:complexContent>
+  </xsd:complexType>
+  <xsd:element name="${EDIT_TYPE_NAME}" type="app:${EDIT_TYPE_NAME}Type" substitutionGroup="gml:_Feature"/>
+</xsd:schema>
+`;
+// Territory 10001's centre (TER_CENTER), where the edition map opens, so a tap on the map centre hits it.
+const WFS_EDIT_FEATURES_JSON = JSON.stringify({
+  type: 'FeatureCollection',
+  totalFeatures: 1,
+  // As GeoServer answers; without it the client reads the coordinates as EPSG:4326.
+  crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::25831' } },
+  features: [
+    {
+      type: 'Feature',
+      id: `${EDIT_TYPE_NAME}.1`,
+      geometry: { type: 'Point', coordinates: [422552, 4623846] },
+      properties: {
+        code: 'E2E-ZERO',
+        place: 'e2e-edit-place',
+        population: 0,
+        surveyed: '2026-03-01Z',
+        photo: `data:image/png;base64,${LEGEND_PNG.toString('base64')}`,
+      },
+    },
+  ],
+});
+const wfsEditTransactions = [];
+
+/** A TransactionResponse that counts the Insert, Update and Delete actions in the body. */
+function wfsEditTransactionResponse(body) {
+  const count = (action) => (body.match(new RegExp(`<wfs:${action}[\\s>]`, 'g')) ?? []).length;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<wfs:TransactionResponse version="1.1.0" xmlns:wfs="http://www.opengis.net/wfs">
+  <wfs:TransactionSummary><wfs:totalInserted>${count('Insert')}</wfs:totalInserted><wfs:totalUpdated>${count('Update')}</wfs:totalUpdated><wfs:totalDeleted>${count('Delete')}</wfs:totalDeleted></wfs:TransactionSummary>
+</wfs:TransactionResponse>
+`;
 }
 
 function layerXml(name) {
@@ -836,6 +899,50 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-inspire-schema' });
     res.end(INSPIRE_SCHEMA_XML);
+    return;
+  }
+
+  if (method === 'GET' && url.pathname === '/wfs-edit/transactions') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+    res.end(JSON.stringify({ count: wfsEditTransactions.length, bodies: wfsEditTransactions }));
+    return;
+  }
+
+  if (method === 'POST' && url.pathname === '/wfs-edit') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      const transaction = /Transaction/.test(body);
+      console.error(`[e2e-wms-stub] POST /wfs-edit transaction=${transaction}`);
+      if (transaction) wfsEditTransactions.push(body);
+      res.writeHead(transaction ? 200 : 400, {
+        'Content-Type': 'text/xml',
+        'X-E2E-Upstream': 'wfs-edit-transaction',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(transaction ? wfsEditTransactionResponse(body) : 'only Transaction');
+    });
+    return;
+  }
+
+  if (method === 'GET' && url.pathname === '/wfs-edit') {
+    const requestName = requestNameOf(url);
+    console.error(`[e2e-wms-stub] GET /wfs-edit request=${requestName || 'capabilities'}`);
+    rememberQuery(url);
+    const [type, body] =
+      requestName === 'getfeature'
+        ? ['application/json', WFS_EDIT_FEATURES_JSON]
+        : requestName === 'describefeaturetype'
+          ? ['text/xml', WFS_EDIT_SCHEMA_XML]
+          : ['text/xml', WFS_EDIT_CAPABILITIES_XML];
+    res.writeHead(200, {
+      'Content-Type': type,
+      'X-E2E-Upstream': `wfs-edit-${requestName || 'capabilities'}`,
+      'Access-Control-Allow-Origin': '*',
+    });
+    res.end(body);
     return;
   }
 

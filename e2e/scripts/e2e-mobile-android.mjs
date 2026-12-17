@@ -33,8 +33,8 @@ const TOURISTIC_APP_ID = 10006;
 const WMTS_SERVICE_ID = 10001;
 const WMTS_LAYER_ID = 10001;
 const WMTS_UPSTREAM_URL = `${urls.wmtsStub}/wmts`;
-// The WMS stub's /wfs-t feature type, saved with its prefix as the viewer WFS-T suite does.
-const EDITABLE_TYPE_NAME = 'app:e2e_wfs_point';
+// The WMS stub's /wfs-edit feature type, saved with its prefix.
+const EDITABLE_TYPE_NAME = 'app:e2e_edit_point';
 const EDITABLE_FOLDER = 'E2E Edition';
 const EDITABLE_LAYER = 'E2E Puntos';
 const PROXY_KEY = 'test-only-insecure-middleware-secret';
@@ -497,7 +497,7 @@ async function provisionTouristicTree(gatewayBackend, cookieHeader) {
 
 /**
  * Edition tree with one editable point layer: an edit task (type 0) on a WFS cartography served by
- * the WMS stub's /wfs-t, which answers every GetFeature with one point at 422500,4608500 (EPSG:25831).
+ * the WMS stub's /wfs-edit, which answers every GetFeature with one point at the map's opening centre.
  */
 async function provisionEditableLayer(gatewayBackend, cookieHeader) {
   const api = `${gatewayBackend}/api`;
@@ -519,9 +519,21 @@ async function provisionEditableLayer(gatewayBackend, cookieHeader) {
   const service = await create('services', {
     name: 'e2e-android-wfs',
     type: 'WFS',
-    serviceURL: `${urls.wmsStub}/wfs-t`,
+    serviceURL: `${urls.wmsStub}/wfs-edit`,
     isProxied: true,
     blocked: false,
+    // The upload POSTs a WFS-T Transaction; the proxy refuses a body otherwise.
+    acceptPost: 'AUTHENTICATED',
+    allowTransaction: true,
+  });
+  // A Transaction body that binds the type's prefix needs the service to declare it.
+  await create('service-parameters', {
+    name: 'NAMESPACES',
+    value: 'xmlns(app,http://e2e.sitmun/edit)',
+    type: 'WFS',
+    use: 'REQUEST',
+    rule: 'FIXED',
+    service,
   });
   const cartography = await create('cartographies', {
     name: 'E2E Puntos',
@@ -543,6 +555,9 @@ async function provisionEditableLayer(gatewayBackend, cookieHeader) {
       fields: [
         { name: 'code', label: 'Code', type: 'text', editable: true },
         { name: 'place', label: 'Place', type: 'text', editable: true },
+        { name: 'population', label: 'Population', type: 'number', editable: true },
+        { name: 'surveyed', label: 'Surveyed', type: 'date', editable: true },
+        { name: 'photo', label: 'Photo', type: 'image', editable: true },
       ],
     },
   });
@@ -787,6 +802,8 @@ async function main() {
       `GATEWAY_BACKEND_URL=${gatewayBackend}`,
       '-e',
       `EDITION_TASK=${fixture.editionTask}`,
+      '-e',
+      `WFS_EDIT_TRANSACTIONS_URL=${urls.wmsStub}/wfs-edit/transactions`,
     ];
     const flows = [
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-denied.yaml'),
@@ -798,6 +815,8 @@ async function main() {
         'edition-map-choose-on-map',
         'edition-map-close-x',
         'edition-map-form-back',
+        'edition-upload-new-point',
+        'edition-upload-cleared-fields',
       ].map((name) => join(stackRoot, 'e2e', 'mobile', 'android', `${name}.yaml`)),
     ];
     for (const flow of flows) {

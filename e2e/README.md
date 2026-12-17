@@ -178,8 +178,10 @@ Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro fl
 | `mobile/android/edition-map-choose-on-map.yaml` | Edition map: "Choose on the map" → confirm keeps the place; the saved point is there |
 | `mobile/android/edition-map-close-x.yaml` | Edition map: X → "+" opens the point form again |
 | `mobile/android/edition-map-form-back.yaml` | Edition map: back with the point form open closes only the form |
+| `mobile/android/edition-upload-new-point.yaml` | Edition upload ([#194](https://github.com/sitmun/sitmun/issues/194)): a new point with only `code` filled → the WFS-T Insert has no element for the empty place, population, surveyed or photo |
+| `mobile/android/edition-upload-cleared-fields.yaml` | Edition upload ([#194](https://github.com/sitmun/sitmun/issues/194)): a server point's population 0 shows as 0; clearing its place, population, surveyed and photo → the Update writes each as a Property with no Value, never `null` |
 
-- The `edition-map-*` flows use an `edition` tree with one editable layer: an edit task on a WFS layer served by the WMS stub's `/wfs-t`. `common/edition-edit-map.yaml` logs in, opens the map and turns on edition for it. The edition flows start with `common/edition-launch.yaml`, which waits up to 120 s for the first screen. They press the real Android back button.
+- The edition flows use an `edition` tree with one editable layer: an edit task on a WFS layer served by the WMS stub's `/wfs-edit`, whose one point sits at the map's opening centre with population 0, a date and a photo. The stub keeps every Transaction body at `/wfs-edit/transactions`; `scripts/wfs-edit-check.js` reads the one an upload sent. `common/edition-edit-map.yaml` logs in, opens the map and turns on edition for it. The edition flows start with `common/edition-launch.yaml`, which waits up to 120 s for the first screen. They press the real Android back button.
 - Before the APK builds, the gateway contracts run: missing bearer, wrong territory, access token as proxy, MBTiles job flow.
 - Uses `adb reverse` on the gateway port. Records source and APK hashes, and Maestro debug output, under `test-results/mobile-android/`.
 - Start the emulator with `-gpu host`. With software rendering (`hw.gpu.enabled=no`), the API 34 guest showed "Process system isn't responding" on a loaded host and the flows timed out.

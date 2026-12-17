@@ -7,6 +7,7 @@
 - **Auth**: Configurable `authenticationPath` (default `/api/authenticate/mobile`); two-token lifecycle (`access_token` for backend, `proxy_token` for middleware); trusted-origin Authorization helper (exact origin match).
 - **MBTiles**: Estimate/create/status/file through authenticated middleware routes using service/layer IDs.
 - **Tests**: Root `e2e:mobile:web` checks that the middleware answers 401 to an expired proxy token and accepts one reissued from the same access token, the reply the upload retry relies on ([#196](https://github.com/sitmun/sitmun/issues/196)).
+- **Tests**: Root `e2e:mobile:android` uploads a new point and a point with cleared fields to a WFS-T stub and checks the Transaction: empty fields are left out of an Insert and written with no Value in an Update, a server 0 shows as 0 ([#194](https://github.com/sitmun/sitmun/issues/194)).
 
 
 ### Changed
