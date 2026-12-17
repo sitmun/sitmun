@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.sitmun.domain.cartography.Cartography;
+import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.service.ServiceRepository;
 import org.sitmun.domain.task.type.TaskType;
@@ -26,9 +28,10 @@ import org.springframework.validation.FieldError;
 class TaskBasicControlValidatorTest {
 
   private final ServiceRepository services = mock(ServiceRepository.class);
+  private final CartographyRepository layers = mock(CartographyRepository.class);
 
   private final TaskBasicControlValidator validator =
-      new TaskBasicControlValidator(new TaskUiOptionsChecker(), services);
+      new TaskBasicControlValidator(new TaskUiOptionsChecker(), services, layers);
 
   private static Map<String, Object> printMapSchema() throws IOException {
     return schema("sitna.printMap");
@@ -150,6 +153,47 @@ class TaskBasicControlValidatorTest {
 
     assertThatCode(() -> validator.validate(task(schema, List.of(baseLayerRow(31)))))
         .doesNotThrowAnyException();
+  }
+
+  @Test
+  @DisplayName("A search type's layer must be on a WFS service; a missing layer is accepted")
+  void searchLayersMustBeWfs() throws IOException {
+    when(layers.findById(40)).thenReturn(Optional.of(layer(40, "WFS")));
+    when(layers.findById(41)).thenReturn(Optional.of(layer(41, "WMS")));
+    when(layers.findById(42)).thenReturn(Optional.empty());
+
+    Map<String, Object> schema = schema("sitna.search");
+    assertThatCode(() -> validator.validate(task(schema, List.of(placeNameRow(40)))))
+        .doesNotThrowAnyException();
+    assertThatCode(() -> validator.validate(task(schema, List.of(placeNameRow(42)))))
+        .doesNotThrowAnyException();
+    assertThatThrownBy(() -> validator.validate(task(schema, List.of(placeNameRow(41)))))
+        .isInstanceOf(RepositoryConstraintViolationException.class)
+        .satisfies(
+            e ->
+                assertThat(
+                        ((RepositoryConstraintViolationException) e).getErrors().getFieldErrors())
+                    .extracting(FieldError::getDefaultMessage)
+                    .containsExactly(
+                        "[placeName] names layer 41, whose service is not a WFS service, for"
+                            + " sitna.printMap"));
+  }
+
+  private static Cartography layer(int id, String serviceType) {
+    return Cartography.builder()
+        .id(id)
+        .service(Service.builder().type(serviceType).build())
+        .build();
+  }
+
+  private static Map<String, Object> placeNameRow(int id) {
+    return Map.of(
+        "name",
+        "placeName",
+        "type",
+        "object",
+        "value",
+        "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":" + id + "},\"outputProperties\":[\"nom\"]}");
   }
 
   private static Map<String, Object> baseLayerRow(int id) {

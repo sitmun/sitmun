@@ -24,7 +24,8 @@
  * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
  * /wfs-t: the /wfs feature type with Transaction advertised and a DescribeFeatureType schema; a POST Transaction answers a
  *   TransactionResponse and is counted in /wfs-t/transactions, which also returns the last body (WFS Edit write access).
- *   GetFeature (GET or POST) returns only the properties it names, as a WFS does; GetFeatureInfo answers JSON with
+ *   GetFeature (GET, XML POST, or the form POST SITNA's search box sends) returns only the properties it names, as a
+ *   WFS does; GetFeatureInfo answers JSON with
  *   code, place and secret. /wfs-t/transactions also returns the last other POST body as `lastPost`.
  * /embed/viewer?path=/embedded-map/…: host page that frames the viewer from another origin (#416).
  */
@@ -236,6 +237,34 @@ const WFS_T_GML = WFS_GML.replace(
   )
   .replace(/<(\/?)(code|place|secret|population|surveyed)>/g, '<$1app:$2>')
   .replace(/<(\/?)gml:pointProperty>/g, '<$1app:geom>');
+
+/**
+ * Answers a /wfs-t key-value request: capabilities, DescribeFeatureType, GetFeatureInfo, or GetFeature projected on
+ * PROPERTYNAME, as GeoJSON when OUTPUTFORMAT names json. SITNA's search box sends these keys as a form POST.
+ */
+function answerWfsT(url, res, method) {
+  const requestName = requestNameOf(url);
+  console.error(`[e2e-wms-stub] ${method} /wfs-t request=${requestName || 'capabilities'}`);
+  rememberQuery(url);
+  const propertyName = [...url.searchParams].find(([key]) => key.toLowerCase() === 'propertyname')?.[1] ?? '';
+  const outputFormat = [...url.searchParams].find(([key]) => key.toLowerCase() === 'outputformat')?.[1] ?? '';
+  const json = requestName === 'getfeature' && /json/i.test(outputFormat);
+  const names = propertyName.split(',').filter(Boolean);
+  const [body, upstream] =
+    requestName === 'getfeature'
+      ? [json ? projectWfsJson(names) : projectWfsGml(names), 'wfs-t-feature']
+      : requestName === 'getfeatureinfo'
+        ? [WFS_T_GFI_JSON, 'wfs-t-gfi']
+        : requestName === 'describefeaturetype'
+          ? [WFS_T_SCHEMA_XML, 'wfs-t-schema']
+          : [WFS_T_CAPABILITIES_XML, 'wfs-t-capabilities'];
+  res.writeHead(200, {
+    'Content-Type': requestName === 'getfeatureinfo' || json ? 'application/json' : 'text/xml',
+    'X-E2E-Upstream': upstream,
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(body);
+}
 
 /** The /wfs-t feature as GeoJSON, which WFS Query asks for, with only the properties named. */
 function projectWfsJson(names) {
@@ -851,6 +880,10 @@ const server = createServer((req, res) => {
       body += chunk;
     });
     req.on('end', () => {
+      if (/application\/x-www-form-urlencoded/i.test(req.headers['content-type'] ?? '')) {
+        answerWfsT(new URL(`/wfs-t?${body}`, url), res, 'POST');
+        return;
+      }
       const transaction = /Transaction/.test(body);
       console.error(`[e2e-wms-stub] POST /wfs-t transaction=${transaction}`);
       if (transaction) {
@@ -881,27 +914,7 @@ const server = createServer((req, res) => {
   }
 
   if (method === 'GET' && url.pathname === '/wfs-t') {
-    const requestName = requestNameOf(url);
-    console.error(`[e2e-wms-stub] GET /wfs-t request=${requestName || 'capabilities'}`);
-    rememberQuery(url);
-    const propertyName = [...url.searchParams].find(([key]) => key.toLowerCase() === 'propertyname')?.[1] ?? '';
-    const outputFormat = [...url.searchParams].find(([key]) => key.toLowerCase() === 'outputformat')?.[1] ?? '';
-    const json = requestName === 'getfeature' && /json/i.test(outputFormat);
-    const names = propertyName.split(',').filter(Boolean);
-    const [body, upstream] =
-      requestName === 'getfeature'
-        ? [json ? projectWfsJson(names) : projectWfsGml(names), 'wfs-t-feature']
-        : requestName === 'getfeatureinfo'
-          ? [WFS_T_GFI_JSON, 'wfs-t-gfi']
-          : requestName === 'describefeaturetype'
-            ? [WFS_T_SCHEMA_XML, 'wfs-t-schema']
-            : [WFS_T_CAPABILITIES_XML, 'wfs-t-capabilities'];
-    res.writeHead(200, {
-      'Content-Type': requestName === 'getfeatureinfo' || json ? 'application/json' : 'text/xml',
-      'X-E2E-Upstream': upstream,
-      'Access-Control-Allow-Origin': '*',
-    });
-    res.end(body);
+    answerWfsT(url, res, 'GET');
     return;
   }
 

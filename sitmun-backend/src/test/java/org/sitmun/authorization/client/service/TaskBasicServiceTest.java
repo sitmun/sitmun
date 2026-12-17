@@ -133,11 +133,43 @@ class TaskBasicServiceTest {
   }
 
   private static ProfileReferences services(Integer... ids) {
-    return new ProfileReferences(Set.of(ids), Set.of());
+    return new ProfileReferences(Set.of(ids), Set.of(), Set.of());
   }
 
   private static ProfileReferences layers(Integer... ids) {
-    return new ProfileReferences(Set.of(), Set.of(ids));
+    return new ProfileReferences(Set.of(), Set.of(ids), Set.of());
+  }
+
+  /** Layers the profile publishes, of which {@code direct} are on a direct service. */
+  private static ProfileReferences layers(Set<Integer> published, Set<Integer> direct) {
+    return new ProfileReferences(Set.of(), published, direct);
+  }
+
+  @Test
+  @DisplayName("Resolves a search type's layer only when its service is direct")
+  void resolvesSearchLayerOnDirectServiceOnly() throws IOException {
+    String custom =
+        "[{\"layer\":{\"sitmunRef\":\"layer\",\"id\":10},\"parserPattern\":\"^a\"},"
+            + "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":11},\"parserPattern\":\"^b\"}]";
+    Task task =
+        task(
+            schema("sitna.search"),
+            List.of(
+                row("placeName", "object", "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":10}}"),
+                row("street", "object", "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":11}}"),
+                row("customSearchTypes", "array", custom)));
+    Application application = Application.builder().id(1).build();
+
+    assertThat(
+            service
+                .map(task, application, null, layers(Set.of(10, 11), Set.of(10)))
+                .getParameters())
+        .isEqualTo(
+            Map.of(
+                "placeName",
+                Map.of("layer", "layer/10"),
+                "customSearchTypes",
+                List.of(Map.of("layer", "layer/10", "parserPattern", "^a"))));
   }
 
   @Test

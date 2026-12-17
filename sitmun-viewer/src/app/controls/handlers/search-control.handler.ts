@@ -3,8 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
-
-
+import { featureTypeNames } from '../../services/feature-type-names';
 import { SitnaApiService } from '../../services/sitna-api.service';
 import type { Meld, MeldJoinPoint } from '../../types/meld.types';
 import { ControlHandlerBase } from '../control-handler-base';
@@ -30,6 +29,46 @@ function withParser(searchType: any): any {
       return regex.test(trimmed) ? [trimmed] : null;
     }
   };
+}
+
+/** A search type naming a profile layer (`"layer/N"`): the backend resolves a layer reference so. */
+type LayerSearchType = { layer: string } & Record<string, unknown>;
+
+const namesLayer = (value: unknown): value is LayerSearchType =>
+  typeof value === 'object' && value !== null && typeof (value as { layer?: unknown }).layer === 'string';
+
+/**
+ * The search type with its WFS read from the layer, or null when the profile lacks the layer or its
+ * WFS service. The empty `featurePrefix` makes SITNA send the stored `prefix:type` name as is, and
+ * every key set here replaces what SITNA would take from Navarra's IDENA for a named type.
+ */
+function withLayer(searchType: LayerSearchType, context: AppCfg): Record<string, unknown> | null {
+  const { layer: id, ...settings } = searchType;
+  const layer = context.layers?.find((candidate) => candidate.id === id);
+  const service = layer && context.services?.find((candidate) => candidate.id === layer.service);
+  const featureType = featureTypeNames(layer?.layers);
+  if (!layer || !service || service.type?.toUpperCase() !== 'WFS' || featureType.length === 0) {
+    return null;
+  }
+  const version = service.parameters?.VERSION;
+  const geometryName = layer.geometryName?.trim();
+  return {
+    // SITNA's own types ask for JSON; a custom type has no default and would send OUTPUTFORMAT=undefined.
+    outputFormat: 'JSON',
+    ...settings,
+    url: service.url,
+    featurePrefix: '',
+    featureType: featureType.length === 1 ? featureType[0] : featureType,
+    ...(version ? { version } : {}),
+    ...(geometryName ? { geometryName } : {})
+  };
+}
+
+/** Each search type that names a layer, expanded; a named type whose layer is missing turns off. */
+function withLayers(options: Record<string, unknown>, context: AppCfg): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(options).map(([key, value]) => [key, namesLayer(value) ? (withLayer(value, context) ?? false) : value])
+  );
 }
 
 /**
@@ -58,6 +97,8 @@ export class SearchControlHandler extends ControlHandlerBase {
    * Each `customSearchTypes[].parserPattern` (a regex string stored in the database) becomes a `parser`,
    * for example `"^[0-9]{7}[A-Z]{2}[0-9]{4}[A-Z][0-9]{4}[A-Z]{2}$"` for a cadastral reference.
    * `ignGeocoder` is a SITMUN option: when true it appends the IGN CartoCiudad type, and it never reaches SITNA.
+   * A search type or custom type with `layer: "layer/N"` searches that profile layer's WFS; one whose layer
+   * the profile lacks is turned off or, for a custom type, dropped.
    */
   override buildConfiguration(task: AppTasks, context: AppCfg): SitnaControlConfig | null {
     const config = super.buildConfiguration(task, context);
@@ -65,11 +106,15 @@ export class SearchControlHandler extends ControlHandlerBase {
       return config;
     }
     const { ignGeocoder, customSearchTypes, ...options } = config;
+    const custom = Array.isArray(customSearchTypes)
+      ? customSearchTypes.flatMap((type) => (namesLayer(type) ? (withLayer(type, context) ?? []) : [type]))
+      : [];
     const types = [
-      ...(Array.isArray(customSearchTypes) ? customSearchTypes.map(withParser) : []),
+      ...custom.map(withParser),
       ...(ignGeocoder === true ? [createIgnSearchType(this.sitnaApi.getTC(), this.ignLabels())] : [])
     ];
-    return types.length ? { ...options, customSearchTypes: types } : options;
+    const named = withLayers(options, context);
+    return types.length ? { ...named, customSearchTypes: types } : named;
   }
 
   private ignLabels(): IgnSearchLabels {

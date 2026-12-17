@@ -56,7 +56,7 @@ export interface RowCheck {
 export type ProblemCode = 'notRow' | 'notDeclared' | 'duplicate' | 'type' | 'parse' | 'reference' | 'value';
 
 export const ROW_TYPE_SITMUN = 'sitmun';
-const SITMUN_KEYWORDS = ['x-sitmun', 'x-sitmun-types', 'x-sitmun-refs', 'x-sitmun-editor'];
+const SITMUN_KEYWORDS = ['x-sitmun', 'x-sitmun-types', 'x-sitmun-refs', 'x-sitmun-layer', 'x-sitmun-editor'];
 
 const ajv = new Ajv2020({ strict: true, allErrors: false });
 SITMUN_KEYWORDS.forEach((keyword) => ajv.addKeyword(keyword));

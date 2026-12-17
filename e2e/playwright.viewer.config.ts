@@ -219,7 +219,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-search',
-      testMatch: /search-ign\.spec\.ts/,
+      testMatch: /search-(ign|layer)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

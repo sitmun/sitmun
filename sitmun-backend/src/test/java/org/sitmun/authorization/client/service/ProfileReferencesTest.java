@@ -35,4 +35,23 @@ class ProfileReferencesTest {
     assertThat(references.layerIds()).containsExactlyInAnyOrder(5, 6);
     assertThat(ProfileReferences.of(null, null).layerIds()).isEmpty();
   }
+
+  @Test
+  @DisplayName("A direct layer is one whose service is neither proxied nor blocked")
+  void directLayersAreOnDirectServices() {
+    Service direct = Service.builder().id(1).isProxied(false).build();
+    Service proxied = Service.builder().id(2).isProxied(true).build();
+    Service blocked = Service.builder().id(3).blocked(true).build();
+
+    ProfileReferences references =
+        ProfileReferences.of(
+            List.of(),
+            List.of(
+                Cartography.builder().id(5).service(direct).build(),
+                Cartography.builder().id(6).service(proxied).build(),
+                Cartography.builder().id(7).service(blocked).build()));
+
+    assertThat(references.layerIds()).containsExactlyInAnyOrder(5, 6, 7);
+    assertThat(references.directLayerIds()).containsExactly(5);
+  }
 }
