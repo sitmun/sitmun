@@ -1,0 +1,14 @@
+# Starts the edition app with no saved state and waits for its first screen.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- launchApp:
+    clearState: true
+# The first start after an install took over 60 s on a loaded host (blank WebView until then).
+- extendedWaitUntil:
+    visible:
+      id: "instance-settings"
+    timeout: 120000
+# The app's main thread stays busy after the first screen; a tap before then can raise an ANR.
+- waitForAnimationToEnd:
+    timeout: 15000

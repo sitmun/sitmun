@@ -1,0 +1,26 @@
+# Tap a point → Android back → tap the point opens the point form again (#590, #619).
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: common/edition-edit-map.yaml
+- runFlow: common/edition-add-point.yaml
+- tapOn:
+    id: "map"
+- extendedWaitUntil:
+    visible:
+      id: "feature-edit-title"
+    timeout: 10000
+- takeScreenshot: point-form-open
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "feature-edit-title"
+    timeout: 10000
+- takeScreenshot: after-back
+- tapOn:
+    id: "map"
+- extendedWaitUntil:
+    visible:
+      id: "feature-edit-title"
+    timeout: 10000
+- takeScreenshot: point-form-open-again

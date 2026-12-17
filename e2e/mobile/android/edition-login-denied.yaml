@@ -1,12 +1,7 @@
 appId: org.sitmun.mobile.editor
 androidWebViewHierarchy: devtools
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      id: "instance-settings"
-    timeout: 30000
+- runFlow: common/edition-launch.yaml
 - tapOn:
     id: "instance-settings"
 - extendedWaitUntil:

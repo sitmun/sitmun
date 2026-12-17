@@ -1,0 +1,25 @@
+# Logs in, opens the edition map and turns on edition for the seeded WFS point layer.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: ../edition-login.yaml
+- tapOn:
+    id: "app-10001"
+- extendedWaitUntil:
+    visible:
+      id: "map-layers"
+    timeout: 60000
+- tapOn:
+    id: "map-layers"
+- scrollUntilVisible:
+    element:
+      id: "toc-edit-${EDITION_TASK}"
+    timeout: 30000
+- tapOn:
+    id: "toc-edit-${EDITION_TASK}"
+- tapOn:
+    id: "toc-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "toc-close"
+    timeout: 10000
