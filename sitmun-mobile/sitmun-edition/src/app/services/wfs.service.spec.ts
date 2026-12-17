@@ -217,6 +217,71 @@ describe('WfsService', () => {
       expect(xml).not.toContain('<wfs:Value>undefined</wfs:Value>');
     });
   });
+  describe('upload through the proxy (#629)', () => {
+    const layerUrl = 'https://gw.example.com/middleware/proxy/10001/10001/WFS/10010/10013';
+    const schema = `<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml"
+  xmlns:app="http://example.com/app" targetNamespace="http://example.com/app">
+  <xsd:complexType name="e2e_edit_pointType">
+    <xsd:complexContent><xsd:extension base="gml:AbstractFeatureType"><xsd:sequence>
+      <xsd:element name="nom" type="xsd:string"/>
+      <xsd:element name="the_geom" type="gml:PointPropertyType"/>
+    </xsd:sequence></xsd:extension></xsd:complexContent>
+  </xsd:complexType>
+</xsd:schema>`;
+
+    /** Query keys of a request as the proxy sees them: the URL's own query plus the params. */
+    function queryKeys(options: { url: string; params?: Record<string, string> }): string[] {
+      return [
+        ...Array.from(new URL(options.url).searchParams.keys()),
+        ...Object.keys(options.params ?? {})
+      ].map(key => key.toLowerCase());
+    }
+
+    beforeEach(() => {
+      // Answers like the proxy: a repeated query key is refused with 400.
+      (CapacitorHttp.request as jest.Mock).mockImplementation(async (options: any) => {
+        const keys = queryKeys(options);
+        const repeated = keys.find((key, i) => keys.indexOf(key) !== i);
+        if (repeated) {
+          return { status: 400, data: `repeated key ${repeated}`, headers: {}, url: options.url };
+        }
+        if (options.method === 'GET') {
+          return { status: 200, data: schema, headers: {}, url: options.url };
+        }
+        return { status: 200, data: '<wfs:TransactionResponse xmlns:wfs="http://www.opengis.net/wfs"/>', headers: {}, url: options.url };
+      });
+    });
+
+    it('names request once in DescribeFeatureType and writes the schema into the Transaction', async () => {
+      const layer = { name: 'app:e2e_edit_point', url: layerUrl, refresh: jest.fn() };
+      const point = {
+        getAttributes: () => ({ nom: 'Nou punt' }),
+        getGeometry: () => ({ type: 'Point', coordinates: [1, 2] }),
+        getId: () => undefined
+      };
+
+      const resp = await service.saveFeatures(layer, { inserts: [point], updates: [], deletes: [] }, 'EPSG:3857');
+
+      const [describe, transaction] = (CapacitorHttp.request as jest.Mock).mock.calls.map(([options]) => options);
+      const keys = queryKeys(describe);
+      expect(keys.filter(key => key === 'request')).toHaveLength(1);
+      expect(keys).toEqual(expect.arrayContaining(['service', 'version', 'typename']));
+      expect(describe.params).toEqual(expect.objectContaining({
+        service: 'WFS',
+        version: '1.0.0',
+        request: 'DescribeFeatureType',
+        typename: 'app:e2e_edit_point'
+      }));
+
+      expect(transaction.method).toBe('POST');
+      expect(transaction.data).toContain('xmlns:app="http://example.com/app"');
+      expect(transaction.data).toContain('<app:the_geom>');
+      expect(transaction.data).not.toContain('app:undefined');
+      expect(resp.status).toBe(200);
+    });
+  });
+
   describe('update payload (#188)', () => {
     function existingPoint(attributes: Record<string, unknown>) {
       return {
