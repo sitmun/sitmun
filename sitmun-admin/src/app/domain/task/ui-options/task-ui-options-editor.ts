@@ -616,7 +616,7 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
     case 'number':
       return typeof state === 'string' && state.trim() !== '' ? { name, type: 'number', value: state.trim() } : null;
     case 'raw':
-      return typeof state === 'string' && state !== '' ? { name, type: field.rowType, value: state } : null;
+      return typeof state === 'string' && state !== '' ? { name, type: rawRowType(field, state), value: state } : null;
     case 'ref':
       // Text typed in the search is not a record yet: it stores no row.
       return typeof state === 'number'
@@ -674,6 +674,21 @@ function objectValue(fields: OptionField[], values: Record<string, string | Item
     out[field.name] = field.kind === 'number' ? numberOrText(text) : text;
   }
   return out;
+}
+
+/**
+ * The row type of a raw option's text: the JSON type the text reads as when the option declares
+ * that type, as `false` or an object for a search type; otherwise the option's first type.
+ */
+function rawRowType(field: Extract<OptionField, { kind: 'raw' }>, text: string): string {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return field.rowType;
+  }
+  const type = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+  return field.option['x-sitmun-types']?.includes(type) ? type : field.rowType;
 }
 
 /** Typed text as the JSON number it reads as; text that is not one is kept, so the check reports it. */

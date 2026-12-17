@@ -1,7 +1,6 @@
 package org.sitmun.domain.task.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.InstanceOfAssertFactories.MAP;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -9,19 +8,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.sitmun.domain.task.Task;
 import org.sitmun.domain.task.TaskRepository;
 import org.sitmun.domain.task.type.TaskTypeRepository;
 import org.sitmun.test.BaseTest;
+import org.sitmun.test.TaskUiSchemaFiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -35,7 +33,6 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
   private static final int PRINT_MAP_UI = 20;
   private static final int DATA_LOADER_UI = 5;
-  private static final int THREED_UI = 27;
   private static final int PRINT_MAP_TASK = 20;
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -48,11 +45,7 @@ class TaskUiSchemaDataRestTest extends BaseTest {
   }
 
   private static Map<String, Object> schema(String control) throws IOException {
-    try (InputStream in =
-        TaskUiSchemaDataRestTest.class.getResourceAsStream(
-            "/task-ui/" + control + ".schema.json")) {
-      return MAPPER.readValue(in, new TypeReference<>() {});
-    }
+    return TaskUiSchemaFiles.read(control);
   }
 
   @Test
@@ -68,25 +61,6 @@ class TaskUiSchemaDataRestTest extends BaseTest {
 
     Map<String, Object> ui = MAPPER.readValue(body, new TypeReference<>() {});
     assertThat(ui.get("schema")).isEqualTo(printMapSchema());
-  }
-
-  @ParameterizedTest(name = "{1}")
-  @CsvSource({
-    DATA_LOADER_UI + ",sitna.dataLoader,2",
-    THREED_UI + ",sitna.threed,3",
-    "14,sitna.measure,2",
-    "7,sitna.drawMeasureModify,2",
-    "28,sitna.WFSEdit,2",
-    "8,sitna.featureInfo,2",
-    "15,sitna.multiFeatureInfo,2",
-    "29,sitna.WFSQuery,2"
-  })
-  @DisplayName("A database with a control's first shipped schema ends with its latest version")
-  void firstShippedSchemaIsUpgraded(int id, String control, int version) throws Exception {
-    Map<String, Object> stored = taskUIRepository.findById(id).orElseThrow().getSchema();
-
-    assertThat(stored).isEqualTo(schema(control));
-    assertThat(stored.get("x-sitmun")).asInstanceOf(MAP).containsEntry("version", version);
   }
 
   @ParameterizedTest(name = "{0}")

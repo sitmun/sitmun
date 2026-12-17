@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type APIRequest, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 
 import { urls } from '../ports.mjs';
 import { APP_ID, SEARCH_TASK_ID, TERRITORY_ID } from './fixtures';
@@ -40,6 +40,26 @@ async function setSearchParameters(admin: APIRequestContext, parameters: Array<R
     data: { properties: parameters ? { parameters } : null },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+/** Fixture task in `e2e/fixtures/40_task_ui_schema_e2e.yaml`: a search task that stores `municipality` as `true`. */
+const STORED_TRUE_TASK_ID = 9041;
+
+/** Fixture tasks 9041 and 10041 also sit on sitna.search and, listed last, would configure the control instead. */
+async function onlySearchTask(page: Page, taskId = SEARCH_TASK_ID): Promise<void> {
+  await page.context().route(`**/config/client/profile/${APP_ID}/${TERRITORY_ID}**`, async (route) => {
+    const response = await route.fetch();
+    const profile = (await response.json()) as { tasks: ProfileTask[] };
+    const tasks = profile.tasks.filter((task) => task['ui-control'] !== 'sitna.search' || task.id === `task/${taskId}`);
+    await route.fulfill({ response, json: { ...profile, tasks } });
+  });
+}
+
+async function storeSearchParameters(request: APIRequest, parameters: Array<Record<string, string>>): Promise<void> {
+  const admin = await request.newContext({ baseURL: urls.viewer });
+  await loginAdmin(admin);
+  await setSearchParameters(admin, parameters);
+  await admin.dispose();
 }
 
 /** Opens the map and returns every profile task placed on `sitna.search`. */
@@ -117,9 +137,7 @@ test.describe('Map search box', () => {
   });
 
   test('with only a custom type and ignGeocoder false calls neither IDENA nor CartoCiudad', async ({ page, playwright }) => {
-    const admin = await playwright.request.newContext({ baseURL: urls.viewer });
-    await loginAdmin(admin);
-    await setSearchParameters(admin, [
+    await storeSearchParameters(playwright.request, [
       {
         name: 'customSearchTypes',
         type: 'array',
@@ -127,14 +145,7 @@ test.describe('Map search box', () => {
       },
       { name: 'ignGeocoder', type: 'boolean', value: 'false' },
     ]);
-    await admin.dispose();
-    // Fixture task 10041 also sits on sitna.search and, listed last, would configure the control instead.
-    await page.context().route(`**/config/client/profile/${APP_ID}/${TERRITORY_ID}**`, async (route) => {
-      const response = await route.fetch();
-      const profile = (await response.json()) as { tasks: ProfileTask[] };
-      const tasks = profile.tasks.filter((task) => task['ui-control'] !== 'sitna.search' || task.id === `task/${SEARCH_TASK_ID}`);
-      await route.fulfill({ response, json: { ...profile, tasks } });
-    });
+    await onlySearchTask(page);
 
     const recorded = await routeGeocoders(page);
     const [task, ...others] = await openSearch(page);
@@ -145,6 +156,45 @@ test.describe('Map search box', () => {
     await expect(results(page).locator('li[data-role] a').first()).toContainText('622513');
     expect(recorded.idena, 'requests to IDENA').toEqual([]);
     expect(recorded.cartociudad, 'requests to CartoCiudad').toEqual([]);
+  });
+
+  test('a search type stored as true, which turns on Navarra\'s IDENA settings, is not sent', async ({ page }) => {
+    await onlySearchTask(page, STORED_TRUE_TASK_ID);
+
+    const recorded = await routeGeocoders(page);
+    const [task] = await openSearch(page);
+    expect(task.parameters ?? {}).not.toHaveProperty('municipality');
+    await type(page, 'gava');
+    await expect(results(page).locator('li.tc-header').first()).toContainText('Spain (IGN CartoCiudad)');
+    expect(recorded.idena, 'requests to IDENA').toEqual([]);
+  });
+
+  test('a search type on another WFS, stored under its 1.2 name, still searches there', async ({ page, playwright }) => {
+    const placename = {
+      url: 'https://search.example.org/wfs',
+      featurePrefix: 'base',
+      geometryName: 'the_geom',
+      featureType: 'toponyms',
+      dataIdProperty: ['gid'],
+      queryProperties: { firstQueryWord: ['nom'] },
+      suggestionListHead: { label: 'search.list.placename', color: 'strokeColor' },
+      outputProperties: ['nom', 'gid'],
+      outputFormatLabel: '{0}',
+    };
+    await storeSearchParameters(playwright.request, [{ name: 'placename', type: 'object', value: JSON.stringify(placename) }]);
+    await onlySearchTask(page);
+    const searched: string[] = [];
+    await page.context().route(/search\.example\.org/, async (route) => {
+      searched.push(route.request().url());
+      await route.abort();
+    });
+
+    await routeGeocoders(page);
+    const [task] = await openSearch(page);
+    expect(task.parameters).toMatchObject({ placename });
+    await type(page, 'gava');
+    // SITNA asks the type's WFS for its capabilities first; this route aborts the request.
+    await expect.poll(() => searched[0]).toMatch(/^https:\/\/search\.example\.org\/wfs\?/);
   });
 });
 

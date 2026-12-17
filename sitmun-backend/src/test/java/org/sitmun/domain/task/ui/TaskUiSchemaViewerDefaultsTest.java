@@ -3,7 +3,6 @@ package org.sitmun.domain.task.ui;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -12,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.sitmun.test.TaskUiSchemaFiles;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
@@ -34,10 +34,7 @@ class TaskUiSchemaViewerDefaultsTest {
   @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
   @SuppressWarnings("unchecked")
   void schemaDefaultsAreTheViewerDefaults(String control) throws IOException {
-    Map<String, Object> schema;
-    try (InputStream in = getClass().getResourceAsStream("/task-ui/" + control + ".schema.json")) {
-      schema = MAPPER.readValue(in, MAP);
-    }
+    Map<String, Object> schema = TaskUiSchemaFiles.read(control);
     Map<String, Object> controlDefaults =
         (Map<String, Object>)
             MAPPER.readValue(Files.readString(VIEWER_CONFIG), MAP).get("controlDefaults");

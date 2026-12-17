@@ -1,11 +1,9 @@
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { shippedSchema } from '@app/testing/shipped-task-ui-schemas';
 
 import { UiOptionsSchema } from './task-ui-options';
 import { UiOptionsEditor } from './task-ui-options-editor';
 
-const schema: UiOptionsSchema = JSON.parse(readFileSync(
-  resolve(__dirname, '../../../../../../sitmun-backend/src/main/resources/task-ui/sitna.printMap.schema.json'), 'utf8'));
+const schema = shippedSchema<UiOptionsSchema>('sitna.printMap');
 
 const logoUrl = { name: 'logo', type: 'string', value: 'file:///C:/logos/sitmun.png' };
 const legendVisible = { name: 'legend', type: 'object', value: '{"visible":true}' };
@@ -64,5 +62,36 @@ describe('UiOptionsEditor', () => {
     editor.set('div', '1 print');
     expect(editor.error('div')).not.toBeNull();
     expect(editor.valid).toBe(false);
+  });
+
+  describe('sitna.search', () => {
+    const search = shippedSchema<UiOptionsSchema>('sitna.search');
+    const placename = { name: 'placename', type: 'object', value: '{"featureType":"toponyms","queryProperties":{"firstQueryWord":["nom"]}}' };
+
+    it('edits each search type, legacy names too, as its JSON', () => {
+      const editor = new UiOptionsEditor(search, [placename]);
+      const kinds = Object.fromEntries(editor.fields.map((f) => [f.name, f.kind]));
+      expect(kinds).toMatchObject({ municipality: 'raw', placename: 'raw', customSearchTypes: 'raw', minimumPatternLength: 'number' });
+      expect(editor.values['placename']).toBe(placename.value);
+      expect(editor.notSent).toEqual([]);
+      expect(editor.rows()).toEqual([placename]);
+    });
+
+    it('stores a typed search type as the JSON type it reads as', () => {
+      const editor = new UiOptionsEditor(search, []);
+      editor.set('street', 'false');
+      editor.set('town', '{"featureType":"towns"}');
+      expect(editor.rows()).toEqual([
+        { name: 'town', type: 'object', value: '{"featureType":"towns"}' },
+        { name: 'street', type: 'boolean', value: 'false' },
+      ]);
+    });
+
+    it('keeps the first type for text that is not JSON, so the check reports it', () => {
+      const editor = new UiOptionsEditor(search, []);
+      editor.set('street', 'off');
+      expect(editor.rows()).toEqual([{ name: 'street', type: 'boolean', value: 'off' }]);
+      expect(editor.error('street')).not.toBeNull();
+    });
   });
 });

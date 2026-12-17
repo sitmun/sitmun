@@ -5,7 +5,10 @@ Every shipped changeset pins its logicalFilePath (#404). In every Liquibase
 tree, changes after 1.3.0 live in `releases/<version>.yaml`: inline changesets
 that pin `master.xml`, have author `sitmun`, and an id
 `<version>-<issue>-<topic>[-<dbms>]` unique across the trees. The SQL is inline:
-a version file calls no file and has no folder.
+a version file calls no file and has no folder. One exception: a changeset may
+load a UI control schema with `valueClobFile` from
+`releases/<version>/task-ui/<control>.schema.json`, and that folder holds only
+the schemas its version file loads.
 
 The shipped 1.2.9 and 1.3.0 files predate that policy. They keep their ids,
 their own logical paths and their SQL files, which sit in `releases/<version>/`
@@ -45,6 +48,7 @@ YAML_CHANGESET = re.compile(r"^(\s*)- changeSet:\s*$", re.M)
 TOP_ITEM = re.compile(r"^  - (\w+):\s*(?:#.*)?$")
 FIELD = re.compile(r"^      (\w+):\s*(.*?)\s*$")
 REFERENCE = re.compile(r"^\s+(?:- )?(?:path|file):\s*(\S+)\s*$")
+SCHEMA_FILE = re.compile(r"^\s+valueClobFile:\s*(\S+)\s*$")
 
 
 @dataclass(frozen=True)
@@ -94,7 +98,10 @@ def changesets(path: Path) -> list[Changeset]:
 
 
 def read_version_file(text: str) -> tuple[list[Changeset], list[str], list[str]]:
-    """Changesets, referenced paths, and problems of a releases/<version>.yaml file."""
+    """Changesets, referenced paths, and problems of a releases/<version>.yaml file.
+
+    A `valueClobFile` is a referenced path too; `schema_problems` allows the UI control schemas.
+    """
     lines = text.splitlines()
     problems: list[str] = []
     if not lines or lines[0].rstrip() != "databaseChangeLog:":
@@ -125,7 +132,7 @@ def read_version_file(text: str) -> tuple[list[Changeset], list[str], list[str]]
                 problems.append(f"line {number}: `{field.group(1)}` repeated")
             if field:
                 fields[field.group(1)] = _scalar(field.group(2))
-            reference = REFERENCE.match(line)
+            reference = REFERENCE.match(line) or SCHEMA_FILE.match(line)
             if reference:
                 references.append(_scalar(reference.group(1)))
         if any("${" in line for line in body) and fields.get("validCheckSum") != "ANY":
@@ -165,6 +172,15 @@ def moved_release_problems(releases: Path, path: Path, version: str) -> list[str
     return problems
 
 
+def schema_problems(releases: Path, version: str, references: list[str]) -> tuple[list[str], list[str], list[str]]:
+    """Problems with the UI control schemas a version file loads from its own folder, those schemas, and its other references."""
+    allowed = re.compile(rf"^{re.escape(version)}/task-ui/[A-Za-z0-9.]+\.schema\.json$")
+    schemas = [r for r in references if allowed.match(r)]
+    problems = [f"loads {r}, which does not exist" for r in schemas if not (releases / r).is_file()]
+    problems += [f"loads {r} twice" for r in sorted(set(schemas)) if schemas.count(r) > 1]
+    return problems, schemas, [r for r in references if not allowed.match(r)]
+
+
 def version_files(tree: Path) -> list[Path]:
     releases = tree / "releases"
     return sorted(p for p in releases.glob("*.yaml")) if releases.is_dir() else []
@@ -179,6 +195,7 @@ def release_tree_problems(tree: Path) -> list[str]:
     master = next((tree / name for name in ("db.changelog-master.yaml", "master.xml") if (tree / name).is_file()), None)
     master_text = master.read_text(encoding="utf-8") if master else ""
     problems: list[str] = []
+    schemas: set[str] = set()
     for path in sorted(releases.iterdir()):
         name = path.name
         if name == ".gitkeep" or path.is_dir():
@@ -199,6 +216,9 @@ def release_tree_problems(tree: Path) -> list[str]:
             continue
         found, references, read = read_version_file(path.read_text(encoding="utf-8"))
         problems += [f"{rel}/releases/{path.name}: {p}" for p in read]
+        loaded, named, references = schema_problems(releases, version, references)
+        problems += [f"{rel}/releases/{path.name}: {p}" for p in loaded]
+        schemas |= set(named)
         problems += [
             f"{rel}/releases/{path.name}: {c.id}: {p}" for c in found for p in release_problems(version, c)
         ]
@@ -207,9 +227,12 @@ def release_tree_problems(tree: Path) -> list[str]:
             for r in references
         ]
     problems += [
-        f"{rel}/releases/{p.relative_to(releases).as_posix()}: no releases/<version>/ folder; write the SQL inline"
+        f"{rel}/releases/{name}: no releases/<version>/ folder; write the SQL inline"
+        if not re.match(r"^[^/]+/task-ui/[A-Za-z0-9.]+\.schema\.json$", name)
+        else f"{rel}/releases/{name}: no changeset of its version loads it"
         for p in sorted(releases.rglob("*"))
         if p.is_file() and p.parent != releases and not predates_policy(p.relative_to(releases).parts[0])
+        and (name := p.relative_to(releases).as_posix()) not in schemas
     ]
     return problems
 
@@ -242,6 +265,54 @@ class LogicalPathTest(unittest.TestCase):
         self.assertEqual([Changeset("1.3.1-375-legend-type", "sitmun", "master.xml")], found)
         self.assertEqual(["1.3.1/rows.csv", "1.3.1/01-fix.sql"], references)
         self.assertEqual([], problems)
+
+    def test_a_version_file_loads_schemas_from_its_task_ui_folder_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            tree = Path(directory)
+            (tree / "releases/9.9.9/task-ui").mkdir(parents=True)
+            (tree / "releases/9.9.9/task-ui/sitna.a.schema.json").write_text("{}\n", encoding="utf-8")
+            (tree / "releases/9.9.9/task-ui/sitna.b.schema.json").write_text("{}\n", encoding="utf-8")
+            (tree / "releases/9.9.9/01.sql").write_text("SELECT 1;\n", encoding="utf-8")
+            (tree / "db.changelog-master.yaml").write_text(
+                "databaseChangeLog:\n  - include:\n      file: releases/9.9.9.yaml\n", encoding="utf-8"
+            )
+            (tree / "releases/9.9.9.yaml").write_text(
+                "databaseChangeLog:\n"
+                "  - changeSet:\n"
+                "      id: 9.9.9-task-ui-schema-a\n"
+                "      author: sitmun\n"
+                "      logicalFilePath: master.xml\n"
+                "      changes:\n"
+                "        - update:\n"
+                "            tableName: stm_tsk_ui\n"
+                "            columns:\n"
+                "              - column:\n"
+                "                  name: tui_schema\n"
+                "                  valueClobFile: 9.9.9/task-ui/sitna.a.schema.json\n"
+                "            where: tui_name = 'sitna.a'\n"
+                "  - changeSet:\n"
+                "      id: 9.9.9-task-ui-schema-c\n"
+                "      author: sitmun\n"
+                "      logicalFilePath: master.xml\n"
+                "      changes:\n"
+                "        - update:\n"
+                "            tableName: stm_tsk_ui\n"
+                "            columns:\n"
+                "              - column:\n"
+                "                  name: tui_schema\n"
+                "                  valueClobFile: other/sitna.c.schema.json\n"
+                "            where: tui_name = 'sitna.c'\n",
+                encoding="utf-8",
+            )
+            problems = [p.split(": ", 1)[1] for p in release_tree_problems(tree)]
+        self.assertEqual(
+            [
+                "calls other/sitna.c.schema.json; write the SQL inline in a `sql:` change",
+                "no releases/<version>/ folder; write the SQL inline",
+                "no changeset of its version loads it",
+            ],
+            problems,
+        )
 
     def test_sql_with_a_property_needs_any_checksum(self) -> None:
         text = (

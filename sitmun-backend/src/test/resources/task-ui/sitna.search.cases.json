@@ -1,0 +1,48 @@
+[
+  { "reason": "no rows", "valid": true, "rows": [] },
+  { "reason": "the box's own options", "valid": true, "rows": [
+    { "name": "placeHolder", "type": "string", "value": "Municipality or street" },
+    { "name": "instructions", "type": "string", "value": "Type a name" },
+    { "name": "minimumPatternLength", "type": "number", "value": "2" } ] },
+  { "reason": "a minimum length of zero", "valid": false, "invalid": ["minimumPatternLength"], "rows": [
+    { "name": "minimumPatternLength", "type": "number", "value": "0" } ] },
+  { "reason": "a fractional minimum length", "valid": false, "invalid": ["minimumPatternLength"], "rows": [
+    { "name": "minimumPatternLength", "type": "number", "value": "2.5" } ] },
+  { "reason": "coordinates and the IGN geocoder off", "valid": true, "rows": [
+    { "name": "coordinates", "type": "boolean", "value": "false" },
+    { "name": "ignGeocoder", "type": "boolean", "value": "false" } ] },
+  { "reason": "a search type turned off", "valid": true, "rows": [
+    { "name": "street", "type": "boolean", "value": "false" } ] },
+  { "reason": "a search type turned on with SITNA's Navarra settings", "valid": false, "invalid": ["municipality"], "rows": [
+    { "name": "municipality", "type": "boolean", "value": "true" } ] },
+  { "reason": "a search type with no settings", "valid": false, "invalid": ["town"], "rows": [
+    { "name": "town", "type": "object", "value": "{}" } ] },
+  { "reason": "a search type on another WFS, as 1.2 stored it", "valid": true, "rows": [
+    { "name": "placename", "type": "object", "value": "{\"url\":\"https://ide.example.org/wfs\",\"featurePrefix\":\"base\",\"geometryName\":\"the_geom\",\"featureType\":\"toponyms\",\"dataIdProperty\":[\"gid\"],\"queryProperties\":{\"firstQueryWord\":[\"nom\"]},\"suggestionListHead\":{\"label\":\"search.list.placename\",\"color\":\"strokeColor\"},\"outputProperties\":[\"nom\",\"gid\"],\"outputFormatLabel\":\"{0}\",\"searchWeight\":7}" } ] },
+  { "reason": "every search type under its current name", "valid": true, "rows": [
+    { "name": "municipality", "type": "object", "value": "{\"featureType\":\"municipalities\"}" },
+    { "name": "town", "type": "object", "value": "{\"featureType\":\"towns\"}" },
+    { "name": "street", "type": "object", "value": "{\"featureType\":\"streets\"}" },
+    { "name": "postalAddress", "type": "object", "value": "{\"featureType\":\"portals\"}" },
+    { "name": "placeName", "type": "object", "value": "{\"featureType\":\"toponyms\"}" },
+    { "name": "placeNameMunicipality", "type": "object", "value": "{\"featureType\":\"toponyms\"}" },
+    { "name": "council", "type": "object", "value": "{\"featureType\":\"councils\"}" },
+    { "name": "cadastralParcel", "type": "object", "value": "{\"featureType\":\"parcels\"}" } ] },
+  { "reason": "every legacy name SITNA renames", "valid": true, "rows": [
+    { "name": "placename", "type": "boolean", "value": "false" },
+    { "name": "placenamemunicipality", "type": "boolean", "value": "false" },
+    { "name": "urban", "type": "object", "value": "{\"featureType\":\"towns\"}" },
+    { "name": "locality", "type": "boolean", "value": "false" },
+    { "name": "number", "type": "object", "value": "{\"featureType\":\"portals\"}" },
+    { "name": "cadastral", "type": "boolean", "value": "false" } ] },
+  { "reason": "a custom search type", "valid": true, "rows": [
+    { "name": "customSearchTypes", "type": "array", "value": "[{\"url\":\"https://ide.example.org/wfs\",\"featureType\":[\"streets\"],\"parserPattern\":\"^[^,0-9][^,]{2,}$\",\"queryProperties\":{\"firstQueryWord\":[\"nom\"]}}]" } ] },
+  { "reason": "an empty list of custom search types", "valid": false, "invalid": ["customSearchTypes"], "rows": [
+    { "name": "customSearchTypes", "type": "array", "value": "[]" } ] },
+  { "reason": "road search is not declared", "valid": false, "invalid": ["road"], "rows": [
+    { "name": "road", "type": "object", "value": "{\"featureType\":\"roads\"}" } ] },
+  { "reason": "share is dropped before the search box reads it", "valid": false, "invalid": ["share"], "rows": [
+    { "name": "share", "type": "boolean", "value": "true" } ] },
+  { "reason": "the IDENA source of SITNA's own types", "valid": false, "invalid": ["url"], "rows": [
+    { "name": "url", "type": "string", "value": "https://idena.navarra.es/ogc/wfs" } ] }
+]

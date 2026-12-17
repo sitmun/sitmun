@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,8 +19,7 @@ import org.sitmun.domain.task.type.TaskType;
 import org.sitmun.domain.task.ui.TaskUI;
 import org.sitmun.domain.task.ui.TaskUiOptionsChecker;
 import org.sitmun.infrastructure.variables.SystemVariableResolver;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import org.sitmun.test.TaskUiSchemaFiles;
 
 @DisplayName("Basic task profile parameters")
 class TaskBasicServiceTest {
@@ -40,10 +38,7 @@ class TaskBasicServiceTest {
   }
 
   private static Map<String, Object> schema(String control) throws IOException {
-    try (InputStream in =
-        TaskBasicServiceTest.class.getResourceAsStream("/task-ui/" + control + ".schema.json")) {
-      return new ObjectMapper().readValue(in, new TypeReference<>() {});
-    }
+    return TaskUiSchemaFiles.read(control);
   }
 
   private static Map<String, Object> row(String name, String type, Object value) {

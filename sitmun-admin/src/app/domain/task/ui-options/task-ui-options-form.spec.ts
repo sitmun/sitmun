@@ -1,14 +1,12 @@
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
-
 import { FormArray } from '@angular/forms';
+
+import { shippedSchema } from '@app/testing/shipped-task-ui-schemas';
 
 import { UiOptionsSchema } from './task-ui-options';
 import { OptionField, showsDefault, UiOptionsEditor } from './task-ui-options-editor';
 import { addListItem, buildOptionsForm, listItemControl, rowControl } from './task-ui-options-form';
 
-const read = (control: string): UiOptionsSchema => JSON.parse(readFileSync(
-  resolve(__dirname, `../../../../../../sitmun-backend/src/main/resources/task-ui/${control}.schema.json`), 'utf8'));
+const read = (control: string) => shippedSchema<UiOptionsSchema>(control);
 const schema = read('sitna.printMap');
 
 describe('buildOptionsForm', () => {

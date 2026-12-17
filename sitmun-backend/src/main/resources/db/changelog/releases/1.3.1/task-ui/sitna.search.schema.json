@@ -1,0 +1,245 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "x-sitmun": {
+    "owner": "sitmun",
+    "version": 1,
+    "order": [
+      "div",
+      "placeHolder",
+      "instructions",
+      "minimumPatternLength",
+      "coordinates",
+      "ignGeocoder",
+      "municipality",
+      "town",
+      "urban",
+      "locality",
+      "street",
+      "postalAddress",
+      "number",
+      "placeName",
+      "placename",
+      "placeNameMunicipality",
+      "placenamemunicipality",
+      "council",
+      "cadastralParcel",
+      "cadastral",
+      "customSearchTypes"
+    ]
+  },
+  "$defs": {
+    "searchType": {
+      "oneOf": [
+        {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        },
+        {
+          "type": "object",
+          "minProperties": 1
+        }
+      ]
+    }
+  },
+  "properties": {
+    "div": {
+      "title": "entity.task.option.div",
+      "description": "entity.task.option.div.hint",
+      "x-sitmun-types": [
+        "string"
+      ],
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_:.-]{0,99}$",
+      "default": "tc-slot-search"
+    },
+    "placeHolder": {
+      "title": "entity.task.option.search.placeHolder",
+      "x-sitmun-types": [
+        "string"
+      ],
+      "type": "string"
+    },
+    "instructions": {
+      "title": "entity.task.option.search.instructions",
+      "x-sitmun-types": [
+        "string"
+      ],
+      "type": "string",
+      "description": "entity.task.option.search.instructions.hint"
+    },
+    "minimumPatternLength": {
+      "title": "entity.task.option.search.minimumPatternLength",
+      "description": "entity.task.option.search.minimumPatternLength.hint",
+      "x-sitmun-types": [
+        "number"
+      ],
+      "type": "integer",
+      "minimum": 1
+    },
+    "coordinates": {
+      "title": "entity.task.option.search.coordinates",
+      "x-sitmun-types": [
+        "boolean"
+      ],
+      "type": "boolean",
+      "default": true,
+      "description": "entity.task.option.search.coordinates.hint"
+    },
+    "ignGeocoder": {
+      "title": "entity.task.option.search.ignGeocoder",
+      "description": "entity.task.option.search.ignGeocoder.hint",
+      "x-sitmun-types": [
+        "boolean"
+      ],
+      "type": "boolean",
+      "default": true
+    },
+    "municipality": {
+      "title": "entity.task.option.search.municipality",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "default": false,
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "town": {
+      "title": "entity.task.option.search.town",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "default": false,
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "urban": {
+      "title": "entity.task.option.search.urban",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "locality": {
+      "title": "entity.task.option.search.locality",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "street": {
+      "title": "entity.task.option.search.street",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "default": false,
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "postalAddress": {
+      "title": "entity.task.option.search.postalAddress",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "default": false,
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "number": {
+      "title": "entity.task.option.search.number",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "placeName": {
+      "title": "entity.task.option.search.placeName",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "placename": {
+      "title": "entity.task.option.search.placename",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "placeNameMunicipality": {
+      "title": "entity.task.option.search.placeNameMunicipality",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "placenamemunicipality": {
+      "title": "entity.task.option.search.placenamemunicipality",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "council": {
+      "title": "entity.task.option.search.council",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "cadastralParcel": {
+      "title": "entity.task.option.search.cadastralParcel",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "default": false,
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "cadastral": {
+      "title": "entity.task.option.search.cadastral",
+      "x-sitmun-types": [
+        "boolean",
+        "object"
+      ],
+      "$ref": "#/$defs/searchType",
+      "description": "entity.task.option.search.searchType.hint"
+    },
+    "customSearchTypes": {
+      "title": "entity.task.option.search.customSearchTypes",
+      "description": "entity.task.option.search.customSearchTypes.hint",
+      "x-sitmun-types": [
+        "array"
+      ],
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "minProperties": 1
+      }
+    }
+  }
+}
