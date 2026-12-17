@@ -252,7 +252,7 @@
   <ion-modal
     #modal
     [isOpen]="isFeatureModalOpen"
-    (didDismiss)="onFeatureModalDismissed()"
+    (didDismiss)="onFeatureModalDismissed($event)"
   >
     <ng-template>
       <ion-header>

@@ -47,29 +47,55 @@ describe('MapPage point form', () => {
     expect(clearSelectedFeatures).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the form again with "+" after the back button closed it (#590)', async () => {
+  function formDismissHandler(page: any): (role?: string) => void {
     const html = readFileSync(join(__dirname, 'map.page.html'), 'utf8');
     const modalTag = html.match(/<ion-modal[^>]*\[isOpen\]="isFeatureModalOpen"[^>]*>/)![0];
-    const onDidDismiss = modalTag.match(/\(didDismiss\)="(\w+)\(\)"/)?.[1];
-    expect(onDidDismiss).toBeDefined();
+    const name = modalTag.match(/\(didDismiss\)="(\w+)\(\$event\)"/)?.[1];
+    expect(name).toBeDefined();
+    return (role) => page[name!]({ detail: { role } });
+  }
 
+  function formPage(): any {
     const page = barePage() as any;
-    page.mapa = { getFeatureHandler: () => ({ clearSelectedFeatures() {} }) };
+    page.mapa = {
+      getFeatureHandler: () => ({ clearSelectedFeatures() {} }),
+      getCenter: () => ({ x: 3, y: 4 }),
+    };
     page.layerEdit = {};
     page.featureAttrForm = { value: {} };
     page.setAttrData = async () => {};
     page.centerMapByFeature = () => {};
     page.disableCameraBtn = () => {};
+    return page;
+  }
+
+  it('opens the form again with "+" after the back button closed it (#590)', async () => {
+    const page = formPage();
+    const dismissed = formDismissHandler(page);
 
     await page.createNewFeature();
     expect(page.isFeatureModalOpen).toBe(true);
 
-    // Ionic closes the modal itself on the hardware back button and then emits didDismiss.
-    page[onDidDismiss!]();
+    // Ionic closes the modal itself on the hardware back button, with role 'backdrop'.
+    dismissed('backdrop');
     expect(page.isFeatureModalOpen).toBe(false);
 
     await page.createNewFeature();
     expect(page.isFeatureModalOpen).toBe(true);
+  });
+
+  it('keeps the reopened form when a place chosen on the map is confirmed before the form finished closing', async () => {
+    const page = formPage();
+    const dismissed = formDismissHandler(page);
+
+    await page.createNewFeature();
+    page.editGeometry();
+    page.saveGeom();
+    // The close started by editGeometry() ends after the form was reopened; it carries no role.
+    dismissed(undefined);
+
+    expect(page.isFeatureModalOpen).toBe(true);
+    expect(page.newGeometry).toEqual({ type: 'Point', coordinates: [3, 4] });
   });
 
   it('keeps the selected point while its geometry is edited', () => {

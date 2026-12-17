@@ -407,10 +407,11 @@ export class MapPage implements OnInit {
     }
   }
 
-  // Ionic closes the modal itself on the back button or gesture and leaves the flag true;
-  // when the app closed it (X, save, editGeometry) the flag is already false.
-  onFeatureModalDismissed() {
-    if (this.isFeatureModalOpen) {
+  // Ionic dismisses with a role (back button, gesture) only when it closed the form itself.
+  // A dismiss that the app started by clearing isOpen has no role, and may end after
+  // the form was opened again (editGeometry then saveGeom), so it must not close it.
+  onFeatureModalDismissed(event: CustomEvent<{ role?: string }>) {
+    if (event.detail.role !== undefined && this.isFeatureModalOpen) {
       this.closeFeatureModal(true);
     }
   }
