@@ -11,9 +11,11 @@ androidWebViewHierarchy: devtools
     timeout: 60000
 - tapOn:
     id: "map-layers"
+# The TOC draws under the nav bar: an icon on the bottom edge counts as visible, and a tap there opens Recents.
 - scrollUntilVisible:
     element:
       id: "toc-edit-${EDITION_TASK}"
+    centerElement: true
     timeout: 30000
 - tapOn:
     id: "toc-edit-${EDITION_TASK}"
