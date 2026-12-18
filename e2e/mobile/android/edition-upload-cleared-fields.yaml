@@ -1,0 +1,54 @@
+# #194: the server point's population 0 shows as 0; clearing its place, population, surveyed and
+# photo → upload → the Update writes each as a Property with no Value (not "null").
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: common/edition-edit-map.yaml
+# The stub's point sits at the map's opening centre.
+- tapOn:
+    id: "map"
+- extendedWaitUntil:
+    visible:
+      id: "feature-edit-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: "feature-photo-remove"
+- assertVisible:
+    text: "0(, Population)?"
+    childOf:
+      id: "feature-field-population"
+- takeScreenshot: server-point-form
+- tapOn:
+    id: "feature-photo-remove"
+- tapOn:
+    id: "feature-date-clear-surveyed"
+- tapOn:
+    id: "feature-field-place"
+- eraseText
+- tapOn:
+    id: "feature-field-population"
+- eraseText
+- hideKeyboard
+- assertNotVisible:
+    id: "feature-photo-remove"
+- takeScreenshot: cleared-form
+- tapOn:
+    id: "feature-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "feature-edit-title"
+    timeout: 15000
+- runScript: scripts/wfs-edit-count.js
+- tapOn:
+    id: "map-upload"
+- extendedWaitUntil:
+    visible:
+      id: "save-result-title"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: cleared-fields-uploaded
+- runScript:
+    file: scripts/wfs-edit-check.js
+    env:
+      CHECK: update

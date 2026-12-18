@@ -38,6 +38,7 @@
     </ion-fab-button>
     } @if (!offlineMap && !geomEdition) {
     <ion-fab-button
+      id="map-upload"
       (click)="saveAllFeatures()"
       [disabled]="isFeatureEditionsEmpty()"
       [ngClass]="{'disabled-btn' : isFeatureEditionsEmpty()}"
@@ -334,6 +335,7 @@
                   style="max-width: 25vw"
                 ></ion-img>
                 <ion-button
+                  id="feature-photo-remove"
                   fill="outline"
                   color="light"
                   class="position-absolute top-0 end-1 m-1"
@@ -363,6 +365,7 @@
                 (ad.type === 'text') {
                 <ion-item>
                   <ion-input
+                    [id]="'feature-field-' + ad.key"
                     label="{{ad.label}}"
                     [formControlName]="ad.key"
                     [required]="ad.required"
@@ -373,6 +376,7 @@
                 } @if (ad.type === 'number') {
                 <ion-item>
                   <ion-input
+                    [id]="'feature-field-' + ad.key"
                     type="number"
                     label="{{ad.label}}"
                     [formControlName]="ad.key"
@@ -384,6 +388,7 @@
                 } @if (ad.type === 'image') {
                 <ion-item>
                   <ion-input
+                    [id]="'feature-field-' + ad.key"
                     type="text"
                     label="{{ad.label}}"
                     [formControlName]="ad.key"
@@ -413,12 +418,17 @@
                 } @if (ad.type === 'date') {
                 <ion-item>
                   <ion-label>{{ad.label}}</ion-label>
-                  <ion-button fill="clear" (click)="openDateKey = ad.key">
+                  <ion-button
+                    [id]="'feature-field-' + ad.key"
+                    fill="clear"
+                    (click)="openDateKey = ad.key"
+                  >
                     {{ featureAttrForm.value[ad.key] || ('map.dateNotSet' |
                     translate) }}
                   </ion-button>
                   @if (!ad.required && featureAttrForm.value[ad.key]) {
                   <ion-button
+                    [id]="'feature-date-clear-' + ad.key"
                     fill="clear"
                     (click)="onFeatureDateChange(ad.key, { detail: { value: null } })"
                   >
@@ -465,7 +475,7 @@
     <ng-template>
       <ion-header>
         <ion-toolbar>
-          <ion-title>{{ saveModalTitleKey | translate }}</ion-title>
+          <ion-title id="save-result-title">{{ saveModalTitleKey | translate }}</ion-title>
           <ion-buttons slot="end">
             <ion-button (click)="closeSaveModal()">
               <ion-icon name="close" size="large"></ion-icon>
