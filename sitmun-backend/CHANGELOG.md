@@ -93,6 +93,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Users**: A `PATCH /api/users/{id}` that leaves out `password` keeps the user's password, so the user can still sign in.
 - **Proxy**: A layer blocked on its own is refused on its path and the service path, as the profile already left it out.
 - **Parameters**: A service or layer parameter value holds 4000 characters, and the admin API answers 400 to a longer one. It was cut to 250 characters with a 201. Check rows whose value is exactly 250 characters ([upgrade notes](../docs/upgrade/1.3.0-to-1.3.1.md#value-length)).
 - **Services**: The supported SRS list accepts OGC URNs such as `urn:ogc:def:crs:EPSG::25831`, as WFS 2.0 capabilities give them, besides codes such as `EPSG:25831`. A URN without a code is still refused.

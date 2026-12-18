@@ -53,9 +53,9 @@ public class UserEventHandler {
   }
 
   /**
-   * Handles password update logic. If the password is null, this method keeps the stored password.
-   * If the password is empty, this method rejects it with an exception. Otherwise the password is
-   * encoded. Also enforces built-in admin and public user invariants.
+   * Handles password update logic. If the password is null or still the stored hash, this method
+   * keeps the stored password. If the password is empty, this method rejects it with an exception.
+   * Otherwise the password is encoded. Also enforces built-in admin and public user invariants.
    *
    * @param user the user entity after being loaded from database and updated with request data
    */
@@ -106,7 +106,8 @@ public class UserEventHandler {
       }
     }
 
-    if (user.getPassword() == null) {
+    // PUT leaves the password null; PATCH merges into the loaded entity and leaves the stored hash.
+    if (user.getPassword() == null || user.getPassword().equals(user.getStoredPassword())) {
       user.setPassword(user.getStoredPassword());
     } else if (user.getPassword().isEmpty()) {
       throw new IllegalArgumentException(PASSWORD_CANNOT_BE_EMPTY);
