@@ -733,5 +733,7 @@
   "scene.point.size": "Tamanho do ponto",
   "scene.point.style.rgb": "RGB",
   "scene.point.style.classification": "Classificação",
-  "scene.point.style.height": "Altura"
+  "scene.point.style.height": "Altura",
+  "search.denied": "Não tem permissão para fazer esta pesquisa.",
+  "search.refused": "Não foi possível fazer esta pesquisa."
 }

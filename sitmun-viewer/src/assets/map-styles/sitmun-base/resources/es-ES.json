@@ -42,5 +42,7 @@
   "shortUrlRejected": "Esta dirección no es un mapa de este sitio.",
   "shortUrlForbidden": "No puedes compartir este mapa.",
   "shortUrlFailed": "No se ha podido acortar el enlace al mapa.",
-  "query.msgTooManyResults": "Esta consulta supera el límite de {limit} entidades impuesto por el servidor"
+  "query.msgTooManyResults": "Esta consulta supera el límite de {limit} entidades impuesto por el servidor",
+  "search.denied": "No tiene permiso para hacer esta búsqueda.",
+  "search.refused": "No se ha podido hacer esta búsqueda."
 }

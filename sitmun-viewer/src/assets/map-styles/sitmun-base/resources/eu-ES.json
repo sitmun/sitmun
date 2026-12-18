@@ -42,5 +42,7 @@
   "shortUrlRejected": "Helbide hau ez da gune honetako mapa bat.",
   "shortUrlForbidden": "Ezin duzu mapa hau partekatu.",
   "shortUrlFailed": "Ezin izan da maparen esteka laburtu.",
-  "query.msgTooManyResults": "Kontsulta honek zerbitzariak ezarritako {limit} elementuen muga gainditzen du"
+  "query.msgTooManyResults": "Kontsulta honek zerbitzariak ezarritako {limit} elementuen muga gainditzen du",
+  "search.denied": "Ez duzu bilaketa hau egiteko baimenik.",
+  "search.refused": "Ezin izan da bilaketa hau egin."
 }

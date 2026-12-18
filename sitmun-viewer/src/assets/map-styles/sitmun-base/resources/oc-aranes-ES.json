@@ -743,5 +743,7 @@
   "scene.point.size": "Talha deth punt",
   "scene.point.style.rgb": "RGB",
   "scene.point.style.classification": "Classificacion",
-  "scene.point.style.height": "Nautada"
+  "scene.point.style.height": "Nautada",
+  "search.denied": "Non auetz permís entà hèr aguesta cèrca.",
+  "search.refused": "Non s'a pogut hèr aguesta cèrca."
 }

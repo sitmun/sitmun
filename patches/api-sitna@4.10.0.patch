@@ -258,7 +258,7 @@ index 84beb2ef4b81f259d38f2b300aa74c4366700508..7ac67709d3d347cf9470eee6e14b81af
              throw Error('ScaleSelector no registrado');
          }
 diff --git a/TC/control/Search.js b/TC/control/Search.js
-index dbdc42d..6ef8c11 100644
+index dbdc42d..2396164 100644
 --- a/TC/control/Search.js
 +++ b/TC/control/Search.js
 @@ -1290,7 +1290,10 @@ class SearchType {
@@ -378,6 +378,80 @@ index dbdc42d..6ef8c11 100644
      }
  
      getParser() {
+@@ -1983,7 +2023,8 @@ class SearchType {
+         }
+ 
+         if (!response.ok) {
+-            throw "Search: error fetch " + self.typeName;
++            // SITMUN: the status tells a refused or denied search from a failed one.
++            throw Object.assign(new Error("Search: error fetch " + self.typeName), { status: response.status });
+         }
+         const responseText = await response.text();
+ 
+@@ -4229,7 +4270,15 @@ class Search extends Control {
+                 self.resultsList.innerHTML += pendingSuggestionLstHead.join('');
+                 self.textInput.dispatchEvent(new CustomEvent("targetUpdated.autocomplete"));
+ 
+-                const results = (await Promise.allSettled(requestsQuery))
++                const settled = await Promise.allSettled(requestsQuery);
++                // SITMUN: a request the server refused (400) or denied (403) is reported, not taken for no results.
++                settled.forEach((obj) => {
++                    const status = obj.status === "rejected" ? obj.reason?.status : undefined;
++                    if (status === 400 || status === 403) {
++                        self.searchRefusal = Math.max(self.searchRefusal ?? 0, status);
++                    }
++                });
++                const results = settled
+                     .filter(obj => obj.status === "fulfilled")
+                     .map(obj => obj.value);
+                 //console.log('getStringPattern promise resuelta');                                  
+@@ -4284,6 +4333,7 @@ class Search extends Control {
+             self.textInput.dispatchEvent(new CustomEvent("targetUpdated.autocomplete"));
+ 
+             self.searchRequestsResults = [];
++            self.searchRefusal = undefined;
+ 
+             let toRender = 0;
+             let someSuccess = false;
+@@ -4301,9 +4351,13 @@ class Search extends Control {
+                         if (self.searchRequestsResults.length === 0) {
+                             self.cleanMap();
+ 
+-                            if (someSuccess && (!self.layer || self.layer.features.length === 0)) {
++                            if ((someSuccess || self.searchRefusal) && (!self.layer || self.layer.features.length === 0)) {
+ 
+-                                self.resultsList.innerHTML = '<li><a title="' + self.EMPTY_RESULTS_TITLE + '" class="tc-ctl-search-li-empty">' + self.EMPTY_RESULTS_LABEL + '</a></li>';
++                                // SITMUN: a search denied (403) or refused (400) says so instead of "no results".
++                                const refusal = { 403: 'search.denied', 400: 'search.refused' }[self.searchRefusal];
++                                const label = refusal ? self.getLocaleString(refusal) : self.EMPTY_RESULTS_LABEL;
++                                const title = refusal ? label : self.EMPTY_RESULTS_TITLE;
++                                self.resultsList.innerHTML = '<li><a title="' + title + '" class="tc-ctl-search-li-empty">' + label + '</a></li>';
+                                 self.textInput.dispatchEvent(new CustomEvent("targetUpdated.autocomplete"));
+                             }
+                         }
+@@ -4394,7 +4448,11 @@ class Search extends Control {
+ 
+                                 //resolve(result);
+                             }.bind(self, allowedSearchType.typeName))
+-                            .catch(function (_dataRole) {
++                            .catch(function (_dataRole, error) {
++                                // SITMUN: a search the server refused (400) or denied (403) is reported, not taken for no results.
++                                if (error?.status === 400 || error?.status === 403) {
++                                    self.searchRefusal = Math.max(self.searchRefusal ?? 0, error.status);
++                                }
+                                 //reject();
+                                 //console.log('reject promesa: ' + _dataRole);
+                                 renderingEnd(false);
+@@ -5337,7 +5395,8 @@ const requestToWFS = async function (type, signal, doneCallback, data) {
+             if (response.ok) {
+                 return response.text();
+             } else {
+-                throw "Search: error requestToWFS";
++                // SITMUN: the status tells a refused or denied search from a failed one.
++                throw Object.assign(new Error("Search: error requestToWFS"), { status: response.status });
+             }
+         })
+         .then(doneCallback)
 diff --git a/TC/control/WFSEdit.js b/TC/control/WFSEdit.js
 index 27be299c2df4e04048a5ae8c1f98faf1790d6291..8fd26230f3e04b070253d15e554b4c75036200d6 100644
 --- a/TC/control/WFSEdit.js
