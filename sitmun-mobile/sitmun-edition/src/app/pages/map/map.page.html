@@ -40,8 +40,8 @@
     <ion-fab-button
       id="map-upload"
       (click)="saveAllFeatures()"
-      [disabled]="isFeatureEditionsEmpty()"
-      [ngClass]="{'disabled-btn' : isFeatureEditionsEmpty()}"
+      [disabled]="!canUpload()"
+      [ngClass]="{'disabled-btn' : !canUpload()}"
     >
       <ion-icon name="cloud-upload"></ion-icon>
     </ion-fab-button>
@@ -143,7 +143,7 @@
                 <div style="width: 100%">
                   <!-- <input  type="checkbox" class="form-check-input me-2 pos-end" [(ngModel)]="child.checked" (change)="toggleCheck(child)" /> -->
                   <ion-buttons class="d-flex justify-content-end">
-                    @if (featureEditions[child.action]) {
+                    @if (canUploadLayer(child.action)) {
                     <ion-button
                       [disabled]="offlineMap"
                       size="small"

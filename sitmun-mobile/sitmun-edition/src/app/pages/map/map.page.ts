@@ -70,6 +70,9 @@ export class MapPage implements OnInit {
       changes?: Record<string, FeatureChange>;
     }
   > = {};
+  // Saved edits stay plain JSON until loadChanges puts them on their layer; uploading them before
+  // then fails, so the upload buttons wait for these layers.
+  private layersRestoringEditions = new Set<string>();
   saveErrors: { layerName: string; message: string; detail?: string }[] = [];
   saveSuccesses: { layerName: string; message: string }[] = [];
   imageValue: string | null = null;
@@ -182,6 +185,11 @@ export class MapPage implements OnInit {
     });
 
     const layers = await this.mapa.getImpl().getAllLayerInGroup();
+    this.layersRestoringEditions = new Set(
+      layers
+        .map((layer: any) => layer.idLayer)
+        .filter((id: string) => this.featureEditions[id]),
+    );
     for (const layer of layers) {
       try {
         if (this.offlineMap) {
@@ -308,7 +316,7 @@ export class MapPage implements OnInit {
 
   private loadChanges(layer: any) {
     // comprueba si se registraron ediciones en la bbdd
-    if (this.featureEditions[layer.idLayer]) {
+    if (this.layersRestoringEditions.delete(layer.idLayer)) {
       console.log(`Añadiendo ediciones a la capa con ID ${layer.idLayer}`);
       //se añaden los inserts
       this.featureEditions[layer.idLayer].inserts.forEach(
@@ -1169,6 +1177,14 @@ export class MapPage implements OnInit {
   formatPin = (value: number): string => {
     return value.toFixed(1);
   };
+
+  canUpload(): boolean {
+    return !this.isFeatureEditionsEmpty() && this.layersRestoringEditions.size === 0;
+  }
+
+  canUploadLayer(layerId: string): boolean {
+    return !!this.featureEditions[layerId] && !this.layersRestoringEditions.has(layerId);
+  }
 
   isFeatureEditionsEmpty(): boolean {
     if (!this.featureEditions) return true;

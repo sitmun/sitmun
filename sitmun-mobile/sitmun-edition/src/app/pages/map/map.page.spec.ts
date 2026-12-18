@@ -414,3 +414,88 @@ describe('MapPage placement pin', () => {
     expect(pin).not.toMatch(/\dv[hw]/);
   });
 });
+
+describe('MapPage saved edits after a new login (#196)', () => {
+  class Feature {
+    attributes: Record<string, unknown> = {};
+    setId() {}
+    setAttributes(attributes: Record<string, unknown>) { this.attributes = attributes; }
+    setAttribute() {}
+    setGeometry() {}
+    getAttributes() { return this.attributes; }
+  }
+
+  beforeAll(() => {
+    (globalThis as any).M = { evt: { LOAD: 'load' }, Feature };
+  });
+
+  afterAll(() => {
+    delete (globalThis as any).M;
+  });
+
+  function pageWithSavedInsert() {
+    const page = Object.create(MapPage.prototype) as any;
+    const handlers: Array<() => void> = [];
+    const layer = {
+      idLayer: 'task/1',
+      on: (_event: string, handler: () => void) => handlers.push(handler),
+      addFeatures: jest.fn(),
+    };
+    page.app = { id: 1 };
+    page.ter = { id: 2 };
+    page.featureEditions = {};
+    page.networkService = { getStatus: async () => true, addListener: jest.fn() };
+    page.authorizationService = { getProfile: jest.fn(async () => ({ trees: [] })) };
+    page.createMap = jest.fn(async () => {});
+    page.mapa = { getImpl: () => ({ getAllLayerInGroup: () => [layer] }) };
+    page.databaseService = {
+      getEditionsByAppAndTer: jest.fn(async () => [
+        {
+          id_layer: 'task/1',
+          editionjson: JSON.stringify({
+            inserts: [{ id: 'new-1', attributes: { code: 'E2E-NEW' }, geometry: { type: 'Point', coordinates: [1, 2] } }],
+            updates: [],
+            deletes: [],
+          }),
+        },
+      ]),
+    };
+    return { page, loadLayer: () => handlers.forEach((handler) => handler()) };
+  }
+
+  it('keeps upload off until the layer with the saved edits has loaded them onto the map', async () => {
+    const { page, loadLayer } = pageWithSavedInsert();
+
+    await page.initPage();
+
+    expect(page.canUpload()).toBe(false);
+    expect(page.canUploadLayer('task/1')).toBe(false);
+
+    loadLayer();
+
+    expect(page.canUpload()).toBe(true);
+    expect(page.canUploadLayer('task/1')).toBe(true);
+    expect(page.featureEditions['task/1'].inserts[0].getAttributes()).toEqual({ code: 'E2E-NEW' });
+  });
+
+  it('puts the saved edits on the map once when the layer loads again', async () => {
+    const { page, loadLayer } = pageWithSavedInsert();
+    await page.initPage();
+
+    loadLayer();
+    const restored = page.featureEditions['task/1'].inserts[0];
+    loadLayer();
+
+    expect(page.featureEditions['task/1'].inserts).toEqual([restored]);
+    expect(page.mapa.getImpl().getAllLayerInGroup()[0].addFeatures).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves upload on for saved edits of a layer that is not on the map', async () => {
+    const { page } = pageWithSavedInsert();
+    page.mapa = { getImpl: () => ({ getAllLayerInGroup: () => [] }) };
+
+    await page.initPage();
+
+    expect(page.canUpload()).toBe(true);
+  });
+});
