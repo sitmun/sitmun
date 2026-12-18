@@ -58,6 +58,15 @@
       "properties": {
         "layer": {
           "$ref": "#/$defs/layer"
+        },
+        "namespaces": {
+          "description": "Namespace URI of each prefix the type's field paths use, such as gn in gn:name/gn:GeographicalName/gn:spelling/gn:SpellingOfName/gn:text. The viewer declares them in its WFS filters.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:\\S+$"
+          }
         }
       }
     },

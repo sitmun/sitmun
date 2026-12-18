@@ -1,79 +1,23 @@
-import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { urls } from '../ports.mjs';
-import { APP_ID, CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID, ROLE_ID, TERRITORY_ID, UPSTREAM_PASSWORD, UPSTREAM_USER } from './fixtures';
+import { APP_ID, TERRITORY_ID, UPSTREAM_PASSWORD, UPSTREAM_USER } from './fixtures';
 import { type ProfileTask } from './helpers/print-map';
+import { layerRoute, type ProxiedLayer, recordLayerRoute, removeLayer, revoke, seedProxiedLayer } from './helpers/proxied-layer';
 import { attach, onlySearchTask, openSearch, results, setSearchParameters, type } from './helpers/search';
 import { loginAdmin } from './helpers/tasks';
-import { ADMIN, ADMIN_JSON, API, addLayer, create, TYPE_NAME } from './helpers/wfs-t';
-
-type Layer = { service: number; cartography: number; permission: number; node: number };
+import { TYPE_NAME } from './helpers/wfs-t';
 
 type StubRequest = { method: string; contentType: string; request: string; resultType: string; params: Record<string, string>; auth: string };
 
-/**
- * A WFS service on the stub's /wfs-private (no CORS headers, basic auth), proxied, with one layer granted to the viewer
- * role through its own permission, so the grant can be taken away.
- */
-async function seedPrivateLayer(admin: APIRequestContext): Promise<Layer> {
-  const stamp = Date.now();
-  const title = `E2E private WFS ${stamp}`;
-  const service = await create(admin, 'services', 'services', {
-    name: `e2e-search-private-${stamp}`,
-    type: 'WFS',
+/** A WFS service on the stub's /wfs-private (no CORS headers, basic auth), proxied. */
+const seedPrivateLayer = (admin: APIRequestContext) =>
+  seedProxiedLayer(admin, {
+    name: 'E2E private WFS',
     serviceURL: `${urls.wmsStub}/wfs-private`,
-    isProxied: true,
-    blocked: false,
-    authenticationMode: 'HTTP Basic authentication',
-    user: UPSTREAM_USER,
-    password: UPSTREAM_PASSWORD,
+    typeName: TYPE_NAME,
+    credentials: { user: UPSTREAM_USER, password: UPSTREAM_PASSWORD },
   });
-  const cartography = await addLayer(admin, service, title);
-  const permission = await create(admin, 'cartography-groups', 'cartography-groups', { name: `${title} permission`, type: 'C' });
-  const members = await admin.post(`/backend/api/cartography-groups/${permission}/members`, {
-    headers: { ...ADMIN, 'Content-Type': 'text/uri-list' },
-    data: `${API}/cartographies/${cartography}`,
-  });
-  expect(members.ok(), `members: ${members.status()}`).toBeTruthy();
-  await grant(admin, permission);
-  const availability = await admin.post('/backend/api/cartography-availabilities', {
-    headers: ADMIN_JSON,
-    data: { cartography: `${API}/cartographies/${cartography}`, territory: `${API}/territories/${TERRITORY_ID}` },
-  });
-  expect([201, 204, 409]).toContain(availability.status());
-  const node = await create(admin, 'tree-nodes', 'tree-nodes', {
-    name: title,
-    order: 99,
-    active: false,
-    type: 'cartography',
-    tree: `${API}/trees/${APP_ID}`,
-    parent: `${API}/tree-nodes/${CHECKBOX_LOAD_FOLDER_TREE_NODE_DB_ID}`,
-    cartography: `${API}/cartographies/${cartography}`,
-  });
-  return { service, cartography, permission, node };
-}
-
-async function grant(admin: APIRequestContext, permission: number): Promise<void> {
-  const response = await admin.post('/backend/api/cartography-group-roles', {
-    headers: ADMIN_JSON,
-    data: { permission: `${API}/cartography-groups/${permission}`, role: `${API}/roles/${ROLE_ID}`, access: 'read' },
-  });
-  expect(response.ok(), `grant: ${response.status()} ${await response.text()}`).toBeTruthy();
-}
-
-async function revoke(admin: APIRequestContext, permission: number): Promise<void> {
-  const response = await admin.delete(`/backend/api/cartography-group-roles/${permission}-${ROLE_ID}`, { headers: ADMIN });
-  expect([204, 404]).toContain(response.status());
-}
-
-async function removeLayer(admin: APIRequestContext, layer: Layer): Promise<void> {
-  const remove = (path: string) => admin.delete(`/backend/api/${path}`, { headers: ADMIN }).catch(() => undefined);
-  await remove(`tree-nodes/${layer.node}`);
-  await remove(`cartography-group-roles/${layer.permission}-${ROLE_ID}`);
-  await remove(`cartography-groups/${layer.permission}`);
-  await remove(`cartographies/${layer.cartography}`);
-  await remove(`services/${layer.service}`);
-}
 
 /** A custom search type on the layer; SITNA needs the template and styles on a custom type. */
 const customType = (cartography: number) => ({
@@ -87,23 +31,6 @@ const customType = (cartography: number) => ({
   parserPattern: '^e2e',
 });
 
-const layerRoute = (layer: Layer) => `/proxy/${APP_ID}/${TERRITORY_ID}/WFS/${layer.service}/${layer.cartography}`;
-
-/** Responses from the layer route, with the request's name read from its query or its form body. */
-function recordLayerRoute(page: Page, layer: Layer): Array<{ response: Response; method: string; request: string; params: URLSearchParams }> {
-  const seen: Array<{ response: Response; method: string; request: string; params: URLSearchParams }> = [];
-  page.on('response', (response) => {
-    const request = response.request();
-    const url = new URL(request.url());
-    if (!url.pathname.endsWith(layerRoute(layer))) return;
-    const form = /x-www-form-urlencoded/i.test(request.headers()['content-type'] ?? '');
-    const params = form ? new URLSearchParams(request.postData() ?? '') : url.searchParams;
-    const name = [...params].find(([key]) => /^request$/i.test(key))?.[1]?.toLowerCase() ?? '';
-    seen.push({ response, method: request.method(), request: name, params });
-  });
-  return seen;
-}
-
 async function stubLog(admin: APIRequestContext): Promise<StubRequest[]> {
   const response = await admin.get(`${urls.wmsStub}/wfs-private/log`);
   return (await response.json()) as StubRequest[];
@@ -116,7 +43,7 @@ const customTypes = (tasks: ProfileTask[]) => {
 
 test.describe('Map search box on a proxied SITMUN layer', () => {
   let admin: APIRequestContext;
-  const layers: Layer[] = [];
+  const layers: ProxiedLayer[] = [];
 
   test.beforeAll(async ({ playwright }) => {
     admin = await playwright.request.newContext({ baseURL: urls.viewer });

@@ -39,6 +39,11 @@ const EDITABLE_FOLDER = 'E2E Edition';
 const EDITABLE_LAYER = 'E2E Puntos';
 const PROXY_KEY = 'test-only-insecure-middleware-secret';
 const GATEWAY = urls.gateway;
+// Short mobile token lifetimes for this suite only (#196). The edition-upload-*-token flows wait
+// past them; the app treats an access token as expired 30 s before its exp. Every other flow must
+// reach its upload within ACCESS_TOKEN_MS - 30 s of its login.
+const PROXY_TOKEN_MS = 30_000;
+const ACCESS_TOKEN_MS = 300_000;
 const MIDDLEWARE = `${GATEWAY}/middleware`;
 
 function failEarly(message) {
@@ -263,6 +268,7 @@ async function provisionMobileBackend(gatewayBackend) {
   return {
     username,
     password,
+    userId,
     appId: EDITION_APP_ID,
     territoryId: EDITION_TERRITORY_ID,
     serviceId: WMTS_SERVICE_ID,
@@ -713,7 +719,12 @@ async function main() {
         cwd: stackRoot,
         stdio: 'inherit',
         detached: true,
-        env: { ...process.env, GRADLE_OPTS: gradleOpts },
+        env: {
+          ...process.env,
+          GRADLE_OPTS: gradleOpts,
+          E2E_MOBILE_PROXY_TOKEN_MS: String(PROXY_TOKEN_MS),
+          E2E_MOBILE_ACCESS_TOKEN_MS: String(ACCESS_TOKEN_MS),
+        },
       });
       children.push(child);
       await waitFor(url);
@@ -804,6 +815,8 @@ async function main() {
       `EDITION_TASK=${fixture.editionTask}`,
       '-e',
       `WFS_EDIT_TRANSACTIONS_URL=${urls.wmsStub}/wfs-edit/transactions`,
+      '-e',
+      `EDITION_USER_URL=${gatewayBackend}/api/users/${fixture.userId}`,
     ];
     const flows = [
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-denied.yaml'),
@@ -817,6 +830,9 @@ async function main() {
         'edition-map-form-back',
         'edition-upload-new-point',
         'edition-upload-cleared-fields',
+        'edition-upload-proxy-token-expired',
+        'edition-upload-access-token-expired',
+        'edition-upload-token-request-fails',
       ].map((name) => join(stackRoot, 'e2e', 'mobile', 'android', `${name}.yaml`)),
     ];
     for (const flow of flows) {

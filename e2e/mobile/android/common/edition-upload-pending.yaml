@@ -1,0 +1,32 @@
+# On the login screen after "session expired": logging in again, the map still has the change to
+# upload; uploading it sends it.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: edition-credentials.yaml
+- tapOn:
+    id: "app-10001"
+- extendedWaitUntil:
+    visible:
+      id: "map-layers"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: pending-after-login
+# The upload button turns on once the layer has put the saved change back on the map. The
+# WebView hierarchy reports no enabled state, so tap until the upload result opens: a tap on
+# the disabled button does nothing.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: "map-upload"
+      - extendedWaitUntil:
+          visible:
+            id: "save-result-title"
+          timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: pending-uploaded
+- runScript:
+    file: ../scripts/wfs-edit-check.js
+    env:
+      CHECK: insert

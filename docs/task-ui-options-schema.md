@@ -241,6 +241,7 @@ Left out:
 | search: `minimumPatternLength` 0 or 2.5, empty `customSearchTypes`, `road`, `share`, `url` | `sitna.search` (invalid) | — | admin `task-basic-ui-schema.spec.ts` for the length |
 | search: a named or custom type on a direct WFS layer | `sitna.search`: a SITMUN layer | `search-control.handler.spec.ts` | `search-layer.spec.ts`: GetFeature to the layer, its feature listed |
 | search: a type on a proxied layer | same; `SearchTypeProxyCheck` | `search-control.handler.spec.ts` | `search-proxy.spec.ts`: requests on the layer route with the service credentials; left out once the grant is gone |
+| search: a type on an INSPIRE WFS (IGN place names), with `outputFormat` `application/geo+json`, path fields and `namespaces` | `sitna.search`: a type on an INSPIRE WFS; a namespace that is not a URI and no namespaces are refused | — | `search-ign-inspire.spec.ts`: the typing and picked GetFeature ask for GeoJSON, their FES 2.0 filters declare the prefixes, names are read from the nested properties |
 | search: a type on a blocked layer | same; the profile leaves it out (`TaskBasicService`) | — | `search-layer.spec.ts`: not in the profile |
 | search: a layer missing from the profile or not on a WFS | — | same: named type off, custom type dropped | — |
 | search: a layer on a WMS service | — (needs the database) | — | `search-layer.spec.ts`: 400 |

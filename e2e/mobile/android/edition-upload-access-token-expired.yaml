@@ -1,0 +1,19 @@
+# #196: the access token expires between the change and the upload → "session expired" opens the
+# login screen and nothing is sent; after a new login the change is still pending and uploads.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: common/edition-edit-map.yaml
+- runFlow: common/edition-new-point.yaml
+- runScript: scripts/wfs-edit-count.js
+# Waits past the 300 s access token (ACCESS_TOKEN_MS in e2e/scripts/e2e-mobile-android.mjs),
+# counted from the save, which comes after the login.
+- extendedWaitUntil:
+    visible:
+      id: "e2e-never-shown"
+    timeout: 305000
+    optional: true
+- tapOn:
+    id: "map-upload"
+- runFlow: common/edition-session-expired.yaml
+- runFlow: common/edition-upload-pending.yaml

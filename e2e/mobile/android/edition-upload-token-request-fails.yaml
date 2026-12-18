@@ -1,0 +1,33 @@
+# #196: the proxy token has expired and the request for a new one fails while the access token is
+# still within its lifetime (the user is blocked) → "session expired" opens the login screen and
+# nothing is sent; once unblocked and logged in, the change is still pending and uploads.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+# Unblocks the user even when a step fails, so later flows can log in.
+onFlowComplete:
+  - runScript:
+      file: scripts/edition-user-blocked.js
+      env:
+        BLOCKED: "false"
+---
+- runFlow: common/edition-edit-map.yaml
+- runFlow: common/edition-new-point.yaml
+- runScript: scripts/wfs-edit-count.js
+- runScript:
+    file: scripts/edition-user-blocked.js
+    env:
+      BLOCKED: "true"
+# Waits past the 30 s proxy token (PROXY_TOKEN_MS in e2e/scripts/e2e-mobile-android.mjs).
+- extendedWaitUntil:
+    visible:
+      id: "e2e-never-shown"
+    timeout: 40000
+    optional: true
+- tapOn:
+    id: "map-upload"
+- runFlow: common/edition-session-expired.yaml
+- runScript:
+    file: scripts/edition-user-blocked.js
+    env:
+      BLOCKED: "false"
+- runFlow: common/edition-upload-pending.yaml

@@ -1,0 +1,330 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "ES.IGN.NGBE.2711888",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.545120181,
+     39.08964168
+    ]
+   },
+   "properties": {
+    "beginLifespanVersion": "2025-07-06T00:00:00",
+    "endLifespanVersion": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "inspireId": {
+     "Identifier": {
+      "namespace": "ES.IGN.NGBE",
+      "localId": "2711888"
+     }
+    },
+    "leastDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "localType": {
+     "LocalisedCharacterString": {
+      "locale": "es-ES",
+      "value": "Municipio"
+     }
+    },
+    "mostDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "name": {
+     "GeographicalName": {
+      "sourceOfName": "MITMA.IGN.NGMEP",
+      "spelling": {
+       "SpellingOfName": {
+        "text": "Gavarda",
+        "script": "Latn"
+       }
+      },
+      "pronunciation": {
+       "nil": true,
+       "nilReason": "other:unpopulated"
+      },
+      "language": "spa",
+      "nameStatus": {
+       "href": "https://inspire.ec.europa.eu/codelist/NameStatusValue/official"
+      },
+      "nativeness": "https://inspire.ec.europa.eu/codelist/NativenessValue/endonym"
+     }
+    },
+    "relatedSpatialObject": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "type": {
+     "href": "https://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/administrativeUnit"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ES.IGN.NGBE.2815819",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.545120181,
+     39.08964168
+    ]
+   },
+   "properties": {
+    "beginLifespanVersion": "2025-07-06T00:00:00",
+    "endLifespanVersion": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "inspireId": {
+     "Identifier": {
+      "namespace": "ES.IGN.NGBE",
+      "localId": "2815819"
+     }
+    },
+    "leastDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "localType": {
+     "LocalisedCharacterString": {
+      "locale": "es-ES",
+      "value": "Capital de municipio"
+     }
+    },
+    "mostDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "name": {
+     "GeographicalName": {
+      "sourceOfName": "MITMA.IGN.NGMEP",
+      "spelling": {
+       "SpellingOfName": {
+        "text": "Gavarda",
+        "script": "Latn"
+       }
+      },
+      "pronunciation": {
+       "nil": true,
+       "nilReason": "other:unpopulated"
+      },
+      "language": "spa",
+      "nameStatus": {
+       "href": "https://inspire.ec.europa.eu/codelist/NameStatusValue/official"
+      },
+      "nativeness": "https://inspire.ec.europa.eu/codelist/NativenessValue/endonym"
+     }
+    },
+    "relatedSpatialObject": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "type": {
+     "href": "https://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/populatedPlace"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ES.IGN.NGBE.2837673",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     1.196234216,
+     42.10403205
+    ]
+   },
+   "properties": {
+    "beginLifespanVersion": "2025-09-16T00:00:00",
+    "endLifespanVersion": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "inspireId": {
+     "Identifier": {
+      "namespace": "ES.IGN.NGBE",
+      "localId": "2837673"
+     }
+    },
+    "leastDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "localType": {
+     "LocalisedCharacterString": {
+      "locale": "es-ES",
+      "value": "Entidad singular"
+     }
+    },
+    "mostDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "name": {
+     "GeographicalName": {
+      "sourceOfName": "MITMA.IGN.NGMEP",
+      "spelling": {
+       "SpellingOfName": {
+        "text": "Gavarra",
+        "script": "Latn"
+       }
+      },
+      "pronunciation": {
+       "nil": true,
+       "nilReason": "other:unpopulated"
+      },
+      "language": "spa",
+      "nameStatus": {
+       "href": "https://inspire.ec.europa.eu/codelist/NameStatusValue/other"
+      },
+      "nativeness": "https://inspire.ec.europa.eu/codelist/NativenessValue/endonym"
+     }
+    },
+    "relatedSpatialObject": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "type": {
+     "href": "https://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/populatedPlace"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ES.IGN.NGBE.2874919",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -0.5450751888183949,
+     39.09016655331196
+    ]
+   },
+   "properties": {
+    "beginLifespanVersion": "2023-06-29T00:00:00",
+    "endLifespanVersion": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "inspireId": {
+     "Identifier": {
+      "namespace": "ES.IGN.NGBE",
+      "localId": "2874919"
+     }
+    },
+    "leastDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "localType": {
+     "LocalisedCharacterString": {
+      "locale": "es-ES",
+      "value": "Entidad singular"
+     }
+    },
+    "mostDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "name": {
+     "GeographicalName": {
+      "sourceOfName": "MITMA.IGN.NGMEP",
+      "spelling": {
+       "SpellingOfName": {
+        "text": "Gavarda",
+        "script": "Latn"
+       }
+      },
+      "pronunciation": {
+       "nil": true,
+       "nilReason": "other:unpopulated"
+      },
+      "language": "spa",
+      "nameStatus": {
+       "href": "https://inspire.ec.europa.eu/codelist/NameStatusValue/other"
+      },
+      "nativeness": "https://inspire.ec.europa.eu/codelist/NativenessValue/endonym"
+     }
+    },
+    "relatedSpatialObject": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "type": {
+     "href": "https://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/populatedPlace"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ES.IGN.NGBE.324768",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     0.793090939000081,
+     41.0039065160001
+    ]
+   },
+   "properties": {
+    "beginLifespanVersion": "2023-07-27T00:00:00",
+    "endLifespanVersion": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "inspireId": {
+     "Identifier": {
+      "namespace": "ES.IGN.NGBE",
+      "localId": "324768"
+     }
+    },
+    "leastDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "localType": {
+     "LocalisedCharacterString": {
+      "locale": "es-ES",
+      "value": "Paraje"
+     }
+    },
+    "mostDetailedViewingResolution": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "name": {
+     "GeographicalName": {
+      "sourceOfName": "MITMA.IGN.BTN25",
+      "spelling": {
+       "SpellingOfName": {
+        "text": "Gavadà",
+        "script": "Latn"
+       }
+      },
+      "pronunciation": {
+       "nil": true,
+       "nilReason": "other:unpopulated"
+      },
+      "language": "spa",
+      "nameStatus": {
+       "href": "https://inspire.ec.europa.eu/codelist/NameStatusValue/other"
+      },
+      "nativeness": "https://inspire.ec.europa.eu/codelist/NativenessValue/endonym"
+     }
+    },
+    "relatedSpatialObject": {
+     "nil": true,
+     "nilReason": "other:unpopulated"
+    },
+    "type": {
+     "href": "https://inspire.ec.europa.eu/codelist/NamedPlaceTypeValue/landform"
+    }
+   }
+  }
+ ]
+}

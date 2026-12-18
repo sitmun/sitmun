@@ -7,6 +7,7 @@
 - **Auth**: Configurable `authenticationPath` (default `/api/authenticate/mobile`); two-token lifecycle (`access_token` for backend, `proxy_token` for middleware); trusted-origin Authorization helper (exact origin match).
 - **MBTiles**: Estimate/create/status/file through authenticated middleware routes using service/layer IDs.
 - **Tests**: Root `e2e:mobile:web` checks that the middleware answers 401 to an expired proxy token and accepts one reissued from the same access token, the reply the upload retry relies on ([#196](https://github.com/sitmun/sitmun/issues/196)).
+- **Tests**: Root `e2e:mobile:android` uses 30 s proxy and 300 s access tokens and uploads after each expires, and after a refused proxy-token request: renewal with no new login, or "session expired" with the change still pending ([#196](https://github.com/sitmun/sitmun/issues/196)).
 - **Tests**: Root `e2e:mobile:android` uploads a new point and a point with cleared fields to a WFS-T stub and checks the Transaction: empty fields are left out of an Insert and written with no Value in an Update, a server 0 shows as 0 ([#194](https://github.com/sitmun/sitmun/issues/194)).
 
 
@@ -27,6 +28,7 @@
 
 ### Fixed
 
+- **Upload**: Edits saved on the phone upload after the map is opened again: the upload buttons turn on once the layer has loaded them, instead of failing with "changes were not saved" ([#196](https://github.com/sitmun/sitmun/issues/196)).
 - **WFS**: Edited points upload through the SITMUN proxy again, instead of failing with "No teniu permís per canviar aquesta capa" (Fixes [#629](https://github.com/sitmun/sitmun/issues/629)).
 - **Map**: After the point form or another map panel is closed with the Android back button, it opens again from its button (Fixes [#590](https://github.com/sitmun/sitmun/issues/590)).
 - **Map**: When a point is placed on the map, the pin tip is drawn at the centre of the map, where the point is saved, instead of at a fixed screen position that missed it when the header was taller, as on edge-to-edge Android (Fixes [#591](https://github.com/sitmun/sitmun/issues/591)).
