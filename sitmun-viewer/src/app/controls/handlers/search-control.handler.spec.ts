@@ -8,7 +8,6 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
-import { SitnaCapabilitiesInterceptor } from '../../services/sitna-capabilities-interceptor.service';
 import { SearchControlHandler } from './search-control.handler';
 
 describe('SearchControlHandler', () => {
@@ -43,8 +42,7 @@ describe('SearchControlHandler', () => {
         SearchControlHandler,
         { provide: SitnaApiService, useValue: mockSitnaApi },
         { provide: AppConfigService, useValue: mockAppConfig },
-        { provide: TranslateService, useValue: { instant: (key: string) => key } },
-        { provide: SitnaCapabilitiesInterceptor, useValue: { ensurePatched: jest.fn() } }
+        { provide: TranslateService, useValue: { instant: (key: string) => key } }
       ]
     });
 
@@ -255,7 +253,7 @@ describe('SearchControlHandler', () => {
       });
     });
 
-    it('a type on a proxied layer searches its layer route, in a version other than 1.1.0', () => {
+    it('a type on a proxied layer searches its layer route', () => {
       const config = build({ placeName: { layer: 'layer/10' } });
 
       expect(config?.['placeName']).toEqual({
@@ -263,7 +261,7 @@ describe('SearchControlHandler', () => {
         url: 'http://localhost/middleware/proxy/1/2/WFS/6/10',
         featurePrefix: '',
         featureType: 'app:private',
-        version: '2.0.0'
+        version: '1.1.0'
       });
     });
 

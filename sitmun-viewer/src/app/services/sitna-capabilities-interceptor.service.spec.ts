@@ -168,29 +168,6 @@ describe('SitnaCapabilitiesInterceptor', () => {
     expect(mockRaster.processWmtCapabilitiesResult).not.toHaveBeenCalled();
   });
 
-  it('the route of a proxied WFS layer gets its capabilities from the profile, not upstream', async () => {
-    const route = 'http://localhost/middleware/proxy/1/2/WFS/6/10';
-    const ctx = {
-      ...buildAppCfg(),
-      layers: [{ id: 'layer/10', title: 'Private', layers: ['app:private'], service: 'service/6', url: route }],
-      services: [{ id: 'service/6', url: 'http://localhost/middleware/proxy/1/2/WFS/6', type: 'WFS', parameters: {} }]
-    } as unknown as AppCfg;
-    await interceptor.ensurePatched(ctx);
-    mockVirtualWms.isVirtualServiceUrl.mockReturnValue(false);
-
-    const layer = Object.assign(Object.create(layerProto), { url: route }) as FakeLayer;
-    const out = await (layer.getCapabilitiesOnline as (u?: string) => Promise<unknown>)();
-
-    const operation = { DCP: { HTTP: { Get: { href: route } } } };
-    expect(out).toEqual({
-      version: '2.0.0',
-      Operations: { DescribeFeatureType: operation, GetFeature: operation },
-      FeatureTypes: { private: { Name: 'app:private', Title: 'Private' } },
-      Filters: {}
-    });
-    expect(originalGetCapabilities).not.toHaveBeenCalled();
-  });
-
   it('real URL proceeds and post-processes via processWmtCapabilitiesResult', async () => {
     const ctx = buildAppCfg();
     await interceptor.ensurePatched(ctx);

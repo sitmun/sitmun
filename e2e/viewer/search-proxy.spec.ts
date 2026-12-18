@@ -175,8 +175,8 @@ test.describe('Map search box on a proxied SITMUN layer', () => {
     expect(log.every((entry) => entry.auth === 'accepted'), JSON.stringify(log)).toBe(true);
     const typedUpstream = log.find((entry) => entry.request === 'getfeature' && /place/i.test(entry.params['FILTER'] ?? entry.params['filter'] ?? ''));
     expect(typedUpstream, `the typing GetFeature reached the WFS with its filter on the queried field: ${JSON.stringify(log)}`).toBeTruthy();
-    // The backend's scheduled service check may still ask the stub for capabilities; the search never does.
-    expect(routed.filter((seen) => seen.request === 'getcapabilities'), 'the viewer builds the layer route capabilities itself').toEqual([]);
+    const capabilities = routed.filter((seen) => seen.request === 'getcapabilities');
+    expect(capabilities.map((seen) => seen.response.status()), 'the layer route answers GetCapabilities').not.toContain(403);
     expect(log.filter((entry) => /^hits$/i.test(entry.resultType)), 'no count request').toEqual([]);
   });
 

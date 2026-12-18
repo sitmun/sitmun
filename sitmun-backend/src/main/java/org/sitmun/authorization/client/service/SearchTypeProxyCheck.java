@@ -27,7 +27,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SearchTypeProxyCheck {
 
-  /** The WFS version the viewer gives a proxied type whose service declares none. */
+  /**
+   * The WFS version checked when the service declares none, as SITNA asks capabilities for first.
+   */
   public static final String DEFAULT_VERSION = "2.0.0";
 
   private static final String WFS = "WFS";
