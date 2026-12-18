@@ -354,6 +354,60 @@ class UserResourceTest {
   }
 
   @Test
+  @DisplayName("PATCH: A patch without password keeps the login")
+  @WithMockUser(roles = "ADMIN")
+  void patchWithoutPasswordKeepsLogin() throws Exception {
+    String username = "patch-user-" + UUID.randomUUID().toString().substring(0, 8);
+    String login =
+        """
+        {"username":"%s","password":"%s"}"""
+            .formatted(username, "first password");
+    String uri =
+        mockMvc
+            .perform(
+                post(USER_URI)
+                    .contentType(APPLICATION_JSON)
+                    .content(
+                        """
+                        {"username":"%s","firstName":"Patch","lastName":"User",
+                        "password":"first password","administrator":false,"blocked":false}"""
+                            .formatted(username)))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getHeader("Location");
+    Assertions.assertThat(uri).isNotNull();
+
+    mockMvc
+        .perform(
+            patch(uri).contentType("application/merge-patch+json").content("{\"blocked\":false}"))
+        .andExpect(status().is2xxSuccessful());
+
+    mockMvc
+        .perform(post("/api/authenticate").contentType(APPLICATION_JSON).content(login))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(
+            patch(uri)
+                .contentType("application/merge-patch+json")
+                .content("{\"password\":\"second password\"}"))
+        .andExpect(status().is2xxSuccessful());
+
+    mockMvc
+        .perform(post("/api/authenticate").contentType(APPLICATION_JSON).content(login))
+        .andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(
+            post("/api/authenticate")
+                .contentType(APPLICATION_JSON)
+                .content(login.replace("first password", "second password")))
+        .andExpect(status().isOk());
+
+    mockMvc.perform(delete(uri)).andExpect(status().isNoContent());
+  }
+
+  @Test
   @DisplayName("POST: Create a duplicated user fails")
   @WithMockUser(roles = "ADMIN")
   void createDuplicatedUserFails() throws Exception {
