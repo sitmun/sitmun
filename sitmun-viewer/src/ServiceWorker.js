@@ -12,6 +12,14 @@ const DEBUG = self.location.hostname === 'localhost';
 const proxyAuthPolicy = self.SitmunProxyAuthPolicy;
 
 let middlewareUrl;
+/**
+ * Whether Cache Storage holds a cache, all of them SITNA's (offline maps, WFS
+ * edits); undefined until checked, so a page loaded offline reaches SITNA.
+ */
+let sitnaHasCaches;
+const refreshSitnaHasCaches = () =>
+  caches.keys().then((names) => { sitnaHasCaches = names.length > 0; }).catch(() => {});
+refreshSitnaHasCaches();
 let middlewareUrlLoadPromise = null; // single-flight guard — see loadMiddlewareUrlFromDB()
 const proxyAuthFetch = proxyAuthPolicy.createAuthFetchOrchestrator({
   readInitialToken: () => getTokenWithRetry('proxy_token'),
@@ -35,6 +43,7 @@ self.addEventListener('activate', () => {
 
 self.addEventListener('message', (event) => {
   const eventData = event.data;
+  if (eventData.action === 'create') sitnaHasCaches = true;
   if (eventData.type === MIDDLEWARE_URL_KEY) {
     middlewareUrl = eventData.url;
     if (DEBUG) console.debug('[SW] Middleware URL updated:', middlewareUrl);
@@ -51,13 +60,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // Fast path: known middleware URL and request does not match — zero SW overhead
+  // unless SITNA holds an offline cache, whose listener (imported below) answers it.
   if (
     middlewareUrl &&
     !proxyAuthPolicy.isMiddlewareRequest(url.href, middlewareUrl)
   ) {
+    if (sitnaHasCaches === false) event.stopImmediatePropagation();
+    else refreshSitnaHasCaches();
     return;
   }
 
+  // SITNA's fetch listener answers every request it sees.
+  event.stopImmediatePropagation();
   event.respondWith((async () => {
 
     // Restore state from DB if SW woke up from idle (middlewareUrl was lost).
@@ -69,7 +83,8 @@ self.addEventListener('fetch', (event) => {
       !middlewareUrl ||
       !proxyAuthPolicy.isMiddlewareRequest(url.href, middlewareUrl)
     ) {
-      return fetch(request);
+      const cached = sitnaHasCaches === false ? undefined : await caches.match(request);
+      return cached ?? fetch(request);
     }
 
     try {
@@ -218,3 +233,7 @@ function getConfigFromDB(db, id) {
     };
   });
 }
+
+// SITNA's offline map cache: its listeners run after the ones above, so
+// SITNA answers only the requests the proxy listener leaves.
+importScripts('assets/js/api-sitna/workers/tc-cb-service-worker.js');

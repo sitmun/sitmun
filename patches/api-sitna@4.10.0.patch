@@ -231,6 +231,20 @@ index af35b69d8494ae9dd9d5fd86377d5cc7deb9d744..ba01e27a86c42b4b9a8fda438dc7eb7d
                  return onLogoError();
              });
          } else {
+diff --git a/TC/control/SWCacheClient.js b/TC/control/SWCacheClient.js
+index d66865f..41566c1 100644
+--- a/TC/control/SWCacheClient.js
++++ b/TC/control/SWCacheClient.js
+@@ -23,7 +23,8 @@ const addMessageEventListener = function (resolve, reject, cacheName, action, ev
+ };
+ 
+ class SWCacheClient extends Control {
+-    SW_URL = 'tc-cb-service-worker.js';
++    // SITMUN: the host page names the worker SITNA shares (SITNA_SERVICE_WORKER_URL), as it names SITNA_BASE_URL.
++    SW_URL = globalThis.SITNA_SERVICE_WORKER_URL || 'tc-cb-service-worker.js';
+     #swPromise;
+ 
+     constructor() {
 diff --git a/TC/control/ScaleSelector.js b/TC/control/ScaleSelector.js
 index 84beb2ef4b81f259d38f2b300aa74c4366700508..7ac67709d3d347cf9470eee6e14b81af5f377f74 100644
 --- a/TC/control/ScaleSelector.js
