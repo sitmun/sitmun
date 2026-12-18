@@ -10,20 +10,20 @@ androidWebViewHierarchy: devtools
     visible:
       id: "map-layers"
     timeout: 60000
-# The upload button turns on once the layer has put the saved change back on the map.
-- extendedWaitUntil:
-    visible:
-      id: "map-upload"
-      enabled: true
-    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: pending-after-login
-- tapOn:
-    id: "map-upload"
-- extendedWaitUntil:
-    visible:
-      id: "save-result-title"
-    timeout: 30000
+# The upload button turns on once the layer has put the saved change back on the map. The
+# WebView hierarchy reports no enabled state, so tap until the upload result opens: a tap on
+# the disabled button does nothing.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: "map-upload"
+      - extendedWaitUntil:
+          visible:
+            id: "save-result-title"
+          timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: pending-uploaded
 - runScript:
