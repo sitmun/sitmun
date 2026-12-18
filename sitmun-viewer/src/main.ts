@@ -17,6 +17,12 @@ async function bootstrap(): Promise<void> {
   (window as { SITNA_BASE_URL?: string }).SITNA_BASE_URL = sitnaBaseUrl;
   // Also set on globalThis for compatibility
   (globalThis as { SITNA_BASE_URL?: string }).SITNA_BASE_URL = sitnaBaseUrl;
+  // SITNA's offline map cache runs inside the viewer's service worker, which
+  // imports SITNA's worker: a scope holds one worker, and the proxy needs this one.
+  (globalThis as { SITNA_SERVICE_WORKER_URL?: string }).SITNA_SERVICE_WORKER_URL = new URL(
+    'ServiceWorker.js',
+    document.baseURI
+  ).href;
 
   // Ensure d3 v3 global is available for c3 charts (SITNA ResultsPanel elevation charts)
   // c3 expects window.d3 with d3.scale.category10() for color generation
