@@ -40,13 +40,14 @@
         "x-sitmun-types": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/rowType" } },
         "x-sitmun-refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["application.logo", "layer", "service"] } },
         "x-sitmun-layer": {
-          "description": "Which layers the option's layer references may name. serviceTypes: the service types a saved reference may have. direct: the profile resolves only a layer whose service is neither proxied nor blocked.",
+          "description": "Which layers the option's layer references may name. serviceTypes: the service types a saved reference may have. direct: the profile resolves only a layer whose service is neither proxied nor blocked. use search: the object holding the reference is a SITNA search type, and the profile resolves the reference only when the proxy would accept the requests SITNA sends for it.",
           "type": "object",
           "additionalProperties": false,
           "required": ["serviceTypes"],
           "properties": {
             "serviceTypes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["WMS", "WMTS", "WFS"] } },
-            "direct": { "type": "boolean" }
+            "direct": { "type": "boolean" },
+            "use": { "enum": ["search"] }
           }
         },
         "x-sitmun-editor": {

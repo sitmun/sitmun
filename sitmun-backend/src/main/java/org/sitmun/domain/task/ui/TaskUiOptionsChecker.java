@@ -54,9 +54,13 @@ public class TaskUiOptionsChecker {
   /**
    * Which layers an option's layer references may name ({@code x-sitmun-layer}): a saved reference
    * names a layer whose service type is one of {@code serviceTypes}; with {@code direct}, the
-   * profile resolves only a layer whose service is neither proxied nor blocked.
+   * profile resolves only a layer whose service is neither proxied nor blocked; with {@code use}
+   * {@code search}, the object holding the reference is a SITNA search type, which the profile
+   * resolves only when the proxy would accept the requests SITNA sends for it.
    */
-  public record LayerRule(List<String> serviceTypes, boolean direct) {
+  public record LayerRule(List<String> serviceTypes, boolean direct, @Nullable String use) {
+
+    public static final String USE_SEARCH = "search";
 
     public LayerRule {
       serviceTypes = List.copyOf(serviceTypes);
@@ -186,7 +190,9 @@ public class TaskUiOptionsChecker {
       return null;
     }
     return new LayerRule(
-        types.stream().map(String::valueOf).toList(), Boolean.TRUE.equals(rule.get("direct")));
+        types.stream().map(String::valueOf).toList(),
+        Boolean.TRUE.equals(rule.get("direct")),
+        rule.get("use") instanceof String use ? use : null);
   }
 
   /**

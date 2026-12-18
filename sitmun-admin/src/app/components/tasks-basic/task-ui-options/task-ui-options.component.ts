@@ -109,8 +109,9 @@ export class TaskUiOptionsComponent implements OnInit {
 
   /**
    * WFS layers a search type can search, each with its service's address and the feature type it
-   * names, to load the type's fields. A proxied or blocked service is offered with a warning: the
-   * profile leaves its search types out, and the backend refuses a layer of another service type.
+   * names, to load the type's fields. A blocked service is offered with a warning: the profile
+   * leaves its search types out. A proxied one is offered with a note: the profile leaves out a
+   * type the proxy would refuse for the user. The backend refuses a layer of another service type.
    */
   private async loadSearchLayers(): Promise<void> {
     const [layers, services] = await Promise.all([
@@ -122,10 +123,11 @@ export class TaskUiOptionsComponent implements OnInit {
       .filter((layer) => (layer.serviceType ?? '').toUpperCase() === 'WFS')
       .map((layer) => {
         const service = byId.get(layer.serviceId);
-        const warning = service?.blocked ? `${SEARCH}.dialog.layer.blocked` : service?.isProxied ? `${SEARCH}.dialog.layer.proxied` : undefined;
+        const warning = service?.blocked ? `${SEARCH}.dialog.layer.blocked` : undefined;
+        const note = !warning && service?.isProxied ? `${SEARCH}.dialog.layer.proxied` : undefined;
         return {
           id: layer.id, name: layer.name, detail: layer.serviceName, serviceUrl: service?.serviceURL,
-          serviceType: layer.serviceType, typeName: layer.layers?.[0], ...(warning ? { warning } : {})
+          serviceType: layer.serviceType, typeName: layer.layers?.[0], ...(warning ? { warning } : {}), ...(note ? { note } : {})
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));

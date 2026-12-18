@@ -202,12 +202,25 @@ describe('SearchControlHandler', () => {
       layers: [
         { id: 'layer/7', title: 'Places', layers: ['app:places'], service: 'service/3', geometryName: 'geom' },
         { id: 'layer/8', title: 'Parcels', layers: ['parcels'], service: 'service/4' },
-        { id: 'layer/9', title: 'Ortho', layers: ['ortho'], service: 'service/5' }
+        { id: 'layer/9', title: 'Ortho', layers: ['ortho'], service: 'service/5' },
+        {
+          id: 'layer/10',
+          title: 'Private',
+          layers: ['app:private'],
+          service: 'service/6',
+          url: 'http://localhost/middleware/proxy/1/2/WFS/6/10'
+        }
       ],
       services: [
         { id: 'service/3', url: 'https://wfs.example.org/wfs', type: 'WFS', parameters: { VERSION: '1.1.0' } },
         { id: 'service/4', url: 'https://other.example.org/wfs', type: 'wfs', parameters: {} },
-        { id: 'service/5', url: 'https://wms.example.org/wms', type: 'WMS', parameters: {} }
+        { id: 'service/5', url: 'https://wms.example.org/wms', type: 'WMS', parameters: {} },
+        {
+          id: 'service/6',
+          url: 'http://localhost/middleware/proxy/1/2/WFS/6',
+          type: 'WFS',
+          parameters: { VERSION: '1.1.0' }
+        }
       ]
     } as unknown as AppCfg;
     const build = (parameters: Record<string, unknown>) =>
@@ -237,6 +250,18 @@ describe('SearchControlHandler', () => {
         featurePrefix: '',
         featureType: 'parcels',
         parser: expect.any(Function)
+      });
+    });
+
+    it('a type on a proxied layer searches its layer route', () => {
+      const config = build({ placeName: { layer: 'layer/10' } });
+
+      expect(config?.['placeName']).toEqual({
+        outputFormat: 'JSON',
+        url: 'http://localhost/middleware/proxy/1/2/WFS/6/10',
+        featurePrefix: '',
+        featureType: 'app:private',
+        version: '1.1.0'
       });
     });
 

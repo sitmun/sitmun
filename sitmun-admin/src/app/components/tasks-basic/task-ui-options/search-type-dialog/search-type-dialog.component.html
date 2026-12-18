@@ -10,6 +10,7 @@
             {{ layer.name }}
             @if (layer.detail) { <span class="search-type-detail">· {{ layer.detail }}</span> }
             @if (layer.warning) { <span class="search-type-warning">· {{ layer.warning | translate }}</span> }
+            @if (layer.note) { <span class="search-type-detail">· {{ layer.note + '.short' | translate }}</span> }
           </mat-option>
         }
       </mat-select>
@@ -18,6 +19,8 @@
           <span class="search-type-warning">{{ key + '.missingLayer' | translate: { name: missingLayer } }}</span>
         } @else if (layer?.warning) {
           <span class="search-type-warning">{{ layer!.warning! | translate }}</span>
+        } @else if (layer?.note) {
+          <span data-testid="search-type-layer-note">{{ layer!.note! | translate }}</span>
         } @else {
           {{ key + '.layer.hint' | translate }}
         }
@@ -28,6 +31,9 @@
     <p class="search-type-hint">{{ key + '.fields.hint' | translate }}</p>
     @if (loading) {
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+    @if (fieldsNote) {
+      <p class="search-type-note" data-testid="search-type-fields-note">{{ fieldsNote | translate }}</p>
     }
     @if (fieldsMessage) {
       <p class="search-type-warning" data-testid="search-type-fields-message">{{ fieldsMessage | translate }}</p>

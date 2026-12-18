@@ -141,7 +141,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -163,7 +163,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -185,7 +185,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType",
@@ -207,7 +207,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType",
@@ -229,7 +229,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -251,7 +251,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -273,7 +273,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType",
@@ -295,7 +295,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -316,7 +316,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType",
@@ -338,7 +338,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -359,7 +359,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType",
@@ -381,7 +381,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -402,7 +402,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType"
@@ -424,7 +424,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchType",
@@ -446,7 +446,7 @@
         "serviceTypes": [
           "WFS"
         ],
-        "direct": true
+        "use": "search"
       },
       "x-sitmun-editor": {
         "kind": "searchTypes"

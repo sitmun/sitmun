@@ -19,6 +19,7 @@ import org.sitmun.authorization.client.service.ApplicationBackgroundView;
 import org.sitmun.authorization.client.service.ApplicationTreeView;
 import org.sitmun.authorization.client.service.Profile;
 import org.sitmun.authorization.client.service.ProfileReferences;
+import org.sitmun.authorization.client.service.SearchTypeProxyCheck;
 import org.sitmun.authorization.client.service.TaskMapper;
 import org.sitmun.authorization.proxy.parameter.Use;
 import org.sitmun.domain.application.Application;
@@ -48,6 +49,7 @@ public abstract class ProfileMapper {
       Set.of("point", "multipoint", "polyline", "polygon", "multipolyline", "multipolygon");
 
   @Autowired private List<TaskMapper> taskMappers;
+  @Autowired private SearchTypeProxyCheck searchTypeProxyCheck;
 
   @Mapping(target = "tasks", ignore = true)
   public abstract ProfileDto map(
@@ -651,7 +653,11 @@ public abstract class ProfileMapper {
     if (profile.getTasks() == null) {
       return;
     }
-    ProfileReferences references = ProfileReferences.of(profile.getServices(), profile.getLayers());
+    ProfileReferences references =
+        ProfileReferences.of(
+            profile.getServices(),
+            profile.getLayers(),
+            searchTypeProxyCheck.forProfile(profile.getContext(), profile.getLayers()));
     builder.tasks(
         profile.getTasks().stream()
             .map(task -> map(task, application, territory, references))

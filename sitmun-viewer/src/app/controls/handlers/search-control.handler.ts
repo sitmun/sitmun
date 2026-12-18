@@ -56,7 +56,8 @@ function withLayer(searchType: LayerSearchType, context: AppCfg): Record<string,
     // SITNA's own types ask for JSON; a custom type has no default and would send OUTPUTFORMAT=undefined.
     outputFormat: 'JSON',
     ...settings,
-    url: service.url,
+    // A layer of a proxied service is searched through its own proxy route.
+    url: layer.url ?? service.url,
     featurePrefix: '',
     featureType: featureType.length === 1 ? featureType[0] : featureType,
     ...(version ? { version } : {}),

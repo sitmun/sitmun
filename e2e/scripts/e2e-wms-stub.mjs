@@ -22,6 +22,8 @@
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
  * /wfs-inspire: DescribeFeatureType only, an XML Schema with no `xsd:` prefix (INSPIRE style, #419).
+ * /wfs-private: the /wfs-t feature type behind basic auth with no CORS headers; /wfs-private/log lists its requests
+ *   (DELETE clears it).
  * /wfs-t: the /wfs feature type with Transaction advertised and a DescribeFeatureType schema; a POST Transaction answers a
  *   TransactionResponse and is counted in /wfs-t/transactions, which also returns the last body (WFS Edit write access).
  *   GetFeature (GET, XML POST, or the form POST SITNA's search box sends) returns only the properties it names, as a
@@ -245,9 +247,9 @@ const WFS_T_GML = WFS_GML.replace(
  * Answers a /wfs-t key-value request: capabilities, DescribeFeatureType, GetFeatureInfo, or GetFeature projected on
  * PROPERTYNAME, as GeoJSON when OUTPUTFORMAT names json. SITNA's search box sends these keys as a form POST.
  */
-function answerWfsT(url, res, method) {
+function answerWfsT(url, res, method, cors = true) {
   const requestName = requestNameOf(url);
-  console.error(`[e2e-wms-stub] ${method} /wfs-t request=${requestName || 'capabilities'}`);
+  console.error(`[e2e-wms-stub] ${method} ${cors ? '/wfs-t' : '/wfs-private'} request=${requestName || 'capabilities'}`);
   rememberQuery(url);
   const propertyName = [...url.searchParams].find(([key]) => key.toLowerCase() === 'propertyname')?.[1] ?? '';
   const outputFormat = [...url.searchParams].find(([key]) => key.toLowerCase() === 'outputformat')?.[1] ?? '';
@@ -264,9 +266,42 @@ function answerWfsT(url, res, method) {
   res.writeHead(200, {
     'Content-Type': requestName === 'getfeatureinfo' || json ? 'application/json' : 'text/xml',
     'X-E2E-Upstream': upstream,
-    'Access-Control-Allow-Origin': '*',
+    ...(cors ? { 'Access-Control-Allow-Origin': '*' } : {}),
   });
   res.end(body);
+}
+
+/** Requests /wfs-private received since the last reset, read at /wfs-private/log. */
+let wfsPrivateLog = [];
+
+/**
+ * Answers /wfs-private: the /wfs-t feature type behind basic auth and with no CORS headers, so a browser reaches it only
+ * through the SITMUN proxy. Each request is logged with its method, content type, request name and auth result.
+ */
+function answerWfsPrivate(req, url, res, body) {
+  const form = /application\/x-www-form-urlencoded/i.test(req.headers['content-type'] ?? '');
+  const query = form ? new URL(`/wfs-private?${body}`, url) : url;
+  const authorization = req.headers.authorization;
+  const auth = authorization ? (authorization === EXPECTED_AUTH ? 'accepted' : 'rejected') : 'none';
+  wfsPrivateLog.push({
+    method: req.method,
+    contentType: req.headers['content-type'] ?? '',
+    request: requestNameOf(query) || 'capabilities',
+    resultType: [...query.searchParams].find(([key]) => key.toLowerCase() === 'resulttype')?.[1] ?? '',
+    params: Object.fromEntries(query.searchParams),
+    auth,
+  });
+  if (auth !== 'accepted') {
+    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="e2e"', 'Content-Type': 'text/plain' });
+    res.end('basic auth required');
+    return;
+  }
+  if (req.method === 'POST' && !form) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('only form-encoded POST');
+    return;
+  }
+  answerWfsT(query, res, req.method, false);
 }
 
 /** The /wfs-t feature as GeoJSON, which WFS Query asks for, with only the properties named. */
@@ -928,6 +963,28 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-inspire-schema' });
     res.end(INSPIRE_SCHEMA_XML);
+    return;
+  }
+
+  if (method === 'GET' && url.pathname === '/wfs-private/log') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(wfsPrivateLog));
+    return;
+  }
+
+  if (method === 'DELETE' && url.pathname === '/wfs-private/log') {
+    wfsPrivateLog = [];
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if ((method === 'GET' || method === 'POST') && url.pathname === '/wfs-private') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => answerWfsPrivate(req, url, res, body));
     return;
   }
 
