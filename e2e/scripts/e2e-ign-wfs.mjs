@@ -47,10 +47,14 @@ export function resetWfsIgnLog() {
 
 const param = (query, name) => [...query.searchParams].find(([key]) => key.toLowerCase() === name)?.[1] ?? '';
 
+const escapeXml = (text) =>
+  String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+
+/** An OWS exception report; the text may hold request values, so it is escaped. */
 function exception(res, status, text) {
   res.writeHead(status, { 'Content-Type': 'application/xml;charset=UTF-8' });
   res.end(
-    `<?xml version='1.0' encoding='UTF-8'?><ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0"><ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>${text}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>`,
+    `<?xml version='1.0' encoding='UTF-8'?><ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1" version="2.0.0"><ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>${escapeXml(text)}</ows:ExceptionText></ows:Exception></ows:ExceptionReport>`,
   );
 }
 
