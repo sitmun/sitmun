@@ -51,7 +51,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/layer-permission-access.spec.ts` | A layer permission's **Roles** tab has an **Access** column; a role added with **Read** is saved as **Read and write**. Attaches `permission-access-before`/`-after` screenshots | |
 | `forms/mia-unsaved-parameters.spec.ts` | An unsaved parameter row can be mapped and saves in one step | [#373](https://github.com/sitmun/sitmun/issues/373) |
 | `forms/template-execute-child.spec.ts` | Plantilla preview and `execute-child` work without `appId` and `terId` | |
-| `forms/template-nested-preview.spec.ts` | Nested Plantilla A→B preview, including the child's Catalan literal | |
+| `forms/template-nested-preview.spec.ts` | Nested Plantilla A→B preview, including the child's Catalan literal; a child that fails on **Render** shows an error naming it, not the raw reference. Attaches a `nested-child-failure` screenshot | [#583](https://github.com/sitmun/sitmun/issues/583) |
 | `forms/template-table-each-preview.spec.ts` | `data-sitmun-each` survives a visual edit and still expands rows | [sitmun-admin-app#441](https://github.com/sitmun/sitmun-admin-app/issues/441) |
 | `forms/template-attr-mustache-preview.spec.ts` | Mustaches in `src` and `href` stay literal through visual edits and preview | |
 | `forms/template-task-relations.spec.ts` | Plantilla role and territory assignments persist | [sitmun-admin-app#467](https://github.com/sitmun/sitmun-admin-app/issues/467) |

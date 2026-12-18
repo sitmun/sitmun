@@ -1196,6 +1196,7 @@
   "entity.task.template.renderPreview": "Render",
   "entity.task.template.previewPending": "Preview does not refresh automatically. Click Render to update it.",
   "entity.task.template.previewError": "The preview could not be rendered.",
+  "entity.task.template.previewSourceFailed": "The preview was not rendered because a source failed: {{sources}}",
   "entity.task.template.maxNestingWarning": "Nesting more than {{max}} template levels is not allowed.",
   "entity.task.template.referenceAlias": "Reference",
   "entity.task.template.invalidReferenceAlias": "The reference must start with a letter or underscore and may only contain letters, numbers, or underscores.",

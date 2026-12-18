@@ -239,9 +239,10 @@ export class QueryExecutionCardComponent implements OnChanges, OnDestroy {
     return columns.length === 2 && columns.includes('field') && columns.includes('value');
   }
 
-  async execute(): Promise<void> {
+  /** Runs the task and resolves to whether it succeeded; a failure leaves the card FAILED with its message. */
+  async execute(): Promise<boolean> {
     if (!this.task?.id) {
-      return;
+      return false;
     }
 
     this.status = 'RUNNING';
@@ -268,10 +269,12 @@ export class QueryExecutionCardComponent implements OnChanges, OnDestroy {
         legacyReferenceAlias: this.legacyReferenceAlias,
       });
       this.cdr.markForCheck();
+      return true;
     } catch (error) {
       this.status = 'FAILED';
       this.errorMessage = getErrorMessage(error) || 'Execution failed';
       this.cdr.markForCheck();
+      return false;
     }
   }
 

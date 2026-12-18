@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tasks**: The SQL editor of a query task keeps the caret after the first key typed right after focusing it. That key could end up after everything typed next, so `SELECT` became `ELECT …S` ([#573](https://github.com/sitmun/sitmun/issues/573)).
 - **Startup**: When the server answers setup status after the waiting page shows, the app opens the requested page. It opened the login page ([#575](https://github.com/sitmun/sitmun/issues/575)).
 - **Services**: The **Service endpoint** column of the service list links to the URL and opens it in a new tab. It showed plain text.
+- **Templates**: When a source fails on **Render**, the preview names the source and its error. It showed the raw reference, such as `{{nested_b.html}}`, and no error ([#583](https://github.com/sitmun/sitmun/issues/583)).
 - **Services**: The service list opened with a health filter, as the dashboard **Services** cards open it, shows the **Status** filter as active.
 - **Forms**: List grids no longer log AG Grid console warnings about `autoSizeStrategy`, `getFilterInstance` or the header checkbox of the template task and literal translation lists.
 - **Forms**: Grids with a date column, such as the user **Positions** tab, no longer log the AG Grid console warning `invalid colDef property 'emptyValueKey'`.
