@@ -52,5 +52,7 @@
   "scene.point.size": "Taille des points",
   "scene.point.style.rgb": "RVB",
   "scene.point.style.classification": "Classification",
-  "scene.point.style.height": "Hauteur"
+  "scene.point.style.height": "Hauteur",
+  "search.denied": "Vous n'êtes pas autorisé à effectuer cette recherche.",
+  "search.refused": "Cette recherche n'a pas pu être effectuée."
 }

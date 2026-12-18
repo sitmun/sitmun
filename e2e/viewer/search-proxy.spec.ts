@@ -5,8 +5,8 @@ import { APP_ID, TERRITORY_ID, UPSTREAM_PASSWORD, UPSTREAM_USER } from './fixtur
 import { type ProfileTask } from './helpers/print-map';
 import { layerRoute, type ProxiedLayer, recordLayerRoute, removeLayer, revoke, seedProxiedLayer } from './helpers/proxied-layer';
 import { attach, onlySearchTask, openSearch, results, setSearchParameters, type } from './helpers/search';
-import { loginAdmin } from './helpers/tasks';
-import { TYPE_NAME } from './helpers/wfs-t';
+import { ADMIN_HEADERS, loginAdmin } from './helpers/tasks';
+import { API, TYPE_NAME } from './helpers/wfs-t';
 
 type StubRequest = { method: string; contentType: string; request: string; resultType: string; params: Record<string, string>; auth: string };
 
@@ -35,6 +35,14 @@ async function stubLog(admin: APIRequestContext): Promise<StubRequest[]> {
   const response = await admin.get(`${urls.wmsStub}/wfs-private/log`);
   return (await response.json()) as StubRequest[];
 }
+
+/** Texts of the viewer's default language (en-US) for a denied and a refused search. */
+const SEARCH_DENIED = 'You are not allowed to run this search.';
+const SEARCH_REFUSED = 'This search could not be run.';
+
+/** A FIXED FILTER row: the proxy then refuses a GetFeature that brings its own filter, as a search does. */
+const FIXED_FILTER =
+  '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>place</fes:ValueReference><fes:Literal>none</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>';
 
 const customTypes = (tasks: ProfileTask[]) => {
   expect(tasks).toHaveLength(1);
@@ -105,6 +113,51 @@ test.describe('Map search box on a proxied SITMUN layer', () => {
     const capabilities = routed.filter((seen) => seen.request === 'getcapabilities');
     expect(capabilities.map((seen) => seen.response.status()), 'the layer route answers GetCapabilities').not.toContain(403);
     expect(log.filter((entry) => /^hits$/i.test(entry.resultType)), 'no count request').toEqual([]);
+  });
+
+  test('a search the proxy denies says so instead of listing no results', async ({ page }, testInfo) => {
+    const layer = await seedPrivateLayer(admin);
+    layers.push(layer);
+    await setSearchParameters(admin, [{ name: 'customSearchTypes', type: 'array', value: JSON.stringify([customType(layer.cartography)]) }]);
+    await onlySearchTask(page);
+    await openSearch(page);
+    await revoke(admin, layer.permission);
+    const routed = recordLayerRoute(page, layer);
+
+    await type(page, 'e2e-wfs');
+    const answer = results(page).locator('li > a.tc-ctl-search-li-empty');
+    await expect(answer).toBeVisible({ timeout: 30_000 });
+    await attach(page, testInfo, 'search-refused-before');
+    expect(routed.map((seen) => seen.response.status()), 'the layer route denied the search').toContain(403);
+    await expect(answer).toHaveText(SEARCH_DENIED);
+    await attach(page, testInfo, 'search-refused-after');
+  });
+
+  test('a search the proxy refuses says so instead of listing no results', async ({ page }) => {
+    const layer = await seedPrivateLayer(admin);
+    layers.push(layer);
+    await setSearchParameters(admin, [{ name: 'customSearchTypes', type: 'array', value: JSON.stringify([customType(layer.cartography)]) }]);
+    await onlySearchTask(page);
+    await openSearch(page);
+    const fixed = await admin.post('/backend/api/cartography-service-parameters', {
+      headers: ADMIN_HEADERS,
+      data: {
+        name: 'FILTER',
+        value: FIXED_FILTER,
+        type: 'WFS',
+        use: 'REQUEST',
+        rule: 'FIXED',
+        cartography: `${API}/cartographies/${layer.cartography}`,
+      },
+    });
+    expect(fixed.ok(), `${fixed.status()} ${await fixed.text()}`).toBeTruthy();
+    const routed = recordLayerRoute(page, layer);
+
+    await type(page, 'e2e-wfs');
+    const answer = results(page).locator('li > a.tc-ctl-search-li-empty');
+    await expect(answer).toBeVisible({ timeout: 30_000 });
+    expect(routed.map((seen) => seen.response.status()), 'the layer route refused the search').toContain(400);
+    await expect(answer).toHaveText(SEARCH_REFUSED);
   });
 
   test('the search follows the layer grant: allowed, then denied and left out', async ({ page }) => {

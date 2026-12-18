@@ -743,5 +743,7 @@
   "scene.point.size": "Mida del punt",
   "scene.point.style.rgb": "RGB",
   "scene.point.style.classification": "Classificació",
-  "scene.point.style.height": "Alçada"
+  "scene.point.style.height": "Alçada",
+  "search.denied": "No teniu permís per fer aquesta cerca.",
+  "search.refused": "No s'ha pogut fer aquesta cerca."
 }

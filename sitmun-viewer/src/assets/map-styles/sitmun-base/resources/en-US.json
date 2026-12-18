@@ -42,5 +42,7 @@
   "shortUrlRejected": "This address is not a map on this site.",
   "shortUrlForbidden": "You cannot share this map.",
   "shortUrlFailed": "The map link could not be shortened.",
-  "query.msgTooManyResults": "This query exceeds the limit of {limit} features imposed by the server"
+  "query.msgTooManyResults": "This query exceeds the limit of {limit} features imposed by the server",
+  "search.denied": "You are not allowed to run this search.",
+  "search.refused": "This search could not be run."
 }
