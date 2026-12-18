@@ -1,0 +1,40 @@
+# Adds a new point with code E2E-NEW at a place chosen on the map and saves it on the phone.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- tapOn:
+    id: "map-add-point"
+- extendedWaitUntil:
+    visible:
+      id: "feature-add-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: "feature-choose-on-map"
+- extendedWaitUntil:
+    visible:
+      id: "map-confirm-place"
+    timeout: 10000
+- swipe:
+    start: 50%, 65%
+    end: 40%, 50%
+    duration: 600
+- waitForAnimationToEnd
+- tapOn:
+    id: "map-confirm-place"
+- extendedWaitUntil:
+    visible:
+      id: "feature-add-title"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: "feature-field-code"
+- inputText: "E2E-NEW"
+- hideKeyboard
+- takeScreenshot: new-point-form
+- tapOn:
+    id: "feature-save"
+- extendedWaitUntil:
+    notVisible:
+      id: "feature-add-title"
+    timeout: 15000

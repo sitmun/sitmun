@@ -18,24 +18,6 @@ androidWebViewHierarchy: devtools
     visible:
       id: "login-user"
     timeout: 10000
-# Under load a field can miss its typed text; each try clears both fields first.
-- retry:
-    maxRetries: 1
-    commands:
-      - tapOn:
-          id: "login-user"
-      - eraseText
-      - inputText: ${EDITION_USERNAME}
-      - tapOn:
-          id: "login-password"
-      - eraseText
-      - inputText: ${EDITION_PASSWORD}
-      - hideKeyboard
-      - tapOn:
-          id: "login-access"
-      - extendedWaitUntil:
-          visible:
-            id: "applist-title"
-          timeout: 60000
+- runFlow: common/edition-credentials.yaml
 - assertVisible:
     id: "applist-title"

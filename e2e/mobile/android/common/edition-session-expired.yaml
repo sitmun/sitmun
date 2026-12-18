@@ -1,0 +1,13 @@
+# After an upload: the app says the session expired and shows the login screen, and the WFS got
+# no Transaction since scripts/wfs-edit-count.js ran.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- extendedWaitUntil:
+    visible:
+      text: "(Session expired|Sesión caducada|Sessió caducada|Session expirée).*"
+    timeout: 30000
+- assertVisible:
+    id: "login-user"
+- takeScreenshot: session-expired
+- runScript: ../scripts/wfs-edit-none.js

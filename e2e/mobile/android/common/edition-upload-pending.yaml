@@ -1,0 +1,29 @@
+# On the login screen after "session expired": logging in again, the map still has the change to
+# upload; uploading it sends it.
+appId: org.sitmun.mobile.editor
+androidWebViewHierarchy: devtools
+---
+- runFlow: edition-credentials.yaml
+- tapOn:
+    id: "app-10001"
+- extendedWaitUntil:
+    visible:
+      id: "map-layers"
+    timeout: 60000
+- waitForAnimationToEnd
+- assertVisible:
+    id: "map-upload"
+    enabled: true
+- takeScreenshot: pending-after-login
+- tapOn:
+    id: "map-upload"
+- extendedWaitUntil:
+    visible:
+      id: "save-result-title"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: pending-uploaded
+- runScript:
+    file: ../scripts/wfs-edit-check.js
+    env:
+      CHECK: insert
