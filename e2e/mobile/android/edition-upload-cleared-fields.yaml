@@ -15,7 +15,7 @@ androidWebViewHierarchy: devtools
 - assertVisible:
     id: "feature-photo-remove"
 - assertVisible:
-    text: "0"
+    text: "0(, Population)?"
     childOf:
       id: "feature-field-population"
 - takeScreenshot: server-point-form
