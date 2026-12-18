@@ -99,6 +99,7 @@ test.describe('Search types editor', () => {
     await expect(proxiedOption).toContainText('proxied');
     await expect(proxiedOption).not.toContainText('not sent to the viewer');
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
     await pickLayer(dialog, page, `e2e-search-direct-${stamp}`);
     await expect(dialog.locator('[data-testid^="search-type-field-"][data-testid$="-row"]')).toHaveCount(6);
 
