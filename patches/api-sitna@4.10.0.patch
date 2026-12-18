@@ -243,6 +243,127 @@ index 84beb2ef4b81f259d38f2b300aa74c4366700508..7ac67709d3d347cf9470eee6e14b81af
          if (!this.map) {
              throw Error('ScaleSelector no registrado');
          }
+diff --git a/TC/control/Search.js b/TC/control/Search.js
+index dbdc42d..6ef8c11 100644
+--- a/TC/control/Search.js
++++ b/TC/control/Search.js
+@@ -1290,7 +1290,10 @@ class SearchType {
+             const getValueOrLikePattern = function (propertyName, value) {
+                 const featureTypes = self.getFeatureTypes();
+                 const description = self.#featureTypeDescriptions.get(featureTypes[0])?.[propertyName];
+-                if (description?.['@type'] === 'xsd:string' && value.indexOf(self.parent._LIKE_PATTERN) < 0) {
++                // SITMUN: a field named by a path, such as gn:name/gn:GeographicalName/gn:spelling/gn:SpellingOfName/gn:text,
++                // has no description of its own; it names a text element.
++                const text = description?.['@type'] === 'xsd:string' || (!description && propertyName.includes('/'));
++                if (text && value.indexOf(self.parent._LIKE_PATTERN) < 0) {
+                     return self.parent._LIKE_PATTERN + value + self.parent._LIKE_PATTERN;
+                 }
+                 return value;
+@@ -1425,7 +1428,9 @@ class SearchType {
+                             _f.push(self.filter.getFilterNode(self.queryProperties.thirdQueryWord, data[2] + self.parent._LIKE_PATTERN));
+ 
+                             _f = new filter.And(..._f);
+-                            r.f = _f.getText();
++                            // SITMUN: the dialect of the type's WFS version, with its namespaces declared.
++                            _f.namespaces = self.namespaces;
++                            r.f = _f.getText(self.version);
+ 
+                             break;
+                         case self.typeName === Consts.searchType.STREET:
+@@ -1463,7 +1468,9 @@ class SearchType {
+                                 _f.push(self.filter.getFilterNode(self.queryProperties.secondQueryWord, data[1]));
+                             }
+                             _f = new filter.And(..._f);
+-                            r.f = _f.getText();
++                            // SITMUN: the dialect of the type's WFS version, with its namespaces declared.
++                            _f.namespaces = self.namespaces;
++                            r.f = _f.getText(self.version);
+                             break;
+                         // GLS: consulta de 2 niveles (carretera con pk / topónimo con municipio)
+                         case Object.hasOwn(self.queryProperties, 'secondQueryWord'):
+@@ -1471,11 +1478,15 @@ class SearchType {
+                                 self.filter.getFilterNode(self.queryProperties.firstQueryWord, data[0]),
+                                 self.filter.getFilterNode(self.queryProperties.secondQueryWord, data[1])
+                             );
+-                            r.f = _f.getText();
++                            // SITMUN: the dialect of the type's WFS version, with its namespaces declared.
++                            _f.namespaces = self.namespaces;
++                            r.f = _f.getText(self.version);
+                             break;
+                         default: // GLS: consulta de 1 único nivel (municipio, casco urbano, carretera)
+                             _f = self.filter.getFilterNode(self.queryProperties.firstQueryWord, data[0]);
+-                            r.f = _f.getText();
++                            // SITMUN: the dialect of the type's WFS version, with its namespaces declared.
++                            _f.namespaces = self.namespaces;
++                            r.f = _f.getText(self.version);
+                             break;
+                     }
+ 
+@@ -1590,7 +1601,12 @@ class SearchType {
+                         }
+                     }
+ 
+-                    return self.filter.transformFilter(props);
++                    const goTo = self.filter.transformFilter(props);
++                    // SITMUN: the picked feature's filter declares the type's namespaces too.
++                    if (goTo && self.namespaces) {
++                        goTo.namespaces = self.namespaces;
++                    }
++                    return goTo;
+                 },
+                 transformFilter: function (properties) {
+ 
+@@ -1650,7 +1666,12 @@ class SearchType {
+                     type: Consts.layerType.WFS,
+                     featureType: featureType
+                 });
+-                result = await layer.describeFeatureType();
++                // SITMUN: a feature type SITNA cannot describe, such as one whose INSPIRE schemas it cannot fetch,
++                // is searched without a description instead of not at all.
++                result = await layer.describeFeatureType().catch((error) => {
++                    console.warn(`Search: no description of ${featureType}`, error);
++                    return {};
++                });
+                 self.#featureTypeDescriptions.set(featureType, result);
+             }
+             return result;
+@@ -1942,7 +1963,8 @@ class SearchType {
+     parseFeatures(data) {
+         const self = this;
+         var parser;
+-        if (self.outputFormat === Consts.format.JSON) {
++        // SITMUN: any JSON output format, such as application/geo+json, is GeoJSON.
++        if (/json/i.test(self.outputFormat ?? '')) {
+             parser = new TC.wrap.parser.JSON();
+         }
+         else {
+@@ -1951,7 +1973,25 @@ class SearchType {
+                 featureType: self.featureType
+             });
+         }
+-        return parser.read(data);
++        const features = parser.read(data);
++        // SITMUN: a field named by a path, such as gn:name/gn:GeographicalName/gn:spelling/gn:SpellingOfName/gn:text,
++        // reads the nested property it names (prefixes dropped, the first item of a list).
++        const paths = [self.outputProperties, self.dataIdProperty, self.queryProperties && Object.values(self.queryProperties)]
++            .flat(2)
++            .filter((name) => typeof name === 'string' && name.includes('/'));
++        if (paths.length) {
++            const read = (value, step) => {
++                const item = Array.isArray(value) ? value[0] : value;
++                return item == null ? item : item[step.replace(/^[^:]+:/, '')];
++            };
++            features.forEach((feature) => {
++                paths.forEach((path) => {
++                    const value = path.split('/').reduce(read, feature.data);
++                    feature.data[path] = Array.isArray(value) ? value[0] : value;
++                });
++            });
++        }
++        return features;
+     }
+ 
+     getParser() {
 diff --git a/TC/control/WFSEdit.js b/TC/control/WFSEdit.js
 index 27be299c2df4e04048a5ae8c1f98faf1790d6291..8fd26230f3e04b070253d15e554b4c75036200d6 100644
 --- a/TC/control/WFSEdit.js
@@ -346,6 +467,21 @@ index 174fbe13fa876abf3d19fb54f525ad6fc6ed4375..6b8839b25fdd354c41c4c486ab1cd76d
              TC.control[ctorName] = module.default;
          }
          return new TC.control[ctorName](void (0), options);
+diff --git a/TC/filter.js b/TC/filter.js
+index d1a116e..b9eeda9 100644
+--- a/TC/filter.js
++++ b/TC/filter.js
+@@ -49,7 +49,9 @@ TC.filter.Filter.prototype.writeFilterCondition_ = function () {
+     const NSURL = this._defaultNSURL;
+     const gmlVersion = this._defaultNSURL === this._wfs2NSURL ? '/3.2' : ''
+     const inner = this.writeInnerCondition_(filter);
+-    return `<${prefix}:Filter xmlns:${prefix}="${NSURL}" xmlns:gml="http://www.opengis.net/gml${gmlVersion}">${inner}</${prefix}:Filter>`;
++    // SITMUN: declares the prefixes of the property paths a search type names (its `namespaces` option).
++    const declared = Object.entries(this.namespaces || {}).map(([p, uri]) => ` xmlns:${p}="${uri}"`).join('');
++    return `<${prefix}:Filter xmlns:${prefix}="${NSURL}" xmlns:gml="http://www.opengis.net/gml${gmlVersion}"${declared}>${inner}</${prefix}:Filter>`;
+ 
+     /*ol.xml.pushSerializeAndPop(item,
+         ol.format.WFS.GETFEATURE_SERIALIZERS_,
 diff --git a/TC/ol/layer/Raster.js b/TC/ol/layer/Raster.js
 index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc5532b58e 100644
 --- a/TC/ol/layer/Raster.js
@@ -399,10 +535,20 @@ index f35b2dd2d310aa309c3566e4c03b8623eaf21ebe..b6beed32f9bd663753128bb1d52d39fc
                          src: _textarea.textContent
                      };
 diff --git a/TC/ol/layer/Vector.js b/TC/ol/layer/Vector.js
-index 62c80556dfc75f749051834681710f0b5822c144..5602b8d3de8f295f2f35865e571c7404e1d91be5 100644
+index 825a744..eed6765 100644
 --- a/TC/ol/layer/Vector.js
 +++ b/TC/ol/layer/Vector.js
-@@ -1124,18 +1124,44 @@ export default class VectorWrapper extends LayerWrapper {
+@@ -301,7 +301,8 @@ export default class VectorWrapper extends LayerWrapper {
+         else if (options.type === Consts.layerType.WFS) {
+             var outputFormat;
+             var mimeType;
+-            switch (options.outputFormat) {
++            // SITMUN: any JSON output format, such as application/geo+json, is GeoJSON.
++            switch (/json/i.test(options.outputFormat ?? '') ? Consts.format.JSON : options.outputFormat) {
+                 case Consts.format.JSON:
+                     outputFormat = new GeoJSON({
+                         geometryName: options.geometryName
+@@ -1124,18 +1125,44 @@ export default class VectorWrapper extends LayerWrapper {
          const getNativeFeature = function (feat) {
              return feat.wrap.feature;
          };
@@ -453,7 +599,7 @@ index 62c80556dfc75f749051834681710f0b5822c144..5602b8d3de8f295f2f35865e571c7404
                      });
                      var ajaxOptions = {
                          url: self.parent.url,
-@@ -1175,7 +1201,7 @@ export default class VectorWrapper extends LayerWrapper {
+@@ -1175,7 +1202,7 @@ export default class VectorWrapper extends LayerWrapper {
                              };
                              reject(errObj);
                          });

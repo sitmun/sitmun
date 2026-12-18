@@ -37,10 +37,10 @@ export async function create(admin: APIRequestContext, path: string, collection:
   return Number(id?.[1]);
 }
 
-export async function addLayer(admin: APIRequestContext, service: number, title: string): Promise<number> {
+export async function addLayer(admin: APIRequestContext, service: number, title: string, typeName = TYPE_NAME): Promise<number> {
   return create(admin, 'cartographies', 'cartographies', {
     name: title,
-    layers: [TYPE_NAME],
+    layers: [typeName],
     queryableFeatureAvailable: false,
     queryableFeatureEnabled: false,
     useAllStyles: false,
