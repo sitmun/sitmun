@@ -1948,7 +1948,7 @@
   "entity.task.option.search.dialog.pattern": "Patron",
   "entity.task.option.search.dialog.pattern.hint": "Ua expression regulara qu'eth tèxte escrit a de complir, sense díger majuscules, entà qu'aguest tipe cèrque.",
   "entity.task.option.search.dialog.styles": "Estils",
-  "entity.task.option.search.dialog.styles.hint": "Ua lista JSON d'estils de SITNA, coma [{\"point\": {\"strokeColor\": \"#d81b60\"}}].",
+  "entity.task.option.search.dialog.styles.hint": "Ua lista JSON d'estils de SITNA, cadun damb ua clau per geometria, coma point, damb proprietats coma strokeColor.",
   "entity.task.option.search.dialog.other": "Auti paramètres",
   "entity.task.option.search.dialog.other.hint": "Auti paramètres de SITNA d'aguest tipe, coma objècte JSON. Se guarden tau coma son.",
   "entity.task.option.search.dialog.problem.styles": "Es estils an d'èster ua lista JSON.",

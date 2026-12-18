@@ -1948,7 +1948,7 @@
   "entity.task.option.search.dialog.pattern": "Padrão",
   "entity.task.option.search.dialog.pattern.hint": "Uma expressão regular que o texto escrito tem de cumprir, sem distinguir maiúsculas, para que este tipo pesquise.",
   "entity.task.option.search.dialog.styles": "Estilos",
-  "entity.task.option.search.dialog.styles.hint": "Uma lista JSON de estilos SITNA, como [{\"point\": {\"strokeColor\": \"#d81b60\"}}].",
+  "entity.task.option.search.dialog.styles.hint": "Uma lista JSON de estilos SITNA, cada um com uma chave por geometria, como point, com propriedades como strokeColor.",
   "entity.task.option.search.dialog.other": "Outras definições",
   "entity.task.option.search.dialog.other.hint": "Outras definições SITNA deste tipo, como objeto JSON. São guardadas tal como estão.",
   "entity.task.option.search.dialog.problem.styles": "Os estilos têm de ser uma lista JSON.",

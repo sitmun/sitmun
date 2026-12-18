@@ -1948,7 +1948,7 @@
   "entity.task.option.search.dialog.pattern": "Motif",
   "entity.task.option.search.dialog.pattern.hint": "Une expression régulière que le texte saisi doit respecter, sans tenir compte de la casse, pour que ce type recherche.",
   "entity.task.option.search.dialog.styles": "Styles",
-  "entity.task.option.search.dialog.styles.hint": "Une liste JSON de styles SITNA, comme [{\"point\": {\"strokeColor\": \"#d81b60\"}}].",
+  "entity.task.option.search.dialog.styles.hint": "Une liste JSON de styles SITNA, chacun avec une clé par géométrie, comme point, contenant des propriétés comme strokeColor.",
   "entity.task.option.search.dialog.other": "Autres réglages",
   "entity.task.option.search.dialog.other.hint": "Autres réglages SITNA de ce type, sous forme d'objet JSON. Ils sont enregistrés tels quels.",
   "entity.task.option.search.dialog.problem.styles": "Les styles doivent être une liste JSON.",
