@@ -433,7 +433,17 @@ describe('MapPage saved edits after a new login (#196)', () => {
     delete (globalThis as any).M;
   });
 
-  function pageWithSavedInsert() {
+  const savedInsert = {
+    id_layer: 'task/1',
+    editionjson: JSON.stringify({
+      inserts: [{ id: 'new-1', attributes: { code: 'E2E-NEW' }, geometry: { type: 'Point', coordinates: [1, 2] } }],
+      updates: [],
+      deletes: [],
+    }),
+  };
+
+  /** A map page whose real createMap runs against stubbed services; loadLayer emits the layer's LOAD. */
+  function pageWithSavedInsert(options: { loadDuringInitMap?: boolean } = {}) {
     const page = Object.create(MapPage.prototype) as any;
     const handlers: Array<() => void> = [];
     const layer = {
@@ -441,27 +451,37 @@ describe('MapPage saved edits after a new login (#196)', () => {
       on: (_event: string, handler: () => void) => handlers.push(handler),
       addFeatures: jest.fn(),
     };
+    const loadLayer = () => handlers.forEach((handler) => handler());
+    const mapa = { getImpl: () => ({ getAllLayerInGroup: () => [layer] }) };
     page.app = { id: 1 };
     page.ter = { id: 2 };
     page.featureEditions = {};
     page.networkService = { getStatus: async () => true, addListener: jest.fn() };
     page.authorizationService = { getProfile: jest.fn(async () => ({ trees: [] })) };
-    page.createMap = jest.fn(async () => {});
-    page.mapa = { getImpl: () => ({ getAllLayerInGroup: () => [layer] }) };
-    page.databaseService = {
-      getEditionsByAppAndTer: jest.fn(async () => [
-        {
-          id_layer: 'task/1',
-          editionjson: JSON.stringify({
-            inserts: [{ id: 'new-1', attributes: { code: 'E2E-NEW' }, geometry: { type: 'Point', coordinates: [1, 2] } }],
-            updates: [],
-            deletes: [],
-          }),
-        },
-      ]),
+    page.mapService = {
+      // The layer starts loading as soon as the map exists; it can finish while initPage awaits.
+      initMap: jest.fn(async () => {
+        if (options.loadDuringInitMap) setTimeout(loadLayer, 0);
+        return mapa;
+      }),
+      addClickFunctionToEditableLayers: jest.fn(),
     };
-    return { page, loadLayer: () => handlers.forEach((handler) => handler()) };
+    page.treeviewService = { createLayersTreeData: () => [], createBackgroundsTreeData: () => [] };
+    page.databaseService = {
+      getEditionsByAppAndTer: jest.fn(() => new Promise((resolve) => setTimeout(() => resolve([savedInsert]), 5))),
+    };
+    return { page, layer, loadLayer };
   }
+
+  it('puts the saved edits on the map when the layer finishes loading before initPage is done', async () => {
+    const { page } = pageWithSavedInsert({ loadDuringInitMap: true });
+
+    await page.initPage();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(page.canUpload()).toBe(true);
+    expect(page.featureEditions['task/1'].inserts[0].getAttributes()).toEqual({ code: 'E2E-NEW' });
+  });
 
   it('keeps upload off until the layer with the saved edits has loaded them onto the map', async () => {
     const { page, loadLayer } = pageWithSavedInsert();
@@ -492,7 +512,7 @@ describe('MapPage saved edits after a new login (#196)', () => {
 
   it('leaves upload on for saved edits of a layer that is not on the map', async () => {
     const { page } = pageWithSavedInsert();
-    page.mapa = { getImpl: () => ({ getAllLayerInGroup: () => [] }) };
+    page.mapService.initMap = jest.fn(async () => ({ getImpl: () => ({ getAllLayerInGroup: () => [] }) }));
 
     await page.initPage();
 

@@ -150,6 +150,14 @@ export class MapPage implements OnInit {
   private async initPage() {
     this.updateNetworkStatus(await this.networkService.getStatus());
     this.networkService.addListener(this.updateNetworkStatus.bind(this));
+    //carga tabla ediciones
+    const featureEditions = await this.databaseService.getEditionsByAppAndTer(
+      this.app.id,
+      this.ter.id,
+    );
+    featureEditions.map((edition) => {
+      this.featureEditions[edition.id_layer] = JSON.parse(edition.editionjson);
+    });
     //datos mapa con conexión
     if (this.networkConnected) {
       let profile;
@@ -175,16 +183,14 @@ export class MapPage implements OnInit {
       //datos mapa sin conexión
       await this.createMapOffline();
     }
-    //carga tabla ediciones
-    const featureEditions = await this.databaseService.getEditionsByAppAndTer(
-      this.app.id,
-      this.ter.id,
-    );
-    featureEditions.map((edition) => {
-      this.featureEditions[edition.id_layer] = JSON.parse(edition.editionjson);
-    });
+  }
 
-    const layers = await this.mapa.getImpl().getAllLayerInGroup();
+  /**
+   * Puts saved edits on their layers. Online it waits for each layer's LOAD, so it must run right
+   * after the map is created, before any await, or a layer that has already loaded is missed.
+   */
+  private restoreSavedEditions() {
+    const layers = this.mapa.getImpl().getAllLayerInGroup();
     this.layersRestoringEditions = new Set(
       layers
         .map((layer: any) => layer.idLayer)
@@ -274,6 +280,7 @@ export class MapPage implements OnInit {
     this.mapService.addClickFunctionToEditableLayers(
       this.featureClickHandler.bind(this),
     );
+    this.restoreSavedEditions();
     this.layersTreeData = this.treeviewService.createLayersTreeData(profile);
     this.bgTreeData = this.treeviewService.createBackgroundsTreeData(profile);
     const bgNode = this.bgTreeData.find((n) => n.checked);
@@ -309,6 +316,7 @@ export class MapPage implements OnInit {
       this.mapService.addClickFunctionToEditableLayers(
         this.featureClickHandler.bind(this),
       );
+      this.restoreSavedEditions();
       this.layersTreeData =
         this.treeviewService.createLayersTreeDataOffline(layers);
     }
