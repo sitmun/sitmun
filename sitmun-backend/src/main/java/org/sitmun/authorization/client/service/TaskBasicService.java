@@ -105,14 +105,20 @@ public class TaskBasicService implements TaskMapper {
     }
     Map<String, Object> parameters = new HashMap<>();
     for (RowResult row : optionsChecker.check(task.getUi().getSchema(), list)) {
+      Optional<Object> searchable =
+          row.accepted() && isSearch(row.layerRule())
+              ? searchable(task, row.name(), row.value(), profile)
+              : Optional.ofNullable(row.value());
+      Object value = searchable.orElse(null);
       if (!row.accepted()) {
         log.warn(
             "Task {}: row {} not sent to the viewer: {}", task.getId(), row.name(), row.problem());
-      } else if (SitmunReferences.find(row.value()).isEmpty()) {
-        parameters.put(row.name(), row.value());
+      } else if (row.value() != null && searchable.isEmpty()) {
+        continue;
+      } else if (SitmunReferences.find(value).isEmpty()) {
+        parameters.put(row.name(), value);
       } else {
-        SitmunReferences.resolve(
-                row.value(), ref -> resolve(ref, row.layerRule(), application, profile))
+        SitmunReferences.resolve(value, ref -> resolve(ref, row.layerRule(), application, profile))
             .ifPresentOrElse(
                 resolved -> parameters.put(row.name(), resolved),
                 () ->
@@ -123,6 +129,41 @@ public class TaskBasicService implements TaskMapper {
       }
     }
     return parameters.isEmpty() ? null : parameters;
+  }
+
+  private static boolean isSearch(@Nullable LayerRule rule) {
+    return rule != null && LayerRule.USE_SEARCH.equals(rule.use());
+  }
+
+  /**
+   * The search types of a row the proxy would accept for the profile's user: a named type, or empty
+   * when it is refused; a list of custom types, without the refused ones. A type that names no
+   * layer is kept as it is.
+   */
+  private static Optional<Object> searchable(
+      Task task, String name, Object value, ProfileReferences profile) {
+    if (value instanceof List<?> types) {
+      return Optional.of(
+          types.stream()
+              .filter(type -> searchable(task, name, type, profile).isPresent())
+              .toList());
+    }
+    if (!(value instanceof Map<?, ?> type)
+        || !(type.get("layer") instanceof Map<?, ?> reference)
+        || !TaskUiOptionsChecker.REF_LAYER.equals(reference.get(SitmunReferences.SITMUN_REF))
+        || !(reference.get(SitmunReferences.ID) instanceof Number id)) {
+      return Optional.ofNullable(value);
+    }
+    Optional<String> refusal = profile.searchCheck().refusal(id.intValue(), type);
+    refusal.ifPresent(
+        reason ->
+            log.info(
+                "Task {}: a search type of {} on layer {} left out: {}",
+                task.getId(),
+                name,
+                id,
+                reason));
+    return refusal.isPresent() ? Optional.empty() : Optional.of(value);
   }
 
   private static Optional<Object> resolve(

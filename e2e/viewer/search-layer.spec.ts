@@ -13,15 +13,15 @@ type Layer = { service: number; cartography: number; node: number };
 const WMS_LAYER_ID = 10005;
 
 /** A WFS service on the stub's /wfs-t with one layer, published to the viewer role. */
-async function seedSearchLayer(admin: APIRequestContext, proxied: boolean): Promise<Layer> {
+async function seedSearchLayer(admin: APIRequestContext, blocked = false): Promise<Layer> {
   const stamp = Date.now();
-  const title = `E2E search ${proxied ? 'proxied' : 'direct'} WFS ${stamp}`;
+  const title = `E2E search ${blocked ? 'blocked' : 'direct'} WFS ${stamp}`;
   const service = await create(admin, 'services', 'services', {
     name: `e2e-search-wfs-${stamp}`,
     type: 'WFS',
     serviceURL: `${urls.wmsStub}/wfs-t`,
-    isProxied: proxied,
-    blocked: false,
+    isProxied: false,
+    blocked,
   });
   const cartography = await addLayer(admin, service, title);
   const seedPermissions = await admin.get(`/backend/api/cartographies/${WMS_LAYER_ID}/permissions`, { headers: ADMIN });
@@ -89,7 +89,7 @@ test.describe('Map search box on a SITMUN layer', () => {
   });
 
   test('a named search type on a WFS layer searches that layer and lists its features', async ({ page }, testInfo) => {
-    const layer = await seedSearchLayer(admin, false);
+    const layer = await seedSearchLayer(admin);
     layers.push(layer);
     await setSearchParameters(admin, [{ name: 'placeName', type: 'object', value: JSON.stringify(searchType(layer.cartography)) }]);
     await onlySearchTask(page);
@@ -107,7 +107,7 @@ test.describe('Map search box on a SITMUN layer', () => {
   });
 
   test('a custom search type on a WFS layer searches that layer', async ({ page }) => {
-    const layer = await seedSearchLayer(admin, false);
+    const layer = await seedSearchLayer(admin);
     layers.push(layer);
     const custom = { ...searchType(layer.cartography), parserPattern: '^e2e' };
     await setSearchParameters(admin, [{ name: 'customSearchTypes', type: 'array', value: JSON.stringify([custom]) }]);
@@ -121,7 +121,7 @@ test.describe('Map search box on a SITMUN layer', () => {
     expect(requests.length, 'requests to the layer').toBeGreaterThan(0);
   });
 
-  test('a search type on a proxied layer is left out of the profile', async ({ page }) => {
+  test('a search type on a layer of a blocked service is left out of the profile', async ({ page }) => {
     const layer = await seedSearchLayer(admin, true);
     layers.push(layer);
     await setSearchParameters(admin, [

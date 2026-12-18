@@ -13,12 +13,17 @@ import org.sitmun.domain.service.Service;
  * for the layers the user reaches, not for a whole service offered to browse; a blocked service is
  * left out too. A layer reference resolves only for a layer the profile publishes, which the user's
  * roles reach in the territory; {@code directLayerIds} narrows these to layers whose service is
- * direct, for options that call the layer's service from the browser.
+ * direct, for options that call the layer's service from the browser. {@code searchCheck} says
+ * whether a search type may search its layer for the profile's user.
  */
 public record ProfileReferences(
-    Set<Integer> directServiceIds, Set<Integer> layerIds, Set<Integer> directLayerIds) {
+    Set<Integer> directServiceIds,
+    Set<Integer> layerIds,
+    Set<Integer> directLayerIds,
+    SearchTypeCheck searchCheck) {
 
-  public static final ProfileReferences NONE = new ProfileReferences(Set.of(), Set.of(), Set.of());
+  public static final ProfileReferences NONE =
+      new ProfileReferences(Set.of(), Set.of(), Set.of(), SearchTypeCheck.REFUSE_ALL);
 
   public ProfileReferences {
     directServiceIds = Set.copyOf(directServiceIds);
@@ -27,7 +32,8 @@ public record ProfileReferences(
   }
 
   /** The references a profile with these services and layers resolves. */
-  public static ProfileReferences of(Collection<Service> services, Collection<Cartography> layers) {
+  public static ProfileReferences of(
+      Collection<Service> services, Collection<Cartography> layers, SearchTypeCheck searchCheck) {
     Set<Integer> directServiceIds =
         services == null
             ? Set.of()
@@ -51,7 +57,7 @@ public record ProfileReferences(
                 .filter(layer -> layer.getService() != null && isDirect(layer.getService()))
                 .map(Cartography::getId)
                 .collect(Collectors.toSet());
-    return new ProfileReferences(directServiceIds, layerIds, directLayerIds);
+    return new ProfileReferences(directServiceIds, layerIds, directLayerIds, searchCheck);
   }
 
   /** Whether the viewer may be sent the service's own address: neither proxied nor blocked. */

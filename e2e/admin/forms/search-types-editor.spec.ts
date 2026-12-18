@@ -32,6 +32,14 @@ async function wfsLayer(request: APIRequestContext, created: CreatedResource[], 
   return layer;
 }
 
+/** An INFO row on the layer: a field setting, shown or not. */
+async function infoRow(request: APIRequestContext, layer: number, name: string, order: number, show: boolean): Promise<void> {
+  await post(request, 'cartography-parameters', {
+    name, value: `${name} label`, type: 'INFO', order, options: { show },
+    cartography: `${API}/cartographies/${layer}`,
+  });
+}
+
 async function setRows(request: APIRequestContext, rows: unknown[] | null): Promise<void> {
   const patch = await request.patch(`/backend/api/tasks/${SEARCH_TASK_ID}`, {
     headers: ADMIN, data: { properties: rows ? { parameters: rows } : null },
@@ -85,9 +93,11 @@ test.describe('Search types editor', () => {
     const dialog = page.getByTestId('search-type-dialog');
     await expect(dialog).toBeVisible();
 
-    // The proxied layer is offered with a warning: the viewer does not get it until the proxy can search.
+    // The proxied layer is offered with a note, not a warning: the viewer searches it through the proxy.
     await dialog.getByTestId('search-type-layer').click();
-    await expect(page.getByRole('option', { name: new RegExp(`e2e-search-proxied-${stamp}`) })).toContainText('not sent to the viewer');
+    const proxiedOption = page.getByRole('option', { name: new RegExp(`e2e-search-proxied-${stamp}`) });
+    await expect(proxiedOption).toContainText('proxied');
+    await expect(proxiedOption).not.toContainText('not sent to the viewer');
     await page.keyboard.press('Escape');
     await pickLayer(dialog, page, `e2e-search-direct-${stamp}`);
     await expect(dialog.locator('[data-testid^="search-type-field-"][data-testid$="-row"]')).toHaveCount(6);
@@ -119,6 +129,30 @@ test.describe('Search types editor', () => {
       suggestionTemplate: '{0}',
       suggestionListHeader: { labelKey: 'E2E places' },
     });
+  });
+
+  test('a proxied layer with field settings offers only the fields marked Show', async ({ page, request, createdResources }, testInfo) => {
+    const stamp = Date.now();
+    const layer = await wfsLayer(request, createdResources, `e2e-search-shown-${stamp}`, true);
+    await infoRow(request, layer, 'place', 1, true);
+    await infoRow(request, layer, 'code', 2, true);
+    await infoRow(request, layer, 'secret', 3, false);
+    await openSearchTab(page);
+
+    await page.getByTestId('search-types').getByTestId('search-type-placeName-state').click();
+    await page.getByRole('option', { name: 'On' }).click();
+    const dialog = page.getByTestId('search-type-dialog');
+    await dialog.getByTestId('search-type-layer').click();
+    await page.getByRole('option', { name: new RegExp(`e2e-search-shown-${stamp}`) }).click();
+    await expect(dialog.getByTestId('search-type-field-place')).toBeVisible({ timeout: 15_000 });
+    await shot(dialog, testInfo, 'search-types-shown-fields-before');
+
+    await expect(dialog.getByTestId('search-type-layer-note')).toContainText('proxy');
+    await expect(dialog.getByTestId('search-type-fields-note')).toContainText('marked Show');
+    const fields = dialog.locator('[data-testid^="search-type-field-"][data-testid$="-row"]');
+    await expect(fields).toHaveCount(2);
+    await expect(dialog.getByTestId('search-type-field-secret')).toHaveCount(0);
+    await shot(dialog, testInfo, 'search-types-shown-fields-after');
   });
 
   test('a custom type on a WFS layer needs a pattern', async ({ page, request, createdResources }) => {

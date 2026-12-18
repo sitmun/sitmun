@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -133,21 +134,27 @@ class TaskBasicServiceTest {
   }
 
   private static ProfileReferences services(Integer... ids) {
-    return new ProfileReferences(Set.of(ids), Set.of(), Set.of());
+    return new ProfileReferences(Set.of(ids), Set.of(), Set.of(), SearchTypeCheck.REFUSE_ALL);
   }
 
   private static ProfileReferences layers(Integer... ids) {
-    return new ProfileReferences(Set.of(), Set.of(ids), Set.of());
+    return new ProfileReferences(Set.of(), Set.of(ids), Set.of(), SearchTypeCheck.REFUSE_ALL);
   }
 
-  /** Layers the profile publishes, of which {@code direct} are on a direct service. */
-  private static ProfileReferences layers(Set<Integer> published, Set<Integer> direct) {
-    return new ProfileReferences(Set.of(), published, direct);
+  /** Layers the profile publishes; a search type on a layer in {@code refused} fails the check. */
+  private static ProfileReferences layers(Set<Integer> published, Set<Integer> refused) {
+    return new ProfileReferences(
+        Set.of(),
+        published,
+        Set.of(),
+        (layerId, type) ->
+            refused.contains(layerId) ? Optional.of("refused by the proxy") : Optional.empty());
   }
 
   @Test
-  @DisplayName("Resolves a search type's layer only when its service is direct")
-  void resolvesSearchLayerOnDirectServiceOnly() throws IOException {
+  @DisplayName(
+      "Resolves a search type's layer, proxied or not, unless the proxy would refuse its requests")
+  void resolvesSearchLayerUnlessTheProxyRefusesIt() throws IOException {
     String custom =
         "[{\"layer\":{\"sitmunRef\":\"layer\",\"id\":10},\"parserPattern\":\"^a\"},"
             + "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":11},\"parserPattern\":\"^b\"}]";
@@ -162,7 +169,7 @@ class TaskBasicServiceTest {
 
     assertThat(
             service
-                .map(task, application, null, layers(Set.of(10, 11), Set.of(10)))
+                .map(task, application, null, layers(Set.of(10, 11), Set.of(11)))
                 .getParameters())
         .isEqualTo(
             Map.of(

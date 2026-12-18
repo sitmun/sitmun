@@ -6,6 +6,7 @@ import type { Meld, MeldJoinPoint } from '../types/meld.types';
 import { ConfigLookupService } from './config-lookup.service';
 import { RasterLayerService } from './raster-layer.service';
 import { SitnaApiService } from './sitna-api.service';
+import { proxiedWfsCapabilities } from './virtual-wfs-capabilities';
 import { VirtualWmsCapabilitiesService } from './virtual-wms-capabilities.service';
 
 declare function require(module: string): any;
@@ -27,6 +28,8 @@ const meld = require('meld') as Meld;
  * denominators where configured). `virtual://` URLs are
  * short-circuited with a synthetic document from {@link VirtualWmsCapabilitiesService#generateCapabilities}
  * merged with profile scale denominators via {@link RasterLayerService#applyVirtualCatalogProfileScaleDenominators}.
+ * The route of a proxied WFS layer answers only for that layer, not GetCapabilities, so its
+ * capabilities come from {@link proxiedWfsCapabilities}.
  */
 @Injectable({
   providedIn: 'root'
@@ -109,6 +112,14 @@ export class SitnaCapabilitiesInterceptor {
         const appCfg =
           interceptor.sitnaApi.getGlobal('currentAppCfg') ??
           interceptor.currentAppCfg;
+
+        const proxiedWfs =
+          capabilitiesUrl && appCfg
+            ? proxiedWfsCapabilities(capabilitiesUrl, appCfg)
+            : null;
+        if (proxiedWfs) {
+          return Promise.resolve(proxiedWfs);
+        }
 
         if (
           capabilitiesUrl &&

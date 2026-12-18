@@ -16,14 +16,18 @@ import {
 import { SearchTypeSettings } from '@app/domain/task/ui-options/task-ui-options-editor';
 import { MaterialModule } from '@app/material-module';
 
+import { LayerShownFieldsService } from './layer-shown-fields.service';
+
 /** A WFS layer a search type can search, with what is needed to load its fields. */
 export interface SearchTypeLayer {
   id: number;
   name: string;
   /** The layer's service, to tell apart layers with the same name. */
   detail?: string;
-  /** Translation key of a warning shown with the layer, as for a proxied service. */
+  /** Translation key of a warning shown with the layer, as for a blocked service. */
   warning?: string;
+  /** Translation key of a note shown with the layer, as for a proxied service; `<key>.short` in the list. */
+  note?: string;
   serviceUrl?: string;
   serviceType?: string;
   /** The feature type the layer names, as saved (`prefix:name`). */
@@ -59,6 +63,7 @@ export class SearchTypeDialogComponent {
   readonly data = inject<SearchTypeDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<SearchTypeDialogComponent, SearchTypeSettings>);
   private readonly featureTypeFields = inject(FeatureTypeFieldsService);
+  private readonly shownFields = inject(LayerShownFieldsService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   readonly form: SearchTypeForm = searchTypeForm(this.data.settings, this.data.custom);
@@ -68,6 +73,8 @@ export class SearchTypeDialogComponent {
   loading = false;
   /** Translation key of why the layer's fields did not load. */
   fieldsMessage: string | null = null;
+  /** Translation key of a note on the fields offered, as when the layer offers only those marked Show. */
+  fieldsNote: string | null = null;
 
   constructor() {
     if (this.layerId !== null) {
@@ -90,19 +97,30 @@ export class SearchTypeDialogComponent {
     void this.loadFields();
   }
 
-  /** Offers the fields of the chosen layer's feature type, after those already listed. */
+  /**
+   * Offers the fields of the chosen layer's feature type, after those already listed. On a layer
+   * with field settings, only the fields marked Show: the proxy refuses a search naming another.
+   */
   async loadFields(): Promise<void> {
     const layer = this.layer;
     this.fieldsMessage = null;
+    this.fieldsNote = null;
     if (!layer?.typeName) {
       return;
     }
     this.loading = true;
     this.changeDetector.markForCheck();
     try {
-      const resolved = await this.featureTypeFields.describe(layer.serviceUrl, layer.serviceType, layer.typeName);
-      if (resolved?.names.length) {
-        this.form.fields = withLayerFields(this.form.fields, resolved.names);
+      const [resolved, shown] = await Promise.all([
+        this.featureTypeFields.describe(layer.serviceUrl, layer.serviceType, layer.typeName),
+        this.shownFields.shown(layer.id).catch(() => null)
+      ]);
+      const names = shown ? (resolved?.names ?? []).filter((name) => shown.includes(name)) : resolved?.names;
+      if (shown) {
+        this.fieldsNote = `${KEY}.fieldsShownOnly`;
+      }
+      if (names?.length) {
+        this.form.fields = withLayerFields(this.form.fields, names);
       } else {
         this.fieldsMessage = `${KEY}.fieldsFailed`;
       }

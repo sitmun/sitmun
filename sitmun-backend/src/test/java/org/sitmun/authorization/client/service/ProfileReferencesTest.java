@@ -19,7 +19,8 @@ class ProfileReferencesTest {
     Service blocked = Service.builder().id(4).blocked(true).build();
 
     ProfileReferences references =
-        ProfileReferences.of(List.of(direct, unset, proxied, blocked), List.of());
+        ProfileReferences.of(
+            List.of(direct, unset, proxied, blocked), List.of(), SearchTypeCheck.REFUSE_ALL);
 
     assertThat(references.directServiceIds()).containsExactlyInAnyOrder(1, 2);
   }
@@ -30,10 +31,11 @@ class ProfileReferencesTest {
     ProfileReferences references =
         ProfileReferences.of(
             List.of(),
-            List.of(Cartography.builder().id(5).build(), Cartography.builder().id(6).build()));
+            List.of(Cartography.builder().id(5).build(), Cartography.builder().id(6).build()),
+            SearchTypeCheck.REFUSE_ALL);
 
     assertThat(references.layerIds()).containsExactlyInAnyOrder(5, 6);
-    assertThat(ProfileReferences.of(null, null).layerIds()).isEmpty();
+    assertThat(ProfileReferences.of(null, null, SearchTypeCheck.REFUSE_ALL).layerIds()).isEmpty();
   }
 
   @Test
@@ -49,7 +51,8 @@ class ProfileReferencesTest {
             List.of(
                 Cartography.builder().id(5).service(direct).build(),
                 Cartography.builder().id(6).service(proxied).build(),
-                Cartography.builder().id(7).service(blocked).build()));
+                Cartography.builder().id(7).service(blocked).build()),
+            SearchTypeCheck.REFUSE_ALL);
 
     assertThat(references.layerIds()).containsExactlyInAnyOrder(5, 6, 7);
     assertThat(references.directLayerIds()).containsExactly(5);

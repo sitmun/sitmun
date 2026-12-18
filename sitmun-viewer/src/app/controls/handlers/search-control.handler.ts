@@ -5,9 +5,11 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { featureTypeNames } from '../../services/feature-type-names';
 import { SitnaApiService } from '../../services/sitna-api.service';
+import { SitnaCapabilitiesInterceptor } from '../../services/sitna-capabilities-interceptor.service';
+import { proxiedWfsVersion } from '../../services/virtual-wfs-capabilities';
 import type { Meld, MeldJoinPoint } from '../../types/meld.types';
 import { ControlHandlerBase } from '../control-handler-base';
-import { SitnaControlConfig } from '../control-handler.interface';
+import { BootstrapEligibilityOptions, SitnaControlConfig } from '../control-handler.interface';
 import { IGN_RESULT_KINDS, createIgnSearchType, type IgnSearchLabels } from './ign-geocoder-search-type';
 
 // Declare require for CommonJS module import
@@ -50,13 +52,14 @@ function withLayer(searchType: LayerSearchType, context: AppCfg): Record<string,
   if (!layer || !service || service.type?.toUpperCase() !== 'WFS' || featureType.length === 0) {
     return null;
   }
-  const version = service.parameters?.VERSION;
+  // A proxied layer is searched through its own route, whose capabilities the viewer builds.
+  const version = layer.url ? proxiedWfsVersion(service.parameters?.VERSION) : service.parameters?.VERSION;
   const geometryName = layer.geometryName?.trim();
   return {
     // SITNA's own types ask for JSON; a custom type has no default and would send OUTPUTFORMAT=undefined.
     outputFormat: 'JSON',
     ...settings,
-    url: service.url,
+    url: layer.url ?? service.url,
     featurePrefix: '',
     featureType: featureType.length === 1 ? featureType[0] : featureType,
     ...(version ? { version } : {}),
@@ -87,9 +90,20 @@ export class SearchControlHandler extends ControlHandlerBase {
   readonly sitnaConfigKey = 'search';
   readonly requiredPatches = undefined; // Patches applied programmatically
   private readonly translate = inject(TranslateService);
+  private readonly capabilitiesInterceptor = inject(SitnaCapabilitiesInterceptor);
 
   constructor(sitnaApi: SitnaApiService) {
     super(sitnaApi);
+  }
+
+  /** Run bootstrap only when a search task is requested. */
+  needsBootstrap(tasks: AppTasks[], _options: BootstrapEligibilityOptions): boolean {
+    return tasks.some((t) => t['ui-control'] === this.controlIdentifier);
+  }
+
+  /** Bootstrap: install the capabilities interceptor, which answers for the routes of proxied search layers. */
+  async applyBootstrap(context: AppCfg): Promise<void> {
+    await this.capabilitiesInterceptor.ensurePatched(context);
   }
 
   /**
