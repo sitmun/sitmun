@@ -70,6 +70,9 @@ export class MapPage implements OnInit {
       changes?: Record<string, FeatureChange>;
     }
   > = {};
+  // Saved edits stay plain JSON until loadChanges puts them on their layer; uploading them before
+  // then fails, so the upload buttons wait for these layers.
+  private layersRestoringEditions = new Set<string>();
   saveErrors: { layerName: string; message: string; detail?: string }[] = [];
   saveSuccesses: { layerName: string; message: string }[] = [];
   imageValue: string | null = null;
@@ -147,6 +150,14 @@ export class MapPage implements OnInit {
   private async initPage() {
     this.updateNetworkStatus(await this.networkService.getStatus());
     this.networkService.addListener(this.updateNetworkStatus.bind(this));
+    //carga tabla ediciones
+    const featureEditions = await this.databaseService.getEditionsByAppAndTer(
+      this.app.id,
+      this.ter.id,
+    );
+    featureEditions.map((edition) => {
+      this.featureEditions[edition.id_layer] = JSON.parse(edition.editionjson);
+    });
     //datos mapa con conexión
     if (this.networkConnected) {
       let profile;
@@ -172,16 +183,19 @@ export class MapPage implements OnInit {
       //datos mapa sin conexión
       await this.createMapOffline();
     }
-    //carga tabla ediciones
-    const featureEditions = await this.databaseService.getEditionsByAppAndTer(
-      this.app.id,
-      this.ter.id,
-    );
-    featureEditions.map((edition) => {
-      this.featureEditions[edition.id_layer] = JSON.parse(edition.editionjson);
-    });
+  }
 
-    const layers = await this.mapa.getImpl().getAllLayerInGroup();
+  /**
+   * Puts saved edits on their layers. Online it waits for each layer's LOAD, so it must run right
+   * after the map is created, before any await, or a layer that has already loaded is missed.
+   */
+  private restoreSavedEditions() {
+    const layers = this.mapa.getImpl().getAllLayerInGroup();
+    this.layersRestoringEditions = new Set(
+      layers
+        .map((layer: any) => layer.idLayer)
+        .filter((id: string) => this.featureEditions[id]),
+    );
     for (const layer of layers) {
       try {
         if (this.offlineMap) {
@@ -266,6 +280,7 @@ export class MapPage implements OnInit {
     this.mapService.addClickFunctionToEditableLayers(
       this.featureClickHandler.bind(this),
     );
+    this.restoreSavedEditions();
     this.layersTreeData = this.treeviewService.createLayersTreeData(profile);
     this.bgTreeData = this.treeviewService.createBackgroundsTreeData(profile);
     const bgNode = this.bgTreeData.find((n) => n.checked);
@@ -301,6 +316,7 @@ export class MapPage implements OnInit {
       this.mapService.addClickFunctionToEditableLayers(
         this.featureClickHandler.bind(this),
       );
+      this.restoreSavedEditions();
       this.layersTreeData =
         this.treeviewService.createLayersTreeDataOffline(layers);
     }
@@ -308,7 +324,7 @@ export class MapPage implements OnInit {
 
   private loadChanges(layer: any) {
     // comprueba si se registraron ediciones en la bbdd
-    if (this.featureEditions[layer.idLayer]) {
+    if (this.layersRestoringEditions.delete(layer.idLayer)) {
       console.log(`Añadiendo ediciones a la capa con ID ${layer.idLayer}`);
       //se añaden los inserts
       this.featureEditions[layer.idLayer].inserts.forEach(
@@ -1169,6 +1185,14 @@ export class MapPage implements OnInit {
   formatPin = (value: number): string => {
     return value.toFixed(1);
   };
+
+  canUpload(): boolean {
+    return !this.isFeatureEditionsEmpty() && this.layersRestoringEditions.size === 0;
+  }
+
+  canUploadLayer(layerId: string): boolean {
+    return !!this.featureEditions[layerId] && !this.layersRestoringEditions.has(layerId);
+  }
 
   isFeatureEditionsEmpty(): boolean {
     if (!this.featureEditions) return true;
