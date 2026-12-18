@@ -1,3 +1,4 @@
+import type { Locator, TestInfo } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { uniqueValue } from '../helpers/form';
 import {
@@ -12,6 +13,12 @@ import {
   setReferenceAlias,
   setTemplateHtml,
 } from '../helpers/template';
+
+async function shot(target: Locator, testInfo: TestInfo, name: string): Promise<void> {
+  const path = testInfo.outputPath(`${name}.png`);
+  await target.screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
 
 test.describe('Admin nested Plantilla preview', () => {
   test('N11 nested child <t> translation appears in parent preview', async ({
@@ -116,5 +123,43 @@ test.describe('Admin nested Plantilla preview', () => {
     await expect(page.locator('[data-testid="template-preview-html"]')).toContainText(marker, {
       timeout: 30_000,
     });
+  });
+
+  // #583: a child that fails at Render must not leave the raw reference in a preview with no error.
+  test('a nested child that fails at Render shows an error, not the raw reference', async ({
+    page,
+    createdResources,
+  }, testInfo) => {
+    const plantillaB = await createPlantilla(page, {
+      html: `<p data-e2e-nested="B">${uniqueValue('e2e-nested-fail')}</p>`,
+    });
+    createdResources.push({ collection: 'tasks', id: plantillaB.id });
+    const plantillaA = await createPlantilla(page, { html: `<p>pending-nested</p>` });
+    createdResources.push({ collection: 'tasks', id: plantillaA.id });
+
+    await openPlantilla(page, plantillaA.id);
+    await linkNestedPlantilla(page, plantillaB.name, plantillaB.id);
+    await setReferenceAlias(page, plantillaB.id, 'nested_b');
+    await setTemplateHtml(page, `<div data-e2e-nested="A">{{nested_b.html}}</div>`);
+    await savePlantillaUpdate(page, plantillaA.id);
+
+    await page.route('**/api/tasks/template/execute-child**', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ status: 503, detail: 'e2e child unavailable' }),
+      }),
+    );
+
+    await openPlantilla(page, plantillaA.id);
+    await renderPlantillaPreview(page);
+    const previewPane = page
+      .locator('.workspace-pane-content')
+      .filter({ has: page.getByTestId('template-preview-html') });
+    await expect(previewPane.locator('.muted-message.preview')).toBeHidden({ timeout: 30_000 });
+    await shot(previewPane, testInfo, testInfo.retry === 0 ? 'nested-child-failure' : 'nested-child-failure-retry');
+
+    await expect(previewPane.locator('.preview-error')).toContainText('nested_b');
+    await expect(page.getByTestId('template-preview-html')).not.toContainText('{{nested_b.html}}');
   });
 });

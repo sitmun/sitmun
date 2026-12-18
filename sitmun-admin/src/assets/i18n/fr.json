@@ -1196,6 +1196,7 @@
   "entity.task.template.renderPreview": "Rendre",
   "entity.task.template.previewPending": "La prévisualisation ne se met pas à jour automatiquement. Cliquez sur Rendre pour l'actualiser.",
   "entity.task.template.previewError": "La prévisualisation n'a pas pu être générée.",
+  "entity.task.template.previewSourceFailed": "La prévisualisation n'a pas été générée car une source a échoué : {{sources}}",
   "entity.task.template.maxNestingWarning": "L'imbrication de plus de {{max}} niveaux de modèles n'est pas autorisée.",
   "entity.task.template.referenceAlias": "Référence",
   "entity.task.template.invalidReferenceAlias": "La référence doit commencer par une lettre ou un trait de soulignement et ne peut contenir que des lettres, chiffres ou traits de soulignement.",

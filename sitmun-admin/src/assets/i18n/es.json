@@ -1196,6 +1196,7 @@
   "entity.task.template.renderPreview": "Renderizar",
   "entity.task.template.previewPending": "La previsualización no se actualiza automáticamente. Pulse Renderizar para refrescarla.",
   "entity.task.template.previewError": "No se ha podido renderizar la previsualización.",
+  "entity.task.template.previewSourceFailed": "No se ha renderizado la previsualización porque ha fallado una fuente: {{sources}}",
   "entity.task.template.maxNestingWarning": "No se permite anidar más de {{max}} niveles de plantillas.",
   "entity.task.template.referenceAlias": "Referencia",
   "entity.task.template.invalidReferenceAlias": "La referencia debe empezar por letra o guion bajo y solo puede contener letras, números o guiones bajos.",

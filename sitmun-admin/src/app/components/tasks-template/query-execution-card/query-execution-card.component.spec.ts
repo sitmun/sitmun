@@ -162,6 +162,16 @@ describe('QueryExecutionCardComponent', () => {
     expect(component.errorMessage).toBe('Execution failed');
   });
 
+  it('should resolve to whether the execution succeeded', async () => {
+    await expect(component.execute()).resolves.toBe(true);
+
+    previewService.executeLinkedTask.mockReturnValueOnce(
+      throwError(() => ({ error: { message: 'Execution failed' } })),
+    );
+
+    await expect(component.execute()).resolves.toBe(false);
+  });
+
   it('should prefer Spring Problem Detail detail over Angular HttpClient message', async () => {
     previewService.executeLinkedTask.mockReturnValueOnce(
       throwError(() => ({

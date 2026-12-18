@@ -1371,6 +1371,7 @@
   "entity.task.template.placeholders": "Use {{reference.field}} para acessar campos de resposta, {{reference.$param}} para acessar parâmetros enviados, {{reference.url}} para tarefas de URL/Recurso e {{reference.html}} para modelos aninhados.",
   "entity.task.template.preview": "Visualização",
   "entity.task.template.previewError": "A visualização não pôde ser renderizada.",
+  "entity.task.template.previewSourceFailed": "A visualização não foi renderizada porque uma fonte falhou: {{sources}}",
   "entity.task.template.previewPending": "A visualização não é atualizada automaticamente. Pressione Render para atualizá-lo.",
   "entity.task.template.referenceAlias": "Referência",
   "entity.task.template.renderPreview": "Renderizar",

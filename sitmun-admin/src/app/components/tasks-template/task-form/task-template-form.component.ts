@@ -856,7 +856,17 @@ export class TaskTemplateFormComponent extends BaseFormComponent<TaskProjection>
       return;
     }
 
-    await this.refreshPreviewExecutionContext();
+    const failedSources = await this.refreshPreviewExecutionContext();
+    if (failedSources.length > 0) {
+      this.previewHtml = '';
+      this.trustedPreviewHtml = this.domSanitizer.bypassSecurityTrustHtml('');
+      this.previewPlaceholders = [];
+      this.previewError = this.translateService.instant('entity.task.template.previewSourceFailed', {
+        sources: failedSources.join('; '),
+      });
+      this.previewDirty = false;
+      return;
+    }
     const previewContextWithTemplateParameters = {
       ...this.buildTemplateParameterPreviewContext(),
       ...this.previewExecutionContext,
@@ -1204,16 +1214,23 @@ export class TaskTemplateFormComponent extends BaseFormComponent<TaskProjection>
     this.previewDirty = true;
   }
 
-  private async refreshPreviewExecutionContext(): Promise<void> {
+  /** Runs every root source again for the preview and returns `alias: message` for each one that failed. */
+  private async refreshPreviewExecutionContext(): Promise<string[]> {
     const rootCards = (this.queryExecutionCards?.toArray() || []).filter((card) => card.nestingLevel === 0);
     if (rootCards.length === 0) {
-      return;
+      return [];
     }
 
     this.previewExecutionContext = {};
+    const failedSources: string[] = [];
     for (const card of rootCards) {
-      await card.execute();
+      if (!(await card.execute())) {
+        failedSources.push(card.errorMessage
+          ? `${card.resolvedReferenceAlias}: ${card.errorMessage}`
+          : card.resolvedReferenceAlias);
+      }
     }
+    return failedSources;
   }
 
   private appendPlaceholderToTemplate(placeholder: string) {

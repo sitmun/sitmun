@@ -91,6 +91,7 @@ describe('TaskTemplateFormComponent', () => {
   let dialog: Record<string, jest.Mock>;
   let notificationService: Record<string, jest.Mock>;
   let previewService: Record<string, jest.Mock>;
+  let translateService: Record<string, jest.Mock>;
   let http: Record<string, jest.Mock>;
 
   const createSpyObj = (methods: string[]) => {
@@ -136,7 +137,7 @@ describe('TaskTemplateFormComponent', () => {
       ],
     });
 
-    const translateService = createSpyObj(['instant', 'get', 'getCurrentLang']);
+    translateService = createSpyObj(['instant', 'get', 'getCurrentLang']);
     translateService.instant.mockImplementation((key: string) => key);
     translateService.getCurrentLang.mockReturnValue('ca');
     dialog = createSpyObj(['open']);
@@ -730,6 +731,35 @@ describe('TaskTemplateFormComponent', () => {
       task_13: { tui_name: 'layerCatalog' },
     }, null, ['pepe', 'task_13'], (component as any).previewLanguageControl.value);
     expect((component as any).previewHtml).toBe('<p>tui name: layerCatalog</p>');
+  });
+
+  it('should report a failed source instead of rendering the preview without it', async () => {
+    component.entityToEdit = { properties: {} } as any;
+    component.entityForm = new FormGroup({
+      name: new FormControl('Template 1'),
+      taskGroupId: new FormControl(2),
+      templateHtml: new FormControl('<div>{{nested_b.html}}</div>'),
+    });
+    (component as any).previewHtml = '<p>stale</p>';
+    (component as any).queryExecutionCards = {
+      toArray: () => [{
+        nestingLevel: 0,
+        resolvedReferenceAlias: 'nested_b',
+        errorMessage: 'e2e child unavailable',
+        execute: jest.fn().mockResolvedValue(false),
+      }],
+    };
+    previewService.previewTemplate.mockClear();
+
+    await (component as any).renderPreview();
+
+    expect(previewService.previewTemplate).not.toHaveBeenCalled();
+    expect(translateService.instant).toHaveBeenCalledWith('entity.task.template.previewSourceFailed', {
+      sources: 'nested_b: e2e child unavailable',
+    });
+    expect((component as any).previewError).toBe('entity.task.template.previewSourceFailed');
+    expect((component as any).previewHtml).toBe('');
+    expect((component as any).previewDirty).toBe(false);
   });
 
   it('should delegate each blocks and flattened rows to backend preview normalization', async () => {

@@ -1196,6 +1196,7 @@
   "entity.task.template.renderPreview": "Renderitza",
   "entity.task.template.previewPending": "La previsualització no s'actualitza automàticament. Premeu Renderitza per refrescar-la.",
   "entity.task.template.previewError": "No s'ha pogut renderitzar la previsualització.",
+  "entity.task.template.previewSourceFailed": "No s'ha renderitzat la previsualització perquè ha fallat una font: {{sources}}",
   "entity.task.template.maxNestingWarning": "No es permet anidar més de {{max}} nivells de plantilles.",
   "entity.task.template.referenceAlias": "Referència",
   "entity.task.template.invalidReferenceAlias": "La referència ha de començar per lletra o guió baix i només pot contenir lletres, números o guions baixos.",

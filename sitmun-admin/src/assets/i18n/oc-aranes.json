@@ -1196,6 +1196,7 @@
   "entity.task.template.renderPreview": "Renderizar",
   "entity.task.template.previewPending": "Era previsualizacion non s'actualize pas automaticament. Hètz clic en Renderizar entà refrescar-la.",
   "entity.task.template.previewError": "Non s'a pogut renderizar era previsualizacion.",
+  "entity.task.template.previewSourceFailed": "Non s'a renderizat era previsualizacion pr'amor qu'a falhat ua font: {{sources}}",
   "entity.task.template.maxNestingWarning": "Non se permet anidar mès de {{max}} nivèus de plantilhes.",
   "entity.task.template.referenceAlias": "Referéncia",
   "entity.task.template.invalidReferenceAlias": "Era referéncia a de començar per letra o guion baish e sonque pòt contier letres, numèros o guions baishi.",
