@@ -53,5 +53,11 @@
   { "reason": "a layer reference with no id", "valid": false, "invalid": ["street"], "rows": [
     { "name": "street", "type": "object", "value": "{\"layer\":{\"sitmunRef\":\"layer\"}}" } ] },
   { "reason": "a layer given as its profile id", "valid": false, "invalid": ["customSearchTypes"], "rows": [
-    { "name": "customSearchTypes", "type": "array", "value": "[{\"layer\":\"layer/8\",\"parserPattern\":\"^a\"}]" } ] }
+    { "name": "customSearchTypes", "type": "array", "value": "[{\"layer\":\"layer/8\",\"parserPattern\":\"^a\"}]" } ] },
+  { "reason": "a type on an INSPIRE WFS with the namespaces of its field paths", "valid": true, "rows": [
+    { "name": "customSearchTypes", "type": "array", "value": "[{\"layer\":{\"sitmunRef\":\"layer\",\"id\":9},\"outputFormat\":\"application/geo+json\",\"namespaces\":{\"gn\":\"http://inspire.ec.europa.eu/schemas/gn/4.0\",\"base\":\"http://inspire.ec.europa.eu/schemas/base/3.3\"},\"queryProperties\":{\"firstQueryWord\":[\"gn:name/gn:GeographicalName/gn:spelling/gn:SpellingOfName/gn:text\"]},\"parserPattern\":\"^[A-Za-z]\"}]" } ] },
+  { "reason": "a namespace that is not a URI", "valid": false, "invalid": ["placeName"], "rows": [
+    { "name": "placeName", "type": "object", "value": "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":9},\"namespaces\":{\"gn\":\"gn 4.0\"}}" } ] },
+  { "reason": "no namespaces", "valid": false, "invalid": ["placeName"], "rows": [
+    { "name": "placeName", "type": "object", "value": "{\"layer\":{\"sitmunRef\":\"layer\",\"id\":9},\"namespaces\":{}}" } ] }
 ]

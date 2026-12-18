@@ -29,6 +29,8 @@
  *   GetFeature (GET, XML POST, or the form POST SITNA's search box sends) returns only the properties it names, as a
  *   WFS does; GetFeatureInfo answers JSON with
  *   code, place and secret. /wfs-t/transactions also returns the last other POST body as `lastPost`.
+ * /wfs-ign: IGN's INSPIRE place-name WFS replayed from e2e/fixtures/ign (see e2e-ign-wfs.mjs); /wfs-ign/log lists its
+ *   requests (DELETE clears it).
  * /wfs-edit: the Android edition layer. GeoServer-style schema (`xsd:` prefix) with optional place, population,
  *   surveyed and photo; GetFeature returns one point at the edition map's opening centre with population 0. Every
  *   POST Transaction body is kept, in order, at /wfs-edit/transactions.
@@ -40,6 +42,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { urls } from '../ports.mjs';
+import { answerWfsIgn, resetWfsIgnLog, wfsIgnLog } from './e2e-ign-wfs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const GFI_XML_PATH = join(__dirname, '../mia-cross/fixtures/gfi-34_TOPO_TX.xml');
@@ -963,6 +966,28 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, { 'Content-Type': 'text/xml', 'X-E2E-Upstream': 'wfs-inspire-schema' });
     res.end(INSPIRE_SCHEMA_XML);
+    return;
+  }
+
+  if (method === 'GET' && url.pathname === '/wfs-ign/log') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(wfsIgnLog));
+    return;
+  }
+
+  if (method === 'DELETE' && url.pathname === '/wfs-ign/log') {
+    resetWfsIgnLog();
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if ((method === 'GET' || method === 'POST') && url.pathname === '/wfs-ign') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => answerWfsIgn(req, url, res, body, urls.wmsStub));
     return;
   }
 
