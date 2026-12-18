@@ -327,6 +327,16 @@
             </fieldset>
           }
         }
+        @case ('searchType') {
+          @if (field === firstSearchField) {
+            <ng-container *ngTemplateOutlet="searchTypesTable"></ng-container>
+          }
+        }
+        @case ('searchTypes') {
+          @if (field === firstSearchField) {
+            <ng-container *ngTemplateOutlet="searchTypesTable"></ng-container>
+          }
+        }
         @case ('list') {
           <ng-container *ngTemplateOutlet="listTable; context: { $implicit: field, items: listItems([field.name]) }"></ng-container>
         }
@@ -402,5 +412,89 @@
       [attr.data-testid]="'ui-option-' + field.key + '-add'">
       <mat-icon>add</mat-icon>{{ label(field) + '.add' | translate }}
     </button>
+  </fieldset>
+</ng-template>
+
+<ng-template #searchTypesTable>
+  <fieldset class="ui-option-rows search-types" data-testid="search-types">
+    <legend>{{ search + '.types' | translate }}</legend>
+    <p class="ui-options-hint">{{ search + '.types.hint' | translate }}</p>
+    <table>
+      <thead>
+        <tr>
+          <th>{{ search + '.types.name' | translate }}</th>
+          <th>{{ search + '.types.state' | translate }}</th>
+          <th>{{ search + '.types.layer' | translate }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (type of searchTypeFields; track type.name) {
+          <tr [attr.data-testid]="'search-type-' + type.name">
+            <td>
+              {{ label(type) | translate }}
+              @if (type.currentName) {
+                <span class="search-type-legacy">{{ search + '.types.legacy' | translate: { name: type.name } }}</span>
+              }
+              @if (form.get(type.name)?.invalid) {
+                <div class="search-type-error" [attr.data-testid]="'search-type-' + type.name + '-error'">{{ errorText(type.option) }}</div>
+              }
+            </td>
+            <td>
+              <mat-select [value]="searchTypeChoice(type)" (selectionChange)="chooseSearchType(type, $event.value)"
+                [attr.aria-label]="label(type) | translate" [attr.data-testid]="'search-type-' + type.name + '-state'">
+                @for (choice of searchChoices; track choice) {
+                  <mat-option [value]="choice">{{ search + '.types.' + choice | translate }}</mat-option>
+                }
+              </mat-select>
+            </td>
+            <td [attr.data-testid]="'search-type-' + type.name + '-layer'">{{ searchTypeLayer(form.get(type.name)?.value) }}</td>
+            <td class="search-type-actions">
+              @if (searchTypeChoice(type) === 'on') {
+                <button mat-icon-button type="button" (click)="editSearchType(type)"
+                  [attr.aria-label]="'common.edit' | translate" [matTooltip]="'common.edit' | translate"
+                  [attr.data-testid]="'search-type-' + type.name + '-edit'">
+                  <mat-icon>edit</mat-icon>
+                </button>
+              }
+              @if (type.currentName) {
+                <button mat-stroked-button type="button" (click)="renameSearchType(type)" [disabled]="!canRenameSearchType(type)"
+                  [matTooltip]="search + '.types.rename.hint' | translate: { name: type.currentName }"
+                  [attr.data-testid]="'search-type-' + type.name + '-rename'">
+                  {{ search + '.types.rename' | translate }}
+                </button>
+              }
+            </td>
+          </tr>
+        }
+        @for (custom of customSearchTypes; track $index; let i = $index) {
+          <tr [attr.data-testid]="'search-type-custom-' + i">
+            <td>{{ search + '.custom' | translate }} <code>{{ customSearchTypeName(custom) }}</code></td>
+            <td>{{ search + '.types.on' | translate }}</td>
+            <td [attr.data-testid]="'search-type-custom-' + i + '-layer'">{{ searchTypeLayer(custom) }}</td>
+            <td class="search-type-actions">
+              <button mat-icon-button type="button" (click)="editCustomSearchType(i)"
+                [attr.aria-label]="'common.edit' | translate" [matTooltip]="'common.edit' | translate"
+                [attr.data-testid]="'search-type-custom-' + i + '-edit'">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="removeCustomSearchType(i)"
+                [attr.aria-label]="'common.remove' | translate" [matTooltip]="'common.remove' | translate"
+                [attr.data-testid]="'search-type-custom-' + i + '-remove'">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (searchTypesField; as custom) {
+      @if (form.get(custom.name)?.invalid) {
+        <div class="search-type-error" data-testid="search-type-custom-error">{{ errorText(custom.option) }}</div>
+      }
+      <button mat-stroked-button type="button" class="ui-option-rows-add" (click)="editCustomSearchType()" data-testid="search-type-custom-add">
+        <mat-icon>add</mat-icon>{{ search + '.custom.add' | translate }}
+      </button>
+    }
   </fieldset>
 </ng-template>

@@ -1,0 +1,55 @@
+.search-type-dialog {
+  min-width: 720px;
+}
+
+.full {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.search-type-hint {
+  margin: 0 0 8px;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.search-type-detail {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.search-type-warning,
+.search-type-error {
+  color: #b3261e;
+}
+
+.search-type-fields {
+  border-collapse: collapse;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    padding: 0 12px;
+    text-align: center;
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: left;
+    font-family: monospace;
+  }
+}
+
+.search-type-add-field,
+.search-type-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+
+  mat-form-field {
+    flex: 1;
+  }
+}
+
+.search-type-add-field button {
+  margin-top: 8px;
+}

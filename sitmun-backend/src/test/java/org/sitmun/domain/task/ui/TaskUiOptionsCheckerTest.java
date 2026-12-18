@@ -86,6 +86,27 @@ class TaskUiOptionsCheckerTest {
   }
 
   @ParameterizedTest(name = "{0}")
+  @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#all")
+  @DisplayName("A search type's currentName names another search type of the same schema")
+  @SuppressWarnings("unchecked")
+  void currentNameNamesSearchType(String control) throws IOException {
+    Map<String, Map<String, Object>> options =
+        (Map<String, Map<String, Object>>) TaskUiSchemaFiles.read(control).get("properties");
+    options.forEach(
+        (name, option) -> {
+          if (option.get("x-sitmun-editor") instanceof Map<?, ?> editor
+              && editor.get("currentName") instanceof String current) {
+            assertThat(current).as("currentName of %s", name).isNotEqualTo(name);
+            assertThat(options.get(current))
+                .as("option %s that %s names", current, name)
+                .isNotNull()
+                .extracting(target -> target.get("x-sitmun-editor"))
+                .isEqualTo(Map.of("kind", "searchType"));
+          }
+        });
+  }
+
+  @ParameterizedTest(name = "{0}")
   @MethodSource("org.sitmun.domain.task.ui.ShippedTaskUiSchemas#divOnly")
   @DisplayName("A div-only schema accepts an element id and nothing else")
   void divOnlySchemaAcceptsOnlyDiv(String control) throws IOException {

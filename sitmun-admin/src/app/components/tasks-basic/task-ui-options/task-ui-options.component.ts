@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } 
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { ErrorStateMatcher } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -11,17 +12,21 @@ import { firstValueFrom } from 'rxjs';
 import { CartographyProjection } from '@app/domain/cartography/models/cartography.model';
 import { CartographyService } from '@app/domain/cartography/services/cartography.service';
 import { ServiceService } from '@app/domain/service/services/service.service';
-import { OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
+import { checkValue, OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
   Choice,
   ItemField,
   NotSentRow,
   OptionField,
+  SearchTypeSettings,
+  SearchTypeState,
   showsDefault,
   UiOptionsEditor
 } from '@app/domain/task/ui-options/task-ui-options-editor';
 import { addListItem, OptionErrorStateMatcher, rowControl } from '@app/domain/task/ui-options/task-ui-options-form';
 import { MaterialModule } from '@app/material-module';
+
+import { SearchTypeDialogComponent, SearchTypeDialogData, SearchTypeLayer } from './search-type-dialog/search-type-dialog.component';
 
 const GENERIC_ERROR = 'entity.task.option.error';
 const VIEWER_DEFAULT = 'entity.task.option.viewerDefault';
@@ -31,6 +36,12 @@ const NO = 'entity.task.option.no';
 const BASE_LAYER = 'entity.task.option.threedBaseLayer';
 /** Service types SITNA draws as a 3D basemap. */
 const RASTER_TYPES = ['WMS', 'WMTS'];
+const SEARCH = 'entity.task.option.search';
+
+type SearchTypeField = Extract<OptionField, { kind: 'searchType' }>;
+type SearchTypesField = Extract<OptionField, { kind: 'searchTypes' }>;
+/** A search type row's state: not set (no row), off (`false`), or on with its settings. */
+export type SearchTypeChoice = 'notSet' | 'off' | 'on';
 
 /** A record a SITMUN reference with an id can name. */
 export interface ReferenceTarget {
@@ -71,12 +82,17 @@ export class TaskUiOptionsComponent implements OnInit {
   private readonly unsuitable: Record<string, Set<number>> = {};
   /** Projections the service of each WMS or WMTS layer declares, by layer id. */
   private readonly layerProjections = new Map<number, string[] | null | undefined>();
+  /** WFS layers a search type can search; loaded when the control has search types. */
+  searchLayers: SearchTypeLayer[] = [];
+  readonly searchChoices: SearchTypeChoice[] = ['notSet', 'off', 'on'];
+  readonly search = SEARCH;
 
   constructor(
     private readonly translate: TranslateService,
     private readonly serviceService: ServiceService,
     private readonly cartographyService: CartographyService,
-    private readonly changeDetector: ChangeDetectorRef
+    private readonly changeDetector: ChangeDetectorRef,
+    private readonly dialog: MatDialog
   ) {}
 
   ngOnInit(): void {
@@ -86,6 +102,142 @@ export class TaskUiOptionsComponent implements OnInit {
     if (this.editor.fields.some((field) => field.kind === 'ref' && field.ref === 'layer')) {
       void this.loadLayers();
     }
+    if (this.searchTypesField || this.searchTypeFields.length) {
+      void this.loadSearchLayers();
+    }
+  }
+
+  /**
+   * WFS layers a search type can search, each with its service's address and the feature type it
+   * names, to load the type's fields. A proxied or blocked service is offered with a warning: the
+   * profile leaves its search types out, and the backend refuses a layer of another service type.
+   */
+  private async loadSearchLayers(): Promise<void> {
+    const [layers, services] = await Promise.all([
+      firstValueFrom(this.cartographyService.fetchAllProjectionItems(CartographyProjection)),
+      firstValueFrom(this.serviceService.fetchAllItems()),
+    ]);
+    const byId = new Map(services.map((service) => [service.id, service]));
+    this.searchLayers = layers
+      .filter((layer) => (layer.serviceType ?? '').toUpperCase() === 'WFS')
+      .map((layer) => {
+        const service = byId.get(layer.serviceId);
+        const warning = service?.blocked ? `${SEARCH}.dialog.layer.blocked` : service?.isProxied ? `${SEARCH}.dialog.layer.proxied` : undefined;
+        return {
+          id: layer.id, name: layer.name, detail: layer.serviceName, serviceUrl: service?.serviceURL,
+          serviceType: layer.serviceType, typeName: layer.layers?.[0], ...(warning ? { warning } : {})
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.editor.nameRecords('layer', layers);
+    this.changeDetector.markForCheck();
+  }
+
+  /** The first search-type field: the Search types table is drawn in its place. */
+  get firstSearchField(): OptionField | undefined {
+    return this.editor.fields.find((field) => field.kind === 'searchType' || field.kind === 'searchTypes');
+  }
+
+  /** The named search types the table lists: every current name, and a 1.2 name the task stores. */
+  get searchTypeFields(): SearchTypeField[] {
+    return this.editor.fields.filter((field): field is SearchTypeField =>
+      field.kind === 'searchType' && (!field.currentName || this.form.get(field.name)?.value != null));
+  }
+
+  get searchTypesField(): SearchTypesField | undefined {
+    return this.editor.fields.find((field): field is SearchTypesField => field.kind === 'searchTypes');
+  }
+
+  /** The custom search types the task stores, in order. */
+  get customSearchTypes(): SearchTypeSettings[] {
+    const field = this.searchTypesField;
+    const value = field ? this.form.get(field.name)?.value : undefined;
+    return Array.isArray(value) ? value : [];
+  }
+
+  searchTypeChoice(field: SearchTypeField): SearchTypeChoice {
+    // A form control holds null for a type that is not set.
+    const value = this.form.get(field.name)?.value as SearchTypeState | null;
+    return value == null ? 'notSet' : value === false ? 'off' : 'on';
+  }
+
+  /** Not set and Off store at once; On opens the dialog, and the type stays as it was if it is cancelled. */
+  chooseSearchType(field: SearchTypeField, choice: SearchTypeChoice): void {
+    if (choice === 'on') {
+      this.editSearchType(field);
+      return;
+    }
+    this.setSearchType(field.name, choice === 'off' ? false : undefined);
+  }
+
+  editSearchType(field: SearchTypeField): void {
+    const value = this.form.get(field.name)?.value as SearchTypeState;
+    this.openSearchTypeDialog({
+      title: this.label(field), custom: false, settings: value || {}, layers: this.searchLayers,
+      check: (settings) => checkValue(this.editor.schema, field.name, settings)
+    }, (settings) => this.setSearchType(field.name, settings));
+  }
+
+  /** Adds a custom type (no index) or edits the one at `index`. */
+  editCustomSearchType(index?: number): void {
+    const field = this.searchTypesField;
+    if (!field) return;
+    const types = this.customSearchTypes;
+    this.openSearchTypeDialog({
+      title: `${SEARCH}.custom`, custom: true, settings: index === undefined ? {} : types[index], layers: this.searchLayers,
+      check: (settings) => checkValue(this.editor.schema, field.name, [settings])
+    }, (settings) => this.setSearchType(field.name, index === undefined
+      ? [...types, settings]
+      : types.map((type, i) => (i === index ? settings : type))));
+  }
+
+  removeCustomSearchType(index: number): void {
+    const field = this.searchTypesField;
+    const left = this.customSearchTypes.filter((_, i) => i !== index);
+    if (field) this.setSearchType(field.name, left.length ? left : undefined);
+  }
+
+  /** Moves a type stored under its 1.2 name to the option it stands for. */
+  renameSearchType(field: SearchTypeField): void {
+    this.editor.rename(field.name);
+    for (const name of [field.name, field.currentName!]) {
+      this.form.get(name)?.setValue(this.editor.values[name], { emitEvent: false });
+    }
+    this.form.markAsDirty();
+  }
+
+  canRenameSearchType(field: SearchTypeField): boolean {
+    return this.editor.canRename(field.name);
+  }
+
+  /** The layer a search type searches, by name; a WFS address typed in its settings; else nothing. */
+  searchTypeLayer(settings: unknown): string {
+    if (!settings || typeof settings !== 'object') return '';
+    const { layer, url } = settings as { layer?: { id?: unknown; name?: unknown }; url?: unknown };
+    if (layer && typeof layer.id === 'number') {
+      return recordLabel(this.searchLayers, this.editor.recordName('layer', layer.id), layer.id);
+    }
+    return typeof url === 'string' ? url : '';
+  }
+
+  /** The custom type's pattern, which tells custom types apart. */
+  customSearchTypeName(settings: SearchTypeSettings): string {
+    return typeof settings['parserPattern'] === 'string' ? settings['parserPattern'] : '';
+  }
+
+  private openSearchTypeDialog(data: SearchTypeDialogData, done: (settings: SearchTypeSettings) => void): void {
+    this.dialog.open<SearchTypeDialogComponent, SearchTypeDialogData, SearchTypeSettings>(SearchTypeDialogComponent, { data, maxWidth: '90vw' })
+      .afterClosed().subscribe((settings) => {
+        if (settings) done(settings);
+        this.changeDetector.markForCheck();
+      });
+  }
+
+  private setSearchType(name: string, value: unknown): void {
+    const control = this.form.get(name);
+    control?.setValue(value);
+    control?.markAsDirty();
+    this.form.markAsDirty();
   }
 
   /**

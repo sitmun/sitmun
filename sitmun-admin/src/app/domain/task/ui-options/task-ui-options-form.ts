@@ -62,6 +62,13 @@ function controlFor(field: OptionField, schema: UiOptionsSchema, value: unknown)
     case 'raw':
       // Stored text of a type the editor has no field for; the backend checks it on save.
       return new FormControl((value as string) ?? '', { nonNullable: true });
+    case 'searchType':
+    case 'searchTypes':
+      // The value is set as a whole from the search-type dialog; not set stores no row.
+      return new FormControl<unknown>(value, { validators: [(control) => {
+        const error = control.value == null ? null : checkValue(schema, field.name, control.value);
+        return error ? { schema: error } : null;
+      }] });
     case 'enum':
       return new FormControl(startValue(field.option, value), { nonNullable: true });
     case 'ref':

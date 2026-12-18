@@ -34,7 +34,20 @@ export type OptionField =
    * `labelled`: the reference also stores the record's name, shown when the id names no record.
    */
   | { kind: 'ref'; name: string; option: OptionSchema; key: string; ref: string; labelled: boolean }
+  /**
+   * A search type (`x-sitmun-editor` kind `searchType`): `false`, an object of settings, or not set.
+   * `currentName`: the option a 1.2 name stands for, to which the editor can move the value.
+   */
+  | { kind: 'searchType'; name: string; option: OptionSchema; key: string; currentName?: string }
+  /** The custom search types (`x-sitmun-editor` kind `searchTypes`): a list of settings objects. */
+  | { kind: 'searchTypes'; name: string; option: OptionSchema; key: string }
   | { kind: 'raw'; name: string; option: OptionSchema; key: string; rowType: string };
+
+/** The settings of one search type, as stored: its layer reference and SITNA's keys. */
+export type SearchTypeSettings = Record<string, unknown>;
+
+/** Editor state of a `searchType` field: off, its settings, or not set. */
+export type SearchTypeState = false | SearchTypeSettings | undefined;
 
 /**
  * A column of a `rows` or `list` field: a property of the items it holds. `required`: the item
@@ -68,11 +81,10 @@ export interface GroupByField {
 export type RowState = Record<string, string | number | null>;
 
 /** The editor a schema declares for an option with `x-sitmun-editor`. */
-interface EditorDeclaration {
-  kind: 'groupedRows';
-  groupBy: string;
-  rows: string;
-}
+type EditorDeclaration =
+  | { kind: 'groupedRows'; groupBy: string; rows: string }
+  | { kind: 'searchType'; currentName?: string }
+  | { kind: 'searchTypes' };
 
 /** Editor state of one item: text, an enum value or a record id, by property name. */
 export type ItemState = Record<string, string | number | null>;
@@ -150,6 +162,26 @@ export class UiOptionsEditor {
   set(name: string, value: unknown): void {
     this.values[name] = value;
     this.touched.add(name);
+  }
+
+  /**
+   * Whether a search type stored under a 1.2 name can move to the option it stands for: it has a
+   * value and the current option has none.
+   */
+  canRename(name: string): boolean {
+    const field = this.fields.find((f) => f.name === name);
+    return field?.kind === 'searchType' && !!field.currentName
+      && this.values[name] != null && this.values[field.currentName] == null;
+  }
+
+  /** Moves a search type stored under a 1.2 name to the option it stands for; the next save renames the row. */
+  rename(name: string): void {
+    const field = this.fields.find((f) => f.name === name);
+    if (field?.kind !== 'searchType' || !field.currentName || !this.canRename(name)) {
+      return;
+    }
+    this.set(field.currentName, this.values[name]);
+    this.set(name, undefined);
   }
 
   /** Whether the user changed the option; a stored value counts as not edited. */
@@ -262,6 +294,13 @@ function lastSegment(text: string | undefined): string | undefined {
 }
 
 function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, key: string): OptionField {
+  const editor = option['x-sitmun-editor'] as EditorDeclaration | undefined;
+  if (editor?.kind === 'searchType') {
+    return { kind: 'searchType', name, option, key, ...(editor.currentName ? { currentName: editor.currentName } : {}) };
+  }
+  if (editor?.kind === 'searchTypes') {
+    return { kind: 'searchTypes', name, option, key };
+  }
   if (option.oneOf) {
     const choices: Choice[] = [{ kind: 'default', key: 'default' }];
     for (const branch of option.oneOf) {
@@ -296,7 +335,6 @@ function fieldFor(name: string, option: OptionSchema, schema: UiOptionsSchema, k
       .map(([sub, subOption]) => fieldFor(sub, plainValue(subOption, schema), schema, `${key}-${sub}`));
     return { kind: 'group', name, option, key, fields };
   }
-  const editor = option['x-sitmun-editor'] as EditorDeclaration | undefined;
   if (editor?.kind === 'groupedRows') {
     const rows = groupedRowsField(name, option, schema, key, editor);
     if (rows) {
@@ -415,7 +453,7 @@ function listField(name: string, option: OptionSchema, schema: UiOptionsSchema, 
  * shape the table cannot show; the option then falls back to the list editor.
  */
 function groupedRowsField(
-  name: string, option: OptionSchema, schema: UiOptionsSchema, key: string, editor: EditorDeclaration
+  name: string, option: OptionSchema, schema: UiOptionsSchema, key: string, editor: Extract<EditorDeclaration, { kind: 'groupedRows' }>
 ): OptionField | null {
   const group = resolveRef(option['items'] as OptionSchema | undefined, schema);
   const groupBy = resolveRef(group?.properties?.[editor.groupBy], schema);
@@ -535,6 +573,10 @@ function stateFor(field: OptionField, row: OptionRow, value: unknown): unknown {
       return typeof value === 'number' ? row.value : undefined;
     case 'raw':
       return row.value ?? '';
+    case 'searchType':
+      return value === false || isSettings(value) ? value : undefined;
+    case 'searchTypes':
+      return Array.isArray(value) && value.every(isSettings) ? value : undefined;
     case 'ref': {
       const reference = value as { sitmunRef?: unknown; id?: unknown } | null;
       return reference?.sitmunRef === field.ref && typeof reference.id === 'number' ? reference.id : undefined;
@@ -617,6 +659,11 @@ function rowFor(field: OptionField, state: unknown, names: RecordNames): OptionR
       return typeof state === 'string' && state.trim() !== '' ? { name, type: 'number', value: state.trim() } : null;
     case 'raw':
       return typeof state === 'string' && state !== '' ? { name, type: rawRowType(field, state), value: state } : null;
+    case 'searchType':
+      if (state === false) return { name, type: 'boolean', value: 'false' };
+      return isSettings(state) ? { name, type: 'object', value: JSON.stringify(state) } : null;
+    case 'searchTypes':
+      return Array.isArray(state) && state.length ? { name, type: 'array', value: JSON.stringify(state) } : null;
     case 'ref':
       // Text typed in the search is not a record yet: it stores no row.
       return typeof state === 'number'
@@ -689,6 +736,11 @@ function rawRowType(field: Extract<OptionField, { kind: 'raw' }>, text: string):
   }
   const type = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
   return field.option['x-sitmun-types']?.includes(type) ? type : field.rowType;
+}
+
+/** Whether a value is a plain object, as a search type's settings are. */
+function isSettings(value: unknown): value is SearchTypeSettings {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 /** Typed text as the JSON number it reads as; text that is not one is kept, so the check reports it. */

@@ -50,15 +50,36 @@
           }
         },
         "x-sitmun-editor": {
-          "description": "How the admin edits the option. groupedRows: an array of groups, each with an optional groupBy text and a rows array, edited as one table of rows with a group column.",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "groupBy", "rows"],
-          "properties": {
-            "kind": { "enum": ["groupedRows"] },
-            "groupBy": { "type": "string" },
-            "rows": { "type": "string" }
-          }
+          "description": "How the admin edits the option. groupedRows: an array of groups, each with an optional groupBy text and a rows array, edited as one table of rows with a group column. searchType: a search type, false or an object of settings; currentName names the option a 1.2 name stands for. searchTypes: a list of custom search types. The admin shows every searchType and searchTypes option as rows of one table.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "groupBy", "rows"],
+              "properties": {
+                "kind": { "enum": ["groupedRows"] },
+                "groupBy": { "type": "string" },
+                "rows": { "type": "string" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": { "enum": ["searchType"] },
+                "currentName": { "type": "string" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": { "enum": ["searchTypes"] }
+              }
+            }
+          ]
         },
         "type": { "enum": ["string", "number", "integer", "boolean", "array", "object", "null"] },
         "enum": { "type": "array", "minItems": 1 },
