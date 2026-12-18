@@ -38,6 +38,13 @@ const springArgs = [
   `--spring.liquibase.change-log=file:${changelog}`,
   '--server.forward-headers-strategy=framework',
   `--sitmun.proxy-middleware.url=${urls.gateway}/middleware`,
+  // e2e-mobile-android.mjs shortens both mobile token lifetimes to check renewal and expiry (#196).
+  ...(process.env.E2E_MOBILE_PROXY_TOKEN_MS
+    ? [`--sitmun.proxy-middleware.token-validity-in-milliseconds=${process.env.E2E_MOBILE_PROXY_TOKEN_MS}`]
+    : []),
+  ...(process.env.E2E_MOBILE_ACCESS_TOKEN_MS
+    ? [`--sitmun.mobile.token-validity-in-milliseconds=${process.env.E2E_MOBILE_ACCESS_TOKEN_MS}`]
+    : []),
 ].join(' ');
 
 const child = spawnDetached(gradlew, [':sitmun-backend:bootRun', '--no-daemon', `--args=${springArgs}`], {
