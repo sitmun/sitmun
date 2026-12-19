@@ -8,6 +8,9 @@ const config: CapacitorConfig = {
     cleartext: true,
   },
   plugins: {
+    SystemBars: {
+      insetsHandling: 'css',
+    },
     CapacitorHttp: {
       enabled: true,
     },

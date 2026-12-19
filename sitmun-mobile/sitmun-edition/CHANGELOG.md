@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **Dependencies**: Capacitor 9.2.0 and its plugins at 9.x (`@capacitor/file-transfer` 3.0.1, `@capacitor-community/sqlite` 9.0.0). Android builds with Gradle 9.8.2 and Android Gradle Plugin 9.4.1, and targets API 37 with a minimum of API 26 (was 24). `@capacitor/cli` now uses `tar` 8, which clears the `tar` advisories in `pnpm audit`. `capacitor.config.ts` sets `SystemBars.insetsHandling` to `css`, the Capacitor 8 default, so the edge-to-edge layout does not change. `@capacitor-community/device` 8.0.0 has no Capacitor 9 release; a pnpm patch (`patches/@capacitor-community__device@8.0.0.patch`) replaces the `proguard-android.txt` file that Android Gradle Plugin 9 refuses.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`. The unused `@angular/animations` dependency is removed ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng build` and `ng serve` use the Angular application builder instead of the deprecated browser builder. The build still writes to `www`, where Capacitor reads it, with no `browser/` subfolder ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng serve` drops the unused `ci` configuration, which set an option the dev server does not accept. The production build no longer lists the app's CommonJS dependencies as warnings ([#159](https://github.com/sitmun/sitmun/issues/159)).
