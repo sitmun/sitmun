@@ -438,7 +438,7 @@ test('a NARROW row with a list variable is written per territory code, in KVP an
   }
 });
 
-test('a FIXED WMS FILTER row as the 1.3.1 FILTRO conversion writes it is written per territory code on GetMap and GetFeatureInfo', async ({ playwright }) => {
+test('a FIXED WMS FILTER row with #{MUN_INES} in an Or of columns is written per territory code on GetMap and GetFeatureInfo', async ({ playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
   const viewer = await playwright.request.newContext({ baseURL: urls.viewer });
   try {

@@ -93,7 +93,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **Upgrade**: A layer with 1.2 `FILTRO` rows on a proxied WMS service gets a FIXED WMS `FILTER` row, so GetMap and GetFeatureInfo keep only features whose `FILTRO` column equals one of the user's territory codes (`#{MUN_INES}`). In 1.3.0 the rows were kept but not read, so those layers showed every municipality ([#648](https://github.com/sitmun/sitmun/issues/648)). Other layers stay as they are; `docs/upgrade/1.3.0-to-1.3.1.md` lists them with a query.
 - **Users**: A `PATCH /api/users/{id}` that leaves out `password` keeps the user's password, so the user can still sign in.
 - **Proxy**: A layer blocked on its own is refused on its path and the service path, as the profile already left it out.
 - **Parameters**: A service or layer parameter value holds 4000 characters, and the admin API answers 400 to a longer one. It was cut to 250 characters with a 201. Check rows whose value is exactly 250 characters ([upgrade notes](../docs/upgrade/1.3.0-to-1.3.1.md#value-length)).
