@@ -1439,3 +1439,16 @@ databaseChangeLog:
               WHERE pgi_type = 'INFO' AND pgi_options LIKE '{"%' AND pgi_options NOT LIKE '%"show":%';
               UPDATE stm_par_gi SET pgi_options = '{"show":true}'
               WHERE pgi_type = 'INFO' AND pgi_options IS NULL;
+  - changeSet:
+      id: 1.3.1-filtro-municipality-filters
+      author: sitmun
+      logicalFilePath: master.xml
+      comment: >-
+        Upgrade. A layer that filtered by municipality in 1.2 with FILTRO rows, on a proxied WMS
+        service, gets a FIXED WMS FILTER row keeping the features whose FILTRO column equals one
+        of the user's territory codes (#{MUN_INES}). Other layers, and layers that already have a
+        FILTER or CQL_FILTER row, are left as they are; the FILTRO rows stay. A second run changes
+        nothing.
+      changes:
+        - customChange:
+            class: org.sitmun.infrastructure.persistence.liquibase.FiltroMunicipalityFilters
