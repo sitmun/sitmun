@@ -64,7 +64,7 @@ jobs:
           distribution: temurin
           java-version-file: .java-version
 
-      # Capacitor 8 compiles with --release 21. The backend still uses the
+      # Capacitor 9 compiles with --release 21. The backend still uses the
       # root .java-version toolchain via Gradle auto-download.
       - name: Set up Java for Android
         if: inputs.suite == 'mobile_android'
@@ -199,7 +199,7 @@ jobs:
         timeout-minutes: 80
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 36
+          api-level: '37.0'
           target: google_apis
           arch: x86_64
           profile: pixel_6
