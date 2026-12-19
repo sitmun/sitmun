@@ -697,7 +697,7 @@ async function main() {
       .split('\n')
       .some((line) => line.includes('\tdevice') && !line.startsWith('List'));
     if (!ready) {
-      throw new Error('No adb device/emulator in "device" state. Start an API 34 emulator first.');
+      throw new Error('No adb device/emulator in "device" state. Start an API 36 emulator first.');
     }
 
     run('adb', ['reverse', `tcp:${ports.gateway}`, `tcp:${ports.gateway}`]);
