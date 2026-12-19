@@ -167,7 +167,7 @@ API-only through the gateway; does not start the Ionic web shells. Starts backen
 
 ### Mobile Android (`pnpm run e2e:mobile:android`)
 
-Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro flows on an API 34 emulator or device. Needs `adb`, `ANDROID_HOME` or `ANDROID_SDK_ROOT`, and the Maestro CLI.
+Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro flows on an API 36 emulator or device (CI: `google_apis` x86_64 image). Needs `adb`, `ANDROID_HOME` or `ANDROID_SDK_ROOT`, and the Maestro CLI.
 
 | Flow | Covers |
 |---|---|
