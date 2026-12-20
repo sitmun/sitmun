@@ -8,7 +8,7 @@ La aplicación en `sitmun-mobile/sitmun-touristic` usa Ionic, Angular y Capacito
 
 Las versiones salen del `catalog` de [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml).
 
-- Node.js 24.22.0 ([`.nvmrc`](../../.nvmrc)) y pnpm (`packageManager` en el `package.json` de la raíz)
+- Node.js 24.24.0 ([`.nvmrc`](../../.nvmrc)) y pnpm (`packageManager` en el `package.json` de la raíz)
 - Angular 22, Ionic 8 y Capacitor 8
 - JDK 21 y Android SDK 36 para compilar Android. Capacitor 8 compila con Java 21 y `compileSdk` 36. La versión mínima de Android es la 7.0 (`minSdk` 24). No hay proyecto `android/` versionado.
 

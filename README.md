@@ -61,7 +61,7 @@ To stop it, run `docker compose -p sitmun-showcase down` in the same folder. Add
 ## Toolchain
 
 - Java 17 (`.java-version`)
-- Node 24.22.0 (`.nvmrc`)
+- Node 24.24.0 (`.nvmrc`)
 - pnpm 12.15.0 (`packageManager` in the root `package.json`)
 
 Install JavaScript dependencies from the repository root with `pnpm ci`.
