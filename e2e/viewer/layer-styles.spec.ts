@@ -15,6 +15,7 @@ import {
   readViewerCredentials,
 } from './fixtures';
 import { urls } from '../ports.mjs';
+import { openLegendPanel, waitLegendSettled } from './helpers/legend';
 
 /**
  * The layer Styles tab reaches GetMap. The stub's /amb/WMSServer refuses `STYLES=` and wants one
@@ -164,6 +165,98 @@ for (const [name, options, expected] of [
     }
   });
 }
+
+/**
+ * The Legend panel of a WMS layer drawn in its tree node style `alt`, not the default style (#561).
+ * LEGENDURL shows that style's capabilities LegendURL; LEGENDGRAPHIC asks GetLegendGraphic for
+ * that STYLE. The stub draws `alt` blue and the server default red.
+ */
+test('the Legend panel shows the LegendURL of the style GetMap asks for', async ({ page, playwright }, testInfo) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  try {
+    await loginAdmin(admin);
+    await createStyledLeaf(admin, created, { isProxied: false, nodeStyle: 'alt', legendType: 'LEGENDURL' });
+    const response = await loadLeaf(page, created);
+    expect(new URL(response.url()).searchParams.get('STYLES')).toBe('alt,alt');
+
+    await openLegendPanel(page);
+    await waitLegendSettled(page);
+    const images = page.locator('#tc-slot-legend sitna-layer-legend img');
+    await expect(images.first()).toBeAttached({ timeout: 60_000 });
+    await attachLegend(page, testInfo, 'legend-url');
+    for (const image of await images.all()) {
+      expect((await image.getAttribute('src')) || (await image.getAttribute('data-img'))).toBe(
+        `${urls.wmsStub}/amb/legend/alt.png`,
+      );
+    }
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
+test('the Legend panel asks GetLegendGraphic for the style GetMap asks for', async ({ page, playwright }, testInfo) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  const legendGraphics: URL[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    const param = (name: string) => [...url.searchParams].find(([key]) => key.toUpperCase() === name)?.[1] ?? '';
+    if (/^getlegendgraphic$/i.test(param('REQUEST')) && param('FORMAT') === 'image/png') {
+      legendGraphics.push(url);
+    }
+  });
+  try {
+    await loginAdmin(admin);
+    await createStyledLeaf(admin, created, { isProxied: false, nodeStyle: 'alt', legendType: 'LEGENDGRAPHIC' });
+    const response = await loadLeaf(page, created);
+    expect(new URL(response.url()).searchParams.get('STYLES')).toBe('alt,alt');
+
+    await openLegendPanel(page);
+    await expect.poll(() => legendGraphics.length, { timeout: 60_000 }).toBeGreaterThan(0);
+    await waitLegendSettled(page);
+    await attachLegend(page, testInfo, 'legend-graphic');
+    for (const url of legendGraphics) {
+      const style = [...url.searchParams].find(([key]) => key.toUpperCase() === 'STYLE')?.[1];
+      expect(style, url.toString()).toBe('alt');
+    }
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
+
+/**
+ * A fixed legend image on the layer's legend form overrides the style legend, in Loaded Layers
+ * as in the Legend panel, even when the capabilities list a LegendURL for the style (#561).
+ */
+test('Loaded Layers shows the fixed legend image instead of the style legend', async ({ page, playwright }, testInfo) => {
+  const admin = await playwright.request.newContext({ baseURL: urls.viewer });
+  const created: Created = {};
+  const fixed = `${urls.wmsStub}/legend?static=link`;
+  try {
+    await loginAdmin(admin);
+    await createStyledLeaf(admin, created, { isProxied: false, nodeStyle: 'alt', legendType: 'LINK', legendURL: fixed });
+    const response = await loadLeaf(page, created);
+    expect(new URL(response.url()).searchParams.get('STYLES')).toBe('alt,alt');
+
+    const row = page.locator('#tc-slot-wlm li.tc-ctl-wlm-elm[data-layer-id]').first();
+    await row.locator('sitna-toggle.tc-ctl-wlm-cb-info').click();
+    const images = row.locator('.tc-ctl-wlm-legend img, .tc-ctl-wlm-custom-legend img');
+    await expect(images.first()).toBeAttached({ timeout: 30_000 });
+    const path = testInfo.outputPath('wlm-fixed-legend.png');
+    await images.first().scrollIntoViewIfNeeded();
+    await images.first().screenshot({ path });
+    await testInfo.attach('wlm-fixed-legend', { path, contentType: 'image/png' });
+    for (const image of await images.all()) {
+      expect((await image.getAttribute('data-img')) || (await image.getAttribute('src'))).toBe(fixed);
+    }
+  } finally {
+    await cleanUp(admin, created);
+    await admin.dispose();
+  }
+});
 
 test('a STYLES row in Service parameters overrides the Styles tab', async ({ page, playwright }) => {
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
@@ -504,7 +597,14 @@ async function loginAdmin(admin: APIRequestContext): Promise<void> {
 async function createStyledLeaf(
   admin: APIRequestContext,
   created: Created,
-  options: { isProxied: boolean; stylesRow?: string; nodeStyle?: string; noDefaultStyle?: boolean },
+  options: {
+    isProxied: boolean;
+    stylesRow?: string;
+    nodeStyle?: string;
+    noDefaultStyle?: boolean;
+    legendType?: 'LEGENDURL' | 'LEGENDGRAPHIC' | 'LINK';
+    legendURL?: string;
+  },
 ): Promise<void> {
   const title = `E2E styled WMS ${Date.now()}`;
   created.service = await create(admin, '/backend/api/services', 'services', {
@@ -523,6 +623,8 @@ async function createStyledLeaf(
     useAllStyles: false,
     blocked: false,
     service: `${API}/services/${created.service}`,
+    ...(options.legendType ? { legendType: options.legendType } : {}),
+    ...(options.legendURL ? { legendURL: options.legendURL } : {}),
   });
   const cartography = `${API}/cartographies/${created.cartography}`;
   if (!options.noDefaultStyle) {
@@ -638,4 +740,10 @@ async function expandNodeByTitle(page: Page, title: string): Promise<void> {
   }
   await item.getByRole('button', { name: /Expandir|Expand|Desplegar/i }).click();
   await expect(branch).toBeVisible({ timeout: 15_000 });
+}
+
+async function attachLegend(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  const path = testInfo.outputPath(`${name}.png`);
+  await page.locator('#tc-slot-legend').screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
 }
