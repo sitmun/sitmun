@@ -2,7 +2,6 @@
 # still within its lifetime (the user is blocked) → "session expired" opens the login screen and
 # nothing is sent; once unblocked and logged in, the change is still pending and uploads.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 # Unblocks the user even when a step fails, so later flows can log in.
 onFlowComplete:
   - runScript:

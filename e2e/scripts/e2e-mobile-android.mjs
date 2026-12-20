@@ -90,6 +90,7 @@ function snapshotDevice(outDir) {
   const capture = (file, args) => {
     const result = spawnSync('adb', args, { timeout: 30_000, maxBuffer: 64 << 20 });
     if (result.stdout?.length) writeFileSync(join(outDir, file), result.stdout);
+    else writeFileSync(join(outDir, `${file}.err`), `${result.error ?? `exit ${result.status}`}\n${result.stderr ?? ''}`);
   };
   capture('timeout-screen.png', ['exec-out', 'screencap', '-p']);
   capture('timeout-hierarchy.xml', ['exec-out', 'uiautomator', 'dump', '/dev/tty']);

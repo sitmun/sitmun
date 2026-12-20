@@ -1,6 +1,5 @@
 # Android back with the point form open closes only the form; the map stays (#590).
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - tapOn:

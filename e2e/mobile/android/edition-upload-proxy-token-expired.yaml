@@ -1,7 +1,6 @@
 # #196: the proxy token expires between the change and the upload, the access token does not →
 # the upload gets a new proxy token and sends the Insert without a new login.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - runFlow: common/edition-new-point.yaml

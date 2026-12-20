@@ -1,5 +1,4 @@
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-launch.yaml
 - tapOn:

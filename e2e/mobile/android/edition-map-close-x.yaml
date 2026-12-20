@@ -1,6 +1,5 @@
 # X closes the point form → "+" opens it again (#590).
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - tapOn:
