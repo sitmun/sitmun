@@ -7,7 +7,7 @@ Angular 22 admin UI for the SITMUN backend. Install from the repository root, th
 
 ## Setup
 
-Node.js is 24.22.0 from the repo root [`.nvmrc`](../.nvmrc) (`engines.node` is `>=24.22.0`). pnpm is the root `packageManager`. Shared versions are the root [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) catalog. The root `.npmrc` sets `strict-peer-dependencies=false`.
+Node.js is 24.24.0 from the repo root [`.nvmrc`](../.nvmrc) (`engines.node` is `>=24.24.0`). pnpm is the root `packageManager`. Shared versions are the root [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) catalog. The root `.npmrc` sets `strict-peer-dependencies=false`.
 
 ```bash
 git clone --branch dev https://github.com/sitmun/sitmun.git
@@ -48,7 +48,7 @@ Covered browser flows run from the repo root: `pnpm run e2e`.
 | `production` | `environment.prod.ts` | `/backend` | no |
 | `e2e` | `environment.e2e.ts` | `/backend` | yes |
 
-`docker/front/Dockerfile` (build stage `node:24.22.0`, digest-pinned) writes `environment.prod.ts` from `docker/front/admin/environment.prod.ts.template` (`apiBaseURL` `${PUBLIC_BASE_PATH}backend`), then runs `--configuration=docker-dev` when `ENVIRONMENT=development` and `--configuration=production` otherwise. The published stack runs `ghcr.io/sitmun/front:1.3.0` from the repository root with `docker compose up -d --pull always --no-build`. These commands build the local image:
+`docker/front/Dockerfile` (build stage `node:24.24.0`, digest-pinned) writes `environment.prod.ts` from `docker/front/admin/environment.prod.ts.template` (`apiBaseURL` `${PUBLIC_BASE_PATH}backend`), then runs `--configuration=docker-dev` when `ENVIRONMENT=development` and `--configuration=production` otherwise. The published stack runs `ghcr.io/sitmun/front:1.3.0` from the repository root with `docker compose up -d --pull always --no-build`. These commands build the local image:
 
 ```bash
 docker compose build front

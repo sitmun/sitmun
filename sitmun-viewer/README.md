@@ -7,7 +7,7 @@ Angular 22 map viewer on `api-sitna` and `ol`. Their versions are in the root `p
 
 ## Toolchain
 
-Node.js 24.22.0 is the repo root [`.nvmrc`](../.nvmrc) (`engines.node` is `>=24.22.0`). pnpm is the root `packageManager`. Shared versions are the root `pnpm-workspace.yaml` catalog. mise is optional.
+Node.js 24.24.0 is the repo root [`.nvmrc`](../.nvmrc) (`engines.node` is `>=24.24.0`). pnpm is the root `packageManager`. Shared versions are the root `pnpm-workspace.yaml` catalog. mise is optional.
 
 ## Install
 
