@@ -415,6 +415,15 @@
   </fieldset>
 </ng-template>
 
+<ng-template #searchCheck let-check>
+  @if (check) {
+    <span [class]="'search-type-check-' + check.state">{{ search + '.check.' + check.state | translate }}</span>
+    @if (check.reasons[0]?.message; as message) {
+      <div class="search-type-check-reason">{{ message }}</div>
+    }
+  }
+</ng-template>
+
 <ng-template #searchTypesTable>
   <fieldset class="ui-option-rows search-types" data-testid="search-types">
     <legend>{{ search + '.types' | translate }}</legend>
@@ -425,6 +434,7 @@
           <th>{{ search + '.types.name' | translate }}</th>
           <th>{{ search + '.types.state' | translate }}</th>
           <th>{{ search + '.types.layer' | translate }}</th>
+          <th>{{ search + '.types.check' | translate }}</th>
           <th></th>
         </tr>
       </thead>
@@ -449,6 +459,9 @@
               </mat-select>
             </td>
             <td [attr.data-testid]="'search-type-' + type.name + '-layer'">{{ searchTypeLayer(form.get(type.name)?.value) }}</td>
+            <td class="search-type-check" [attr.data-testid]="'search-type-' + type.name + '-check'">
+              <ng-container *ngTemplateOutlet="searchCheck; context: { $implicit: searchChecks[type.name] }"></ng-container>
+            </td>
             <td class="search-type-actions">
               @if (searchTypeChoice(type) === 'on') {
                 <button mat-icon-button type="button" (click)="editSearchType(type)"
@@ -472,6 +485,9 @@
             <td>{{ search + '.custom' | translate }} <code>{{ customSearchTypeName(custom) }}</code></td>
             <td>{{ search + '.types.on' | translate }}</td>
             <td [attr.data-testid]="'search-type-custom-' + i + '-layer'">{{ searchTypeLayer(custom) }}</td>
+            <td class="search-type-check" [attr.data-testid]="'search-type-custom-' + i + '-check'">
+              <ng-container *ngTemplateOutlet="searchCheck; context: { $implicit: searchChecks['custom-' + i] }"></ng-container>
+            </td>
             <td class="search-type-actions">
               <button mat-icon-button type="button" (click)="editCustomSearchType(i)"
                 [attr.aria-label]="'common.edit' | translate" [matTooltip]="'common.edit' | translate"

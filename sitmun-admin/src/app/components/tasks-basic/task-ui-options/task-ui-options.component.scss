@@ -245,4 +245,18 @@
   .search-type-actions {
     white-space: nowrap;
   }
+
+  .search-type-check {
+    max-width: 360px;
+  }
+
+  .search-type-check-left-out {
+    color: #b3261e;
+  }
+
+  .search-type-check-not-checked,
+  .search-type-check-reason {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.6);
+  }
 }

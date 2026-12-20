@@ -53,3 +53,30 @@
 .search-type-add-field button {
   margin-top: 8px;
 }
+
+.search-type-check {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+
+  p {
+    margin: 4px 0;
+  }
+
+  .search-type-check-left-out {
+    color: #b3261e;
+  }
+
+  .search-type-check-reason,
+  .search-type-check-reach,
+  .search-type-check-not-checked {
+    color: rgba(0, 0, 0, 0.6);
+  }
+
+  .search-type-check-as {
+    display: flex;
+    gap: 12px;
+    margin: 8px 0;
+  }
+}

@@ -36,6 +36,7 @@ import org.sitmun.domain.cartography.CartographyRepository;
 import org.sitmun.domain.cartography.parameter.CartographyServiceParameter;
 import org.sitmun.domain.cartography.parameter.CartographyServiceParameterRepository;
 import org.sitmun.domain.cartography.style.CartographyStyle;
+import org.sitmun.domain.role.Role;
 import org.sitmun.domain.role.RoleRepository;
 import org.sitmun.domain.service.AcceptPost;
 import org.sitmun.domain.service.Service;
@@ -123,10 +124,55 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
         request.getType(),
         request.getTypeId());
 
+    var service = service(request, userName);
+    if (service == null) {
+      return false;
+    }
+
+    var userOpt = userRepository.findByUsername(userName);
+    if (userOpt.isEmpty()) {
+      log.warn("User not found: {}", userName);
+      return deny(request, "no-user", "user " + userName + " does not exist");
+    }
+
+    var applicationExists = applicationRepository.existsById(request.getAppId());
+    if (!applicationExists) {
+      log.warn("Application not found: {}", request.getAppId());
+      return deny(
+          request, "no-application", "application " + request.getAppId() + " does not exist");
+    }
+
+    if (!territoryUsable(request)) {
+      return false;
+    }
+
+    var userRoles =
+        roleRepository.findRolesByApplicationAndUserAndTerritory(
+            userName, request.getAppId(), request.getTerId());
+
+    return validate(request, userName, service, userRoles);
+  }
+
+  /**
+   * Validates the request as the given roles hold it in the request's territory, whoever holds
+   * them: for an admin who asks what a role may do. The application is not read; only the user's
+   * role lookup needs it.
+   */
+  public boolean validate(ConfigProxyRequestDto request, String userName, List<Role> roles) {
+    var service = service(request, userName);
+    if (service == null || !territoryUsable(request)) {
+      return false;
+    }
+    return validate(request, userName, service, roles);
+  }
+
+  /** The request's service when it exists, is not blocked and has the type the request names. */
+  private Service service(ConfigProxyRequestDto request, String userName) {
     var serviceOpt = serviceRepository.findById(request.getTypeId());
     if (serviceOpt.isEmpty()) {
       log.warn("Service not found: {}", request.getTypeId());
-      return false;
+      deny(request, "no-service", "service " + request.getTypeId() + " does not exist");
+      return null;
     }
 
     var service = serviceOpt.get();
@@ -135,7 +181,8 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           "Access denied: Service is blocked - serviceId={}, user={}",
           request.getTypeId(),
           userName);
-      return false;
+      deny(request, "service-blocked", "the service is blocked");
+      return null;
     }
 
     if (service.getType() == null || !service.getType().equalsIgnoreCase(request.getType())) {
@@ -144,34 +191,41 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           request.getTypeId(),
           service.getType(),
           request.getType());
-      return false;
+      deny(
+          request,
+          "service-type",
+          "the service is a " + service.getType() + ", not a " + request.getType());
+      return null;
     }
+    return service;
+  }
 
-    var userOpt = userRepository.findByUsername(userName);
-    if (userOpt.isEmpty()) {
-      log.warn("User not found: {}", userName);
-      return false;
+  /** Whether the request's territory exists and is not blocked; 0 is public access. */
+  private boolean territoryUsable(ConfigProxyRequestDto request) {
+    if (request.getTerId() > 0
+        && !territoryRepository.existsByIdAndBlockedFalse(request.getTerId())) {
+      log.warn("Territory not found or blocked: {}", request.getTerId());
+      return deny(
+          request,
+          "no-territory",
+          "territory " + request.getTerId() + " does not exist or is blocked");
     }
+    return true;
+  }
 
-    var applicationExists = applicationRepository.existsById(request.getAppId());
-    if (!applicationExists) {
-      log.warn("Application not found: {}", request.getAppId());
-      return false;
-    }
+  private static boolean deny(ConfigProxyRequestDto request, String code, String message) {
+    request.setDenial(new ConfigProxyRequestDto.Denial(code, message));
+    return false;
+  }
 
-    // Check if territory exists (terId can be 0 for public access)
-    if (request.getTerId() > 0) {
-      var territoryExists = territoryRepository.existsByIdAndBlockedFalse(request.getTerId());
-      if (!territoryExists) {
-        log.warn("Territory not found or blocked: {}", request.getTerId());
-        return false;
-      }
-    }
+  /** Sets a refusal, answered as a 400, and the same reason as the denial. */
+  private static boolean refuse(ConfigProxyRequestDto request, String reason) {
+    request.setRefusal(reason);
+    return deny(request, "refused", reason);
+  }
 
-    var userRoles =
-        roleRepository.findRolesByApplicationAndUserAndTerritory(
-            userName, request.getAppId(), request.getTerId());
-
+  private boolean validate(
+      ConfigProxyRequestDto request, String userName, Service service, List<Role> userRoles) {
     if (userRoles.isEmpty()) {
       log.warn(
           "Access denied: User {} has no role of application {} in territory {} - serviceId={}",
@@ -179,7 +233,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           request.getAppId(),
           request.getTerId(),
           request.getTypeId());
-      return false;
+      return deny(request, "no-role", "no role of the application in this territory");
     }
 
     var accessibleCartographies =
@@ -200,7 +254,8 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           userName,
           request.getTypeId(),
           request.getTerId());
-      return false;
+      return deny(
+          request, "no-layer-grant", "no role reaches a layer of this service in this territory");
     }
 
     OgcRequestNames.View names =
@@ -217,14 +272,14 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           request.getTypeId(),
           service.getType(),
           names.operation());
-      return false;
+      return deny(request, "body", "a request body is not accepted for this request");
     }
     if (names.operation() == OgcRequestNames.Operation.TRANSACTION
         && SecurityConstants.isPublicPrincipal(userName)) {
       // A Transaction is a write, so never from a public user.
       log.warn(
           "Access denied: public user sent a WFS Transaction to service {}", request.getTypeId());
-      return false;
+      return deny(request, "public-write", "a public user cannot send a Transaction");
     }
     if (names.operation() == OgcRequestNames.Operation.TRANSACTION) {
       String refused = transactionRefusal(service, request);
@@ -236,9 +291,9 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
             request.getCartographyId(),
             refused);
         if (!Boolean.TRUE.equals(service.getAllowTransaction())) {
-          request.setRefusal(refused);
+          return refuse(request, refused);
         }
-        return false;
+        return deny(request, "transaction", refused);
       }
     } else if (hasBody && !acceptsBody(service.getAcceptPost(), userName)) {
       // OFF refuses every body, AUTHENTICATED a public one.
@@ -247,16 +302,14 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           userName,
           request.getTypeId(),
           service.getAcceptPost());
-      request.setRefusal("this service does not accept a request body");
-      return false;
+      return refuse(request, "this service does not accept a request body");
     }
     if (hasBody && ParameterValues.layerFunction(request.getRequestBody())) {
       log.warn(
           "Refused: user {} service {} body calls a function that reads outside the grant",
           userName,
           request.getTypeId());
-      request.setRefusal("the request body calls a function that reads outside the grant");
-      return false;
+      return refuse(request, "the request body calls a function that reads outside the grant");
     }
     if (hasBody
         && (request.getRequestBody().contains("#{")
@@ -266,8 +319,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
       // Only the platform writes #{…}, so a list term in the body is the row's own (decision 51).
       // Read as parsed too: a rewritten body turns &#35;{…} into #{…}.
       log.warn("Refused: user {} service {} body holds #{{…}}", userName, request.getTypeId());
-      request.setRefusal("the request body holds #{…}, which only the platform writes");
-      return false;
+      return refuse(request, "the request body holds #{…}, which only the platform writes");
     }
     // Field rules read the client's own body; a layer filter written in below is the admin's.
     String clientBody = request.getRequestBody();
@@ -294,8 +346,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
               request.getTypeId(),
               request.getCartographyId(),
               narrowed.refusal());
-          request.setRefusal(narrowed.refusal());
-          return false;
+          return refuse(request, narrowed.refusal());
         }
         request.setRequestBody(narrowed.body());
         bodyNarrowed = true;
@@ -308,7 +359,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           userName,
           request.getTypeId(),
           request.getCartographyId());
-      return false;
+      return deny(request, "ogc-policy", "the request is outside the OGC request policy");
     }
     if (!names.namespacesDeclared(declaredNamespaces(service))) {
       log.warn(
@@ -316,17 +367,24 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
               + " in NAMESPACES",
           userName,
           request.getTypeId());
-      return false;
+      return deny(request, "namespaces", "a type prefix is not declared in NAMESPACES");
     }
-    if (service.getParameters() != null
-        && checked.filterEscapes(
-            OgcRequestNames.filterKeys(
-                service.getParameters().stream().map(ServiceParameter::getName).toList()))) {
+    Set<String> serviceFilterKeys =
+        service.getParameters() == null
+            ? Set.of()
+            : OgcRequestNames.filterKeys(
+                service.getParameters().stream().map(ServiceParameter::getName).toList());
+    if (checked.filterEscapes(serviceFilterKeys)) {
       log.warn(
           "Access denied: user {} service {} client filter beside a published filter",
           userName,
           request.getTypeId());
-      return false;
+      return deny(
+          request,
+          "filter-row-escape",
+          "the service publishes a "
+              + String.join(", ", serviceFilterKeys)
+              + " row, so a client filter is refused");
     }
     Set<Integer> writable =
         names.operation() == OgcRequestNames.Operation.TRANSACTION
@@ -339,19 +397,30 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
         serviceCartographies.stream()
             .map(cartography -> grant(cartography, typePrefix, writable, fieldRulesApply))
             .toList();
-    boolean allowed =
+    boolean typesAllowed =
         request.getCartographyId() == null
             ? OgcLayerAccess.allowService(checked, grants)
-            : allowCartography(request.getCartographyId(), grants, checked)
-                && allowFields(request, clientBody, bodyFilters, names, serviceCartographies);
-    if (!allowed) {
+            : allowCartography(request.getCartographyId(), grants, checked);
+    boolean fieldsAllowed =
+        typesAllowed
+            && (request.getCartographyId() == null
+                || allowFields(request, clientBody, bodyFilters, names, serviceCartographies));
+    if (!fieldsAllowed) {
       log.warn(
           "Access denied: user {} service {} cartography {} operation {}",
           userName,
           request.getTypeId(),
           request.getCartographyId(),
           names.operation());
-      return false;
+      return typesAllowed
+          ? deny(
+              request,
+              "field-settings",
+              "the request reads a field the layer's field settings do not show")
+          : deny(
+              request,
+              "type-name",
+              "the request names a feature type or layer outside those the roles reach");
     }
 
     Optional<String> fieldRefusal =
@@ -373,8 +442,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           request.getTypeId(),
           request.getCartographyId(),
           fieldRefusal.get());
-      request.setRefusal(fieldRefusal.get());
-      return false;
+      return refuse(request, fieldRefusal.get());
     }
 
     Set<String> granted = new LinkedHashSet<>();
@@ -402,8 +470,7 @@ public class ServiceResourceAccessValidator implements ResourceAccessValidator {
           request.getTypeId(),
           request.getCartographyId(),
           refuse.reason());
-      request.setRefusal(refuse.reason());
-      return false;
+      return refuse(request, refuse.reason());
     }
     request.setUpstreamParameters(((ParameterResolver.Outcome.Forward) outcome).upstream());
     log.debug("Service access validation passed for user: {}", userName);
