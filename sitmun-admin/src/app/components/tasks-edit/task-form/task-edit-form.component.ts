@@ -10,6 +10,7 @@ import { firstValueFrom, map, of} from "rxjs";
 import {BaseFormComponent} from "@app/components/base-form.component";
 import {DataTableDefinition, TemplateDialog} from "@app/components/data-tables.util";
 import {defineTaskRolesTable} from "@app/components/task-roles-table.util";
+import { TASK_TRANSLATED_PROPERTIES, taskTitleControl } from '@app/components/tasks-shared/task-title';
 import {Configuration} from "@app/core/config/configuration";
 import {MessagesInterceptorStateService} from "@app/core/interceptors/messages.interceptor";
 import {
@@ -224,7 +225,7 @@ export class TaskEditFormComponent extends BaseFormComponent<TaskProjection> {
       .register(this.fieldsTable);
 
     await this.initCodeLists(['taskEntity.jsonParamType', 'editTask.fieldType', 'editTask.scope', 'queryTask.parameterType']);
-    this.initTranslations('Task', ['name'])
+    this.initTranslations('Task', TASK_TRANSLATED_PROPERTIES)
 
     const [taskTypes, taskGroups, connections, cartographies] = await Promise.all([
       firstValueFrom(this.taskTypeService.fetchAllRawItems()),
@@ -304,6 +305,7 @@ export class TaskEditFormComponent extends BaseFormComponent<TaskProjection> {
         validators: [Validators.maxLength(512), Validators.required],
         nonNullable: true
       }),
+      title: taskTitleControl(this.entityToEdit?.title),
       scope: new FormControl(TaskPropertiesContract.getScope(this.entityToEdit.properties), {
         validators: [Validators.required],
         nonNullable: true

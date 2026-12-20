@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Profile**: Every task publishes `title`, its display title in the request language; a blank title is left out ([#624](https://github.com/sitmun/sitmun/issues/624)).
 - **Basic tasks**: In the `sitna.search` schema, each search type declares `"x-sitmun-editor": {"kind":"searchType"}`, a 1.2 name with `"currentName"` naming the option it stands for, and `customSearchTypes` declares `{"kind":"searchTypes"}`. The UI meta-schema accepts these shapes. The admin draws them as one **Search types** table.
 - **Basic tasks**: `POST /api/search-types/check`, admin only, says whether the viewer gets each search type of a task, as one role of the task in a territory where it is available, or `as` a given pair. A type on a proxied layer is checked against the proxy's rules, as in the profile. Each reason has a code; the answer gives the pair checked and how many of the task's pairs reach the layer. Unsaved settings can be checked ([#508](https://github.com/sitmun/sitmun/issues/508)).
 - **Layer permissions**: Each role on a layer permission has an access level, `read` or `readWrite`, in the new column `STM_ROL_GGI.RGG_ACCESS`. Existing links become `read`. `/api/cartography-group-roles` (id `<permission>-<role>`) reads and sets it. When several permissions reach a layer, the highest level wins.

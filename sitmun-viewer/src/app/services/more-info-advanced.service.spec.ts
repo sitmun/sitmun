@@ -114,6 +114,21 @@ describe('MoreInfoAdvancedService', () => {
     ]);
   });
 
+  it('labels MIA tabs and export actions with the task title, not the internal name', () => {
+    service.initialize({
+      tasks: [
+        { id: 'task/1', typeId: 1, 'ui-control': 'sitna.moreInfoAdvanced', parameters: {} },
+        { id: 'task/16', typeId: 16, name: 'mia_parcel', title: 'Parcel sheet', cartographyId: '12', parameters: {} },
+        { id: 'task/32312', typeId: 17, name: 'pdf_a4_v2', title: 'PDF A4', cartographyId: '12', parameters: { output: 'pdf' } }
+      ]
+    } as any);
+
+    expect(service.getTasksForCartography('12').map((task) => task.name)).toEqual(['Parcel sheet']);
+    expect(service.getExportActionsForCartography('12')).toEqual([
+      { taskId: 32312, output: 'pdf', label: 'PDF A4' }
+    ]);
+  });
+
   it('indexes document export actions by layer id when profile uses layer/<id>', () => {
     service.initialize({
       tasks: [

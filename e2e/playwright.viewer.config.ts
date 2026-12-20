@@ -201,7 +201,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-sql-query',
-      testMatch: /(sql-query-binding|locator-api-search|api-task-json-body)\.spec\.ts/,
+      testMatch: /(sql-query-binding|locator-api-search|api-task-json-body|task-title)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

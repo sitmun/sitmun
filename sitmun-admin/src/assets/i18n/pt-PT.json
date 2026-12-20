@@ -1038,6 +1038,8 @@
   "entity.task.moreInfoAdvanced.taskName": "Nome da tarefa",
   "entity.task.moreInfoAdvanced.templateChildMappings": "Parâmetros de tarefas vinculadas no modelo",
   "entity.task.name": "Nome",
+  "entity.task.displayTitle": "Título visível",
+  "entity.task.displayTitleHint": "Mostrado aos utilizadores no visualizador. Se estiver vazio, o visualizador mostra o nome.",
   "entity.task.parameters.descriptionHint": "Descrição opcional para fins de documentação.",
   "entity.task.parameters.field": "Campo",
   "entity.task.parameters.field.hint.client": "Caminho JSON para extrair do elemento clicado (ex.: «properties.season»)",

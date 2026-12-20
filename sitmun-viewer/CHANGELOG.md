@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **Tasks**: The locator list, the more-info row and link, the More Info Advanced tabs and the export button show a task's display title, and its name when it has none ([#624](https://github.com/sitmun/sitmun/issues/624)).
 - **Search**: Typing in the search box lists CartoCiudad municipalities, towns, streets, addresses, place names and postcodes under one group, and picking one draws its geometry on the map and zooms to it. Only the typed text, and then the picked result's id, are sent to CartoCiudad.
 - **Search**: A search type that names a layer (`layer/N`) searches that layer's WFS: its service address, or the layer's proxy address on a proxied service, feature type name, `VERSION` and geometry name replace the IDENA settings. A type whose layer the profile lacks, or whose service is not a WFS, is turned off, or left out for a custom type.
 - **Search**: A search type on an INSPIRE WFS, such as IGN's place names, works with `outputFormat` `application/geo+json` and fields named by their path, such as `gn:name/gn:GeographicalName/gn:spelling/gn:SpellingOfName/gn:text`. SITNA reads each such field from the nested properties, treats it as text, and declares the type's `namespaces` in its filters.

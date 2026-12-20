@@ -8,6 +8,7 @@ import { firstValueFrom, map } from 'rxjs';
 
 import { BaseFormComponent } from '@app/components/base-form.component';
 import { DataTableDefinition } from '@app/components/data-tables.util';
+import { TASK_TRANSLATED_PROPERTIES, taskTitleControl } from '@app/components/tasks-shared/task-title';
 import { Configuration } from '@app/core/config/configuration';
 import { MessagesInterceptorStateService } from '@app/core/interceptors/messages.interceptor';
 import {
@@ -115,7 +116,7 @@ export class TaskDocumentExportFormComponent extends BaseFormComponent<TaskProje
 
   override async preFetchData(): Promise<void> {
     this.dataTables.register(this.rolesTable).register(this.availabilitiesTable);
-    this.initTranslations('Task', ['name']);
+    this.initTranslations('Task', TASK_TRANSLATED_PROPERTIES);
     await this.initCodeLists(['documentExport.engine', 'documentExport.output']);
 
     const [taskTypes, taskGroups] = await Promise.all([
@@ -162,6 +163,7 @@ export class TaskDocumentExportFormComponent extends BaseFormComponent<TaskProje
         validators: [Validators.maxLength(512), Validators.required],
         nonNullable: true,
       }),
+      title: taskTitleControl(this.entityToEdit?.title),
       taskGroupId: new FormControl(this.entityToEdit.groupId, {
         validators: [Validators.required],
         nonNullable: true,
@@ -231,6 +233,7 @@ export class TaskDocumentExportFormComponent extends BaseFormComponent<TaskProje
     safeToEdit = Object.assign(safeToEdit, {
       id,
       name: values.name,
+      title: values.title,
       properties,
     });
 

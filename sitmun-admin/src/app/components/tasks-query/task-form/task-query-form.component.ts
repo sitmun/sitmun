@@ -18,6 +18,7 @@ import {format} from "sql-formatter";
 import {BaseFormComponent} from "@app/components/base-form.component";
 import {DataTableDefinition, TemplateDialog} from "@app/components/data-tables.util";
 import {RelationGridComponent} from "@app/components/shared/relation-grid/relation-grid.component";
+import { TASK_TRANSLATED_PROPERTIES, taskTitleControl } from '@app/components/tasks-shared/task-title';
 import {Configuration} from "@app/core/config/configuration";
 import {MessagesInterceptorStateService, SKIP_MESSAGES_INTERCEPTOR} from "@app/core/interceptors/messages.interceptor";
 import {
@@ -356,7 +357,7 @@ export class TaskQueryFormComponent extends BaseFormComponent<TaskProjection> im
       .register(this.availabilitiesTable)
       .register(this.parametersTable);
     await this.initCodeLists(['tasksEntity.type', 'queryTask.scope', 'queryTask.parameterType', 'service.authenticationMode', 'queryTask.mimeType', 'apiKey.header', 'apiKey.cookie', 'apiKey.queryParam']);
-    this.initTranslations('Task', ['name'])
+    this.initTranslations('Task', TASK_TRANSLATED_PROPERTIES)
 
     const [taskTypes, taskGroups, connections, cartographies] = await Promise.all([
       firstValueFrom(this.taskTypeService.fetchAllRawItems()),
@@ -436,6 +437,7 @@ export class TaskQueryFormComponent extends BaseFormComponent<TaskProjection> im
         validators: [Validators.maxLength(512), Validators.required],
         nonNullable: true
       }),
+      title: taskTitleControl(this.entityToEdit?.title),
       scope: new FormControl(TaskPropertiesContract.getScope(this.entityToEdit.properties), {
         validators: [Validators.required],
         nonNullable: true

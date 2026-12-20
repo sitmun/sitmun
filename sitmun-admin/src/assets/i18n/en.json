@@ -963,6 +963,8 @@
   "entity.task.moreInfo.urlHint": "Use {variableName} for client parameters only. Direct redirect (no proxy). Backend variables #{} NOT supported here.",
   "entity.task.moreInfo.value": "Value",
   "entity.task.name": "Name",
+  "entity.task.displayTitle": "Display title",
+  "entity.task.displayTitleHint": "Shown to users in the viewer. When empty, the viewer shows the name.",
   "entity.task.parameters.descriptionHint": "Optional description for documentation purposes.",
   "entity.task.parameters.field": "Field",
   "entity.task.parameters.field.hint.client": "JSON path to extract from clicked feature (e.g., “properties.season”)",

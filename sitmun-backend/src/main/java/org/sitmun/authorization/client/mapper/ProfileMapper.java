@@ -371,17 +371,18 @@ public abstract class ProfileMapper {
    * @return the mapped TaskDto
    */
   TaskDto map(Task task, Application application, Territory territory, ProfileReferences profile) {
-    Optional<TaskDto> taskDto =
+    TaskDto taskDto =
         taskMappers.stream()
             .filter(taskMapper -> taskMapper.accept(task))
             .findFirst()
-            .map(taskMapper -> taskMapper.map(task, application, territory, profile));
-    if (taskDto.isPresent()) {
-      return taskDto.get();
-    } else {
-      log.warn("No task mapper found for task id: {}", task.getId());
-      return TaskDto.builder().id(TASK_PROFILE_ID_PREFIX + task.getId()).build();
-    }
+            .map(taskMapper -> taskMapper.map(task, application, territory, profile))
+            .orElseGet(
+                () -> {
+                  log.warn("No task mapper found for task id: {}", task.getId());
+                  return TaskDto.builder().id(TASK_PROFILE_ID_PREFIX + task.getId()).build();
+                });
+    taskDto.setTitle(blankToNull(task.getTitle()));
+    return taskDto;
   }
 
   TreeDto map(ApplicationTreeView applicationTree) {

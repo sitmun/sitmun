@@ -11,6 +11,7 @@ import { catchError, combineLatest, firstValueFrom, map, Observable, of, startWi
 
 import { BaseFormComponent } from '@app/components/base-form.component';
 import { DataTableDefinition, TemplateDialog } from '@app/components/data-tables.util';
+import { TASK_TRANSLATED_PROPERTIES, taskTitleControl } from '@app/components/tasks-shared/task-title';
 import { Configuration } from '@app/core/config/configuration';
 import { MessagesInterceptorStateService } from '@app/core/interceptors/messages.interceptor';
 import {
@@ -175,7 +176,7 @@ export class TaskMapImageFormComponent extends BaseFormComponent<TaskProjection>
   override async preFetchData(): Promise<void> {
     this.dataTables.register(this.rolesTable).register(this.availabilitiesTable).register(this.parametersTable);
     await this.initCodeLists(['queryTask.parameterType']);
-    this.initTranslations('Task', ['name']);
+    this.initTranslations('Task', TASK_TRANSLATED_PROPERTIES);
 
     const [taskTypes, taskGroups, services] = await Promise.all([
       firstValueFrom(this.taskTypeService.fetchAllItems()),
@@ -233,6 +234,7 @@ export class TaskMapImageFormComponent extends BaseFormComponent<TaskProjection>
         validators: [Validators.maxLength(512), Validators.required],
         nonNullable: true,
       }),
+      title: taskTitleControl(this.entityToEdit?.title),
       taskGroupId: new FormControl(this.entityToEdit?.groupId ?? null, {
         validators: [Validators.required],
         nonNullable: true,
@@ -446,6 +448,7 @@ export class TaskMapImageFormComponent extends BaseFormComponent<TaskProjection>
     safeToEdit = Object.assign(safeToEdit, {
       id,
       name: values.name,
+      title: values.title,
       properties,
     });
 
