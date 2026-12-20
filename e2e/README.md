@@ -18,7 +18,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `language-chrome.spec.ts` | Login language follows the browser, then `language.default`; the menu shows endonyms | |
 | `forms/startup-slow-status.spec.ts` | A setup status that answers after the waiting page keeps the requested route. Attaches `slow-startup-route` | [#575](https://github.com/sitmun/sitmun/issues/575) |
 | `forms/role-form.spec.ts` | Role **Details**: validation, create, edit, reload. Relation tabs not exercised | |
-| `forms/user-form.spec.ts` | User **Details**: validation, create, edit, reload. **Roles per Territory** add dialog lists the right roles | [#386](https://github.com/sitmun/sitmun/issues/386) |
+| `forms/user-form.spec.ts` | User **Details**: validation, create, edit, reload. **Roles per Territory** add dialog lists the right roles; the grid shows each territory's type, also on a newly added row (attaches `-before`/`-after` screenshots) | [#386](https://github.com/sitmun/sitmun/issues/386), [#625](https://github.com/sitmun/sitmun/issues/625) |
 | `forms/user-positions.spec.ts` | User **Positions**: column order, empty dates, Alta/Baja edits, tooltip, hidden for `public`, opens in under 3 s | [sitmun-admin-app#462](https://github.com/sitmun/sitmun-admin-app/issues/462) |
 | `forms/user-positions-review.spec.ts` | Records a review video of editing Alta then Baja | |
 | `forms/territory-form.spec.ts` | Territory **Details**: validation, create with type, edit, reload. Relation tabs not exercised | |

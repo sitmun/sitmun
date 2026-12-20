@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UI controls**: A control that declares its options shows them in a read-only **Options schema** tab.
 - **Layers**: **Details** warns under the layer names about any name the WMS service's capabilities do not publish. Save stays allowed, and a service that cannot be reached shows no warning or error ([#569](https://github.com/sitmun/sitmun/issues/569)).
 - **Services**: A WMTS service reads its capabilities like a WMS one ([#553](https://github.com/sitmun/sitmun/issues/553)). **Fetch details from Service Capabilities** fills the name and description from `ows:ServiceIdentification` and the projections from the tile matrix sets. **Get layers** lists `Contents/Layer` by `ows:Identifier`; a registered layer gets every `Style`, with `isDefault="true"` as its default and `LegendURL` as its legend. Both buttons were hidden for WMTS.
+- **Users**: The **Roles per Territory** table of a user has a **Territory type** column, also filled on a row just added ([#625](https://github.com/sitmun/sitmun/issues/625)).
 
 ### Changed
 

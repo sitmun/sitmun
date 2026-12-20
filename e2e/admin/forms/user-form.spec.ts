@@ -1,3 +1,4 @@
+import type { Page, TestInfo } from '@playwright/test';
 import { v4 as uuidv4 } from 'uuid';
 import { test, expect } from '../fixtures';
 import {
@@ -9,6 +10,12 @@ import {
   uniqueValue,
   waitForFormReady,
 } from '../helpers/form';
+
+async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
+  const path = testInfo.outputPath(`${name}.png`);
+  await page.locator('.mat-mdc-tab-body-active app-relation-grid').screenshot({ path });
+  await testInfo.attach(name, { path, contentType: 'image/png' });
+}
 
 test.describe('User form', () => {
   test('keeps save enabled when username is cleared', async ({ page }) => {
@@ -117,5 +124,46 @@ test.describe('User form', () => {
 
     await page.keyboard.press('Escape');
     await expect(page.locator('mat-dialog-container')).toHaveCount(0);
+  });
+
+  // Test data: admin (user 1) has Role 1 on Provincia A (Comarca), Municipio B (Island Council (Canary))
+  // and Otro C (Island Council (Balearic)).
+  test('roles by territory list the territory type (#625)', async ({ page }, testInfo) => {
+    await page.goto('/#/user/1/userForm');
+    await waitForFormReady(page, 'username');
+    await page.getByRole('tab', { name: /Roles per Territory|Roles por Territorio/i }).click();
+
+    const grid = page.locator('.mat-mdc-tab-body-active app-relation-grid');
+    await expect(grid.locator('.ag-center-cols-container .ag-row', { hasText: 'Otro C' })).toBeVisible();
+    await shot(page, testInfo, 'user-roles-territory-type-before');
+    await expect(grid.locator('.ag-header-cell-text', { hasText: /^Territory type$/ })).toBeVisible();
+    const typeOf = (territory: string) =>
+      grid.locator('.ag-center-cols-container .ag-row', { hasText: territory }).locator('[col-id="territoryType"]');
+    await expect(typeOf('Provincia A')).toHaveText('Comarca');
+    await expect(typeOf('Municipio B')).toHaveText('Island Council (Canary)');
+    await expect(typeOf('Otro C')).toHaveText('Island Council (Balearic)');
+    await shot(page, testInfo, 'user-roles-territory-type-after');
+
+    await grid
+      .locator('button')
+      .filter({ has: page.locator('mat-icon', { hasText: 'add_circle_outline' }) })
+      .first()
+      .click();
+    const dialog = page.locator('mat-dialog-container');
+    const activeGrid = dialog.locator('.mat-mdc-tab-body-active ag-grid-angular');
+    await activeGrid.locator('.ag-center-cols-container .ag-row', { hasText: 'Role 2' }).locator('input.ag-checkbox-input').click();
+    await dialog.getByRole('tab', { name: 'Territory' }).click();
+    await activeGrid
+      .locator('.ag-center-cols-container .ag-row', { hasText: 'Municipio B' })
+      .locator('input.ag-checkbox-input')
+      .click();
+    await dialog
+      .locator('button')
+      .filter({ has: page.locator('mat-icon', { hasText: 'add_circle_outline' }) })
+      .click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+    const added = grid.locator('.ag-center-cols-container .ag-row', { hasText: 'Role 2' }).filter({ hasText: 'Municipio B' });
+    await expect(added.locator('[col-id="territoryType"]')).toHaveText('Island Council (Canary)');
   });
 });
