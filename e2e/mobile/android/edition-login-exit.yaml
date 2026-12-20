@@ -1,0 +1,17 @@
+# Back on the login screen opens the exit dialog in the app language (Catalan on a first start); its exit button closes the app (#643).
+appId: org.sitmun.mobile.editor
+---
+- runFlow: common/edition-launch.yaml
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Sortir de l'aplicació?"
+    timeout: 10000
+- assertVisible: "(?i)continuar"
+# The dialog header and its exit button both read "Sortir"; the button comes second.
+- tapOn:
+    text: "(?i)sortir"
+    index: 1
+- extendedWaitUntil:
+    notVisible:
+      id: "instance-settings"
+    timeout: 10000
