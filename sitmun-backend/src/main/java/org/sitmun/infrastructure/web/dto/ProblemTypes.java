@@ -221,6 +221,9 @@ public final class ProblemTypes {
   /** Asynchronous request timed out. HTTP 503 Service Unavailable. */
   public static final String ASYNC_REQUEST_TIMEOUT = BASE_URI + "async-request-timeout";
 
+  /** Too many failed login attempts; retry after the {@code Retry-After} delay. HTTP 429. */
+  public static final String TOO_MANY_REQUESTS = BASE_URI + "too-many-requests";
+
   /** A required application service is temporarily unavailable. HTTP 503 Service Unavailable. */
   public static final String SERVICE_UNAVAILABLE = BASE_URI + "service-unavailable";
 

@@ -127,6 +127,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Proxy**: `sitmun.proxy-middleware.force` is removed ([#389](https://github.com/sitmun/sitmun/issues/389)). A service goes through the proxy only when its `isProxied` flag is set. Before, the setting rewrote every service URL in the client profile to the proxy and counted every service in the usage statistics. Setting it now has no effect.
 - **Parameters**: `OLPARAM` leaves the `serviceParameter.type` and `cartographyServiceParameter.type` code lists. The upgrade turns each `OLPARAM` row into a viewer option (`UI`) with its service's type.
 
+### Security
+
+- **Auth**: After repeated failed logins for one username or from one client address, `POST /api/authenticate`, `/admin` and `/mobile` answer 429 with `Retry-After` ([#642](https://github.com/sitmun/sitmun/issues/642)). Limits are set under `sitmun.authentication.login-rate-limit`.
+
 ## [1.3.0] - 2026-11-12
 
 ### Added
