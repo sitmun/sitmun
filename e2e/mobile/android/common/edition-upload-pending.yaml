@@ -1,7 +1,6 @@
 # On the login screen after "session expired": logging in again, the map still has the change to
 # upload; uploading it sends it.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: edition-credentials.yaml
 - tapOn:

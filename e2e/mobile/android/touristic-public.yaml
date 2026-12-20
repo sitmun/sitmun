@@ -1,5 +1,4 @@
 appId: org.sitmun.mobile.touristic
-androidWebViewHierarchy: devtools
 ---
 - launchApp:
     clearState: true

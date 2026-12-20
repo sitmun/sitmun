@@ -1,6 +1,5 @@
 # "Choose on the map" → confirm keeps the chosen place: the saved point is where the pin was (#590, #622).
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - runFlow: common/edition-add-point.yaml

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependencies**: `dom4j` is 2.2.0. That release makes `jaxen` optional, so the service declares `jaxen` 1.1.6 at runtime for the XPath lookups in the WMTS capabilities parser.
 - **Tests**: The controller integration tests serve WMTS capabilities and tiles from a local server, so CI no longer depends on `ide.cime.es`.
 
 ### Fixed

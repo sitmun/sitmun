@@ -17,7 +17,9 @@
  * - /amb/wms → 307 to /amb/WMSServer, like AMB topografia_1000 (#502): no CORS on the redirect,
  *   capabilities advertise the target, GetMap refuses `STYLES=` and unequal STYLES/LAYERS counts,
  *   and paints red for STYLES `default`, blue for any other style. Each layer lists style `alt`
- *   before `default`; each style's LegendURL, /amb/legend/<style>.png, is a swatch of its colour
+ *   before `default`; each style's LegendURL, /amb/legend/<style>.png, is a swatch of its colour.
+ *   GetLegendGraphic answers a JSON probe with an exception, and an image request with the swatch
+ *   of its STYLE; with no STYLE it draws the server default, `default` (#561)
  *
  * /wfs (same process): WFS 2.0.0 GetCapabilities with GetFeature GET and no CountDefault,
  * plus GetFeature GML2 for type e2e_wfs_point (include-list fields code and place, plus secret).
@@ -630,6 +632,20 @@ function serveAmb(url, res) {
     return;
   }
   const cors = { 'Access-Control-Allow-Origin': '*' };
+  if (requestNameOf(url) === 'getlegendgraphic') {
+    const query = new URLSearchParams(url.search.toLowerCase());
+    if (query.get('format')?.includes('json')) {
+      res.writeHead(200, { 'Content-Type': 'text/xml', ...cors });
+      res.end(serviceException('InvalidFormat', "Parameter 'format' contains unacceptable value."));
+      return;
+    }
+    const style = query.get('style') || 'default';
+    // 40 px: SITNA drops a legend image under 100 bytes, and a 24 px swatch is 93.
+    const swatch = new URL('/?width=40&height=40', urls.wmsStub);
+    res.writeHead(200, { 'Content-Type': 'image/png', ...cors });
+    res.end(getMapPng(swatch, style === 'default' ? [255, 0, 0, 255] : [0, 64, 255, 255]));
+    return;
+  }
   if (requestNameOf(url) === 'getmap') {
     const error = ambGetMapError(url);
     if (error) {
