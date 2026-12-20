@@ -84,4 +84,28 @@
       </mat-card-content>
     </mat-card>
   </mat-tab>
+  <mat-tab label="{{ 'entity.cartography.permissions.header' | translate }}">
+    <mat-card class="sitmun-mat-card-margin" appearance="outlined">
+      <mat-card-content>
+        @if (dataLoaded) {
+          <app-relation-grid
+            [table]="permissionsTable"
+            [readOnly]="true">
+          </app-relation-grid>
+        }
+      </mat-card-content>
+    </mat-card>
+  </mat-tab>
+  <mat-tab label="{{ 'entity.application.trees.header' | translate }}">
+    <mat-card class="sitmun-mat-card-margin" appearance="outlined">
+      <mat-card-content>
+        @if (dataLoaded) {
+          <app-relation-grid
+            [table]="treesTable"
+            [readOnly]="true">
+          </app-relation-grid>
+        }
+      </mat-card-content>
+    </mat-card>
+  </mat-tab>
 </mat-tab-group>
