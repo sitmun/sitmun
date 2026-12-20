@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { v4 as uuidv4 } from 'uuid';
 
 import { urls } from '../ports.mjs';
@@ -35,6 +35,26 @@ async function createLocator(admin: APIRequestContext, name: string, title: stri
   return id;
 }
 
+/** Opens the left tools panel and expands the locator control, as openPrintPanel does for print. */
+async function openLocator(page: Page): Promise<void> {
+  const control = page.locator('sitna-locator');
+  const heading = control.locator('> h2');
+  await heading.waitFor({ state: 'visible', timeout: 90_000 });
+  const panel = page.locator('.tc-left-panel');
+  const toolsTab = page.locator('#tools-tab');
+  await expect
+    .poll(async () => {
+      if (await panel.evaluate((element) => element.classList.contains('tc-collapsed-left'))) {
+        // locator.click() retries after the drawer opens and toggles it shut.
+        await toolsTab.evaluate((tab: HTMLElement) => tab.click());
+      }
+      return panel.evaluate((element) => !element.classList.contains('tc-collapsed-left'));
+    })
+    .toBe(true);
+  await heading.click();
+  await expect(control).not.toHaveClass(/tc-collapsed/);
+}
+
 test.describe('Task display title in the viewer', () => {
   test('the locator list shows the task title, not its internal name', async ({ page, playwright }, testInfo) => {
     const admin = await playwright.request.newContext({ baseURL: urls.viewer });
@@ -47,15 +67,15 @@ test.describe('Task display title in the viewer', () => {
       taskId = await createLocator(admin, name, title);
 
       await loginAndOpenMap(page);
+      await openLocator(page);
       const select = page.locator('.tc-ctl-loc-select');
-      await select.scrollIntoViewIfNeeded();
-      await expect(select).toBeVisible({ timeout: 30_000 });
+      await expect(select).toBeVisible();
       const option = select.locator(`option[value="task/${taskId}"]`);
       await expect(option).toHaveCount(1);
       await select.selectOption(`task/${taskId}`);
 
       const shotPath = testInfo.outputPath('viewer-locator-title.png');
-      await page.locator('.tc-ctl-loc').first().screenshot({ path: shotPath });
+      await page.locator('sitna-locator').screenshot({ path: shotPath });
       await testInfo.attach('viewer-locator-title', { path: shotPath, contentType: 'image/png' });
 
       await expect(option).toHaveText(title);

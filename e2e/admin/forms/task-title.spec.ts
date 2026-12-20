@@ -42,6 +42,7 @@ test.describe('Task display title', () => {
       await shot(page, testInfo, 'task-title-before');
 
       const value = uniqueValue('Cercador');
+      await expect(control(page, 'title')).toBeVisible();
       await control(page, 'title').fill(value);
       await shot(page, testInfo, 'task-title-after');
       await saveUpdate(page, 'tasks', SEARCH_TASK_ID);
