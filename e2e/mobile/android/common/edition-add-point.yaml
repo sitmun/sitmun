@@ -1,6 +1,5 @@
 # Adds a point at a place chosen on the map and saves it; the map then centres on the point.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - tapOn:
     id: "map-add-point"

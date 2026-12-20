@@ -1,6 +1,5 @@
 # Starts the edition app with no saved state and waits for its first screen.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - launchApp:
     clearState: true
