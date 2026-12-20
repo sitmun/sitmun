@@ -12,7 +12,6 @@ import { authHeadersForUrl } from './trusted-origin.util';
 export class AuthorizationService {
 
   private filter: (...args: any[]) => any = (_obj: any) => true;
-  authorizationUrl = '';
   private profileData: any;
 
   constructor(

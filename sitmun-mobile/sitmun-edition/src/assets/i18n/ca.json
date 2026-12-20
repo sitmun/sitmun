@@ -8,7 +8,10 @@
         "selectUser": "Selecciona usuari",
         "cancel": "Cancel·lar",
         "loginError": "Usuari o contrasenya incorrectes",
-        "instanceRequired": "No s'ha registrat cap instància"
+        "instanceRequired": "No s'ha registrat cap instància",
+        "instanceInUse": "Instància: {{host}}",
+        "instanceInsecure": "Fes servir una adreça https://. L'aplicació no envia contrasenyes per http://.",
+        "instanceInvalid": "L'adreça de la instància no és vàlida. Exemple: https://sitmun.example.org/backend"
     },
     "applist": {
         "title": "Aplicacions",

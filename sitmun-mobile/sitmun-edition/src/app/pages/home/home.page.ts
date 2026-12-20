@@ -9,8 +9,11 @@ import { Router } from "@angular/router";
 
 import { AlertController, Platform } from "@ionic/angular";
 
-import { AuthorizationService } from "@app/services/authorization.service";
 import { DatabaseService } from "@app/services/database.service";
+import {
+  instanceHost,
+  instanceUrlError,
+} from "@app/services/instance-url.util";
 import { LanguageService } from "@app/services/language.service";
 import { LoginService } from "@app/services/login.service";
 import { NetworkService } from "@app/services/network.service";
@@ -47,10 +50,11 @@ export class HomePage implements OnInit, OnDestroy {
   loggingIn = false;
   isModalOpen = false;
   instanceDB: string = "";
+  instanceDraft = "";
+  instanceErrorKey = "";
 
   constructor(
     private platform: Platform,
-    private authorizationService: AuthorizationService,
     private router: Router,
     private alertController: AlertController,
     private languageService: LanguageService,
@@ -135,12 +139,17 @@ export class HomePage implements OnInit, OnDestroy {
       this.loginError = true;
       return;
     }
-    this.authorizationService.authorizationUrl = this.instanceDB;
     const formValue = this.loginForm.value;
     this.loggingIn = true;
     try {
       if (!this.networkConnected) {
         await this.login(formValue);
+        return;
+      }
+      const instanceError = instanceUrlError(this.instanceDB);
+      if (instanceError) {
+        this.errorMsgKey = instanceError;
+        this.loginError = true;
         return;
       }
       const resp = await this.loginService
@@ -224,7 +233,13 @@ export class HomePage implements OnInit, OnDestroy {
     this.offline.users = this.loginusers.map((u) => u.name);
   }
 
+  get instanceHost(): string {
+    return instanceHost(this.instanceDB);
+  }
+
   openInstance() {
+    this.instanceDraft = this.instanceDB;
+    this.instanceErrorKey = "";
     this.isModalOpen = true;
   }
 
@@ -233,8 +248,14 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   async saveInstance() {
-    await this.databaseService.insertInstance(this.instanceDB);
-    console.log(this.instanceDB);
+    const instance = this.instanceDraft.trim();
+    const error = instanceUrlError(instance);
+    if (error) {
+      this.instanceErrorKey = error;
+      return;
+    }
+    await this.databaseService.insertInstance(instance);
+    this.instanceDB = instance;
     this.isModalOpen = false;
     this.loginForm.patchValue({
       instance: this.instanceDB,

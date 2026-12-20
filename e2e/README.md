@@ -176,6 +176,7 @@ Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro fl
 |---|---|
 | `mobile/android/edition-login-denied.yaml` | Edition login with wrong credentials |
 | `mobile/android/edition-login.yaml` | Edition login |
+| `mobile/android/edition-instance-http.yaml` | Edition instance dialog: a plain `http://` address outside the local hosts is refused; the local gateway address is saved and its host shows on the login form ([#640](https://github.com/sitmun/sitmun/issues/640)) |
 | `mobile/android/touristic-public.yaml` | Touristic public profile |
 | `mobile/android/edition-map-add-back.yaml` | Edition map: "+" → back → "+" opens the point form again |
 | `mobile/android/edition-map-point-back.yaml` | Edition map: tap a point → back → tap it opens the point form again |

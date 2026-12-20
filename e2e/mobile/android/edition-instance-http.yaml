@@ -1,0 +1,34 @@
+# The instance dialog refuses plain http outside the local hosts; the local gateway address is saved and its host shows on the login form (#640).
+appId: org.sitmun.mobile.editor
+---
+- runFlow: common/edition-launch.yaml
+- tapOn:
+    id: "instance-settings"
+- extendedWaitUntil:
+    visible:
+      id: "instance-url"
+    timeout: 10000
+- tapOn:
+    id: "instance-url"
+- eraseText
+- inputText: "http://sitmun.example.org/backend"
+- tapOn:
+    id: "instance-register"
+- extendedWaitUntil:
+    visible:
+      id: "instance-error"
+    timeout: 10000
+- assertVisible: ".*https://.*"
+- assertNotVisible:
+    id: "login-instance"
+- tapOn:
+    id: "instance-url"
+- eraseText
+- inputText: ${GATEWAY_BACKEND_URL}
+- tapOn:
+    id: "instance-register"
+- extendedWaitUntil:
+    visible:
+      id: "login-instance"
+    timeout: 10000
+- assertVisible: ".*127\\.0\\.0\\.1.*"

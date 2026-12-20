@@ -8,7 +8,10 @@
         "selectUser": "Selecciona usuario",
         "cancel": "Cancelar",
         "loginError": "Usuario o contraseña incorrectos",
-        "instanceRequired": "No se ha registrado una instancia"
+        "instanceRequired": "No se ha registrado una instancia",
+        "instanceInUse": "Instancia: {{host}}",
+        "instanceInsecure": "Use una dirección https://. La aplicación no envía contraseñas por http://.",
+        "instanceInvalid": "La dirección de la instancia no es válida. Ejemplo: https://sitmun.example.org/backend"
     },
     "applist": {
         "title": "Aplicaciones",

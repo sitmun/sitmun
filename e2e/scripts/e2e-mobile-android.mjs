@@ -852,6 +852,7 @@ async function main() {
     const flows = [
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-denied.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login.yaml'),
+      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-instance-http.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'touristic-public.yaml'),
       ...[
         'edition-map-add-back',
