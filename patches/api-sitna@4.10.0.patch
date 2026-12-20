@@ -1,3 +1,21 @@
+diff --git a/SITNA/layer/Raster.js b/SITNA/layer/Raster.js
+--- a/SITNA/layer/Raster.js
++++ b/SITNA/layer/Raster.js
+@@ -1874,6 +1874,14 @@
+ 
+             //TODO:controlar todos los casos posibles de availableNames
+             params.LAYER = layerName || self.availableNames[0];
++            // SITMUN: GetLegendGraphic takes STYLE, singular: the style this name's GetMap STYLES
++            // entry asks for (#561). With none the server draws its default style.
++            const getMapParams = (self.wrap?.layer ? self.wrap.getParams() : self.options.params) || {};
++            const entries = (key) => String(getMapParams[Object.keys(getMapParams).find((k) => k.toUpperCase() === key)] ?? '').split(',');
++            const style = entries('STYLES')[entries('LAYERS').indexOf(String(params.LAYER))];
++            if (style) {
++                params.STYLE = style;
++            }
+ 
+         }
+         url = url + '?' + Util.getParamString(Util.extend(params, self.queryParams));
 diff --git a/SITNA/layer/Vector.js b/SITNA/layer/Vector.js
 index a061e9ff388b1875f198a24120f7be9a234f1469..d1cd26e1e8960dd9ea9cc45a0960a61e13310f2f 100644
 --- a/SITNA/layer/Vector.js

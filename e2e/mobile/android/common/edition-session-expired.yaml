@@ -1,7 +1,6 @@
 # After an upload: the app says the session expired and shows the login screen, and the WFS got
 # no Transaction since scripts/wfs-edit-count.js ran.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - extendedWaitUntil:
     visible:

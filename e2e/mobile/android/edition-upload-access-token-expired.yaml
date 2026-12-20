@@ -1,7 +1,6 @@
 # #196: the access token expires between the change and the upload → "session expired" opens the
 # login screen and nothing is sent; after a new login the change is still pending and uploads.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - runFlow: common/edition-new-point.yaml

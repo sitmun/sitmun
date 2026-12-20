@@ -32,6 +32,7 @@ dependencies {
     implementation libs.proj4j
     implementation libs.proj4j.epsg
     implementation libs.dom4j
+    runtimeOnly libs.jaxen
 
     runtimeOnly libs.h2
 

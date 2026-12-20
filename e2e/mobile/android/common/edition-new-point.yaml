@@ -1,6 +1,5 @@
 # Adds a new point with code E2E-NEW at a place chosen on the map and saves it on the phone.
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - tapOn:
     id: "map-add-point"

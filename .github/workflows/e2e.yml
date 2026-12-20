@@ -193,14 +193,20 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           "$HOME/.maestro/bin/maestro" --version
 
+      # A passing run takes about 55 min. Failing here, not at the job timeout, still uploads artifacts.
       - name: Run Android mobile E2E suite
         if: inputs.suite == 'mobile_android'
+        timeout-minutes: 80
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # The API 36 image raises its RAM to 2560 MB by default and the action gives 2 cores;
+          # with that the launcher ANRs and taps take minutes. The runner has 4 cores and 16 GB.
+          cores: 3
+          ram-size: 4096M
           emulator-options: -no-window -gpu software -noaudio -no-boot-anim -camera-back none -no-snapshot-load -no-snapshot-save
           script: pnpm run e2e:mobile:android
         env:

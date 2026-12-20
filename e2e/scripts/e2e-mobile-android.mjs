@@ -45,6 +45,9 @@ const GATEWAY = urls.gateway;
 const PROXY_TOKEN_MS = 30_000;
 const ACCESS_TOKEN_MS = 300_000;
 const MIDDLEWARE = `${GATEWAY}/middleware`;
+// The longest flow (edition-upload-access-token-expired) takes about 10 min on CI. A slow
+// emulator once stretched single taps to 30 min, so a stuck flow must fail on its own.
+const FLOW_TIMEOUT_MS = 15 * 60_000;
 
 function failEarly(message) {
   console.error(`[e2e-mobile-android] ${message}`);
@@ -74,9 +77,26 @@ function run(cmd, args, options = {}) {
     encoding: 'utf8',
     ...options,
   });
+  if (result.error?.code === 'ETIMEDOUT') {
+    throw Object.assign(new Error(`${cmd} timed out after ${options.timeout} ms`), { timedOut: true });
+  }
   if (result.status !== 0) {
     throw new Error(`${cmd} exited with code ${result.status}`);
   }
+}
+
+/** Saves what the emulator shows and how loaded it is, for a flow that timed out. */
+function snapshotDevice(outDir) {
+  const capture = (file, args) => {
+    const result = spawnSync('adb', args, { timeout: 30_000, maxBuffer: 64 << 20 });
+    if (result.stdout?.length) writeFileSync(join(outDir, file), result.stdout);
+    else writeFileSync(join(outDir, `${file}.err`), `${result.error ?? `exit ${result.status}`}\n${result.stderr ?? ''}`);
+  };
+  capture('timeout-screen.png', ['exec-out', 'screencap', '-p']);
+  capture('timeout-hierarchy.xml', ['exec-out', 'uiautomator', 'dump', '/dev/tty']);
+  capture('timeout-window.txt', ['shell', 'dumpsys', 'window', 'windows']);
+  capture('timeout-top.txt', ['shell', 'top', '-b', '-n', '1', '-m', '25']);
+  capture('timeout-meminfo.txt', ['shell', 'cat', '/proc/meminfo', '/proc/loadavg']);
 }
 
 async function waitFor(url, timeoutMs = 180_000) {
@@ -700,6 +720,9 @@ async function main() {
       throw new Error('No adb device/emulator in "device" state. Start an API 36 emulator first.');
     }
 
+    // A slow emulator raises "Pixel Launcher isn't responding" over the app under test, and
+    // Maestro then cannot see the app. With this setting Android kills the unresponsive app instead.
+    run('adb', ['shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1']);
     run('adb', ['reverse', `tcp:${ports.gateway}`, `tcp:${ports.gateway}`]);
 
     const webServers = [
@@ -840,16 +863,25 @@ async function main() {
       run('adb', ['shell', 'am', 'force-stop', 'org.sitmun.mobile.touristic']);
       const maestroOut = join(artifactDir, 'maestro', basename(flow, '.yaml'));
       mkdirSync(maestroOut, { recursive: true });
-      run('maestro', [
-        'test',
-        '--debug-output',
-        maestroOut,
-        '--test-output-dir',
-        maestroOut,
-        '--flatten-debug-output',
-        ...maestroEnv,
-        flow,
-      ]);
+      try {
+        run(
+          'maestro',
+          [
+            'test',
+            '--debug-output',
+            maestroOut,
+            '--test-output-dir',
+            maestroOut,
+            '--flatten-debug-output',
+            ...maestroEnv,
+            flow,
+          ],
+          { timeout: FLOW_TIMEOUT_MS, killSignal: 'SIGKILL' },
+        );
+      } catch (error) {
+        if (error.timedOut) snapshotDevice(maestroOut);
+        throw error;
+      }
     }
 
     console.error('[e2e-mobile-android] Maestro flows completed.');

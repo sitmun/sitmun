@@ -1,6 +1,5 @@
 # "+" → Android back → "+" opens the point form again (#590, #619).
 appId: org.sitmun.mobile.editor
-androidWebViewHierarchy: devtools
 ---
 - runFlow: common/edition-edit-map.yaml
 - tapOn:
