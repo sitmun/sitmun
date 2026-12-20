@@ -28,6 +28,8 @@ import org.sitmun.authorization.client.service.SearchTypeProxyCheck;
 import org.sitmun.authorization.client.service.SearchTypeProxyCheck.Finding;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.CartographyRepository;
+import org.sitmun.domain.cartography.availability.CartographyAvailability;
+import org.sitmun.domain.cartography.permission.CartographyPermission;
 import org.sitmun.domain.role.Role;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.task.Task;
@@ -67,11 +69,15 @@ class SearchTypeCheckServiceTest {
                 TaskAvailability.builder().territory(far).build(),
                 TaskAvailability.builder().territory(near).build()));
     wfs = Service.builder().id(3).type("WFS").isProxied(true).blocked(false).build();
-    layer = Cartography.builder().id(42).service(wfs).layers(List.of("app:places")).build();
+    layer =
+        Cartography.builder()
+            .id(42)
+            .service(wfs)
+            .layers(List.of("app:places"))
+            .permissions(Set.of(CartographyPermission.builder().roles(Set.of(second)).build()))
+            .availabilities(Set.of(CartographyAvailability.builder().territory(far).build()))
+            .build();
     when(cartographyRepository.findById(42)).thenReturn(Optional.of(layer));
-    when(cartographyRepository.findByRolesAndTerritory(anyList(), anyInt())).thenReturn(List.of());
-    when(cartographyRepository.findByRolesAndTerritory(List.of(second), 20))
-        .thenReturn(List.of(layer));
   }
 
   private static Map<String, Object> onLayer(int id) {
@@ -96,6 +102,7 @@ class SearchTypeCheckServiceTest {
     assertThat(result.state()).isEqualTo("sent");
     assertThat(result.checkedAs()).isEqualTo(new Pair(2, 20));
     assertThat(result.reach()).isEqualTo(new SearchTypeCheckService.Reach(4, 1));
+    verify(cartographyRepository, never()).findByRolesAndTerritory(anyList(), anyInt());
   }
 
   @Test

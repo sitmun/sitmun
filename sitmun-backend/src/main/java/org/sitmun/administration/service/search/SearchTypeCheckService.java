@@ -2,7 +2,6 @@ package org.sitmun.administration.service.search;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +14,7 @@ import org.sitmun.authorization.client.service.SearchTypeProxyCheck;
 import org.sitmun.domain.cartography.Cartography;
 import org.sitmun.domain.cartography.CartographyBlockPolicy;
 import org.sitmun.domain.cartography.CartographyRepository;
+import org.sitmun.domain.cartography.availability.CartographyAvailability;
 import org.sitmun.domain.role.Role;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.task.Task;
@@ -87,7 +87,6 @@ public class SearchTypeCheckService {
             .distinct()
             .sorted(Comparator.comparing(Territory::getId))
             .toList();
-    Grants grants = new Grants();
     Map<String, Result> results = new LinkedHashMap<>();
     Map<String, Map<String, Object>> types = request.types() == null ? Map.of() : request.types();
     types.forEach(
@@ -96,7 +95,7 @@ public class SearchTypeCheckService {
                 key,
                 task.isEmpty()
                     ? Result.notChecked("no-task", "save the task first")
-                    : result(settings, roles, territories, request.as(), grants, asked)));
+                    : result(settings, roles, territories, request.as(), asked)));
     return new Report(
         roles.stream().map(role -> new Option(role.getId(), role.getName())).toList(),
         territories.stream()
@@ -110,7 +109,6 @@ public class SearchTypeCheckService {
       List<Role> roles,
       List<Territory> territories,
       Pair as,
-      Grants grants,
       String asked) {
     Integer layerId = layerId(settings);
     if (layerId == null) {
@@ -132,13 +130,15 @@ public class SearchTypeCheckService {
           null,
           null);
     }
+    Set<Integer> grantedRoles = grantedRoles(layer);
+    Set<Integer> availableIn = availableIn(layer);
     List<Pair> pairs = new ArrayList<>();
     List<Pair> readable = new ArrayList<>();
     for (Role role : roles) {
       for (Territory territory : territories) {
         Pair pair = new Pair(role.getId(), territory.getId());
         pairs.add(pair);
-        if (grants.reach(role, territory.getId()).contains(layerId)) {
+        if (grantedRoles.contains(role.getId()) && availableIn.contains(territory.getId())) {
           readable.add(pair);
         }
       }
@@ -166,7 +166,7 @@ public class SearchTypeCheckService {
                   new Reason(
                       null,
                       "no-layer-grant",
-                      "no role reaches a layer of this service in this territory")),
+                      "the role does not reach this layer in this territory")),
               checkedAs,
               reach);
     }
@@ -192,18 +192,27 @@ public class SearchTypeCheckService {
     return null;
   }
 
-  /** The layers each role reaches in a territory, read once per pair. */
-  private final class Grants {
-    private final Map<String, Set<Integer>> reached = new HashMap<>();
-
-    Set<Integer> reach(Role role, Integer territoryId) {
-      return reached.computeIfAbsent(
-          role.getId() + "/" + territoryId,
-          key ->
-              cartographyRepository.findByRolesAndTerritory(List.of(role), territoryId).stream()
-                  .filter(CartographyBlockPolicy::isNotDirectlyBlocked)
-                  .map(Cartography::getId)
-                  .collect(Collectors.toSet()));
+  /**
+   * The roles a permission gives the layer to. With {@link #availableIn}, a role reaches the layer
+   * in a territory as {@code CartographyRepository.findByRolesAndTerritory} reads it, from the
+   * layer's side, so a task with many pairs costs two reads, not one per pair.
+   */
+  private static Set<Integer> grantedRoles(Cartography layer) {
+    if (!CartographyBlockPolicy.isNotDirectlyBlocked(layer)) {
+      return Set.of();
     }
+    return layer.getPermissions().stream()
+        .flatMap(permission -> permission.getRoles().stream())
+        .map(Role::getId)
+        .collect(Collectors.toSet());
+  }
+
+  /** The territories where the layer is available. */
+  private static Set<Integer> availableIn(Cartography layer) {
+    return layer.getAvailabilities().stream()
+        .map(CartographyAvailability::getTerritory)
+        .filter(Objects::nonNull)
+        .map(Territory::getId)
+        .collect(Collectors.toSet());
   }
 }
