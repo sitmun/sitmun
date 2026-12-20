@@ -14,8 +14,46 @@ export class DatabaseService {
   private db: SQLiteDBConnection | null = null;
   private dbPublic: string = 'public.db';
   private dbUser: string = ''
+  private secretReady: Promise<void> | null = null;
+  private readonly encryptedDatabases = new Set<string>();
 
   constructor(private sqlite: SQLiteService) {
+  }
+
+  /**
+   * Opens a new connection. On Android and iOS every database is encrypted with one plugin
+   * passphrase kept in the device secure store (#641); a plain database from an earlier
+   * version is encrypted in place the first time it is opened. jeep-sqlite (web, dev and
+   * E2E only) has no encryption, so web stays plain.
+   */
+  private async createConnection(name: string): Promise<SQLiteDBConnection> {
+    if (this.sqlite.getPlatform() === 'web') {
+      return this.sqlite.createConnection(name, false, 'no-encryption', 1);
+    }
+    this.secretReady ??= this.storeSecretOnce();
+    await this.secretReady;
+    if (!this.encryptedDatabases.has(name)
+        && await this.sqlite.isDatabase(name)
+        && !await this.sqlite.isDatabaseEncrypted(name)) {
+      // Mode "encryption" rewrites the file on every open(), so it is used for this one open only.
+      const plain = await this.sqlite.createConnection(name, true, 'encryption', 1);
+      await plain.open();
+      await this.sqlite.closeConnection(name);
+    }
+    this.encryptedDatabases.add(name);
+    return this.sqlite.createConnection(name, true, 'secret', 1);
+  }
+
+  private async storeSecretOnce(): Promise<void> {
+    try {
+      if (!await this.sqlite.isSecretStored()) {
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        await this.sqlite.setEncryptionSecret(Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''));
+      }
+    } catch (error) {
+      this.secretReady = null;
+      throw error;
+    }
   }
 
   async loadConnection(name: string) {
@@ -27,7 +65,7 @@ export class DatabaseService {
         await this.db.open();
       } else {
         console.log("Creando conexion");
-        this.db = await this.sqlite.createConnection(name, false, "no-encryption", 1);
+        this.db = await this.createConnection(name);
         console.log("Abriendo conexion");
         await this.db.open();
       }

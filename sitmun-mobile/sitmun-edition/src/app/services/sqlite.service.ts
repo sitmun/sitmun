@@ -66,6 +66,29 @@ export class SQLiteService {
       }
     }
 
+    async isSecretStored(): Promise<boolean> {
+      return (await this.requireSqlite().isSecretStored()).result === true;
+    }
+
+    async setEncryptionSecret(passphrase: string): Promise<void> {
+      await this.requireSqlite().setEncryptionSecret(passphrase);
+    }
+
+    async isDatabase(database: string): Promise<boolean> {
+      return (await this.requireSqlite().isDatabase(database)).result === true;
+    }
+
+    async isDatabaseEncrypted(database: string): Promise<boolean> {
+      return (await this.requireSqlite().isDatabaseEncrypted(database)).result === true;
+    }
+
+    private requireSqlite(): SQLiteConnection {
+      if (this.sqlite == null) {
+        throw new Error('SQLite plugin not initialized');
+      }
+      return this.sqlite;
+    }
+
     /**
      * Close a connection to a database
      * @param database
