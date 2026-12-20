@@ -53,3 +53,7 @@
 - **Auth** / **i18n**: Failed login shows an error message; validation errors use i18n keys (`home.loginError`, `home.instanceRequired`) instead of hardcoded Spanish.
 
 [unreleased]: https://github.com/sitmun/sitmun/compare/legacy/sitmun-application-stack/sitmun-application-stack/1.2.9...HEAD
+
+### Security
+
+- **Storage**: On Android and iOS the local databases are encrypted with SQLCipher, using a random key kept in the device keystore or keychain; databases from an earlier version are encrypted the first time they open, with unsent edits kept. Android backup and device-to-device transfer leave out the app's data. Clearing the app's data loses the key, and the databases with it. The web build stays unencrypted (Fixes [#641](https://github.com/sitmun/sitmun/issues/641)).

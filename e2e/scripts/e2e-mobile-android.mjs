@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ports, urls } from '../ports.mjs';
+import { assertBackupDisabled } from './android-backup-check.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const stackRoot = resolve(__dirname, '../..');
@@ -786,6 +787,12 @@ async function main() {
       if (!existsSync(join(appDir, 'android'))) {
         run('pnpm', ['exec', 'cap', 'add', 'android'], { cwd: appDir });
       }
+      // Edition's own manifest and resources replace the template, as its README says for a release build.
+      if (appDir === editionWork) {
+        cpSync(join(appDir, 'resources', 'android'), join(appDir, 'android', 'app', 'src', 'main'), {
+          recursive: true,
+        });
+      }
       run('pnpm', ['exec', 'cap', 'sync', 'android'], { cwd: appDir });
       const gradle = join(appDir, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
       if (!existsSync(gradle)) {
@@ -793,6 +800,7 @@ async function main() {
       }
       run(gradle, ['assembleDebug', '--no-daemon'], { cwd: join(appDir, 'android') });
     }
+    assertBackupDisabled(join(editionWork, 'android'));
 
     const editionApk = join(
       editionWork,
