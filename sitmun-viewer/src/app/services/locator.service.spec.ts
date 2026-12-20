@@ -85,6 +85,18 @@ describe('LocatorService', () => {
       expect(getTerritoryDescription()).toBe('City');
     });
 
+    it('names a locator task by its title, and by its name when it has none', () => {
+      service.initialize({
+        ...baseAppCfg,
+        tasks: [
+          { id: 'task/41', name: 'loc_parcel', title: 'Parcel', 'ui-control': 'sitmun.locator', parameters: {} },
+          { id: 'task/42', name: 'Street', 'ui-control': 'sitmun.locator', parameters: {} }
+        ] as any
+      });
+
+      expect(getLocatorTasks().map((task) => task.name)).toEqual(['Parcel', 'Street']);
+    });
+
     it('parses sitmun.locator tasks and ignores other ui-control values', () => {
       service.initialize({
         ...baseAppCfg,

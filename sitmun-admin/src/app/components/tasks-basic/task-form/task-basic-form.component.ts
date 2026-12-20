@@ -8,6 +8,7 @@ import { firstValueFrom, map, of} from "rxjs";
 
 import {BaseFormComponent} from "@app/components/base-form.component";
 import {DataTableDefinition, TemplateDialog} from "@app/components/data-tables.util";
+import { TASK_TRANSLATED_PROPERTIES, taskTitleControl } from '@app/components/tasks-shared/task-title';
 import {Configuration} from "@app/core/config/configuration";
 import {MessagesInterceptorStateService} from "@app/core/interceptors/messages.interceptor";
 import {
@@ -199,7 +200,7 @@ export class TaskBasicFormComponent extends BaseFormComponent<TaskProjection> {
       .register(this.parametersTable);
 
     await this.initCodeLists(['tasksEntity.type', 'taskEntity.jsonParamType'])
-    this.initTranslations('Task', ['name'])
+    this.initTranslations('Task', TASK_TRANSLATED_PROPERTIES)
 
     const [taskTypes, taskGroups, uiList] = await Promise.all([
       firstValueFrom(this.taskTypeService.fetchAllRawItems()),
@@ -280,6 +281,7 @@ export class TaskBasicFormComponent extends BaseFormComponent<TaskProjection> {
         validators: [Validators.maxLength(512), Validators.required],
         nonNullable: true
       }),
+      title: taskTitleControl(this.entityToEdit?.title),
       uiId: new FormControl(this.entityToEdit.uiId, {
         validators: [Validators.required],
         nonNullable: true

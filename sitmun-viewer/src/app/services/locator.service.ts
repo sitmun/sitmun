@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 
 import type { AppCfg } from '@api/model/app-cfg';
 
+import { taskLabel } from '../utils/task-label';
+
 /**
  * Represents a single locator task (ui-control = 'sitmun.locator').
  */
@@ -265,7 +267,7 @@ export class LocatorService {
       const p = task.parameters ?? {};
       this.tasks.push({
         id: String(task.id),
-        name: task.name ?? '',
+        name: taskLabel(task),
         url: task.url ?? '',
         scope: task.scope ?? '',
         resultsPath: p.resultsPath ?? DEFAULT_TASK_CONFIG.resultsPath,

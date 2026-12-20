@@ -11,6 +11,7 @@ import {firstValueFrom, map, Observable, of, startWith} from 'rxjs';
 import {BaseFormComponent} from '@app/components/base-form.component';
 import {DataTableDefinition, TemplateDialog} from '@app/components/data-tables.util';
 import {RelationGridComponent} from '@app/components/shared/relation-grid/relation-grid.component';
+import { TASK_TRANSLATED_PROPERTIES, taskTitleControl } from '@app/components/tasks-shared/task-title';
 import {Configuration} from '@app/core/config/configuration';
 import {MessagesInterceptorStateService} from '@app/core/interceptors/messages.interceptor';
 import {
@@ -233,7 +234,7 @@ export class TaskMoreInfoAdvancedFormComponent extends BaseFormComponent<TaskPro
       .register(this.availabilitiesTable)
       .register(this.parametersTable);
 
-    this.initTranslations('Task', ['name']);
+    this.initTranslations('Task', TASK_TRANSLATED_PROPERTIES);
 
     const [taskTypes, taskGroups, cartographies, candidateTasks] = await Promise.all([
       firstValueFrom(this.taskTypeService.fetchAllRawItems()),
@@ -314,6 +315,7 @@ export class TaskMoreInfoAdvancedFormComponent extends BaseFormComponent<TaskPro
         validators: [Validators.maxLength(512), Validators.required],
         nonNullable: true
       }),
+      title: taskTitleControl(this.entityToEdit?.title),
       taskGroupId: new FormControl(this.entityToEdit.groupId, {
         validators: [Validators.required],
         nonNullable: true
@@ -414,6 +416,7 @@ export class TaskMoreInfoAdvancedFormComponent extends BaseFormComponent<TaskPro
     safeToEdit = Object.assign(safeToEdit, {
       id,
       name: values.name,
+      title: values.title,
       cartographyId: values.cartographyId,
       properties
     });

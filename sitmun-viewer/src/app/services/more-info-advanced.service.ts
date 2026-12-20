@@ -7,6 +7,7 @@ import { catchError, map } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 import { setIgnoreErrors } from '../config/error-handler.interceptor';
+import { taskLabel } from '../utils/task-label';
 import { LanguageService } from './language.service';
 
 /**
@@ -445,7 +446,7 @@ export class MoreInfoAdvancedService {
 
     return {
       id: task.id || '',
-      name: task.name || (typeof params['title'] === 'string' ? params['title'] : ''),
+      name: taskLabel(task) || (typeof params['title'] === 'string' ? params['title'] : ''),
       cartographyId: String(cartographyId),
       visualizationMode,
       includedTasks,
@@ -488,7 +489,7 @@ export class MoreInfoAdvancedService {
     return {
       taskId,
       output,
-      label: typeof task?.name === 'string' && task.name.trim().length > 0 ? task.name.trim() : null,
+      label: taskLabel(task).trim() || null,
     };
   }
 

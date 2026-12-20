@@ -963,6 +963,8 @@
   "entity.task.moreInfo.urlHint": "Utilitzeu {variableName} només per a paràmetres del client. Redirecció directa (sense proxy). Variables backend #{} NO suportades aquí.",
   "entity.task.moreInfo.value": "Valor",
   "entity.task.name": "Nom",
+  "entity.task.displayTitle": "Títol visible",
+  "entity.task.displayTitleHint": "El veuen els usuaris al visor. Si és buit, el visor mostra el nom.",
   "entity.task.parameters.descriptionHint": "Descripció opcional amb finalitats de documentació.",
   "entity.task.parameters.field": "Camp",
   "entity.task.parameters.field.hint.client": "Ruta JSON per extreure de l'element clicat (p. ex. «properties.season»)",

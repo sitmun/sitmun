@@ -2,6 +2,7 @@ import type { AppCfg } from '@api/model/app-cfg';
 import { TranslateService } from '@ngx-translate/core';
 
 import { MoreInfoService } from '../../services/more-info.service';
+import { taskLabel } from '../../utils/task-label';
 import { normalizeMoreInfoRows, normalizeXmlRows } from '../utils/more-info-data.utils';
 import { resolveFeaturePath } from './feature-info-fields';
 
@@ -272,7 +273,7 @@ export class FeatureInfoMoreInfoHandler {
     const newData = { ...currentData };
 
     tasks.forEach((task: any, index: number) => {
-      const taskText = task.name;
+      const taskText = taskLabel(task);
       const fieldName = this.buildUniqueFieldName('ℹ️ ' + taskText, index);
       const nonInteractive = this.isNonInteractiveTask(task);
 
@@ -837,7 +838,7 @@ export class FeatureInfoMoreInfoHandler {
       '" data-cartography-id="' + cartographyId +
       '" data-task-index="' + String(taskIndex) +
       '">' +
-      this.escapeHtml(task?.name ?? '') +
+      this.escapeHtml(taskLabel(task)) +
       '</a>'
     );
   }

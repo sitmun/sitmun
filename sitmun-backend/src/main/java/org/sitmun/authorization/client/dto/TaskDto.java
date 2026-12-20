@@ -155,7 +155,11 @@ public class TaskDto {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private String command;
 
-  /** Human-readable task title for more-info tasks ({@code name} in JSON). */
+  /** Display title in the request language, every task kind; null when blank. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String title;
+
+  /** Internal task name; set for locator, document export and more-info tasks. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   @JsonProperty("name")
   private String name;

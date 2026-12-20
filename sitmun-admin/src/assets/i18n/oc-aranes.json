@@ -963,6 +963,8 @@
   "entity.task.moreInfo.urlHint": "Utilizar {variableName} sonque entà paramètres der client. Redireccion dirècta (sense proxy). Variables backend #{} NON suportadi ací.",
   "entity.task.moreInfo.value": "Valor",
   "entity.task.name": "Nòm",
+  "entity.task.displayTitle": "Títol visible",
+  "entity.task.displayTitleHint": "Lo vien es usuaris en visor. Se ei vuet, eth visor mòstre eth nòm.",
   "entity.task.parameters.descriptionHint": "Descripcion opcionau entà documentacion.",
   "entity.task.parameters.field": "Camp",
   "entity.task.parameters.field.hint.client": "Camí JSON per extréher der element clicat (ex. «properties.season»)",

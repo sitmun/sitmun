@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tasks**: Every task form has **Display title**, a translatable field for the text users see in the viewer. When it is empty, the viewer shows the task name. Only template tasks had a title before ([#624](https://github.com/sitmun/sitmun/issues/624)).
 - **Services**: A WFS service has **Accept POST**: **No**, **Authenticated users** or **Everyone**. It decides who may send an XML body through the proxy. Changing the type away from WFS sets it back to **No**.
 - **Services**: A WFS service has **Allow Transaction**, off by default. It lets users with **Read and write** access to a layer edit it through the proxy. Changing the type away from WFS turns it off.
 - **Services**: A service has **Send form requests as POST**, on by default. Off, a client's form request reaches the server as a GET.

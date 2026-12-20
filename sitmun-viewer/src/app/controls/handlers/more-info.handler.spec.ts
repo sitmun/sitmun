@@ -88,6 +88,19 @@ describe('FeatureInfoMoreInfoHandler', () => {
       expect(moreInfoField).toContain('https://example.org/item/08001');
     });
 
+    it('shows the task title as the row header and link text', () => {
+      const feature = { data: { Codi: '08001' }, setData: jest.fn() };
+      mockMoreInfoService.getMoreInfoTasks.mockReturnValue([
+        { id: 'task-url', name: 'mi_fitxa_v2', title: 'Fitxa municipal', command: 'https://example.org/item' }
+      ] as any);
+
+      handler.injectMoreInfoFields({ services: [{ layers: [{ name: 'municipis', features: [feature] }] }] });
+
+      const injected = feature.setData.mock.calls[0][0];
+      expect(Object.keys(injected).some((key) => key.includes('mi_fitxa_v2'))).toBe(false);
+      expect(injected['ℹ️ Fitxa municipal']).toContain('>Fitxa municipal</a>');
+    });
+
     it('should build placeholders for non-interactive SQL/API tasks', () => {
       const feature = {
         data: { id: 'abc' },

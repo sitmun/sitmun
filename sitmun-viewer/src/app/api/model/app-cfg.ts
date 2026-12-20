@@ -192,6 +192,8 @@ export interface AppTasks {
   'ui-control': string;
   typeId?: number;
   name?: string;
+  /** Display title in the request language; the viewer shows `name` when it is absent. */
+  title?: string;
   cartographyId?: string;
   layer?: string;
 }
