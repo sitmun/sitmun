@@ -53,6 +53,76 @@ async function storedRows(request: APIRequestContext): Promise<{ name: string; t
   return ((await get.json()) as { properties?: { parameters?: [] } }).properties?.parameters ?? [];
 }
 
+/** A role of the search task and a territory where the task is available, the lowest ids of each. */
+type Pair = { role: number; territory: number };
+
+async function embedded(request: APIRequestContext, path: string, rel: string): Promise<Record<string, unknown>[]> {
+  const response = await request.get(`/backend/api/${path}`, { headers: ADMIN });
+  expect(response.ok(), `${path}: ${response.status()}`).toBeTruthy();
+  return ((await response.json()) as { _embedded?: Record<string, Record<string, unknown>[]> })._embedded?.[rel] ?? [];
+}
+
+/**
+ * The search task's lowest role, and a territory where the task is available. The e2e data gives task 24
+ * roles but no territory, so a territory is added when it has none; returns what to delete afterwards.
+ */
+async function taskPair(request: APIRequestContext): Promise<{ pair: Pair; cleanup: string[] }> {
+  const roles = (await embedded(request, `tasks/${SEARCH_TASK_ID}/roles`, 'roles')).map((role) => Number(role.id));
+  expect(roles.length, 'the search task has a role').toBeGreaterThan(0);
+  const territories = (await embedded(request, `tasks/${SEARCH_TASK_ID}/availabilities?projection=view`, 'task-availabilities'))
+    .map((availability) => Number(availability.territoryId));
+  if (territories.length > 0) {
+    return { pair: { role: Math.min(...roles), territory: Math.min(...territories) }, cleanup: [] };
+  }
+  const territory = Number((await embedded(request, 'territories?size=1&sort=id,asc', 'territories'))[0]?.id);
+  const availability = await post(request, 'task-availabilities', {
+    task: `${API}/tasks/${SEARCH_TASK_ID}`, territory: `${API}/territories/${territory}`,
+  });
+  return { pair: { role: Math.min(...roles), territory }, cleanup: [`task-availabilities/${availability}`] };
+}
+
+/** Gives the pair's role read access to the layer in the pair's territory; returns what to delete afterwards. */
+async function grantLayer(request: APIRequestContext, layer: number, pair: Pair): Promise<string[]> {
+  const permission = await post(request, 'cartography-groups', { name: `e2e-search-check-${layer}`, type: 'C' });
+  const members = await request.post(`/backend/api/cartography-groups/${permission}/members`, {
+    headers: { 'X-SITMUN-Client': 'admin', 'Content-Type': 'text/uri-list' },
+    data: `${API}/cartographies/${layer}`,
+  });
+  expect(members.ok(), `members: ${members.status()}`).toBeTruthy();
+  const role = await request.post('/backend/api/cartography-group-roles', {
+    headers: ADMIN,
+    data: { permission: `${API}/cartography-groups/${permission}`, role: `${API}/roles/${pair.role}`, access: 'read' },
+  });
+  expect(role.ok(), `grant: ${role.status()} ${await role.text()}`).toBeTruthy();
+  const availability = await request.post('/backend/api/cartography-availabilities', {
+    headers: ADMIN,
+    data: { cartography: `${API}/cartographies/${layer}`, territory: `${API}/territories/${pair.territory}` },
+  });
+  expect([201, 204, 409]).toContain(availability.status());
+  return [`cartography-group-roles/${permission}-${pair.role}`, `cartography-groups/${permission}`];
+}
+
+/** A FES 2.0 filter on place; the service declares no VERSION, so the check asks WFS 2.0.0. */
+const PLACE_FILTER =
+  '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>place</fes:ValueReference><fes:Literal>none</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>';
+
+async function layerRow(request: APIRequestContext, layer: number, name: string, value: string, rule: 'FIXED' | 'NARROW'): Promise<void> {
+  await post(request, 'cartography-service-parameters', {
+    name, value, type: 'WFS', use: 'REQUEST', rule, cartography: `${API}/cartographies/${layer}`,
+  });
+}
+
+/** Stores placeName as a type on the layer that queries place and keys on code. */
+async function placeNameOn(request: APIRequestContext, layer: number): Promise<void> {
+  await setRows(request, [{
+    name: 'placeName', type: 'object', value: JSON.stringify({
+      layer: { sitmunRef: 'layer', id: layer },
+      queryProperties: { firstQueryWord: ['place'] }, outputProperties: ['place'], dataIdProperty: ['code'],
+      suggestionTemplate: '{0}',
+    }),
+  }]);
+}
+
 async function shot(target: Locator, testInfo: TestInfo, name: string): Promise<void> {
   const path = testInfo.outputPath(`${name}.png`);
   await target.screenshot({ path });
@@ -202,5 +272,100 @@ test.describe('Search types editor', () => {
 
     await saveUpdate(page, 'tasks', SEARCH_TASK_ID);
     expect(await storedRows(request)).toEqual([{ name: 'placeName', type: 'object', value: JSON.stringify(placename) }]);
+  });
+});
+
+test.describe('Search type check', () => {
+  test.use({ viewport: { width: 1600, height: 1000 } });
+  let cleanup: string[] = [];
+  test.afterEach(async ({ request }) => {
+    await setRows(request, null);
+    for (const path of cleanup) {
+      await request.delete(`/backend/api/${path}`, { headers: ADMIN }).catch(() => undefined);
+    }
+    cleanup = [];
+  });
+
+  async function proxiedGrantedLayer(request: APIRequestContext, created: CreatedResource[], name: string): Promise<{ layer: number; pair: Pair }> {
+    const { pair, cleanup: availability } = await taskPair(request);
+    const layer = await wfsLayer(request, created, name, true);
+    cleanup.push(...await grantLayer(request, layer, pair), ...availability);
+    return { layer, pair };
+  }
+
+  test('a type the proxy would refuse is marked Left out with the reason', async ({ page, request, createdResources }, testInfo) => {
+    const { layer } = await proxiedGrantedLayer(request, createdResources, `e2e-search-check-fixed-${Date.now()}`);
+    await layerRow(request, layer, 'FILTER', PLACE_FILTER, 'FIXED');
+    await placeNameOn(request, layer);
+    await openSearchTab(page);
+    const table = page.getByTestId('search-types');
+    await expect(table.getByTestId('search-type-placeName-layer')).not.toBeEmpty();
+    await shot(table, testInfo, 'search-type-check-before');
+
+    const check = table.getByTestId('search-type-placeName-check');
+    await expect(check).toContainText('Left out', { timeout: 15_000 });
+    await expect(check).toContainText('a client FILTER is refused beside a FIXED FILTER row');
+    await shot(table, testInfo, 'search-type-check-after');
+
+    await table.getByTestId('search-type-placeName-edit').click();
+    const box = page.getByTestId('search-type-dialog').getByTestId('search-type-check');
+    await expect(box.getByTestId('search-type-check-reason').first()).toContainText('a client FILTER is refused beside a FIXED FILTER row');
+    await expect(box.getByTestId('search-type-check-reach')).toContainText(/Reaches the layer in 1 of \d+/);
+    await expect(box.getByTestId('search-type-check-as')).toBeVisible();
+    await shot(page.getByTestId('search-type-dialog'), testInfo, 'search-type-check-dialog');
+  });
+
+  test('a NARROW filter row keeps the type Sent', async ({ page, request, createdResources }) => {
+    const { layer } = await proxiedGrantedLayer(request, createdResources, `e2e-search-check-narrow-${Date.now()}`);
+    await layerRow(request, layer, 'FILTER', PLACE_FILTER, 'NARROW');
+    await placeNameOn(request, layer);
+    await openSearchTab(page);
+    await expect(page.getByTestId('search-type-placeName-check')).toContainText('Sent', { timeout: 15_000 });
+  });
+
+  test('field settings that hide a queried field leave the type out', async ({ page, request, createdResources }) => {
+    const { layer } = await proxiedGrantedLayer(request, createdResources, `e2e-search-check-fields-${Date.now()}`);
+    await infoRow(request, layer, 'place', 1, false);
+    await infoRow(request, layer, 'code', 2, true);
+    await placeNameOn(request, layer);
+    await openSearchTab(page);
+    const check = page.getByTestId('search-type-placeName-check');
+    await expect(check).toContainText('Left out', { timeout: 15_000 });
+    await expect(check).toContainText('field settings');
+  });
+
+  test('a CQL_FILTER service row names the row it refuses beside', async ({ page, request, createdResources }) => {
+    const name = `e2e-search-check-cql-${Date.now()}`;
+    const { layer } = await proxiedGrantedLayer(request, createdResources, name);
+    const service = createdResources.filter((resource) => resource.collection === 'services').at(-1)!.id;
+    await post(request, 'service-parameters', {
+      name: 'CQL_FILTER', value: "place='none'", type: 'WFS', use: 'REQUEST', rule: 'FIXED', service: `${API}/services/${service}`,
+    });
+    await placeNameOn(request, layer);
+    await openSearchTab(page);
+    const check = page.getByTestId('search-type-placeName-check');
+    await expect(check).toContainText('Left out', { timeout: 15_000 });
+    await expect(check).toContainText('CQL_FILTER');
+  });
+
+  test('Change checks the type as another territory', async ({ page, request, createdResources }) => {
+    const { layer, pair } = await proxiedGrantedLayer(request, createdResources, `e2e-search-check-change-${Date.now()}`);
+    const other = (await embedded(request, 'territories?size=20&sort=id,asc', 'territories'))
+      .map((territory) => Number(territory.id)).find((id) => id !== pair.territory);
+    const extra = await post(request, 'task-availabilities', {
+      task: `${API}/tasks/${SEARCH_TASK_ID}`, territory: `${API}/territories/${other}`,
+    });
+    cleanup.push(`task-availabilities/${extra}`);
+    await placeNameOn(request, layer);
+    await openSearchTab(page);
+    const table = page.getByTestId('search-types');
+    await expect(table.getByTestId('search-type-placeName-check')).toContainText('Sent', { timeout: 15_000 });
+
+    await table.getByTestId('search-type-placeName-edit').click();
+    const box = page.getByTestId('search-type-dialog').getByTestId('search-type-check');
+    await box.getByTestId('search-type-check-change').click();
+    await box.getByTestId('search-type-check-territory').click();
+    await page.locator(`mat-option[data-territory="${other}"]`).click();
+    await expect(box.getByTestId('search-type-check-reason').first()).toContainText('no role reaches', { timeout: 15_000 });
   });
 });

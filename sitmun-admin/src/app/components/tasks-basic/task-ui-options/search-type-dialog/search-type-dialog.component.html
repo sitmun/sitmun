@@ -27,6 +27,56 @@
       </mat-hint>
     </mat-form-field>
 
+    @if (data.checkSearch && form.layer) {
+      <div class="search-type-check" data-testid="search-type-check">
+        @if (checkReport?.result; as result) {
+          <p [class]="'search-type-check-' + result.state">{{ 'entity.task.option.search.check.' + result.state | translate }}</p>
+          @for (reason of result.reasons; track $index) {
+            <p class="search-type-check-reason" data-testid="search-type-check-reason">
+              @if (reason.request) { <strong>{{ reason.request }}:</strong> }
+              {{ reason.message }}
+            </p>
+          }
+          @if (result.checkedAs; as pair) {
+            <p data-testid="search-type-check-as">
+              {{ 'entity.task.option.search.check.as' | translate: { role: optionName(checkReport?.roles, pair.roleId), territory: optionName(checkReport?.territories, pair.territoryId) } }}
+              <button mat-button type="button" (click)="changingAs = !changingAs" data-testid="search-type-check-change">
+                {{ 'entity.task.option.search.check.change' | translate }}
+              </button>
+            </p>
+          }
+          @if (changingAs) {
+            <div class="search-type-check-as">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'entity.task.option.search.check.role' | translate }}</mat-label>
+                <mat-select [(ngModel)]="asRoleId" (selectionChange)="runCheck()" data-testid="search-type-check-role">
+                  @for (role of checkReport?.roles ?? []; track role.id) {
+                    <mat-option [value]="role.id" [attr.data-role]="role.id">{{ role.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ 'entity.task.option.search.check.territory' | translate }}</mat-label>
+                <mat-select [(ngModel)]="asTerritoryId" (selectionChange)="runCheck()" data-testid="search-type-check-territory">
+                  @for (territory of checkReport?.territories ?? []; track territory.id) {
+                    <mat-option [value]="territory.id" [attr.data-territory]="territory.id">{{ territory.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          }
+          @if (result.reach; as reach) {
+            <p class="search-type-check-reach" data-testid="search-type-check-reach">{{ 'entity.task.option.search.check.reach' | translate: reach }}</p>
+          }
+        } @else if (checking) {
+          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+        <button mat-stroked-button type="button" (click)="runCheck()" data-testid="search-type-check-again">
+          {{ 'entity.task.option.search.check.again' | translate }}
+        </button>
+      </div>
+    }
+
     <h3>{{ key + '.fields' | translate }}</h3>
     <p class="search-type-hint">{{ key + '.fields.hint' | translate }}</p>
     @if (loading) {

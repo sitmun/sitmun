@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { FeatureTypeFieldsService } from '@app/components/layers/layers-form/feature-type-fields.service';
+import { SearchTypeCheckPair, SearchTypeCheckReport, SearchTypeCheckResult } from '@app/domain/task/services/search-type-check.service';
 import {
   fieldRow,
   SearchTypeForm,
@@ -42,6 +43,9 @@ export interface SearchTypeDialogData {
   layers: SearchTypeLayer[];
   /** Why settings fail the option's schema, or null. */
   check: (settings: SearchTypeSettings) => string | null;
+  /** Whether the viewer would get the type, as the backend's default role and territory or the one given. */
+  checkSearch?: (settings: SearchTypeSettings, as?: SearchTypeCheckPair | null) =>
+    Promise<SearchTypeCheckReport & { result?: SearchTypeCheckResult }>;
 }
 
 const KEY = 'entity.task.option.search.dialog';
@@ -75,11 +79,51 @@ export class SearchTypeDialogComponent {
   fieldsMessage: string | null = null;
   /** Translation key of a note on the fields offered, as when the layer offers only those marked Show. */
   fieldsNote: string | null = null;
+  /** The last check of the type, the roles and territories it may be checked as, and whose view to check. */
+  checkReport: (SearchTypeCheckReport & { result?: SearchTypeCheckResult }) | null = null;
+  checking = false;
+  changingAs = false;
+  asRoleId: number | null = null;
+  asTerritoryId: number | null = null;
+  private checkRun = 0;
 
   constructor() {
     if (this.layerId !== null) {
       void this.loadFields();
+      void this.runCheck();
     }
+  }
+
+  /**
+   * Checks the settings as they stand, as the chosen role and territory once the admin changed
+   * them, else as the backend's default. A later run replaces an earlier one.
+   */
+  async runCheck(): Promise<void> {
+    const built = searchTypeSettings(this.form, this.data.custom);
+    if (!this.data.checkSearch || !this.form.layer || 'problem' in built) {
+      this.checkReport = null;
+      return;
+    }
+    const as = this.changingAs && this.asRoleId !== null && this.asTerritoryId !== null
+      ? { roleId: this.asRoleId, territoryId: this.asTerritoryId }
+      : null;
+    const run = ++this.checkRun;
+    this.checking = true;
+    this.changeDetector.markForCheck();
+    const report = await this.data.checkSearch(built.settings, as).catch(() => null);
+    if (run !== this.checkRun) return;
+    this.checking = false;
+    this.checkReport = report;
+    const checkedAs = report?.result?.checkedAs;
+    if (checkedAs) {
+      this.asRoleId = checkedAs.roleId;
+      this.asTerritoryId = checkedAs.territoryId;
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  optionName(options: { id: number; name: string }[] | undefined, id: number): string {
+    return options?.find((option) => option.id === id)?.name ?? `#${id}`;
   }
 
   get layer(): SearchTypeLayer | undefined {
@@ -95,6 +139,7 @@ export class SearchTypeDialogComponent {
     const layer = this.layer;
     this.form.layer = layer ? { id: layer.id, name: layer.name } : null;
     void this.loadFields();
+    void this.runCheck();
   }
 
   /**

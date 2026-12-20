@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.sitmun.authorization.proxy.dto.ConfigProxyRequestDto;
 import org.sitmun.authorization.proxy.validator.ServiceResourceAccessValidator;
 import org.sitmun.domain.cartography.Cartography;
+import org.sitmun.domain.role.Role;
 import org.sitmun.domain.service.Service;
 import org.sitmun.domain.service.parameter.ServiceParameter;
 import org.springframework.stereotype.Component;
@@ -47,18 +49,51 @@ public class SearchTypeProxyCheck {
         layers.stream()
             .filter(layer -> Objects.equals(layer.getId(), layerId))
             .findFirst()
-            .map(layer -> refusal(context, layer, searchType))
+            .map(
+                layer ->
+                    finding(
+                            layer,
+                            searchType,
+                            context.getAppId(),
+                            context.getTerritoryId(),
+                            dto -> validator.validate(dto, context.getUsername()))
+                        .map(Finding::text))
             .orElse(Optional.of("layer " + layerId + " is not in the profile"));
   }
 
-  private Optional<String> refusal(ProfileContext context, Cartography layer, Map<?, ?> type) {
+  /**
+   * Why the proxy would refuse a search type on a layer for the given roles in a territory, or
+   * empty when it would answer every request the type sends: the admin's check of a type.
+   */
+  public Optional<Finding> check(
+      Cartography layer, Map<?, ?> searchType, int territoryId, List<Role> roles, String asked) {
+    return finding(layer, searchType, 0, territoryId, dto -> validator.validate(dto, asked, roles));
+  }
+
+  /** A request of a search type the proxy turns down, with the validator's code and reason. */
+  public record Finding(String request, String code, String message) {
+    String text() {
+      return request + " is refused" + (message == null ? "" : ": " + message);
+    }
+  }
+
+  private Optional<Finding> finding(
+      Cartography layer,
+      Map<?, ?> type,
+      int appId,
+      int territoryId,
+      Predicate<ConfigProxyRequestDto> validate) {
     Service service = layer.getService();
     if (service == null || !Boolean.TRUE.equals(service.getIsProxied())) {
       return Optional.empty();
     }
     List<String> typeNames = layer.getLayers() == null ? List.of() : layer.getLayers();
     if (typeNames.isEmpty()) {
-      return Optional.of("layer " + layer.getId() + " names no feature type");
+      return Optional.of(
+          new Finding(
+              "DescribeFeatureType",
+              "no-feature-type",
+              "layer " + layer.getId() + " names no feature type"));
     }
     String version = version(service);
     String typeName = String.join(",", typeNames);
@@ -91,8 +126,8 @@ public class SearchTypeProxyCheck {
             new Request("the GetFeature of a picked result", "GET", false, pick))) {
       ConfigProxyRequestDto dto =
           ConfigProxyRequestDto.builder()
-              .appId(context.getAppId())
-              .terId(context.getTerritoryId())
+              .appId(appId)
+              .terId(territoryId)
               .type(WFS)
               .typeId(service.getId())
               .cartographyId(layer.getId())
@@ -100,14 +135,17 @@ public class SearchTypeProxyCheck {
               .form(request.form())
               .build();
       dto.replaceParameters(request.parameters());
-      if (!validator.validate(dto, context.getUsername())) {
+      if (!validate.test(dto)) {
+        ConfigProxyRequestDto.Denial denial = dto.getDenial();
         return Optional.of(
-            request.name()
-                + " is refused"
-                + (dto.getRefusal() == null ? "" : ": " + dto.getRefusal()));
+            denial == null
+                ? new Finding(request.name(), "refused", null)
+                : new Finding(request.name(), denial.code(), denial.message()));
       }
       if (dto.getRepeatedKey() != null) {
-        return Optional.of(request.name() + " repeats " + dto.getRepeatedKey());
+        return Optional.of(
+            new Finding(
+                request.name(), "repeated-key", "the request repeats " + dto.getRepeatedKey()));
       }
     }
     return Optional.empty();

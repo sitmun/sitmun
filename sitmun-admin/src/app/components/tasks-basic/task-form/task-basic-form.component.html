@@ -103,7 +103,7 @@
     <mat-tab [label]="getUITooltip(entityForm.get('uiId')?.value) || getUIName(entityForm.get('uiId')?.value)">
       <mat-card class="sitmun-mat-card-margin" appearance="outlined">
         <mat-card-content>
-          <app-task-ui-options [editor]="optionsEditor" [form]="optionsForm"></app-task-ui-options>
+          <app-task-ui-options [editor]="optionsEditor" [form]="optionsForm" [taskId]="entityToEdit?.id ?? null"></app-task-ui-options>
         </mat-card-content>
       </mat-card>
     </mat-tab>

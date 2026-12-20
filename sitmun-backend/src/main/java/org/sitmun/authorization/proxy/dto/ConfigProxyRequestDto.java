@@ -68,6 +68,15 @@ public class ConfigProxyRequestDto {
   @JsonIgnore private String refusal;
 
   /**
+   * Why the service validator turned the request down, for an admin who asks; never answered to the
+   * client, which gets the 400 of {@link #refusal} or a bare 403.
+   */
+  @JsonIgnore private Denial denial;
+
+  /** A code an admin client can tell apart and an English message naming the cause. */
+  public record Denial(String code, String message) {}
+
+  /**
    * The proxy sends each query key with every value it carried, so an exact-case repeat
    * (ENV=a&ENV=b) reaches the one-value-per-key guard. A plain string is one value.
    */

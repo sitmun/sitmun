@@ -213,6 +213,29 @@ class SearchTypeProxyCheckTest {
         .isPresent();
   }
 
+  @Test
+  @DisplayName("Checked as given roles, a refused type names the request, a code and the reason")
+  void checkAsRoles() {
+    layerRow("FILTER", Control.FIXED, placeFilter());
+
+    assertThat(check.check(layer, searchType("place"), 1, List.of(mock(Role.class)), "admin"))
+        .hasValueSatisfying(
+            finding -> {
+              assertThat(finding.request()).isEqualTo("the typing GetFeature");
+              assertThat(finding.code()).isEqualTo("refused");
+              assertThat(finding.message()).contains("FIXED FILTER row");
+            });
+  }
+
+  @Test
+  @DisplayName("Checked as roles that reach no layer of the service, the finding says so")
+  void checkAsRolesWithoutGrant() {
+    when(cartographyRepository.findByRolesAndTerritory(anyList(), eq(1))).thenReturn(List.of());
+
+    assertThat(check.check(layer, searchType("place"), 1, List.of(mock(Role.class)), "admin"))
+        .hasValueSatisfying(finding -> assertThat(finding.code()).isEqualTo("no-layer-grant"));
+  }
+
   private static CartographyParameter info(int id, String name, boolean show) {
     FeatureInfoFormatOptions options = new FeatureInfoFormatOptions();
     options.setShow(show);

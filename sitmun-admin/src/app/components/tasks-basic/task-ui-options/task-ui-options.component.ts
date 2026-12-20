@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { CartographyProjection } from '@app/domain/cartography/models/cartography.model';
 import { CartographyService } from '@app/domain/cartography/services/cartography.service';
 import { ServiceService } from '@app/domain/service/services/service.service';
+import { SearchTypeCheckReport, SearchTypeCheckResult, SearchTypeCheckService } from '@app/domain/task/services/search-type-check.service';
 import { checkValue, OptionSchema } from '@app/domain/task/ui-options/task-ui-options';
 import {
   Choice,
@@ -68,6 +69,8 @@ export interface ReferenceTarget {
 export class TaskUiOptionsComponent implements OnInit {
   @Input({ required: true }) editor!: UiOptionsEditor;
   @Input({ required: true }) form!: FormGroup;
+  /** The task's id, to check its search types as one of its roles; none for a task not saved yet. */
+  @Input() taskId: number | null = null;
 
   readonly matcher = new OptionErrorStateMatcher();
   /** A search field shows its error once left, not while the user types a search. */
@@ -86,13 +89,17 @@ export class TaskUiOptionsComponent implements OnInit {
   searchLayers: SearchTypeLayer[] = [];
   readonly searchChoices: SearchTypeChoice[] = ['notSet', 'off', 'on'];
   readonly search = SEARCH;
+  /** Whether the viewer gets each search type, by table key; filled after each change. */
+  searchChecks: Record<string, SearchTypeCheckResult> = {};
+  private checkRun = 0;
 
   constructor(
     private readonly translate: TranslateService,
     private readonly serviceService: ServiceService,
     private readonly cartographyService: CartographyService,
     private readonly changeDetector: ChangeDetectorRef,
-    private readonly dialog: MatDialog
+    private readonly dialog: MatDialog,
+    private readonly searchTypeCheck: SearchTypeCheckService
   ) {}
 
   ngOnInit(): void {
@@ -104,6 +111,7 @@ export class TaskUiOptionsComponent implements OnInit {
     }
     if (this.searchTypesField || this.searchTypeFields.length) {
       void this.loadSearchLayers();
+      void this.checkSearchTypes();
     }
   }
 
@@ -176,7 +184,8 @@ export class TaskUiOptionsComponent implements OnInit {
     const value = this.form.get(field.name)?.value as SearchTypeState;
     this.openSearchTypeDialog({
       title: this.label(field), custom: false, settings: value || {}, layers: this.searchLayers,
-      check: (settings) => checkValue(this.editor.schema, field.name, settings)
+      check: (settings) => checkValue(this.editor.schema, field.name, settings),
+      checkSearch: this.checkOne(field.name)
     }, (settings) => this.setSearchType(field.name, settings));
   }
 
@@ -187,7 +196,8 @@ export class TaskUiOptionsComponent implements OnInit {
     const types = this.customSearchTypes;
     this.openSearchTypeDialog({
       title: `${SEARCH}.custom`, custom: true, settings: index === undefined ? {} : types[index], layers: this.searchLayers,
-      check: (settings) => checkValue(this.editor.schema, field.name, [settings])
+      check: (settings) => checkValue(this.editor.schema, field.name, [settings]),
+      checkSearch: this.checkOne('custom')
     }, (settings) => this.setSearchType(field.name, index === undefined
       ? [...types, settings]
       : types.map((type, i) => (i === index ? settings : type))));
@@ -199,6 +209,36 @@ export class TaskUiOptionsComponent implements OnInit {
     if (field) this.setSearchType(field.name, left.length ? left : undefined);
   }
 
+  /**
+   * Checks every search type that names a layer, as the backend's default role and territory of the
+   * task; named types by name, custom types as `custom-<index>`. A later run replaces an earlier one.
+   */
+  async checkSearchTypes(): Promise<void> {
+    const types: Record<string, SearchTypeSettings> = {};
+    for (const field of this.searchTypeFields) {
+      const value = this.form.get(field.name)?.value as SearchTypeState | null;
+      if (value && typeof value === 'object' && value['layer']) types[field.name] = value;
+    }
+    this.customSearchTypes.forEach((settings, i) => {
+      if (settings['layer']) types[`custom-${i}`] = settings;
+    });
+    const run = ++this.checkRun;
+    if (!Object.keys(types).length) {
+      this.searchChecks = {};
+      return;
+    }
+    const report = await this.searchTypeCheck.check(this.taskId, types).catch(() => null);
+    if (run !== this.checkRun) return;
+    this.searchChecks = report?.types ?? {};
+    this.changeDetector.markForCheck();
+  }
+
+  /** The dialog's check: one type's settings, as a role and territory the admin may choose. */
+  private checkOne(key: string): SearchTypeDialogData['checkSearch'] {
+    return (settings, as) => this.searchTypeCheck.check(this.taskId, { [key]: settings }, as)
+      .then((report): SearchTypeCheckReport & { result?: SearchTypeCheckResult } => ({ ...report, result: report.types[key] }));
+  }
+
   /** Moves a type stored under its 1.2 name to the option it stands for. */
   renameSearchType(field: SearchTypeField): void {
     this.editor.rename(field.name);
@@ -206,6 +246,7 @@ export class TaskUiOptionsComponent implements OnInit {
       this.form.get(name)?.setValue(this.editor.values[name], { emitEvent: false });
     }
     this.form.markAsDirty();
+    void this.checkSearchTypes();
   }
 
   canRenameSearchType(field: SearchTypeField): boolean {
@@ -240,6 +281,7 @@ export class TaskUiOptionsComponent implements OnInit {
     control?.setValue(value);
     control?.markAsDirty();
     this.form.markAsDirty();
+    void this.checkSearchTypes();
   }
 
   /**
