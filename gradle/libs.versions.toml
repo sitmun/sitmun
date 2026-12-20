@@ -14,6 +14,7 @@ jetbrains-annotations = "26.1.0"
 mbtiles4j = "1.2.0"
 proj4j = "1.4.3"
 dom4j = "2.2.0"
+jaxen = "1.1.6"
 springdoc-openapi = "2.1.0"
 springdoc-openapi-lib = "3.2.1"
 docker-compose = "0.17.21"
@@ -75,6 +76,7 @@ mbtiles4j = { module = "ch.poole.geo:mbtiles4j", version.ref = "mbtiles4j" }
 proj4j = { module = "org.locationtech.proj4j:proj4j", version.ref = "proj4j" }
 proj4j-epsg = { module = "org.locationtech.proj4j:proj4j-epsg", version.ref = "proj4j" }
 dom4j = { module = "org.dom4j:dom4j", version.ref = "dom4j" }
+jaxen = { module = "jaxen:jaxen", version.ref = "jaxen" }
 spring-boot-starter-data-rest = { module = "org.springframework.boot:spring-boot-starter-data-rest" }
 spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
 spring-boot-starter-thymeleaf = { module = "org.springframework.boot:spring-boot-starter-thymeleaf" }
