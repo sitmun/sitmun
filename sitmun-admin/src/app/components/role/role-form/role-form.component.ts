@@ -14,6 +14,7 @@ import {MessagesInterceptorStateService} from '@app/core/interceptors/messages.i
 import {
   Application,
   ApplicationService,
+  CartographyGroupProjection,
   CartographyGroupService,
   CodeListService,
   Role,
@@ -23,6 +24,7 @@ import {
   TerritoryProjection,
   TerritoryService,
   TranslationService,
+  Tree,
   User,
   UserConfiguration,
   UserConfigurationProjection,
@@ -56,6 +58,10 @@ export class RoleFormComponent extends BaseFormComponent<Role> {
 
   readonly userConfigurationsTable: DataTable2Definition<UserConfigurationProjection, User, TerritoryProjection>
 
+  readonly permissionsTable: DataTableDefinition<CartographyGroupProjection, CartographyGroupProjection>
+
+  readonly treesTable: DataTableDefinition<Tree, Tree>
+
   constructor(
     dialog: MatDialog,
     translateService: TranslateService,
@@ -80,6 +86,8 @@ export class RoleFormComponent extends BaseFormComponent<Role> {
     this.applicationsTable = this.defineApplicationsTable();
     this.tasksTable = this.defineTasksTable();
     this.userConfigurationsTable = this.defineUserConfigurationsTable();
+    this.permissionsTable = this.definePermissionsTable();
+    this.treesTable = this.defineTreesTable();
   }
 
   /**
@@ -87,7 +95,13 @@ export class RoleFormComponent extends BaseFormComponent<Role> {
    * Sets up data tables, translations, and situation map list.
    */
   override async preFetchData() {
-    this.dataTables.register(this.applicationsTable).register(this.tasksTable).register(this.userConfigurationsTable);
+    await this.initCodeLists(['cartographyPermission.type']);
+    this.dataTables
+      .register(this.applicationsTable)
+      .register(this.tasksTable)
+      .register(this.userConfigurationsTable)
+      .register(this.permissionsTable)
+      .register(this.treesTable);
   }
 
     /**
@@ -334,8 +348,38 @@ export class RoleFormComponent extends BaseFormComponent<Role> {
       .withTargetsOrder('name')
       .build();
     }
+
+  /** Read-only: a role's permission groups are assigned from the permission form. */
+  private definePermissionsTable(): DataTableDefinition<CartographyGroupProjection, CartographyGroupProjection> {
+    return DataTableDefinition.builder<CartographyGroupProjection, CartographyGroupProjection>(this.dialog, this.errorHandler, this.loadingService)
+      .withRelationsColumns([
+        Object.assign(this.utils.getRouterLinkColumnDef('common.form.name', 'name', '/layersPermits/:id/layersPermitsForm', {id: 'id'}), {flex: 3, minWidth: 160}),
+        Object.assign(this.utils.getNonEditableColumnWithCodeListDef('common.form.type', 'type', () => this.codeList('cartographyPermission.type')), {flex: 1, minWidth: 120}),
+      ])
+      .withRelationsOrder('name')
+      .withRelationsFetcher(() => {
+        if (this.isNew()) {
+          return of([]);
+        }
+        return this.entityToEdit.getRelationArrayEx(CartographyGroupProjection, 'permissions', {projection: 'view'})
+      })
+      .build();
+  }
+
+  /** Read-only: a role's trees are assigned from the tree form. */
+  private defineTreesTable(): DataTableDefinition<Tree, Tree> {
+    return DataTableDefinition.builder<Tree, Tree>(this.dialog, this.errorHandler, this.loadingService)
+      .withRelationsColumns([
+        Object.assign(this.utils.getRouterLinkColumnDef('common.form.name', 'name', '/trees/:id/treesForm', {id: 'id'}), {flex: 1, minWidth: 160}),
+        Object.assign(this.utils.getNonEditableColumnDef('common.form.description', 'description'), {flex: 2, minWidth: 160}),
+      ])
+      .withRelationsOrder('name')
+      .withRelationsFetcher(() => {
+        if (this.isNew()) {
+          return of([]);
+        }
+        return this.entityToEdit.getRelationArrayEx(Tree, 'trees')
+      })
+      .build();
+  }
 }
-
-
-
-
