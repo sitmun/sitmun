@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **Dependencies**: `xmlbuilder2` is 5.1.4 (was 3.1.1). 4.x shipped no browser build, so the app bundle could not resolve Node's `url` and `events`; 5.x ships one again. It also drops the `js-yaml` 3.15.2 override, since 5.x depends on `js-yaml` 4.
 - **Build**: The app starts with `platformBrowser` instead of the deprecated `@angular/platform-browser-dynamic`. The unused `@angular/animations` dependency is removed ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng build` and `ng serve` use the Angular application builder instead of the deprecated browser builder. The build still writes to `www`, where Capacitor reads it, with no `browser/` subfolder ([#159](https://github.com/sitmun/sitmun/issues/159)).
 - **Build**: `ng serve` drops the unused `ci` configuration, which set an option the dev server does not accept. The production build no longer lists the app's CommonJS dependencies as warnings ([#159](https://github.com/sitmun/sitmun/issues/159)).
