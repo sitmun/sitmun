@@ -340,15 +340,31 @@ LOCKFILE = "pnpm-lock.yaml"
 
 # Lockfile importers each E2E suite installs. A lockfile change selects the suite only when the
 # packages reachable from these importers change.
-LOCK_IMPORTERS = {"e2e_viewer": (".", "sitmun-viewer")}
+LOCK_IMPORTERS = {
+    "e2e_admin": (".", "sitmun-admin"),
+    "e2e_viewer": (".", "sitmun-viewer"),
+    "e2e_mobile_web": (".", "sitmun-mobile/sitmun-edition", "sitmun-mobile/sitmun-touristic"),
+}
 
 # Gradle projects each E2E suite runs. A catalog change selects the suite only when one of these
 # build files uses an entry the change touches. The root build.gradle is left out: it only applies
 # Spotless, which no E2E suite runs.
 GRADLE_PROJECTS = {
+    "e2e_admin": (
+        "sitmun-backend",
+        "sitmun-common/sitmun-proxy-contract",
+        "sitmun-common/sitmun-spring-upstream",
+    ),
     "e2e_viewer": (
         "sitmun-backend",
         "sitmun-proxy",
+        "sitmun-common/sitmun-proxy-contract",
+        "sitmun-common/sitmun-spring-upstream",
+    ),
+    "e2e_mobile_web": (
+        "sitmun-backend",
+        "sitmun-proxy",
+        "sitmun-addons/sitmun-mbtiles",
         "sitmun-common/sitmun-proxy-contract",
         "sitmun-common/sitmun-spring-upstream",
     ),
