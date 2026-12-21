@@ -316,6 +316,135 @@ def _commit(repo: Path, path: str, text: str, message: str) -> str:
     return _git(repo, "rev-parse", "HEAD")
 
 
+LOCK = """---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.15.0
+        version: 12.15.0
+
+packages:
+
+snapshots:
+
+---
+lockfileVersion: '9.0'
+
+catalogs:
+  default:
+    codemirror:
+      specifier: 6.0.1
+      version: 6.0.1
+
+importers:
+
+  .:
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.65.0
+        version: 1.65.0
+
+  sitmun-admin:
+    dependencies:
+      codemirror:
+        specifier: 'catalog:'
+        version: 6.0.1
+
+  sitmun-viewer:
+    dependencies:
+      ol:
+        specifier: 10.0.0
+        version: 10.0.0(proj4@2.1.0)
+
+packages:
+
+  codemirror@6.0.1:
+    resolution: {integrity: sha512-a}
+
+snapshots:
+
+  '@playwright/test@1.65.0':
+    dependencies:
+      playwright: 1.65.0
+
+  codemirror@6.0.1: {}
+
+  ol@10.0.0(proj4@2.1.0):
+    dependencies:
+      rbush: 4.0.1
+      shim: string-width@4.2.3
+
+  playwright@1.65.0: {}
+
+  rbush@4.0.1: {}
+
+  string-width@4.2.3: {}
+"""
+
+
+class LockClosureTest(unittest.TestCase):
+    """A lockfile change selects a suite only when what that suite installs changes."""
+
+    def closure(self, text):
+        return scope.lock_closure(text, ("sitmun-viewer", "."))
+
+    def test_reaches_transitive_and_aliased_packages(self):
+        self.assertEqual(
+            self.closure(LOCK),
+            {"pnpm@12.15.0", "@playwright/test@1.65.0", "playwright@1.65.0", "ol@10.0.0(proj4@2.1.0)", "rbush@4.0.1",
+             "string-width@4.2.3"},
+        )
+
+    def test_another_app_bump_leaves_the_viewer_unchanged(self):
+        bumped = LOCK.replace("6.0.1", "6.0.2")
+        self.assertEqual(self.closure(bumped), self.closure(LOCK))
+
+    def test_a_transitive_viewer_bump_changes_it(self):
+        bumped = LOCK.replace("rbush: 4.0.1", "rbush: 4.0.2").replace("rbush@4.0.1: {}", "rbush@4.0.2: {}")
+        self.assertNotEqual(self.closure(bumped), self.closure(LOCK))
+
+    def test_a_root_bump_changes_it(self):
+        self.assertNotEqual(self.closure(LOCK.replace("1.65.0", "1.65.2")), self.closure(LOCK))
+
+    def test_a_package_manager_bump_changes_it(self):
+        self.assertNotEqual(self.closure(LOCK.replace("12.15.0", "12.16.0")), self.closure(LOCK))
+
+    def run_cli(self, change: str, *also: tuple[str, str]) -> dict[str, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _git(repo, "init", "-q")
+            _git(repo, "config", "user.email", "ci@example.com")
+            _git(repo, "config", "user.name", "ci")
+            base = _commit(repo, "pnpm-lock.yaml", LOCK, "base")
+            for path, text in also:
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                (repo / path).write_text(text, encoding="utf-8")
+            head = _commit(repo, "pnpm-lock.yaml", change, "bump")
+            out = subprocess.check_output(
+                [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(repo), "--base", base, "--head", head,
+                 "--flags", "--event", "pull_request", "--base-ref", "dev"],
+                text=True,
+            )
+        return dict(line.split("=", 1) for line in out.splitlines())
+
+    def test_cli_skips_viewer_e2e_for_another_app_bump(self):
+        out = self.run_cli(LOCK.replace("6.0.1", "6.0.2"))
+        self.assertEqual(out["e2e_viewer"], "false")
+        self.assertEqual(out["e2e_admin"], "true")
+
+    def test_cli_runs_viewer_e2e_for_a_viewer_bump(self):
+        out = self.run_cli(LOCK.replace("rbush: 4.0.1", "rbush: 4.0.2").replace("rbush@4.0.1: {}", "rbush@4.0.2: {}"))
+        self.assertEqual(out["e2e_viewer"], "true")
+
+    def test_cli_runs_viewer_e2e_when_another_viewer_input_changes(self):
+        out = self.run_cli(LOCK.replace("6.0.1", "6.0.2"), ("sitmun-viewer/src/main.ts", "x\n"))
+        self.assertEqual(out["e2e_viewer"], "true")
+
+
 class DeletedEntityTest(unittest.TestCase):
     def test_cli_reads_a_deleted_entity_from_the_base_commit(self):
         with tempfile.TemporaryDirectory() as tmp:

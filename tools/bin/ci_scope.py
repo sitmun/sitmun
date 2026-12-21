@@ -294,6 +294,75 @@ PULL_REQUEST_FILTERS = {
 }
 
 
+LOCKFILE = "pnpm-lock.yaml"
+
+# Lockfile importers each E2E suite installs. A lockfile change selects the suite only when the
+# packages reachable from these importers change.
+LOCK_IMPORTERS = {"e2e_viewer": (".", "sitmun-viewer")}
+
+
+def _lock_key(name: str, version: str) -> str:
+    # An alias resolves to another package: `shim: string-width@4.2.3`.
+    return version if "@" in version.split("(", 1)[0] else f"{name}@{version}"
+
+
+def lock_closure(text: str, importers: tuple[str, ...]) -> set[str]:
+    """Return the packages a pnpm v9 lockfile installs for the given importers, transitively."""
+    seeds: list[str] = []
+    graph: dict[str, list[str]] = {}
+    section = importer = package = node = None
+    for line in text.splitlines():
+        if not line.strip() or line == "---":
+            continue
+        indent = len(line) - len(line.lstrip())
+        key, _, value = line.strip().partition(":")
+        key, value = key.strip("'"), value.strip().strip("'")
+        if indent == 0:
+            section = key
+        elif section == "importers":
+            if indent == 2:
+                importer = key
+            elif indent == 6:
+                package = key
+            elif indent == 8 and key == "version" and importer in importers:
+                seeds.append(_lock_key(package, value))
+        elif section == "snapshots":
+            if indent == 2:
+                node = line.strip().rstrip("{}").rstrip().removesuffix(":").strip("'")
+                graph.setdefault(node, [])
+            elif indent == 4:
+                package = key
+            elif indent == 6 and package in ("dependencies", "optionalDependencies"):
+                graph[node].append(_lock_key(key, value))
+    reached: set[str] = set()
+    while seeds:
+        current = seeds.pop()
+        if current not in reached:
+            reached.add(current)
+            seeds.extend(graph.get(current, []))
+    return reached
+
+
+def _lock_unchanged_for(repo: Path, base: str, head: str, importers: tuple[str, ...]) -> bool:
+    def closure(rev: str) -> set[str] | None:
+        shown = subprocess.run(["git", "show", f"{rev}:{LOCKFILE}"], cwd=repo, capture_output=True, text=True)
+        return lock_closure(shown.stdout, importers) if shown.returncode == 0 else None
+
+    before = closure(base)
+    return before is not None and before == closure(head)
+
+
+def narrow_by_lockfile(repo: Path, base: str, head: str, paths: list[str], chosen: dict[str, bool],
+                       filters: dict[str, tuple[str, ...]]) -> dict[str, bool]:
+    """Drop a suite that only the lockfile selected when its installed packages are unchanged."""
+    narrowed = dict(chosen)
+    for name, importers in LOCK_IMPORTERS.items():
+        selecting = [path for path in paths if any(matches(path, pattern) for pattern in filters[name])]
+        if narrowed[name] and selecting == [LOCKFILE] and _lock_unchanged_for(repo, base, head, importers):
+            narrowed[name] = False
+    return narrowed
+
+
 def flags_for(paths: list[str], filters: dict[str, tuple[str, ...]] = FILTERS) -> dict[str, bool]:
     return {
         name: any(matches(path, pattern) for path in paths for pattern in patterns)
@@ -349,7 +418,8 @@ def main(argv: list[str] | None = None) -> int:
         changes = changes_between(args.repo, args.base, args.head)
         tier_name = tier(changes)
         filters = PULL_REQUEST_FILTERS if args.event == "pull_request" else FILTERS
-        chosen = flags_for([path for path, _text in changes], filters)
+        paths = [path for path, _text in changes]
+        chosen = narrow_by_lockfile(args.repo, args.base, args.head, paths, flags_for(paths, filters), filters)
     print(f"tier={tier_name}")
     if args.install:
         db = "true" if runs(tier_name, args.install, args.base_ref, args.event) else "false"
