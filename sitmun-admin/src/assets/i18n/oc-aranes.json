@@ -577,6 +577,7 @@
   "entity.login.login": "Iniciar session",
   "entity.login.password": "Clau",
   "entity.login.privateAccess": "Accès privat",
+  "entity.login.too-many-attempts": "Massa ensages fallits d'iniciar session. Tornatz-ac a ensajar mai tard",
   "entity.login.username": "Usatgèr",
   "entity.permissionGroup.applications.header": "Aplicacions",
   "entity.permissionGroup.applications.title": "Afegeix aplicacions",

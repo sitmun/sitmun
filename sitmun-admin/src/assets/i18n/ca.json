@@ -577,6 +577,7 @@
   "entity.login.login": "Iniciar sessió",
   "entity.login.password": "Contrasenya",
   "entity.login.privateAccess": "Accés privat",
+  "entity.login.too-many-attempts": "Massa intents d'inici de sessió fallits. Torneu-ho a provar més tard",
   "entity.login.username": "Usuari",
   "entity.permissionGroup.applications.header": "Aplicacions",
   "entity.permissionGroup.applications.title": "Afegeix aplicacions",

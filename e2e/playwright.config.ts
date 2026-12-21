@@ -67,7 +67,7 @@ export default defineConfig({
     },
     {
       name: 'login',
-      testMatch: /admin\/(login|language-chrome)\.spec\.ts/,
+      testMatch: /admin\/(login|login-limit|language-chrome)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {

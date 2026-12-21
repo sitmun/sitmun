@@ -91,4 +91,19 @@ describe('LoginComponent', () => {
     });
     expect(component.form.valid).toBe(true);
   });
+
+  it.each([
+    [401, 'entity.login.bad-credentials'],
+    [429, 'entity.login.too-many-attempts']
+  ])('a login refused with HTTP %s shows %s', async (status, key) => {
+    jest
+      .spyOn(TestBed.inject(LoginService), 'login')
+      .mockReturnValue(Promise.reject({ status }));
+    component.form.patchValue({ username: 'admin', password: 'wrong' });
+
+    component.login();
+    await fixture.whenStable();
+
+    expect(component.loginError).toBe(key);
+  });
 });

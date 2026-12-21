@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username and/or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Errors**: A save the backend refuses for a business rule shows the backend's reason, such as `ENV needs a proxied service`, instead of "Cannot complete this create because of database constraints".
 - **Parameters**: The parameter row editor takes a value of up to 4000 characters, shows the count, and explains a longer value instead of stopping at 250 characters.
 - **Tasks**: The SQL editor of a query task keeps the caret after the first key typed right after focusing it. That key could end up after everything typed next, so `SELECT` became `ELECT …S` ([#573](https://github.com/sitmun/sitmun/issues/573)).

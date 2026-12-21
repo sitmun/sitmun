@@ -577,6 +577,7 @@
   "entity.login.login": "Login",
   "entity.login.password": "Password",
   "entity.login.privateAccess": "Private access",
+  "entity.login.too-many-attempts": "Too many failed login attempts. Try again later",
   "entity.login.username": "User",
   "entity.permissionGroup.applications.header": "Applications",
   "entity.permissionGroup.applications.title": "Add applications",
