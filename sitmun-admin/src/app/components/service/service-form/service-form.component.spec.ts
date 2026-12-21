@@ -8,7 +8,7 @@ import { By } from '@angular/platform-browser';
 import { RouterModule } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 
 import {EntityFormAlertsComponent} from '@app/components/shared/entity-form-alerts/entity-form-alerts.component';
 import {FormToolbarComponent} from '@app/components/shared/form-toolbar/form-toolbar.component';
@@ -25,6 +25,7 @@ import {
   TranslationService
 } from '@app/domain';
 import {ServiceAccessHour} from '@app/domain/service/models/service-access.model';
+import {Service} from '@app/domain/service/models/service.model';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
 import { LoggerService } from '@app/services/logger.service';
@@ -254,6 +255,43 @@ describe('ServiceFormComponent', () => {
       expect(table.hasStatusColumn()).toBe(true);
       expect(table.supportsDuplicate()).toBe(false);
       expect(table.hasPickerAdd()).toBe(false);
+    });
+
+    it('parametersTable loads the original service parameters when duplicating (#682)', async () => {
+      component.entityID = -1;
+      component.duplicateID = 7;
+      const getRelationArrayEx = jest.fn(() => of([{name: 'FORMAT', type: 'WMS', value: 'image/png'}]));
+      component.entityToEdit = {getRelationArrayEx} as unknown as Service;
+
+      const rows = await firstValueFrom(component['parametersTable'].relationsFetchFn());
+
+      expect(getRelationArrayEx).toHaveBeenCalledWith(expect.anything(), 'parameters');
+      expect(rows.map((row: {name: string; value: string}) => [row.name, row.value])).toEqual([['FORMAT', 'image/png']]);
+    });
+
+    it('parametersTable creates a copied parameter as a new row of the copy (#682)', async () => {
+      const copy = {id: 9} as unknown as Service;
+      component.entityToEdit = copy;
+      const create = jest.spyOn(_serviceParameterService, 'create').mockReturnValue(of({} as never));
+      const copied = {
+        id: 3, _links: {self: {href: 'http://localhost/api/service-parameters/3'}},
+        name: 'FORMAT', type: 'WMS', value: 'image/png', use: 'REQUEST', rule: 'FIXED', allowed: null,
+        typeDescription: 'WMS', status: 'pendingCreation', newItem: true,
+      };
+
+      await component['parametersTable']['relationsUpdateFn']([copied as never]);
+
+      const sent = create.mock.calls[0][0];
+      expect(sent.id).toBeUndefined();
+      expect(sent._links).toBeUndefined();
+      expect(sent).toMatchObject({name: 'FORMAT', type: 'WMS', value: 'image/png', use: 'REQUEST', rule: 'FIXED', service: copy});
+    });
+
+    it('parametersTable loads nothing for a new service', async () => {
+      component.entityID = -1;
+      component.duplicateID = -1;
+
+      expect(await firstValueFrom(component['parametersTable'].relationsFetchFn())).toEqual([]);
     });
 
     it('layersTable should have updater and status, no picker/template/duplicate', () => {
