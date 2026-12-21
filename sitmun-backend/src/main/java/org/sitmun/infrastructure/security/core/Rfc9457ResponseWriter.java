@@ -64,6 +64,8 @@ public class Rfc9457ResponseWriter {
       case UNAUTHORIZED ->
           new ProblemDescription(ProblemTypes.UNAUTHORIZED, "Authentication is required");
       case FORBIDDEN -> new ProblemDescription(ProblemTypes.FORBIDDEN, "Access is denied");
+      case TOO_MANY_REQUESTS ->
+          new ProblemDescription(ProblemTypes.TOO_MANY_REQUESTS, "Too many failed login attempts");
       case SERVICE_UNAVAILABLE ->
           new ProblemDescription(
               ProblemTypes.SERVICE_UNAVAILABLE, "Authentication service is unavailable");

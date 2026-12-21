@@ -13,9 +13,9 @@ const config: CapacitorConfig = {
     },
     CapacitorSQLite: {
       iosDatabaseLocation: 'Library/CapacitorDatabase',
-      iosIsEncryption: false,
+      iosIsEncryption: true,
       androidDatabaseLocation: 'default',
-      androidIsEncryption: false,
+      androidIsEncryption: true,
       web: {
         enabled: true
       }

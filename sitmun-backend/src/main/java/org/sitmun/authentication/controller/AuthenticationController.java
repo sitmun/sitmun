@@ -15,6 +15,7 @@ import org.sitmun.authentication.dto.AuthenticationResponse;
 import org.sitmun.authentication.dto.MobileAuthenticationResponse;
 import org.sitmun.authentication.dto.UserPasswordAuthenticationRequest;
 import org.sitmun.authentication.service.CookieService;
+import org.sitmun.authentication.service.LoginAttemptLimiter;
 import org.sitmun.authorization.client.service.MobileEditionAccessService;
 import org.sitmun.domain.user.User;
 import org.sitmun.domain.user.UserRepository;
@@ -29,6 +30,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -87,6 +89,8 @@ public class AuthenticationController {
 
   private final MobileEditionAccessService mobileEditionAccessService;
 
+  private final LoginAttemptLimiter loginAttemptLimiter;
+
   public AuthenticationController(
       AuthenticationManager authenticationManager,
       UserDetailsService userDetailsService,
@@ -95,7 +99,8 @@ public class AuthenticationController {
       UserPositionRepository userPositionRepository,
       CookieService cookieService,
       Rfc9457ResponseWriter responseWriter,
-      MobileEditionAccessService mobileEditionAccessService) {
+      MobileEditionAccessService mobileEditionAccessService,
+      LoginAttemptLimiter loginAttemptLimiter) {
     this.authenticationManager = authenticationManager;
     this.userDetailsService = userDetailsService;
     this.jsonWebTokenService = jsonWebTokenService;
@@ -104,6 +109,7 @@ public class AuthenticationController {
     this.cookieService = cookieService;
     this.responseWriter = responseWriter;
     this.mobileEditionAccessService = mobileEditionAccessService;
+    this.loginAttemptLimiter = loginAttemptLimiter;
   }
 
   /**
@@ -140,15 +146,19 @@ public class AuthenticationController {
   @SecurityRequirements
   public ResponseEntity<?> authenticateMobile(
       @Valid @RequestBody UserPasswordAuthenticationRequest body, HttpServletRequest request) {
-    Authentication authentication =
-        authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(body.getUsername(), body.getPassword()));
+    LoginAttemptLimiter.Attempt attempt =
+        loginAttemptLimiter.begin(body.getUsername(), request.getRemoteAddr());
+    if (attempt.retryAfterSeconds().isPresent()) {
+      return tooManyAttempts(request, attempt);
+    }
+    Authentication authentication = checkPassword(body, attempt);
     if (!authentication.isAuthenticated()) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
           .contentType(MediaType.APPLICATION_PROBLEM_JSON)
           .body(responseWriter.problem(request, HttpStatus.UNAUTHORIZED));
     }
 
+    attempt.release().run();
     Optional<User> user = userRepository.findByUsername(body.getUsername());
     if (user.isEmpty()) {
       return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
@@ -272,6 +282,29 @@ public class AuthenticationController {
     return Arrays.stream(cookies).filter(cookie -> name.equals(cookie.getName())).findFirst();
   }
 
+  /**
+   * Checks the password. A failure stays counted against the attempt, except when the
+   * authentication service itself failed.
+   */
+  private Authentication checkPassword(
+      UserPasswordAuthenticationRequest body, LoginAttemptLimiter.Attempt attempt) {
+    try {
+      return authenticationManager.authenticate(
+          new UsernamePasswordAuthenticationToken(body.getUsername(), body.getPassword()));
+    } catch (AuthenticationServiceException e) {
+      attempt.release().run();
+      throw e;
+    }
+  }
+
+  private ResponseEntity<?> tooManyAttempts(
+      HttpServletRequest request, LoginAttemptLimiter.Attempt attempt) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .header(HttpHeaders.RETRY_AFTER, String.valueOf(attempt.retryAfterSeconds().getAsLong()))
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(responseWriter.problem(request, HttpStatus.TOO_MANY_REQUESTS));
+  }
+
   private ResponseEntity<?> unauthorizedRefresh(
       HttpServletRequest request, HttpServletResponse response, String cookieName) {
     cookieService.clearCookieByName(cookieName, request, response);
@@ -285,10 +318,14 @@ public class AuthenticationController {
       HttpServletRequest request,
       HttpServletResponse response,
       String cookieName) {
-    Authentication authentication =
-        authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(body.getUsername(), body.getPassword()));
+    LoginAttemptLimiter.Attempt attempt =
+        loginAttemptLimiter.begin(body.getUsername(), request.getRemoteAddr());
+    if (attempt.retryAfterSeconds().isPresent()) {
+      return tooManyAttempts(request, attempt);
+    }
+    Authentication authentication = checkPassword(body, attempt);
     if (authentication.isAuthenticated()) {
+      attempt.release().run();
       UserDetails userDetails = userDetailsService.loadUserByUsername(body.getUsername());
       Optional<User> user = this.userRepository.findByUsername(body.getUsername());
       if (user.isEmpty()) {

@@ -72,6 +72,16 @@ class ProjectionsTest {
   }
 
   @Test
+  @DisplayName("GET: Retrieve user configuration projection with territory type name")
+  @WithMockUser(roles = "ADMIN")
+  void userConfigurationProjectionView() throws Exception {
+    mvc.perform(get(USER_CONFIGURATION_PROJECTION_VIEW, 10000))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.territory").value("Provincia A"))
+        .andExpect(jsonPath("$.territoryType").value("Comarca"));
+  }
+
+  @Test
   @DisplayName("GET: Retrieve application background projection with background details")
   @WithMockUser(roles = "ADMIN")
   void applicationBackgroundProjectionView() throws Exception {

@@ -69,6 +69,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Proxy parameters**: A `NARROW` `FILTER` row may hold a list variable declared in `sitmun.variables.lists`, such as `#{MUN_INES}`, as the whole literal of an equality; each request writes one equality per item ([upgrade notes](../docs/upgrade/1.3.0-to-1.3.1.md#list-variables-in-a-narrow-filter-row)).
 - **Proxy parameters**: A `STYLES` or `STYLE` row is accepted and sent upstream, overriding the style chosen on the layer, as in 1.3.0. Keys set from the layer grant or the service type (`SERVICE`, `REQUEST`, `LAYERS`, `VERSION`) still take no row.
 - **Proxy parameters**: Service and layer parameter rows have a use (`REQUEST`, `UI`, `BOTH`), a rule (`FIXED`, `DEFAULT`, `CLIENT`, `DENY`) and optional allowed client values (`allowed`). The admin API checks each row on save and answers 422 with the reason. **Upgrade**: run the report in [docs/upgrade/1.3.0-to-1.3.1.md](../docs/upgrade/1.3.0-to-1.3.1.md) after upgrading.
+- **Users**: The `view` projection of `/api/user-configurations` has `territoryType`, the name of the territory's type ([#625](https://github.com/sitmun/sitmun/issues/625)).
 
 ### Changed
 
@@ -126,6 +127,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Proxy**: `sitmun.proxy-middleware.force` is removed ([#389](https://github.com/sitmun/sitmun/issues/389)). A service goes through the proxy only when its `isProxied` flag is set. Before, the setting rewrote every service URL in the client profile to the proxy and counted every service in the usage statistics. Setting it now has no effect.
 - **Parameters**: `OLPARAM` leaves the `serviceParameter.type` and `cartographyServiceParameter.type` code lists. The upgrade turns each `OLPARAM` row into a viewer option (`UI`) with its service's type.
+
+### Security
+
+- **Auth**: After repeated failed logins for one username or from one client address, `POST /api/authenticate`, `/admin` and `/mobile` answer 429 with `Retry-After` ([#642](https://github.com/sitmun/sitmun/issues/642)). Limits are set under `sitmun.authentication.login-rate-limit`.
 
 ## [1.3.0] - 2026-11-12
 

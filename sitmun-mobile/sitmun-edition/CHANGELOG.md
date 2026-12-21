@@ -29,6 +29,7 @@
 
 ### Fixed
 
+- **Login**: While a login runs, ACCEDIR is disabled and shows a spinner, so a second tap no longer starts a second login (Fixes [#644](https://github.com/sitmun/sitmun/issues/644)).
 - **Upload**: Edits saved on the phone upload after the map is opened again: the upload buttons turn on once the layer has loaded them, instead of failing with "changes were not saved" ([#196](https://github.com/sitmun/sitmun/issues/196)).
 - **WFS**: Edited points upload through the SITMUN proxy again, instead of failing with "No teniu permís per canviar aquesta capa" (Fixes [#629](https://github.com/sitmun/sitmun/issues/629)).
 - **Map**: After the point form or another map panel is closed with the Android back button, it opens again from its button (Fixes [#590](https://github.com/sitmun/sitmun/issues/590)).
@@ -53,3 +54,7 @@
 - **Auth** / **i18n**: Failed login shows an error message; validation errors use i18n keys (`home.loginError`, `home.instanceRequired`) instead of hardcoded Spanish.
 
 [unreleased]: https://github.com/sitmun/sitmun/compare/legacy/sitmun-application-stack/sitmun-application-stack/1.2.9...HEAD
+
+### Security
+
+- **Storage**: On Android and iOS the local databases are encrypted with SQLCipher, using a random key kept in the device keystore or keychain; databases from an earlier version are encrypted the first time they open, with unsent edits kept. Android backup and device-to-device transfer leave out the app's data. Clearing the app's data loses the key, and the databases with it. The web build stays unencrypted (Fixes [#641](https://github.com/sitmun/sitmun/issues/641)).

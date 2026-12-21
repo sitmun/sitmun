@@ -30,7 +30,13 @@ Añadir la plataforma Android (no está en el repositorio):
 pnpm exec cap add android
 ```
 
-Copiar `resources/android/AndroidManifest.xml` a `android/app/src/main`.
+Copiar el contenido de `resources/android` (`AndroidManifest.xml` y `res/xml/data_extraction_rules.xml`) a `android/app/src/main`:
+
+```bash
+cp -R resources/android/ android/app/src/main/
+```
+
+El manifiesto deja los datos de la app fuera de las copias de seguridad de Android y de la transferencia entre dispositivos.
 
 ## Compilar y abrir Android Studio
 

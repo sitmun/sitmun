@@ -346,6 +346,7 @@ export class UserFormComponent extends BaseFormComponent<UserProjection> {
         this.utils.getSelCheckboxColumnDef(),
         Object.assign(this.utils.getRouterLinkColumnDef('entity.role.label', 'role', '/role/:id/roleForm', {id: 'roleId'}), {flex: 2, minWidth: 140, tooltipField: 'role'}),
         Object.assign(this.utils.getRouterLinkColumnDef('entity.territory.plural', 'territory', '/territory/:id/territoryForm', {id: 'territoryId'}), {flex: 3, minWidth: 160, tooltipField: 'territory'}),
+        Object.assign(this.utils.getNonEditableColumnDef('entity.territoryType.label', 'territoryType'), {flex: 2, minWidth: 140, tooltipField: 'territoryType'}),
         Object.assign(this.utils.getBooleanColumnDef('entity.role.users.appliesToChildrenTerritories', 'appliesToChildrenTerritories', true, 150), {flex: 0, maxWidth: 180}),
         Object.assign(this.utils.getDateColumnDef('entity.role.users.createdDate', 'createdDate', false), {flex: 0, minWidth: 140}),
         Object.assign(this.utils.getStatusColumnDef(), {flex: 0})
@@ -386,6 +387,7 @@ export class UserFormComponent extends BaseFormComponent<UserProjection> {
               user: this.entityToEdit.username,
               userId: this.entityToEdit.id,
               territory: territory.name,
+              territoryType: territory.typeName,
               territoryId: territory.id,
               role: role.name,
               roleId: role.id,

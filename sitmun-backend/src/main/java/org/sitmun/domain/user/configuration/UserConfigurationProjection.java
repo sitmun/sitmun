@@ -26,6 +26,10 @@ public interface UserConfigurationProjection {
   @Value("#{target.territory?.name}")
   String getTerritory();
 
+  /** Territory type name. */
+  @Value("#{target.territory?.type?.name}")
+  String getTerritoryType();
+
   /** Territory identifier. */
   @JsonProperty("territoryId")
   @Value("#{target.territory?.id}")
