@@ -1,7 +1,8 @@
 appId: org.sitmun.mobile.editor
 ---
 - runFlow: common/edition-launch.yaml
-- runScript: scripts/spend-login-limit.js
+# A username no other flow uses.
+- evalScript: ${output.limitUser = 'limit' + Date.now()}
 - tapOn:
     id: "instance-settings"
 - extendedWaitUntil:
@@ -25,14 +26,14 @@ appId: org.sitmun.mobile.editor
     id: "login-password"
 - inputText: wrong-password
 - hideKeyboard
+- runScript: scripts/spend-login-limit.js
 - tapOn:
     id: "login-access"
-# The error element is there while the login runs; wait for either message so the screenshot shows it.
+# The error element holds the wrong-password text while the login runs, so wait for the limit text.
 - extendedWaitUntil:
-    visible: ".*Massa intents.*|.*Demasiados intentos.*|.*Too many failed login attempts.*|.*Trop de tentatives.*|.*incorrectes.*|.*incorrectos.*|.*Incorrect username.*|.*mot de passe incorrect.*"
+    visible: ".*Massa intents.*|.*Demasiados intentos.*|.*Too many failed login attempts.*|.*Trop de tentatives.*"
     timeout: 30000
 - takeScreenshot: login-limit
-- assertVisible: ".*Massa intents.*|.*Demasiados intentos.*|.*Too many failed login attempts.*|.*Trop de tentatives.*"
 - assertNotVisible: ".*incorrectes.*|.*incorrectos.*|.*Incorrect username.*|.*mot de passe incorrect.*"
 - assertNotVisible:
     id: "applist-title"
