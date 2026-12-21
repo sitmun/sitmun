@@ -172,7 +172,7 @@ API-only through the gateway; does not start the Ionic web shells. Starts backen
 
 ### Mobile Android (`pnpm run e2e:mobile:android`)
 
-Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro flows on an API 36 emulator or device (CI: `google_apis` x86_64 image, 3 cores, 4 GB RAM). Needs `adb`, `ANDROID_HOME` or `ANDROID_SDK_ROOT`, and the Maestro CLI. Flows read the WebView through the Android accessibility tree, not `androidWebViewHierarchy: devtools`: on the CI emulator the WebView DevTools socket sometimes stops answering, and each Maestro step then waits on it. The runner sets `hide_error_dialogs` on the device, so an app that stops responding is killed rather than covered by an ANR dialog, and fails any Maestro flow that runs past 15 minutes; it then saves a screenshot, the UI hierarchy, `top` and memory to the flow's folder under `test-results/mobile-android/maestro/`.
+Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro flows on an API 37 emulator or device (CI: `google_apis` x86_64 image, `android-37.0`, 3 cores, 4 GB RAM). Needs `adb`, `ANDROID_HOME` or `ANDROID_SDK_ROOT`, and the Maestro CLI. Flows read the WebView through the Android accessibility tree, not `androidWebViewHierarchy: devtools`: on the CI emulator the WebView DevTools socket sometimes stops answering, and each Maestro step then waits on it. The runner sets `hide_error_dialogs` on the device, so an app that stops responding is killed rather than covered by an ANR dialog, and fails any Maestro flow that runs past 15 minutes; it then saves a screenshot, the UI hierarchy, `top` and memory to the flow's folder under `test-results/mobile-android/maestro/`.
 
 | Flow | Covers |
 |---|---|

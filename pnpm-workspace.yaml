@@ -29,22 +29,22 @@ catalog:
   '@angular/platform-browser': 22.3.3
   '@angular/router': 22.3.3
   '@capacitor-community/device': 8.0.0
-  '@capacitor-community/sqlite': 8.1.1
-  '@capacitor/android': 8.6.0
-  '@capacitor/app': 8.1.2
-  '@capacitor/camera': 8.2.6
-  '@capacitor/cli': 8.6.0
-  '@capacitor/core': 8.6.0
-  '@capacitor/device': 8.0.3
-  '@capacitor/file-transfer': 2.0.6
-  '@capacitor/filesystem': 8.1.5
-  '@capacitor/geolocation': 8.2.4
-  '@capacitor/haptics': 8.0.2
-  '@capacitor/ios': 8.6.3
-  '@capacitor/keyboard': 8.0.6
-  '@capacitor/network': 8.0.1
-  '@capacitor/preferences': 8.0.1
-  '@capacitor/status-bar': 8.0.4
+  '@capacitor-community/sqlite': 9.0.0
+  '@capacitor/android': 9.2.0
+  '@capacitor/app': 9.0.2
+  '@capacitor/camera': 9.0.1
+  '@capacitor/cli': 9.2.0
+  '@capacitor/core': 9.2.0
+  '@capacitor/device': 9.0.2
+  '@capacitor/file-transfer': 3.0.1
+  '@capacitor/filesystem': 9.0.0
+  '@capacitor/geolocation': 9.0.1
+  '@capacitor/haptics': 9.0.0
+  '@capacitor/ios': 9.2.0
+  '@capacitor/keyboard': 9.0.0
+  '@capacitor/network': 9.0.2
+  '@capacitor/preferences': 9.0.2
+  '@capacitor/status-bar': 9.0.2
   '@codemirror/lang-json': 6.0.2
   '@codemirror/lang-sql': 6.10.0
   '@codemirror/language': 6.13.1
@@ -143,6 +143,7 @@ allowBuilds:
   unrs-resolver: true
 
 patchedDependencies:
+  '@capacitor-community/device@8.0.0': patches/@capacitor-community__device@8.0.0.patch
   '@sitna/shpjs@3.4.9': patches/@sitna__shpjs@3.4.9.patch
   api-sitna@4.10.0: patches/api-sitna@4.10.0.patch
 

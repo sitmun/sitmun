@@ -735,7 +735,7 @@ async function main() {
       .split('\n')
       .some((line) => line.includes('\tdevice') && !line.startsWith('List'));
     if (!ready) {
-      throw new Error('No adb device/emulator in "device" state. Start an API 36 emulator first.');
+      throw new Error('No adb device/emulator in "device" state. Start an API 37 emulator first.');
     }
 
     // A slow emulator raises "Pixel Launcher isn't responding" over the app under test, and
