@@ -110,6 +110,11 @@ sitmun:
   authentication:
     http-only-cookie: true
     same-site-cookie: Strict
+    login-rate-limit:
+      enabled: true
+      window: 15m
+      max-failures-per-username: 10
+      max-failures-per-client: 50
     oidc:
       enabled: ${SITMUN_AUTH_OIDC_ENABLED:false}
       providers: { }

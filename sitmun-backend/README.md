@@ -750,6 +750,24 @@ sitmun:
     same-site-cookie: Strict  # SameSite attribute for CSRF protection
 ```
 
+#### Login Attempt Limits
+
+```yaml
+sitmun:
+  authentication:
+    login-rate-limit:
+      enabled: true
+      window: 15m                    # a spent limit refills fully over this time
+      max-failures-per-username: 10  # failed logins per username, from any address
+      max-failures-per-client: 50    # failed logins per client address, for any username
+```
+
+`POST /api/authenticate`, `/api/authenticate/admin` and `/api/authenticate/mobile` share these limits. When either is spent, the login answers `429` with `Retry-After` in seconds and a `too-many-requests` problem detail, and the password is not checked. A successful login does not count. Each limit refills one failure every `window / limit` (90 seconds per username with the defaults). Counts live in memory on each backend node and restart empty.
+
+The client address is `getRemoteAddr()` after Spring's `ForwardedHeaderFilter`, which reads `Forwarded` and `X-Forwarded-For`. Behind a reverse proxy, the proxy must set or overwrite those headers. A backend reached directly lets a client choose its address; the per-username limit still applies.
+
+Anyone can spend a username's limit and so hold that user out until it refills. A low `max-failures-per-username` makes that easier; a high one lets more passwords be guessed per account.
+
 JWT tokens are stored in an HTTP-only cookie (`viewer_access_token` or `admin_access_token`) set during authentication. `POST /api/authenticate/refresh` reissues that cookie while the JWT is valid and `auth_time` is inside the session cap. The cookie's `max-age` comes from `cookie-max-age-in-seconds`, not from the JWT TTL property. The `http-only-cookie` setting controls whether the cookie can be accessed by JavaScript.
 
 #### Proxy Token Configuration
