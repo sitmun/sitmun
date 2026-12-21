@@ -296,7 +296,8 @@ export class ResourceService {
         this.loggerService.trace("ResourceService.create:", selfResource, entity);
         const uri = ResourceHelper.getURL() + selfResource;
 
-        const payload = ResourceHelper.resolveRelations(entity);
+        // A row copied from another resource keeps that resource's id; posting it would update that row.
+        const {id: _id, _links: _selfLinks, ...payload} = ResourceHelper.resolveRelations(entity) as Record<string, unknown>;
 
         this.setUrlsResource(entity);
         const observable = ResourceHelper.getHttp().post(uri, payload, ResourceHelper.authenticatedOptions({ headers: ResourceHelper.headers, observe: 'response' }));

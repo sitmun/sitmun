@@ -66,6 +66,20 @@ describe('ResourceService authenticated HAL requests', () => {
     expect(req.request.withCredentials).toBe(true);
     req.flush({ _embedded: { backgrounds: [] } });
   });
+
+  it('should not post the id or links of a row copied from another resource', () => {
+    const copied = Object.assign(new TestResource(), {
+      id: 3,
+      _links: { self: { href: 'http://localhost/api/application-parameters/3' } },
+      name: 'e2e_a',
+    });
+
+    resourceService.create('application-parameters', copied).subscribe();
+
+    const req = httpMock.expectOne((request) => request.method === 'POST' && request.url.endsWith('/api/application-parameters'));
+    expect(req.request.body).toEqual({ name: 'e2e_a' });
+    req.flush({ id: 4, name: 'e2e_a' });
+  });
 });
 
 describe('Resource relation requests', () => {
