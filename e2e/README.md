@@ -15,6 +15,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | Spec | Covers | Issues |
 |---|---|---|
 | `login.spec.ts` | Login reaches `/#/dashboard`; session refresh keeps an operator with no positions signed in | [sitmun-backend-core#264](https://github.com/sitmun/sitmun-backend-core/issues/264) |
+| `login-limit.spec.ts` | A login refused by the attempt limit shows the limit message, not the wrong-password one. Attaches `admin-login-limit` | [#642](https://github.com/sitmun/sitmun/issues/642) |
 | `language-chrome.spec.ts` | Login language follows the browser, then `language.default`; the menu shows endonyms | |
 | `forms/startup-slow-status.spec.ts` | A setup status that answers after the waiting page keeps the requested route. Attaches `slow-startup-route` | [#575](https://github.com/sitmun/sitmun/issues/575) |
 | `forms/role-form.spec.ts` | Role **Details**: validation, create, edit, reload. A role linked over the API to a seeded permission and tree lists each in the read-only **Permissions** and **Trees** tabs, linked to its own form, with no add or remove button. Other relation tabs not exercised. Attaches `role-tabs-before`, `role-permissions-after` and `role-trees-after` | [#581](https://github.com/sitmun/sitmun/issues/581) |

@@ -35,7 +35,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   languages: Language[] = [];
   currentShortname = '';
 
-  badCredentials: string;
+  /** Translation key of the message for the last refused login. */
+  loginError: string;
 
   passwordChanged = false;
 
@@ -131,11 +132,13 @@ export class LoginComponent implements OnInit, OnDestroy {
         localStorage.setItem('lang', langCode);
 
         void this.router.navigateByUrl(this.defaultRoute);
-      }, () => {
+      }, (error) => {
         this.translateService.use(langCode);
         this.translateService.setFallbackLang(langCode);
         localStorage.setItem('lang', langCode);
-        this.badCredentials = 'ERROR';
+        this.loginError = error?.status === 429
+          ? 'entity.login.too-many-attempts'
+          : 'entity.login.bad-credentials';
       });
     }
   }
