@@ -7,7 +7,7 @@ COPY sitmun-common /usr/src/sitmun-common
 COPY sitmun-backend /usr/src/sitmun-backend
 # The wrapper calls xargs. Corretto 17.0.21 on Amazon Linux 2023 does not ship findutils.
 RUN dnf install -y findutils && dnf clean all
-RUN --mount=type=cache,target=/root/.gradle \
+RUN --mount=type=cache,id=sitmun-gradle,target=/root/.gradle \
     GRADLE_USER_HOME=/root/.gradle ./gradlew --no-daemon :sitmun-backend:build -x check
 
 # Stage 1, based on Amazon Corretto, to have only the compiled app, ready for production with Nginx

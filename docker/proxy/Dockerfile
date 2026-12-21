@@ -1,14 +1,14 @@
 # Stage 0, based on Amazon Corretto, to compile the proxy and its project dependency
 FROM --platform=$BUILDPLATFORM amazoncorretto:17.0.21@sha256:89dc5d071e9dc43e76e4c5fa380fc507313326b61c4c4b837724c5878f7af95d AS build-proxy-middleware
 WORKDIR /usr/src
-COPY gradlew settings.gradle build.gradle .java-version /usr/src/
+COPY gradlew settings.gradle build.gradle gradle.properties .java-version /usr/src/
 COPY gradle /usr/src/gradle
 COPY sitmun-common /usr/src/sitmun-common
 COPY sitmun-proxy /usr/src/sitmun-proxy
 # The wrapper calls xargs. Corretto 17.0.21 on Amazon Linux 2023 does not ship findutils.
 RUN dnf install -y findutils && dnf clean all
-RUN --mount=type=cache,target=/root/.gradle-proxy \
-    GRADLE_USER_HOME=/root/.gradle-proxy ./gradlew --no-daemon :sitmun-proxy:build \
+RUN --mount=type=cache,id=sitmun-gradle,target=/root/.gradle \
+    GRADLE_USER_HOME=/root/.gradle ./gradlew --no-daemon :sitmun-proxy:build \
     -x :sitmun-proxy:check
 
 # Stage 1, based on Amazon Corretto, to have only the compiled app

@@ -1,12 +1,12 @@
 FROM --platform=$BUILDPLATFORM amazoncorretto:17.0.21@sha256:89dc5d071e9dc43e76e4c5fa380fc507313326b61c4c4b837724c5878f7af95d AS build-mbtiles
 WORKDIR /usr/src
-COPY gradlew settings.gradle build.gradle .java-version /usr/src/
+COPY gradlew settings.gradle build.gradle gradle.properties .java-version /usr/src/
 COPY gradle /usr/src/gradle
 COPY sitmun-addons/sitmun-mbtiles /usr/src/sitmun-addons/sitmun-mbtiles
 # The wrapper calls xargs. Corretto 17.0.21 on Amazon Linux 2023 does not ship findutils.
 RUN dnf install -y findutils && dnf clean all
-RUN --mount=type=cache,target=/root/.gradle-mbtiles \
-    GRADLE_USER_HOME=/root/.gradle-mbtiles ./gradlew --no-daemon :sitmun-mbtiles:build \
+RUN --mount=type=cache,id=sitmun-gradle,target=/root/.gradle \
+    GRADLE_USER_HOME=/root/.gradle ./gradlew --no-daemon :sitmun-mbtiles:build \
     -x :sitmun-mbtiles:check
 
 FROM amazoncorretto:17.0.21@sha256:89dc5d071e9dc43e76e4c5fa380fc507313326b61c4c4b837724c5878f7af95d
