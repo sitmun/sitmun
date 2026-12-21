@@ -166,4 +166,30 @@ test.describe('User form', () => {
     const added = grid.locator('.ag-center-cols-container .ag-row', { hasText: 'Role 2' }).filter({ hasText: 'Municipio B' });
     await expect(added.locator('[col-id="territoryType"]')).toHaveText('Island Council (Canary)');
   });
+
+  test('roles by territory sort and filter by territory type (#625)', async ({ page }, testInfo) => {
+    await page.goto('/#/user/1/userForm');
+    await waitForFormReady(page, 'username');
+    await page.getByRole('tab', { name: /Roles per Territory|Roles por Territorio/i }).click();
+
+    const grid = page.locator('.mat-mdc-tab-body-active app-relation-grid');
+    await expect(grid.locator('.ag-center-cols-container .ag-row', { hasText: 'Otro C' })).toBeVisible();
+    // AG Grid keeps DOM rows in insertion order; row-index is the displayed order.
+    const types = () =>
+      grid.locator('.ag-center-cols-container .ag-row').evaluateAll((rows) =>
+        rows
+          .map((r) => [Number(r.getAttribute('row-index')), r.querySelector('[col-id="territoryType"]')?.textContent?.trim() ?? ''] as const)
+          .sort((a, b) => a[0] - b[0])
+          .map(([, type]) => type),
+      );
+    const header = grid.locator('.ag-header-cell[col-id="territoryType"]');
+
+    await header.locator('.ag-header-cell-text').click();
+    await expect.poll(types).toEqual(['Comarca', 'Comarca', 'Island Council (Balearic)', 'Island Council (Canary)']);
+
+    await header.locator('.ag-header-icon').first().click();
+    await page.locator('.ag-filter input').first().fill('Canary');
+    await expect.poll(types).toEqual(['Island Council (Canary)']);
+    await shot(page, testInfo, 'user-roles-territory-type-filter');
+  });
 });
