@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username and/or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Services**: Duplicating a service copies its parameters into the new service. The layers stay with the original. Fixes [#682](https://github.com/sitmun/sitmun/issues/682).
 - **Errors**: A save the backend refuses for a business rule shows the backend's reason, such as `ENV needs a proxied service`, instead of "Cannot complete this create because of database constraints".
 - **Parameters**: The parameter row editor takes a value of up to 4000 characters, shows the count, and explains a longer value instead of stopping at 250 characters.

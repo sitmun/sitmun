@@ -49,9 +49,9 @@
             {{ 'firstRun.passwordChanged' | translate }}
           </div>
         }
-        @if (badCredentials) {
+        @if (loginError) {
           <div class="alert alert-danger">
-            {{'entity.login.bad-credentials' | translate}}
+            {{ loginError | translate }}
           </div>
         }
       </mat-card-content>

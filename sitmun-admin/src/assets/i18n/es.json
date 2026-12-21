@@ -577,6 +577,7 @@
   "entity.login.login": "Iniciar sesión",
   "entity.login.password": "Contraseña",
   "entity.login.privateAccess": "Acceso privado",
+  "entity.login.too-many-attempts": "Demasiados intentos fallidos de inicio de sesión. Vuelva a intentarlo más tarde",
   "entity.login.username": "Usuario",
   "entity.permissionGroup.applications.header": "Aplicaciones",
   "entity.permissionGroup.applications.title": "Añadir aplicaciones",
