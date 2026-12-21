@@ -815,7 +815,12 @@ async function main() {
       if (!existsSync(gradle)) {
         throw new Error(`Capacitor android project missing gradlew at ${gradle}`);
       }
-      run(gradle, ['assembleDebug', '--no-daemon'], { cwd: join(appDir, 'android') });
+      // CI caches the Android modules apart from the root build's, keyed on the Capacitor versions.
+      const androidGradleHome = process.env.E2E_ANDROID_GRADLE_USER_HOME;
+      run(gradle, ['assembleDebug', '--no-daemon'], {
+        cwd: join(appDir, 'android'),
+        env: androidGradleHome ? { ...process.env, GRADLE_USER_HOME: androidGradleHome } : process.env,
+      });
     }
     assertBackupDisabled(join(editionWork, 'android'));
 

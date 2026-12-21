@@ -191,6 +191,25 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           "$HOME/.maestro/bin/maestro" --version
 
+      # The generated Android projects take their Gradle plugins and libraries from the
+      # Capacitor packages, so the exact Capacitor versions in the lock file key their cache.
+      - name: Read the Capacitor versions
+        if: inputs.suite == 'mobile_android'
+        id: capacitor
+        run: |
+          hash=$(grep -E "^  '?(@capacitor(-[a-z]+)?/[a-z-]+|capacitor-[a-z-]+)@[^(:']+'?:$" pnpm-lock.yaml | sort -u | sha256sum | cut -c1-32)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Android Gradle modules
+        if: inputs.suite == 'mobile_android'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/gradle-android/caches/modules-2
+            ${{ runner.temp }}/gradle-android/wrapper/dists
+          key: gradle-android-v1-${{ runner.os }}-${{ steps.capacitor.outputs.hash }}
+          restore-keys: gradle-android-v1-${{ runner.os }}-
+
       # A passing run takes about 55 min. Failing here, not at the job timeout, still uploads artifacts.
       - name: Run Android mobile E2E suite
         if: inputs.suite == 'mobile_android'
@@ -209,6 +228,7 @@ jobs:
           script: pnpm run e2e:mobile:android
         env:
           CI: true
+          E2E_ANDROID_GRADLE_USER_HOME: ${{ runner.temp }}/gradle-android
 
       - name: Upload Playwright artifacts
         if: failure() && inputs.suite != 'mobile_android'
