@@ -79,6 +79,18 @@ FILTERS = {
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
     ),
+    # The dictionary checks read the schema files, the entities and OpenAPI, and the admin and viewer forms.
+    "dictionary": (
+        "sitmun-backend/**",
+        "sitmun-admin/src/**",
+        "sitmun-viewer/src/**",
+        "tools/dictionary/**",
+        "tools/bin/check_data_dictionary.py",
+        "tools/bin/check_data_dictionary_clients.mjs",
+        "tools/bin/data_dictionary_lib.py",
+        "tools/bin/seed_data_dictionary.py",
+        "tools/bin/testdata/data_dictionary/**",
+    ),
     "e2e_admin": (
         "sitmun-admin/**",
         "sitmun-backend/**",

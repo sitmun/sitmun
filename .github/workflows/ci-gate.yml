@@ -31,6 +31,7 @@ jobs:
       mbtiles: ${{ steps.filter.outputs.mbtiles }}
       shared: ${{ steps.filter.outputs.shared }}
       docker: ${{ steps.filter.outputs.docker }}
+      dictionary: ${{ steps.filter.outputs.dictionary }}
       e2e_admin: ${{ steps.filter.outputs.e2e_admin }}
       e2e_viewer: ${{ steps.filter.outputs.e2e_viewer }}
       e2e_contact: ${{ steps.filter.outputs.e2e_contact }}
@@ -190,7 +191,8 @@ jobs:
 
   dictionary:
     name: Data Dictionary
-    needs: gradle-dependencies
+    needs: [changes, gradle-dependencies]
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.dictionary == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

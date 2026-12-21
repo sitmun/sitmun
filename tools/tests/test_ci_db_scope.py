@@ -210,6 +210,31 @@ class FlagTest(unittest.TestCase):
         self.assertFalse(flags["admin"])
         self.assertFalse(flags["docker"])
 
+    def test_dictionary_inputs_select_the_dictionary(self):
+        for path in (
+            "tools/dictionary/dictionary.json",
+            "tools/bin/check_data_dictionary.py",
+            "tools/bin/check_data_dictionary_clients.mjs",
+            "tools/bin/data_dictionary_lib.py",
+            "tools/bin/seed_data_dictionary.py",
+            "tools/bin/testdata/data_dictionary/md5/columns",
+            "sitmun-backend/src/main/java/org/sitmun/domain/task/Task.java",
+            "sitmun-admin/src/app/app.component.ts",
+            "sitmun-viewer/src/app/app.component.ts",
+        ):
+            self.assertTrue(scope.flags_for([path])["dictionary"], path)
+
+    def test_other_changes_skip_the_dictionary(self):
+        for path in (
+            "docs/x.md",
+            "e2e/admin/login.spec.ts",
+            "sitmun-admin/package.json",
+            "sitmun-mobile/sitmun-edition/src/main.ts",
+            "sitmun-proxy/src/main/java/A.java",
+            "gradle/libs.versions.toml",
+        ):
+            self.assertFalse(scope.flags_for([path])["dictionary"], path)
+
     def test_gate_workflow_selects_nothing(self):
         # ci-gate.yml only wires the jobs; e2e.yml and ci-docker.yml run them and select their own.
         flags = scope.flags_for([".github/workflows/ci-gate.yml"])
