@@ -873,6 +873,7 @@ async function main() {
     ];
     const flows = [
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-denied.yaml'),
+      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-limit.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-instance-http.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-exit.yaml'),
@@ -891,7 +892,13 @@ async function main() {
         'edition-upload-token-request-fails',
       ].map((name) => join(stackRoot, 'e2e', 'mobile', 'android', `${name}.yaml`)),
     ];
-    for (const flow of flows) {
+    // E2E_MOBILE_ANDROID_FLOWS=edition-login-limit,edition-login runs only the named flows.
+    const only = process.env.E2E_MOBILE_ANDROID_FLOWS?.split(',').map((name) => name.trim()).filter(Boolean);
+    const selected = only ? flows.filter((flow) => only.includes(basename(flow, '.yaml'))) : flows;
+    if (only && selected.length !== only.length) {
+      throw new Error(`E2E_MOBILE_ANDROID_FLOWS names an unknown flow: ${only.join(', ')}`);
+    }
+    for (const flow of selected) {
       run('adb', ['shell', 'am', 'force-stop', 'org.sitmun.mobile.editor']);
       run('adb', ['shell', 'am', 'force-stop', 'org.sitmun.mobile.touristic']);
       const maestroOut = join(artifactDir, 'maestro', basename(flow, '.yaml'));

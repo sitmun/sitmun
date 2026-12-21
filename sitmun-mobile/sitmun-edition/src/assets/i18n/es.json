@@ -8,6 +8,7 @@
         "selectUser": "Selecciona usuario",
         "cancel": "Cancelar",
         "loginError": "Usuario o contraseña incorrectos",
+        "tooManyAttempts": "Demasiados intentos fallidos de inicio de sesión. Vuelva a intentarlo más tarde",
         "instanceRequired": "No se ha registrado una instancia",
         "instanceInUse": "Instancia: {{host}}",
         "instanceInsecure": "Use una dirección https://. La aplicación no envía contraseñas por http://.",

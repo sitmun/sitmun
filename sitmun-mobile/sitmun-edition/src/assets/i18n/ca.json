@@ -8,6 +8,7 @@
         "selectUser": "Selecciona usuari",
         "cancel": "Cancel·lar",
         "loginError": "Usuari o contrasenya incorrectes",
+        "tooManyAttempts": "Massa intents d'inici de sessió fallits. Torneu-ho a provar més tard",
         "instanceRequired": "No s'ha registrat cap instància",
         "instanceInUse": "Instància: {{host}}",
         "instanceInsecure": "Fes servir una adreça https://. L'aplicació no envia contrasenyes per http://.",

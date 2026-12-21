@@ -32,6 +32,7 @@
 
 ### Fixed
 
+- **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Login**: While a login runs, ACCEDIR is disabled and shows a spinner, so a second tap no longer starts a second login (Fixes [#644](https://github.com/sitmun/sitmun/issues/644)).
 - **Login**: The instance dialog refuses an address that is not a URL, and a plain `http://` address except `localhost`, `127.0.0.1` and `10.0.2.2`. A saved `http://` instance gets no password: the login shows the same message. Closing the dialog without Registrar drops the edit (Fixes [#640](https://github.com/sitmun/sitmun/issues/640)).
 - **Login**: The exit dialog opened by the Android back button on the login page is in the chosen language, and its exit button closes the app (Fixes [#643](https://github.com/sitmun/sitmun/issues/643)).
