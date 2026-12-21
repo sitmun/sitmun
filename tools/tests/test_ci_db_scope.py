@@ -292,10 +292,10 @@ class FlagTest(unittest.TestCase):
         self.assertFalse(flags["e2e_viewer"])
         self.assertFalse(flags["admin"])
 
-    def test_wms_stub_script_selects_viewer_and_mia_only(self):
+    def test_wms_stub_script_selects_the_suites_that_start_it(self):
         flags = scope.flags_for(["e2e/scripts/e2e-wms-stub.mjs"])
         selected = {name for name, value in flags.items() if value}
-        self.assertEqual(selected, {"e2e_viewer", "e2e_mia"})
+        self.assertEqual(selected, {"e2e_admin", "e2e_viewer", "e2e_mia", "e2e_mobile_android"})
 
     def test_viewer_playwright_config_selects_viewer_suite_only(self):
         flags = scope.flags_for(["e2e/playwright.viewer.config.ts"])
@@ -449,8 +449,10 @@ class LockClosureTest(unittest.TestCase):
         self.assertEqual((admin["e2e_admin"], admin["e2e_mobile_web"]), ("true", "false"))
         mobile = self.run_cli(LOCK.replace("8.6.0", "8.6.3"))
         self.assertEqual((mobile["e2e_admin"], mobile["e2e_viewer"], mobile["e2e_mobile_web"]), ("false", "false", "true"))
+        self.assertEqual(mobile["e2e_mobile_android"], "true")
         viewer = self.run_cli(LOCK.replace("rbush: 4.0.1", "rbush: 4.0.2").replace("rbush@4.0.1: {}", "rbush@4.0.2: {}"))
         self.assertEqual((viewer["e2e_admin"], viewer["e2e_mobile_web"]), ("false", "false"))
+        self.assertEqual(viewer["e2e_mobile_android"], "false")
 
     def test_cli_runs_every_suite_for_a_root_bump(self):
         out = self.run_cli(LOCK.replace("1.65.0", "1.65.2"))
@@ -518,7 +520,7 @@ class CatalogScopeTest(unittest.TestCase):
         self.assertTrue(scope.uses_accessor("x = libs.versions.spring.boot.get()", "libs.versions.spring.boot"))
         self.assertTrue(scope.uses_accessor("alias libs.plugins.spring.boot\n", "libs.plugins.spring.boot"))
 
-    def run_cli(self, old: str, new: str) -> dict[str, str]:
+    def run_cli(self, old: str, new: str, event: str = "pull_request") -> dict[str, str]:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             _git(repo, "init", "-q")
@@ -531,7 +533,7 @@ class CatalogScopeTest(unittest.TestCase):
             head = _commit(repo, "gradle/libs.versions.toml", CATALOG_TOML.replace(old, new), "bump")
             out = subprocess.check_output(
                 [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(repo), "--base", base, "--head", head,
-                 "--flags", "--event", "pull_request", "--base-ref", "dev"],
+                 "--flags", "--event", event, "--base-ref", "dev"],
                 text=True,
             )
         return dict(line.split("=", 1) for line in out.splitlines())
@@ -559,6 +561,10 @@ class CatalogScopeTest(unittest.TestCase):
         self.assertEqual({backend[n] for n in ("e2e_admin", "e2e_viewer", "e2e_mobile_web")}, {"true"})
         formatter = self.run_cli('spotless = "8.12.0"', 'spotless = "8.13.0"')
         self.assertEqual({formatter[n] for n in ("e2e_admin", "e2e_viewer", "e2e_mobile_web")}, {"false"})
+
+    def test_cli_selects_android_e2e_by_the_projects_it_runs_after_the_merge(self):
+        self.assertEqual(self.run_cli('dom4j = "2.1.0"', 'dom4j = "2.2.0"', "push")["e2e_mobile_android"], "true")
+        self.assertEqual(self.run_cli('spotless = "8.12.0"', 'spotless = "8.13.0"', "push")["e2e_mobile_android"], "false")
 
     def test_cli_runs_viewer_e2e_for_a_spring_boot_bump(self):
         self.assertEqual(self.run_cli('spring-boot = "4.1.2"', 'spring-boot = "4.1.3"')["e2e_viewer"], "true")
