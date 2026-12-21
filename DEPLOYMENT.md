@@ -38,6 +38,7 @@ Defaults below apply when the variable is unset.
 | `PUBLIC_BASE_PATH` | Public prefix. Must start and end with `/`. | `/` |
 | `LOCAL_PORT` | Host port published by nginx | `9000` |
 | `LOCAL_BASE_PATH` | Prefix inside the nginx container | `/` |
+| `TRUSTED_PROXIES` | Addresses or CIDR ranges, separated by spaces, of reverse proxies in front of nginx. nginx takes the client address from their `X-Forwarded-For`; from any other peer it uses the peer's address. | unset |
 | `ENVIRONMENT` | Frontend image. `development` builds Angular `docker-dev`. Any other value builds `production`. | `development` |
 | `COMPOSE_FILE` | Compose files to load. `profiles/development-*.env` set `compose.yaml:compose.dev-ports.yaml` with `COMPOSE_PATH_SEPARATOR=:`. | `compose.yaml` |
 | `COMPOSE_PROFILES` | `postgres` or `oracle`. Add `,demo` for the example database (`,dev` is a deprecated alias). Add `,mbtiles` for MBTiles. | unset |
@@ -197,7 +198,7 @@ docker compose up -d --no-build
 3. Double-click **Application Request Routing Cache**.
 4. In **Actions**, select **Server Proxy Settings**.
 5. Check **Enable Proxy**.
-6. To pass the client address in `X-Forwarded-For`, enable **Preserve client IP**.
+6. To pass the client address in `X-Forwarded-For`, enable **Preserve client IP**, and set `TRUSTED_PROXIES` in `.env` to the address IIS connects to nginx from. Without it, the backend counts every failed login as coming from IIS.
 7. Click **Apply**.
 
 Microsoft reference: [Creating a Forward Proxy Using Application Request Routing](https://learn.microsoft.com/en-us/iis/extensions/configuring-application-request-routing-arr/creating-a-forward-proxy-using-application-request-routing).

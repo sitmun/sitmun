@@ -764,7 +764,7 @@ sitmun:
 
 `POST /api/authenticate`, `/api/authenticate/admin` and `/api/authenticate/mobile` share these limits. When either is spent, the login answers `429` with `Retry-After` in seconds and a `too-many-requests` problem detail, and the password is not checked. A successful login does not count. Each limit refills one failure every `window / limit` (90 seconds per username with the defaults). Counts live in memory on each backend node and restart empty.
 
-The client address is `getRemoteAddr()` after Spring's `ForwardedHeaderFilter`, which reads `Forwarded` and `X-Forwarded-For`. Behind a reverse proxy, the proxy must set or overwrite those headers. A backend reached directly lets a client choose its address; the per-username limit still applies.
+The client address is `getRemoteAddr()` after Spring's `ForwardedHeaderFilter`, which reads `Forwarded` and `X-Forwarded-For`. Behind a reverse proxy, the proxy must set or overwrite those headers. The Compose `front` sets `X-Forwarded-For` to the client address and drops `Forwarded`; a proxy in front of it is trusted only when listed in `TRUSTED_PROXIES` (see [DEPLOYMENT.md](../DEPLOYMENT.md)). A backend reached directly lets a client choose its address; the per-username limit still applies.
 
 Anyone can spend a username's limit and so hold that user out until it refills. A low `max-failures-per-username` makes that easier; a high one lets more passwords be guessed per account.
 

@@ -98,6 +98,7 @@ FILTERS = {
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
         ".github/workflows/ci-gate.yml",
+        "tools/tests/test_front_client_address.sh",
     ),
     "e2e_admin": (
         "sitmun-admin/**",
