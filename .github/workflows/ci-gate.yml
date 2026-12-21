@@ -64,6 +64,24 @@ jobs:
           else
             python3 tools/bin/ci_scope.py --base "$BASE" --head "$HEAD" --flags >> "$GITHUB_OUTPUT"
           fi
+  gradle-dependencies:
+    name: Gradle Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      # One job downloads what the build files declare; the Gradle jobs below wait for it.
+      - name: Fill the Gradle module cache
+        uses: ./.github/actions/setup-gradle
+        with:
+          fill: "true"
+
   admin:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.admin == 'true'
@@ -77,19 +95,19 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.mobile == 'true'
     uses: ./.github/workflows/ci-mobile.yml
   backend:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.backend == 'true'
     uses: ./.github/workflows/ci-backend.yml
   proxy:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.proxy == 'true'
     uses: ./.github/workflows/ci-proxy.yml
   mbtiles:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.mbtiles == 'true'
     uses: ./.github/workflows/ci-mbtiles.yml
   shared:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared == 'true'
     uses: ./.github/workflows/ci-shared.yml
   docker:
@@ -97,42 +115,42 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.docker == 'true'
     uses: ./.github/workflows/ci-docker.yml
   e2e-admin:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_admin == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       suite: admin
       title: Admin
   e2e-viewer:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_viewer == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       suite: viewer
       title: Viewer
   e2e-contact:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_contact == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       suite: contact
       title: Application Contact
   e2e-mia:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_mia == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       suite: mia
       title: MIA Cross
   e2e-mobile-web:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_mobile_web == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       suite: mobile_web
       title: Mobile Web
   e2e-mobile-android:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_mobile_android == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
@@ -140,12 +158,13 @@ jobs:
       title: Mobile Android
 
   required-codelists:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.tier == 'persistence'
     uses: ./.github/workflows/required-codelists.yml
 
   dictionary:
     name: Data Dictionary
+    needs: gradle-dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -157,9 +176,7 @@ jobs:
           distribution: temurin
           java-version-file: .java-version
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/dev' }}
+        uses: ./.github/actions/setup-gradle
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -189,7 +206,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    needs: [changes, admin, viewer, mobile, backend, proxy, mbtiles, shared, docker, e2e-admin, e2e-viewer, e2e-contact, e2e-mia, e2e-mobile-web, e2e-mobile-android, required-codelists, dictionary]
+    needs: [changes, gradle-dependencies, admin, viewer, mobile, backend, proxy, mbtiles, shared, docker, e2e-admin, e2e-viewer, e2e-contact, e2e-mia, e2e-mobile-web, e2e-mobile-android, required-codelists, dictionary]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -197,6 +214,7 @@ jobs:
       - name: Require component results
         env:
           CHANGES: ${{ needs.changes.result }}
+          GRADLE_DEPENDENCIES: ${{ needs.gradle-dependencies.result }}
           ADMIN: ${{ needs.admin.result }}
           VIEWER: ${{ needs.viewer.result }}
           MOBILE: ${{ needs.mobile.result }}
@@ -217,7 +235,7 @@ jobs:
           python3 - << 'PY'
           import os, sys
           names = (
-              "CHANGES",
+              "CHANGES", "GRADLE_DEPENDENCIES",
               "ADMIN", "VIEWER", "MOBILE", "BACKEND", "PROXY", "MBTILES", "SHARED", "DOCKER",
               "E2E_ADMIN", "E2E_VIEWER", "E2E_CONTACT", "E2E_MIA",
               "E2E_MOBILE_WEB", "E2E_MOBILE_ANDROID",

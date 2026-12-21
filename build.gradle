@@ -32,3 +32,16 @@ subprojects { sub ->
         }
     }
 }
+
+// CI resolves this once into a shared cache, so other jobs need no Maven Central request.
+subprojects { sub ->
+    sub.tasks.register('resolveDependencies') {
+        group = 'build setup'
+        description = 'Downloads every dependency of every resolvable configuration'
+        def resolved = sub.objects.fileCollection().from({ sub.configurations.findAll { it.canBeResolved } })
+        inputs.files(resolved)
+        doLast {
+            logger.lifecycle("Resolved ${resolved.files.size()} files")
+        }
+    }
+}
