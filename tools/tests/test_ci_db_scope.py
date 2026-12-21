@@ -235,6 +235,39 @@ class FlagTest(unittest.TestCase):
         ):
             self.assertFalse(scope.flags_for([path])["dictionary"], path)
 
+    def test_pull_request_skips_android_for_server_side_changes(self):
+        for path in (
+            "sitmun-backend/src/main/java/A.java",
+            "sitmun-proxy/src/main/java/A.java",
+            "sitmun-addons/x/build.gradle",
+            "sitmun-common/sitmun-proxy-contract/A.java",
+            "gradle/libs.versions.toml",
+            "build.gradle",
+        ):
+            self.assertTrue(scope.flags_for([path])["e2e_mobile_android"], path)
+            self.assertFalse(scope.flags_for([path], scope.PULL_REQUEST_FILTERS)["e2e_mobile_android"], path)
+
+    def test_pull_request_runs_android_for_mobile_side_changes(self):
+        for path in (
+            "sitmun-mobile/sitmun-edition/src/main.ts",
+            "e2e/mobile/edition-auth.spec.ts",
+            "e2e/mobile/android/flows/login.yaml",
+            "e2e/scripts/e2e-mobile-android.mjs",
+            "e2e/scripts/android-backup-check.mjs",
+            "e2e/scripts/e2e-mobile-gateway.mjs",
+            "e2e/scripts/e2e-backend-mobile.mjs",
+            "e2e/playwright.mobile.config.ts",
+            "pnpm-lock.yaml",
+            ".java-version",
+            ".github/workflows/e2e.yml",
+        ):
+            self.assertTrue(scope.flags_for([path])["e2e_mobile_android"], path)
+            self.assertTrue(scope.flags_for([path], scope.PULL_REQUEST_FILTERS)["e2e_mobile_android"], path)
+
+    def test_pull_request_scope_differs_only_for_android(self):
+        differ = [name for name in scope.FILTERS if scope.FILTERS[name] != scope.PULL_REQUEST_FILTERS[name]]
+        self.assertEqual(differ, ["e2e_mobile_android"])
+
     def test_gate_workflow_selects_nothing(self):
         # ci-gate.yml only wires the jobs; e2e.yml and ci-docker.yml run them and select their own.
         flags = scope.flags_for([".github/workflows/ci-gate.yml"])
@@ -361,10 +394,33 @@ class PassedTreeTest(unittest.TestCase):
         self.assertEqual(out["backend"], "true")
         self.assertEqual(out["admin"], "false")
 
-    def test_same_tree_selects_nothing(self):
-        out = self.run_cli("--passed", self.pr_head)
+    def test_pull_request_into_dev_skips_android_for_backend_changes(self):
+        self.assertEqual(self.run_cli("--event", "pull_request", "--base-ref", "dev")["e2e_mobile_android"], "false")
+        self.assertEqual(self.run_cli("--event", "push")["e2e_mobile_android"], "true")
+
+    def test_same_tree_selects_only_what_the_pull_request_skipped(self):
+        out = self.run_cli("--passed", self.pr_head, "--event", "push")
         self.assertEqual(out.pop("tier"), "none")
+        self.assertEqual(out.pop("e2e_mobile_android"), "true")
         self.assertEqual(set(out.values()), {"false"})
+
+    def test_same_tree_selects_nothing_when_the_pull_request_ran_android(self):
+        _git(self.repo, "checkout", "-q", "-b", "mobile")
+        head = _commit(self.repo, "sitmun-mobile/sitmun-edition/src/main.ts", "x\n", "mobile")
+        _commit(self.repo, "sitmun-backend/src/main/java/Bar.java", "class Bar {}\n", "backend")
+        head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "checkout", "-q", "-")
+        _git(self.repo, "merge", "-q", "--squash", "mobile")
+        _git(self.repo, "commit", "-q", "-m", "squash mobile")
+        merged = _git(self.repo, "rev-parse", "HEAD")
+        out = subprocess.check_output(
+            [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(self.repo), "--base", self.squashed,
+             "--head", merged, "--passed", head, "--event", "push", "--flags"],
+            text=True,
+        )
+        flags = dict(line.split("=", 1) for line in out.splitlines())
+        self.assertEqual(flags.pop("tier"), "none")
+        self.assertEqual(set(flags.values()), {"false"})
 
     def test_different_tree_keeps_the_diff_scope(self):
         out = self.run_cli("--passed", self.base)
