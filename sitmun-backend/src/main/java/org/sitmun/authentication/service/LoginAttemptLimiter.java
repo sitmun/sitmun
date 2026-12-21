@@ -2,11 +2,13 @@ package org.sitmun.authentication.service;
 
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
+import io.github.bucket4j.TimeMeter;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -23,11 +25,18 @@ import org.springframework.stereotype.Component;
 public class LoginAttemptLimiter {
 
   private final LoginRateLimitProperties properties;
+  private final TimeMeter clock;
   private final Map<String, Bucket> byUsername = new ConcurrentHashMap<>();
   private final Map<String, Bucket> byClient = new ConcurrentHashMap<>();
 
+  @Autowired
   public LoginAttemptLimiter(LoginRateLimitProperties properties) {
+    this(properties, TimeMeter.SYSTEM_MILLISECONDS);
+  }
+
+  LoginAttemptLimiter(LoginRateLimitProperties properties, TimeMeter clock) {
     this.properties = properties;
+    this.clock = clock;
   }
 
   /**
@@ -70,8 +79,13 @@ public class LoginAttemptLimiter {
     byClient.values().removeIf(b -> b.getAvailableTokens() >= properties.maxFailuresPerClient());
   }
 
+  int trackedKeys() {
+    return byUsername.size() + byClient.size();
+  }
+
   private Bucket bucket(int failures) {
     return Bucket.builder()
+        .withCustomTimePrecision(clock)
         .addLimit(limit -> limit.capacity(failures).refillGreedy(failures, properties.window()))
         .build();
   }
