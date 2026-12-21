@@ -167,6 +167,8 @@ FILTERS = {
         "sitmun-common/**",
         "e2e/mobile/**",
         "e2e/scripts/e2e-mobile-android.mjs",
+        "e2e/scripts/android-backup-check.mjs",
+        "e2e/scripts/e2e-mobile-gateway.mjs",
         "e2e/scripts/e2e-backend-mobile.mjs",
         "e2e/scripts/e2e-proxy-mobile.mjs",
         "e2e/scripts/e2e-mbtiles.mjs",
@@ -274,10 +276,28 @@ def matches(path: str, pattern: str) -> bool:
     return path == pattern
 
 
-def flags_for(paths: list[str]) -> dict[str, bool]:
+# Server-side inputs of the Android suite. On a pull request they don't select it: Mobile Web runs
+# against the same servers there. The push to dev runs it (see main(), --passed).
+ANDROID_SERVER_SIDE = (
+    "sitmun-backend/**",
+    "sitmun-proxy/**",
+    "sitmun-addons/**",
+    "sitmun-common/**",
+    "e2e/scripts/e2e-mbtiles.mjs",
+    "e2e/scripts/e2e-process.mjs",
+    *(path for path in GRADLE_PATHS if path != ".java-version"),
+)
+
+PULL_REQUEST_FILTERS = {
+    **FILTERS,
+    "e2e_mobile_android": tuple(p for p in FILTERS["e2e_mobile_android"] if p not in ANDROID_SERVER_SIDE),
+}
+
+
+def flags_for(paths: list[str], filters: dict[str, tuple[str, ...]] = FILTERS) -> dict[str, bool]:
     return {
         name: any(matches(path, pattern) for path in paths for pattern in patterns)
-        for name, patterns in FILTERS.items()
+        for name, patterns in filters.items()
     }
 
 
@@ -314,25 +334,27 @@ def main(argv: list[str] | None = None) -> int:
     # A commit whose ci-gate passed, such as the head of the pull request a push merged.
     parser.add_argument("--passed", default="")
     args = parser.parse_args(argv)
-    paths: list[str] | None
     if args.passed and args.head and same_tree(args.repo, args.passed, args.head):
+        # The pull request passed this tree: run only what its narrower scope skipped.
         tier_name = "none"
-        paths = []
+        paths = [] if blank_sha(args.base) else [p for p, _ in changes_between(args.repo, args.base, args.head)]
+        pushed, pulled = flags_for(paths), flags_for(paths, PULL_REQUEST_FILTERS)
+        chosen = {name: pushed[name] and not pulled[name] for name in FILTERS}
     elif args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
         tier_name = "persistence"
-        paths = None
+        chosen = {name: True for name in FILTERS}
     else:
         if not args.base or not args.head:
             parser.error("--base and --head are required unless --all is set")
         changes = changes_between(args.repo, args.base, args.head)
         tier_name = tier(changes)
-        paths = [path for path, _text in changes]
+        filters = PULL_REQUEST_FILTERS if args.event == "pull_request" else FILTERS
+        chosen = flags_for([path for path, _text in changes], filters)
     print(f"tier={tier_name}")
     if args.install:
         db = "true" if runs(tier_name, args.install, args.base_ref, args.event) else "false"
         print(f"db={db}")
     if args.flags:
-        chosen = {name: True for name in FILTERS} if paths is None else flags_for(paths)
         for name, value in chosen.items():
             print(f"{name}={'true' if value else 'false'}")
     return 0
