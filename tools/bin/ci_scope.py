@@ -7,6 +7,7 @@ Prints GitHub Actions outputs: tier=none|backend|persistence and db=true|false.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -177,6 +178,47 @@ FILTERS = {
         *E2E_SHARED,
     ),
 }
+
+
+JAVA_BUILD = (*GRADLE_PATHS, ".github/actions/setup-gradle/**")
+
+# CodeQL extracts every source file a Java build compiles, so a module's entry lists the
+# sitmun-common modules it depends on.
+CODEQL = {
+    "backend": ("java", ":sitmun-backend:assemble", ("sitmun-backend/**", "sitmun-common/**", *JAVA_BUILD)),
+    "proxy": (
+        "java",
+        ":sitmun-proxy:assemble",
+        ("sitmun-proxy/**", "sitmun-common/sitmun-proxy-contract/**", *JAVA_BUILD),
+    ),
+    "mbtiles": ("java", ":sitmun-mbtiles:assemble", ("sitmun-addons/sitmun-mbtiles/**", *JAVA_BUILD)),
+    "common": (
+        "java",
+        ":sitmun-spring-upstream:assemble :sitmun-proxy-contract:assemble",
+        ("sitmun-common/**", *JAVA_BUILD),
+    ),
+    "admin": ("javascript", "", ("sitmun-admin/**",)),
+    "viewer": ("javascript", "", ("sitmun-viewer/**",)),
+    "edition": ("javascript", "", ("sitmun-mobile/sitmun-edition/**",)),
+    "touristic": ("javascript", "", ("sitmun-mobile/sitmun-touristic/**",)),
+}
+
+CODEQL_ALL = (".github/workflows/codeql.yml",)
+
+
+def codeql_matrix(paths: list[str] | None) -> list[dict[str, str]]:
+    """Matrix entries for the CodeQL components the paths touch; None selects every component."""
+
+    def touched(patterns: tuple[str, ...]) -> bool:
+        if paths is None:
+            return True
+        return any(matches(path, pattern) for path in paths for pattern in (*patterns, *CODEQL_ALL))
+
+    return [
+        {"component": component, "language": language, "gradle_tasks": tasks}
+        for component, (language, tasks, patterns) in CODEQL.items()
+        if touched(patterns)
+    ]
 
 
 def persistence_path(path: str) -> bool:
@@ -472,6 +514,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-ref", default="")
     parser.add_argument("--install", choices=INSTALLS)
     parser.add_argument("--flags", action="store_true")
+    parser.add_argument("--codeql", action="store_true")
     parser.add_argument("--repo", type=Path, default=Path("."))
     # A commit whose ci-gate passed, such as the head of the pull request a push merged.
     parser.add_argument("--passed", default="")
@@ -482,21 +525,25 @@ def main(argv: list[str] | None = None) -> int:
         paths = [] if blank_sha(args.base) else [p for p, _ in changes_between(args.repo, args.base, args.head)]
         pushed, pulled = flags_for(paths), flags_for(paths, PULL_REQUEST_FILTERS)
         chosen = {name: pushed[name] and not pulled[name] for name in FILTERS}
+        analysed: list[str] | None = []
     elif args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
         tier_name = "persistence"
         chosen = {name: True for name in FILTERS}
+        analysed = None
     else:
         if not args.base or not args.head:
             parser.error("--base and --head are required unless --all is set")
         changes = changes_between(args.repo, args.base, args.head)
         tier_name = tier(changes)
         filters = PULL_REQUEST_FILTERS if args.event == "pull_request" else FILTERS
-        paths = [path for path, _text in changes]
-        chosen = narrow_unaffected(args.repo, args.base, args.head, changes, flags_for(paths, filters), filters)
+        analysed = [path for path, _text in changes]
+        chosen = narrow_unaffected(args.repo, args.base, args.head, changes, flags_for(analysed, filters), filters)
     print(f"tier={tier_name}")
     if args.install:
         db = "true" if runs(tier_name, args.install, args.base_ref, args.event) else "false"
         print(f"db={db}")
+    if args.codeql:
+        print(f"matrix={json.dumps(codeql_matrix(analysed), separators=(',', ':'))}")
     if args.flags:
         for name, value in chosen.items():
             print(f"{name}={'true' if value else 'false'}")
