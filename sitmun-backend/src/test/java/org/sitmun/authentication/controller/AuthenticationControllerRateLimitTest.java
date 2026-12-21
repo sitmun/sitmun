@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest(
     properties = {
@@ -83,6 +84,75 @@ class AuthenticationControllerRateLimitTest {
     for (int i = 0; i < 6; i++) {
       login("/api/authenticate/admin", "admin", "admin", ip).andExpect(status().isOk());
     }
+  }
+
+  @Test
+  @DisplayName("X-Forwarded-For names the client address, not the connection's")
+  void xForwardedForIsTheClient() throws Exception {
+    String socket = uniqueIp();
+    String client = uniqueIp();
+    spendClientLimit(socket, "X-Forwarded-For", client);
+
+    failedLogin(socket, "X-Forwarded-For", client).andExpect(status().isTooManyRequests());
+    failedLogin(socket, "X-Forwarded-For", uniqueIp()).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("The first address in X-Forwarded-For is the client")
+  void firstXForwardedForAddressIsTheClient() throws Exception {
+    String socket = uniqueIp();
+    String client = uniqueIp();
+    spendClientLimit(socket, "X-Forwarded-For", client + ", " + uniqueIp());
+
+    failedLogin(socket, "X-Forwarded-For", client).andExpect(status().isTooManyRequests());
+  }
+
+  @Test
+  @DisplayName("Forwarded names the client address, not the connection's")
+  void forwardedIsTheClient() throws Exception {
+    String socket = uniqueIp();
+    String client = uniqueIp();
+    spendClientLimit(socket, "Forwarded", "for=" + client + ";proto=https");
+
+    failedLogin(socket, "Forwarded", "for=" + client).andExpect(status().isTooManyRequests());
+    failedLogin(socket, "Forwarded", "for=" + uniqueIp()).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("Without forwarding headers the connection's address is the client")
+  void connectionAddressIsTheClientWithoutHeaders() throws Exception {
+    String client = uniqueIp();
+    spendClientLimit(client, null, null);
+
+    failedLogin(client, null, null).andExpect(status().isTooManyRequests());
+    failedLogin(uniqueIp(), null, null).andExpect(status().isUnauthorized());
+  }
+
+  /** Sends the five failures the client limit allows, each for a new username. */
+  private void spendClientLimit(String socket, String header, String value) throws Exception {
+    for (int i = 0; i < 5; i++) {
+      failedLogin(socket, header, value).andExpect(status().isUnauthorized());
+    }
+  }
+
+  /**
+   * Sends a wrong password for a new username over a connection from {@code socket}, with {@code
+   * header} set to {@code value} when {@code header} is not null.
+   */
+  private ResultActions failedLogin(String socket, String header, String value) throws Exception {
+    UserPasswordAuthenticationRequest body = new UserPasswordAuthenticationRequest();
+    body.setUsername("ghost-" + UUID.randomUUID());
+    body.setPassword("wrong");
+    MockHttpServletRequestBuilder request =
+        post("/api/authenticate")
+            .with(
+                r -> {
+                  r.setRemoteAddr(socket);
+                  return r;
+                })
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(TestUtils.asJsonString(body));
+    return mvc.perform(header == null ? request : request.header(header, value));
   }
 
   private ResultActions login(String path, String username, String password, String ip)
