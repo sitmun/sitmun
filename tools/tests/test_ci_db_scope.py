@@ -454,6 +454,20 @@ class LockClosureTest(unittest.TestCase):
         self.assertEqual((viewer["e2e_admin"], viewer["e2e_mobile_web"]), ("false", "false"))
         self.assertEqual(viewer["e2e_mobile_android"], "false")
 
+    def test_cli_runs_the_app_job_whose_packages_change(self):
+        viewer_bump = LOCK.replace("rbush: 4.0.1", "rbush: 4.0.2").replace("rbush@4.0.1: {}", "rbush@4.0.2: {}")
+        for bump, expected in (
+            (LOCK.replace("6.0.1", "6.0.2"), "admin"),
+            (viewer_bump, "viewer"),
+            (LOCK.replace("8.6.0", "8.6.3"), "mobile"),
+        ):
+            out = self.run_cli(bump)
+            self.assertEqual([n for n in ("admin", "viewer", "mobile") if out[n] == "true"], [expected])
+
+    def test_cli_skips_the_app_jobs_for_a_root_bump(self):
+        out = self.run_cli(LOCK.replace("1.65.0", "1.65.2"))
+        self.assertEqual({out[n] for n in ("admin", "viewer", "mobile")}, {"false"})
+
     def test_cli_runs_every_suite_for_a_root_bump(self):
         out = self.run_cli(LOCK.replace("1.65.0", "1.65.2"))
         self.assertEqual({out[n] for n in ("e2e_admin", "e2e_viewer", "e2e_mobile_web")}, {"true"})

@@ -61,9 +61,9 @@ E2E_SHARED = (
 )
 
 FILTERS = {
-    "admin": ("sitmun-admin/**", ".nvmrc"),
-    "viewer": ("sitmun-viewer/**", ".nvmrc"),
-    "mobile": ("sitmun-mobile/**", ".nvmrc"),
+    "admin": ("sitmun-admin/**", ".nvmrc", "pnpm-lock.yaml"),
+    "viewer": ("sitmun-viewer/**", ".nvmrc", "pnpm-lock.yaml"),
+    "mobile": ("sitmun-mobile/**", ".nvmrc", "pnpm-lock.yaml"),
     "backend": ("sitmun-backend/**", *GRADLE_PATHS),
     "proxy": ("sitmun-proxy/**", *GRADLE_PATHS),
     "mbtiles": ("sitmun-addons/sitmun-mbtiles/**", *GRADLE_PATHS),
@@ -356,9 +356,12 @@ PULL_REQUEST_FILTERS = {
 
 LOCKFILE = "pnpm-lock.yaml"
 
-# Lockfile importers each E2E suite installs. A lockfile change selects the suite only when the
-# packages reachable from these importers change.
+# Lockfile importers each app job or E2E suite installs. A lockfile change selects it only when the
+# packages reachable from these importers change. The app jobs install their own app, not the root.
 LOCK_IMPORTERS = {
+    "admin": ("sitmun-admin",),
+    "viewer": ("sitmun-viewer",),
+    "mobile": ("sitmun-mobile/sitmun-edition", "sitmun-mobile/sitmun-touristic"),
     "e2e_admin": (".", "sitmun-admin"),
     "e2e_viewer": (".", "sitmun-viewer"),
     "e2e_mobile_web": (".", "sitmun-mobile/sitmun-edition", "sitmun-mobile/sitmun-touristic"),
