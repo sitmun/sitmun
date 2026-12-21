@@ -144,6 +144,8 @@
   "loginPage.usernameText": "Usuario",
   "map.applicationsListFilter": "Filtra la lista de aplicaciones",
   "map.basemap.none": "Sin mapa de fondo",
+  "map.history.back": "Vista anterior",
+  "map.history.next": "Vista siguiente",
   "map.search.ign.header": "España (IGN CartoCiudad)",
   "map.search.ign.kind.municipality": "Municipio",
   "map.search.ign.kind.town": "Población",

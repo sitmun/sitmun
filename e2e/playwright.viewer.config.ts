@@ -136,7 +136,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-toolbar',
-      testMatch: /navigation-bar-collapse\.spec\.ts/,
+      testMatch: /(?:navigation-bar-collapse|map-extent-history)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

@@ -144,6 +144,8 @@
   "loginPage.usernameText": "Usuari",
   "map.applicationsListFilter": "Filtra la llista d'aplicacions",
   "map.basemap.none": "Sense mapa de hons",
+  "map.history.back": "Vista anteriora",
+  "map.history.next": "Vista seguenta",
   "map.search.ign.header": "Espanha (IGN CartoCiudad)",
   "map.search.ign.kind.municipality": "Municipi",
   "map.search.ign.kind.town": "Poblacion",
