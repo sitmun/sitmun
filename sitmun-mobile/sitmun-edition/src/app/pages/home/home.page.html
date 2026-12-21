@@ -128,7 +128,11 @@
                 class="access-btn"
                 shape="round"
                 type="submit"
-                >{{ 'home.access' | translate }}</ion-button
+                [disabled]="loggingIn"
+                [attr.aria-busy]="loggingIn"
+                >@if (loggingIn) {
+                <ion-spinner name="crescent" slot="start"></ion-spinner>
+                }{{ 'home.access' | translate }}</ion-button
               >
             </div>
           </div>

@@ -44,6 +44,7 @@ export class HomePage implements OnInit, OnDestroy {
   loginError = false;
   errorMsgKey = "";
   dbinit = false;
+  loggingIn = false;
   isModalOpen = false;
   instanceDB: string = "";
 
@@ -124,33 +125,38 @@ export class HomePage implements OnInit, OnDestroy {
     this.languageService.unsubscribeLang();
   }
 
-  access() {
+  async access() {
+    if (this.loggingIn) {
+      return;
+    }
     this.loginForm.get("instance")?.markAsTouched();
-    if (this.loginForm.valid) {
-      this.authorizationService.authorizationUrl = this.instanceDB;
-      const formValue = this.loginForm.value;
-      if (this.networkConnected) {
-        this.loginService
-          .login(formValue.user, formValue.password)
-          .then((resp) => {
-            if (resp) {
-              this.login(formValue);
-            } else {
-              this.errorMsgKey = "home.loginError";
-              this.loginError = true;
-            }
-          })
-          .catch((error) => {
-            console.error("Login error:", error);
-            this.errorMsgKey = "home.loginError";
-            this.loginError = true;
-          });
-      } else {
-        this.login(formValue);
-      }
-    } else {
+    if (!this.loginForm.valid) {
       this.errorMsgKey = "home.instanceRequired";
       this.loginError = true;
+      return;
+    }
+    this.authorizationService.authorizationUrl = this.instanceDB;
+    const formValue = this.loginForm.value;
+    this.loggingIn = true;
+    try {
+      if (!this.networkConnected) {
+        await this.login(formValue);
+        return;
+      }
+      const resp = await this.loginService
+        .login(formValue.user, formValue.password)
+        .catch((error) => {
+          console.error("Login error:", error);
+          return null;
+        });
+      if (resp) {
+        await this.login(formValue);
+      } else {
+        this.errorMsgKey = "home.loginError";
+        this.loginError = true;
+      }
+    } finally {
+      this.loggingIn = false;
     }
   }
 
