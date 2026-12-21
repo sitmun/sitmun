@@ -14,6 +14,14 @@ export class SessionExpiredError extends Error {
   }
 }
 
+/** The backend's login attempt limit refused the login (HTTP 429); the password was not checked. */
+export class TooManyLoginAttemptsError extends Error {
+  constructor() {
+    super('Too many failed login attempts');
+    this.name = 'TooManyLoginAttemptsError';
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -133,6 +141,9 @@ export class LoginService {
   }
 
   private authenticateSuccess(resp: any) {
+    if (resp.status === 429) {
+      throw new TooManyLoginAttemptsError();
+    }
     this.accessToken = resp.data.access_token;
     this.proxyToken = '';
     return this.accessToken;

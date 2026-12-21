@@ -172,11 +172,12 @@ API-only through the gateway; does not start the Ionic web shells. Starts backen
 
 ### Mobile Android (`pnpm run e2e:mobile:android`)
 
-Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro flows on an API 36 emulator or device (CI: `google_apis` x86_64 image, 3 cores, 4 GB RAM). Needs `adb`, `ANDROID_HOME` or `ANDROID_SDK_ROOT`, and the Maestro CLI. Flows read the WebView through the Android accessibility tree, not `androidWebViewHierarchy: devtools`: on the CI emulator the WebView DevTools socket sometimes stops answering, and each Maestro step then waits on it. The runner sets `hide_error_dialogs` on the device, so an app that stops responding is killed rather than covered by an ANR dialog, and fails any Maestro flow that runs past 15 minutes; it then saves a screenshot, the UI hierarchy, `top` and memory to the flow's folder under `test-results/mobile-android/maestro/`.
+Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro flows (`E2E_MOBILE_ANDROID_FLOWS=edition-login-limit,edition-login` runs only the named ones) on an API 36 emulator or device (CI: `google_apis` x86_64 image, 3 cores, 4 GB RAM). Needs `adb`, `ANDROID_HOME` or `ANDROID_SDK_ROOT`, and the Maestro CLI. Flows read the WebView through the Android accessibility tree, not `androidWebViewHierarchy: devtools`: on the CI emulator the WebView DevTools socket sometimes stops answering, and each Maestro step then waits on it. The runner sets `hide_error_dialogs` on the device, so an app that stops responding is killed rather than covered by an ANR dialog, and fails any Maestro flow that runs past 15 minutes; it then saves a screenshot, the UI hierarchy, `top` and memory to the flow's folder under `test-results/mobile-android/maestro/`.
 
 | Flow | Covers |
 |---|---|
 | `mobile/android/edition-login-denied.yaml` | Edition login with wrong credentials |
+| `mobile/android/edition-login-limit.yaml` | Edition login refused by the attempt limit: spends a new username's limit through the API, then the login form shows the limit message, not the wrong-password one; screenshot `login-limit` ([#642](https://github.com/sitmun/sitmun/issues/642)) |
 | `mobile/android/edition-login.yaml` | Edition login |
 | `mobile/android/edition-instance-http.yaml` | Edition instance dialog: a plain `http://` address outside the local hosts is refused; the local gateway address is saved and its host shows on the login form ([#640](https://github.com/sitmun/sitmun/issues/640)) |
 | `mobile/android/edition-login-exit.yaml` | Edition login: Android back opens the exit dialog in the app language; its exit button closes the app ([#643](https://github.com/sitmun/sitmun/issues/643)) |

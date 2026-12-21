@@ -8,6 +8,7 @@
         "selectUser": "Sélectionner l'utilisateur",
         "cancel": "Annuler",
         "loginError": "Nom d'utilisateur ou mot de passe incorrect",
+        "tooManyAttempts": "Trop de tentatives de connexion échouées. Réessayez plus tard",
         "instanceRequired": "Aucune instance n'a été enregistrée",
         "instanceInUse": "Instance : {{host}}",
         "instanceInsecure": "Utilisez une adresse https://. L'application n'envoie pas de mot de passe en http://.",

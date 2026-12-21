@@ -1,0 +1,38 @@
+appId: org.sitmun.mobile.editor
+---
+- runFlow: common/edition-launch.yaml
+- runScript: scripts/spend-login-limit.js
+- tapOn:
+    id: "instance-settings"
+- extendedWaitUntil:
+    visible:
+      id: "instance-url"
+    timeout: 10000
+- tapOn:
+    id: "instance-url"
+- eraseText
+- inputText: ${GATEWAY_BACKEND_URL}
+- tapOn:
+    id: "instance-register"
+- extendedWaitUntil:
+    visible:
+      id: "login-user"
+    timeout: 10000
+- tapOn:
+    id: "login-user"
+- inputText: ${output.limitUser}
+- tapOn:
+    id: "login-password"
+- inputText: wrong-password
+- hideKeyboard
+- tapOn:
+    id: "login-access"
+# The error element is there while the login runs; wait for either message so the screenshot shows it.
+- extendedWaitUntil:
+    visible: ".*Massa intents.*|.*Demasiados intentos.*|.*Too many failed login attempts.*|.*Trop de tentatives.*|.*incorrectes.*|.*incorrectos.*|.*Incorrect username.*|.*mot de passe incorrect.*"
+    timeout: 30000
+- takeScreenshot: login-limit
+- assertVisible: ".*Massa intents.*|.*Demasiados intentos.*|.*Too many failed login attempts.*|.*Trop de tentatives.*"
+- assertNotVisible: ".*incorrectes.*|.*incorrectos.*|.*Incorrect username.*|.*mot de passe incorrect.*"
+- assertNotVisible:
+    id: "applist-title"

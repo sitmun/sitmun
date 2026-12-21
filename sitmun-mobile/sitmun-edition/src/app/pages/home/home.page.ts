@@ -17,7 +17,7 @@ import {
   instanceUrlError,
 } from "@app/services/instance-url.util";
 import { LanguageService } from "@app/services/language.service";
-import { LoginService } from "@app/services/login.service";
+import { LoginService, TooManyLoginAttemptsError } from "@app/services/login.service";
 import { NetworkService } from "@app/services/network.service";
 
 const LABELS: Record<string, string> = {
@@ -154,16 +154,18 @@ export class HomePage implements OnInit, OnDestroy {
         this.loginError = true;
         return;
       }
+      let limited = false;
       const resp = await this.loginService
         .login(formValue.user, formValue.password)
         .catch((error) => {
           console.error("Login error:", error);
+          limited = error instanceof TooManyLoginAttemptsError;
           return null;
         });
       if (resp) {
         await this.login(formValue);
       } else {
-        this.errorMsgKey = "home.loginError";
+        this.errorMsgKey = limited ? "home.tooManyAttempts" : "home.loginError";
         this.loginError = true;
       }
     } finally {

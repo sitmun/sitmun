@@ -8,6 +8,7 @@
         "selectUser": "Select user",
         "cancel": "Cancel",
         "loginError": "Incorrect username or password",
+        "tooManyAttempts": "Too many failed login attempts. Try again later",
         "instanceRequired": "No instance has been registered",
         "instanceInUse": "Instance: {{host}}",
         "instanceInsecure": "Use an https:// address. The app does not send passwords over http://.",

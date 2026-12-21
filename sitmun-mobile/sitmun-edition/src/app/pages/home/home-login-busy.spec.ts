@@ -8,7 +8,7 @@ import { AlertController, Platform } from '@ionic/angular';
 import { AuthorizationService } from '@app/services/authorization.service';
 import { DatabaseService } from '@app/services/database.service';
 import { LanguageService } from '@app/services/language.service';
-import { LoginService } from '@app/services/login.service';
+import { LoginService, TooManyLoginAttemptsError } from '@app/services/login.service';
 import { NetworkService } from '@app/services/network.service';
 
 import { HomePage } from './home.page';
@@ -116,5 +116,15 @@ describe('HomePage login in progress (#644)', () => {
 
     void page.access();
     expect(loginService.login).toHaveBeenCalledTimes(2);
+  });
+
+  it('says the attempt limit refused the login, not that the password is wrong', async () => {
+    const { page, loginService } = setup();
+    loginService.login.mockImplementationOnce(() => Promise.reject(new TooManyLoginAttemptsError()));
+
+    await page.access();
+
+    expect(page.loginError).toBe(true);
+    expect(page.errorMsgKey).toBe('home.tooManyAttempts');
   });
 });

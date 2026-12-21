@@ -4,7 +4,7 @@ import { environment } from '@environments/environment';
 
 import { DatabaseService } from './database.service';
 import { InstancesService } from './instances.service';
-import { LoginService, SessionExpiredError } from './login.service';
+import { LoginService, SessionExpiredError, TooManyLoginAttemptsError } from './login.service';
 
 function jwtWithExp(expSeconds: number): string {
   const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
@@ -65,6 +65,19 @@ describe('LoginService', () => {
       expect.any(Function)
     );
     expect(service.getAccessToken()).toBe(validAccessJwt);
+  });
+
+  it('rejects with TooManyLoginAttemptsError when the login limit refuses the attempt', async () => {
+    httpRequest.mockImplementationOnce(async (...args: unknown[]) =>
+      (args[1] as (resp: any) => unknown)({
+        status: 429,
+        headers: { 'Retry-After': '90' },
+        data: { type: 'https://sitmun.org/problems/too-many-requests', status: 429 }
+      })
+    );
+
+    await expect(service.login('user', 'wrong')).rejects.toBeInstanceOf(TooManyLoginAttemptsError);
+    expect(service.getAccessToken()).toBe('');
   });
 
   it('exchanges access_token for proxy_token after login', async () => {
