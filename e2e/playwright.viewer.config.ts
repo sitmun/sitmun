@@ -100,7 +100,7 @@ export default defineConfig({
     },
     {
       name: 'viewer-password',
-      testMatch: /(password-access|profile-positions|restricted-share-link|sitna-offline-cache)\.spec\.ts/,
+      testMatch: /(password-access|profile-positions|restricted-share-link|sitna-offline-cache|login-limit)\.spec\.ts/,
       dependencies: ['viewer-setup'],
       use: { ...devices['Desktop Chrome'] },
     },

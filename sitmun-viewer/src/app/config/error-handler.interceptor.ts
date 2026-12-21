@@ -1,4 +1,5 @@
 import {
+  HttpContextToken,
   HttpEvent,
   HttpHandler,
   HttpHeaders,
@@ -11,13 +12,18 @@ import { TranslateService } from '@ngx-translate/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
-import { MessageBoxService } from '../../util/message-box-service';
 import { NotificationService } from '../notifications/services/NotificationService';
 import { ErrorTrackingService } from '../services/error-tracking.service';
+import { translateBackendError } from '../utils/problem-detail.utils';
 import { isSitmunBackendApiUrl } from './backend-api-url';
 
 // No se controlan los errores en las peticiones que lleven esta cabecera (con cualquier valor)
 const HTTP_HEADER_API_CAN_FAIL = 'Api-Can-Fail';
+
+/** Set on a request whose caller shows its own error message, such as the login form. */
+export const SKIP_ERROR_PRESENTATION = new HttpContextToken<boolean>(
+  () => false
+);
 
 type ErrorPresentation = 'none' | 'authorization-warning' | 'generic';
 
@@ -34,6 +40,19 @@ export function setIgnoreErrors(headers: HttpHeaders) {
   return headers.append(HTTP_HEADER_API_CAN_FAIL, 'true');
 }
 
+/** The message for a failed backend request: legacy validation fields, or the translated problem detail. */
+function displayedMessage(translate: TranslateService, error: any): string {
+  const validationErrors =
+    error?.error?.message === 'VALIDATION' && error.error.errors;
+  if (!validationErrors) {
+    return translateBackendError(translate, error);
+  }
+  const fields = Object.keys(validationErrors).map((field) =>
+    field.replace(/\[\d+\]/, '[]').replace(/^update\./, 'create.')
+  );
+  return `${translate.instant('error.validation-legacy')} ${fields.join(', ')}`;
+}
+
 @Injectable()
 export class ErrorHandlerInterceptor implements HttpInterceptor {
   constructor(private injector: Injector) {}
@@ -42,7 +61,9 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
     req: HttpRequest<unknown>,
     next: HttpHandler
   ): Observable<HttpEvent<unknown>> {
-    const shouldIgnoreErrors = req.headers.has(HTTP_HEADER_API_CAN_FAIL);
+    const shouldIgnoreErrors =
+      req.headers.has(HTTP_HEADER_API_CAN_FAIL) ||
+      req.context.get(SKIP_ERROR_PRESENTATION);
 
     // Skip asset and non-API requests so APP_INITIALIZER does not create a circular dependency.
     if (!isSitmunBackendApiUrl(req.url) || req.url.includes('/assets/')) {
@@ -54,7 +75,6 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
             // Lazily get services to avoid circular dependency
             const errorTrackingService =
               this.injector.get(ErrorTrackingService);
-            const messageBoxService = this.injector.get(MessageBoxService);
 
             const errorMessage =
               error?.error?.message || error?.message || 'HTTP request failed';
@@ -72,44 +92,17 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
 
             const presentation = errorPresentationForStatus(httpStatus);
 
-            if (!shouldIgnoreErrors) {
+            if (!shouldIgnoreErrors && presentation !== 'none') {
+              const notificationService =
+                this.injector.get(NotificationService);
+              const translateService = this.injector.get(TranslateService);
               if (presentation === 'authorization-warning') {
-                const notificationService =
-                  this.injector.get(NotificationService);
-                const translateService = this.injector.get(TranslateService);
                 notificationService.warning(
                   translateService.instant('auth.accessDenied')
                 );
-              } else if (
-                presentation === 'generic' &&
-                error.error &&
-                error.error.message === 'VALIDATION' &&
-                error.error.errors
-              ) {
-                const validationErrors = error.error.errors;
-                let validationText = '<ul>';
-                for (let validationError in validationErrors) {
-                  validationError = validationError.replace(/\[\d+\]/, '[]');
-
-                  // Create y update son lo mismo
-                  validationError = validationError.replace(
-                    /^update\./,
-                    'create.'
-                  );
-
-                  // TODO Traduce el mensaje en caso de que conozca el código
-                  const visibleMessage = validationError;
-                  validationText += `<li>${visibleMessage}</li>`;
-                }
-                validationText += '</ul>';
-                messageBoxService.alert(
-                  'An error has ocurred',
-                  'Please check the following errors: ' + validationText
-                );
-              } else if (presentation === 'generic') {
-                messageBoxService.alert(
-                  'An error has ocurred',
-                  'The indicated action could not be carried out. Please try again later or contact an administrator.'
+              } else {
+                notificationService.error(
+                  displayedMessage(translateService, error)
                 );
               }
             }

@@ -77,6 +77,7 @@
   "error.proxy-service-error": "Error del servei extern",
   "error.proxy-unauthorized": "Cal autenticació del proxy",
   "error.title": "Ha passat un error",
+  "error.too-many-requests": "Massa intents d'inici de sessió fallits. Torneu-ho a provar més tard",
   "error.touristic-tree-constraint": "Un arbre turístic només es pot vincular a 0 o 1 aplicació turística",
   "error.transaction-required": "Aquesta operació requereix una transacció activa",
   "error.tree-node-style-not-found": "L'estil especificat no està disponible per a aquesta cartografia",
