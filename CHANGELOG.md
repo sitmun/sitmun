@@ -75,7 +75,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 #### Stack
 
-- **Compose**: `front` sends the backend and the proxy the client's address in `X-Forwarded-For` and drops a client's own `X-Forwarded-For` and `Forwarded`, so the login limits count each client ([#642](https://github.com/sitmun/sitmun/issues/642)). Behind a reverse proxy, list its address in `TRUSTED_PROXIES`.
 - **Compose**: A development `front` image (`ENVIRONMENT=development`, the default) works on any `LOCAL_PORT`. Its admin and viewer called `http://localhost:9000/backend`, so on another port the admin stayed on "The server is still starting". The Angular `docker-dev` configuration now compiles `environment.docker-dev.ts`, which takes the backend path from `<base href>`. See `sitmun-admin/CHANGELOG.md` and `sitmun-viewer/CHANGELOG.md`.
 - **Images**: `front`, `backend`, `proxy`, and `mbtiles` run on the current `nginx:1.30-alpine` (nginx 1.30.8) and `amazoncorretto:17.0.21` bases, which clear the 4 CRITICAL and every Amazon Linux finding of the 1.3.0 scan ([#287](https://github.com/sitmun/sitmun/issues/287)).
 - **Images**: The ghcr.io package pages of `front`, `backend`, `proxy`, and `mbtiles` show a description, licence, source, and documentation link ([#383](https://github.com/sitmun/sitmun/issues/383)). The 1.3.0 packages change only if their tags are published again.
