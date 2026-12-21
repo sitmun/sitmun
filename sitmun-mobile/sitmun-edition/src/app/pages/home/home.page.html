@@ -47,6 +47,13 @@
       </div>
       <div class="col"></div>
     </div>
+    @if (instanceHost) {
+    <div class="row instance-in-use" id="login-instance">
+      <div class="mx-auto">
+        {{ 'home.instanceInUse' | translate: { host: instanceHost } }}
+      </div>
+    </div>
+    }
     <div class="row">
       <form [formGroup]="loginForm" (ngSubmit)="access()">
         <div class="container">
@@ -156,9 +163,14 @@
             id="instance-url"
             class="mx-auto co-black"
             type="url"
-            [(ngModel)]="instanceDB"
+            [(ngModel)]="instanceDraft"
           ></ion-input>
         </div>
+        @if (instanceErrorKey) {
+        <div class="row error mx-auto" id="instance-error" role="alert">
+          {{ instanceErrorKey | translate }}
+        </div>
+        }
         <div class="row mx-auto">
           <ion-button id="instance-register" (click)="saveInstance()"
             >{{ 'home.registerInstance' | translate }}</ion-button

@@ -8,7 +8,10 @@
         "selectUser": "Sélectionner l'utilisateur",
         "cancel": "Annuler",
         "loginError": "Nom d'utilisateur ou mot de passe incorrect",
-        "instanceRequired": "Aucune instance n'a été enregistrée"
+        "instanceRequired": "Aucune instance n'a été enregistrée",
+        "instanceInUse": "Instance : {{host}}",
+        "instanceInsecure": "Utilisez une adresse https://. L'application n'envoie pas de mot de passe en http://.",
+        "instanceInvalid": "L'adresse de l'instance n'est pas valide. Exemple : https://sitmun.example.org/backend"
     },
     "applist": {
         "title": "Applications",

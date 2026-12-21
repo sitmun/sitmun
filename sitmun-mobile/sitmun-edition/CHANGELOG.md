@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Login**: The login page shows the host of the instance the login goes to ([#640](https://github.com/sitmun/sitmun/issues/640)).
+- **Tests**: Root `e2e:mobile:android` checks that the instance dialog refuses a plain `http://` address and that the login page shows the saved host ([#640](https://github.com/sitmun/sitmun/issues/640)).
 - **Auth**: Configurable `authenticationPath` (default `/api/authenticate/mobile`); two-token lifecycle (`access_token` for backend, `proxy_token` for middleware); trusted-origin Authorization helper (exact origin match).
 - **MBTiles**: Estimate/create/status/file through authenticated middleware routes using service/layer IDs.
 - **Tests**: Root `e2e:mobile:web` checks that the middleware answers 401 to an expired proxy token and accepts one reissued from the same access token, the reply the upload retry relies on ([#196](https://github.com/sitmun/sitmun/issues/196)).
@@ -30,6 +32,7 @@
 ### Fixed
 
 - **Login**: While a login runs, ACCEDIR is disabled and shows a spinner, so a second tap no longer starts a second login (Fixes [#644](https://github.com/sitmun/sitmun/issues/644)).
+- **Login**: The instance dialog refuses an address that is not a URL, and a plain `http://` address except `localhost`, `127.0.0.1` and `10.0.2.2`. A saved `http://` instance gets no password: the login shows the same message. Closing the dialog without Registrar drops the edit (Fixes [#640](https://github.com/sitmun/sitmun/issues/640)).
 - **Upload**: Edits saved on the phone upload after the map is opened again: the upload buttons turn on once the layer has loaded them, instead of failing with "changes were not saved" ([#196](https://github.com/sitmun/sitmun/issues/196)).
 - **WFS**: Edited points upload through the SITMUN proxy again, instead of failing with "No teniu permís per canviar aquesta capa" (Fixes [#629](https://github.com/sitmun/sitmun/issues/629)).
 - **Map**: After the point form or another map panel is closed with the Android back button, it opens again from its button (Fixes [#590](https://github.com/sitmun/sitmun/issues/590)).

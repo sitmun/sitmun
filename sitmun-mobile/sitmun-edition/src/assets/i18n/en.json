@@ -8,7 +8,10 @@
         "selectUser": "Select user",
         "cancel": "Cancel",
         "loginError": "Incorrect username or password",
-        "instanceRequired": "No instance has been registered"
+        "instanceRequired": "No instance has been registered",
+        "instanceInUse": "Instance: {{host}}",
+        "instanceInsecure": "Use an https:// address. The app does not send passwords over http://.",
+        "instanceInvalid": "This is not a valid instance address. Example: https://sitmun.example.org/backend"
     },
     "applist": {
         "title": "Applications",
