@@ -445,6 +445,97 @@ class LockClosureTest(unittest.TestCase):
         self.assertEqual(out["e2e_viewer"], "true")
 
 
+CATALOG_TOML = """[versions]
+spring-boot = "4.1.2"
+spotless = "8.12.0"
+google-java-format = "1.28.0"
+guava = "33.7.2-jre"
+dom4j = "2.1.0"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+dom4j = { module = "org.dom4j:dom4j", version.ref = "dom4j" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+"""
+
+BUILD_FILES = {
+    "build.gradle": "plugins {\n    alias(libs.plugins.spotless) apply false\n}\n",
+    "sitmun-backend/build.gradle": "plugins {\n  alias libs.plugins.spring.boot\n  alias libs.plugins.spotless\n}\n"
+                                   "spotless {\n  java { googleJavaFormat(libs.versions.google.java.format.get()) }\n}\n"
+                                   "dependencies {\n  implementation libs.guava\n}\n",
+    "sitmun-addons/sitmun-mbtiles/build.gradle": "dependencies {\n  implementation libs.dom4j\n}\n",
+    "sitmun-proxy/build.gradle": "dependencies {\n  implementation platform(libs.spring.boot.dependencies)\n}\n",
+    "sitmun-common/sitmun-proxy-contract/build.gradle": "dependencies {}\n",
+    "sitmun-common/sitmun-spring-upstream/build.gradle": "dependencies {}\n",
+}
+
+
+class CatalogScopeTest(unittest.TestCase):
+    """A catalog change selects an E2E suite only when a Gradle project the suite runs uses it."""
+
+    def test_a_version_reaches_the_entries_that_use_it(self):
+        self.assertEqual(
+            scope.catalog_accessors('-guava = "33.7.2-jre"\n+guava = "33.8.0-jre"', CATALOG_TOML),
+            {"libs.versions.guava", "libs.guava"},
+        )
+
+    def test_a_plugin_line_names_the_plugin(self):
+        line = '+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }'
+        self.assertEqual(scope.catalog_accessors(line, CATALOG_TOML), {"libs.plugins.spotless"})
+
+    def test_a_line_it_cannot_read_is_unknown(self):
+        self.assertIsNone(scope.catalog_accessors("+[bundles]", CATALOG_TOML))
+
+    def test_a_longer_accessor_is_not_a_use(self):
+        self.assertFalse(scope.uses_accessor("implementation platform(libs.spring.boot.dependencies)",
+                                             "libs.spring.boot"))
+        self.assertTrue(scope.uses_accessor("x = libs.versions.spring.boot.get()", "libs.versions.spring.boot"))
+        self.assertTrue(scope.uses_accessor("alias libs.plugins.spring.boot\n", "libs.plugins.spring.boot"))
+
+    def run_cli(self, old: str, new: str) -> dict[str, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _git(repo, "init", "-q")
+            _git(repo, "config", "user.email", "ci@example.com")
+            _git(repo, "config", "user.name", "ci")
+            for path, text in BUILD_FILES.items():
+                (repo / path).parent.mkdir(parents=True, exist_ok=True)
+                (repo / path).write_text(text, encoding="utf-8")
+            base = _commit(repo, "gradle/libs.versions.toml", CATALOG_TOML, "base")
+            head = _commit(repo, "gradle/libs.versions.toml", CATALOG_TOML.replace(old, new), "bump")
+            out = subprocess.check_output(
+                [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(repo), "--base", base, "--head", head,
+                 "--flags", "--event", "pull_request", "--base-ref", "dev"],
+                text=True,
+            )
+        return dict(line.split("=", 1) for line in out.splitlines())
+
+    def test_cli_skips_viewer_e2e_for_a_formatter_bump(self):
+        out = self.run_cli('spotless = "8.12.0"', 'spotless = "8.13.0"')
+        self.assertEqual(out["e2e_viewer"], "false")
+        self.assertEqual(out["backend"], "true")
+
+    def test_cli_skips_viewer_e2e_for_a_formatter_version_bump(self):
+        self.assertEqual(self.run_cli('google-java-format = "1.28.0"', 'google-java-format = "1.29.0"')["e2e_viewer"], "false")
+
+    def test_cli_skips_viewer_e2e_for_an_mbtiles_library(self):
+        self.assertEqual(self.run_cli('dom4j = "2.1.0"', 'dom4j = "2.2.0"')["e2e_viewer"], "false")
+
+    def test_cli_runs_viewer_e2e_for_a_backend_library(self):
+        self.assertEqual(self.run_cli('guava = "33.7.2-jre"', 'guava = "33.8.0-jre"')["e2e_viewer"], "true")
+
+    def test_cli_runs_viewer_e2e_for_a_spring_boot_bump(self):
+        self.assertEqual(self.run_cli('spring-boot = "4.1.2"', 'spring-boot = "4.1.3"')["e2e_viewer"], "true")
+
+    def test_cli_runs_viewer_e2e_for_a_line_it_cannot_read(self):
+        out = self.run_cli("[plugins]", "# plugins\n[plugins]")
+        self.assertEqual(out["e2e_viewer"], "true")
+
+
 class DeletedEntityTest(unittest.TestCase):
     def test_cli_reads_a_deleted_entity_from_the_base_commit(self):
         with tempfile.TemporaryDirectory() as tmp:

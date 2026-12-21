@@ -300,6 +300,24 @@ LOCKFILE = "pnpm-lock.yaml"
 # packages reachable from these importers change.
 LOCK_IMPORTERS = {"e2e_viewer": (".", "sitmun-viewer")}
 
+# Gradle projects each E2E suite runs. A catalog change selects the suite only when one of these
+# build files uses an entry the change touches. The root build.gradle is left out: it only applies
+# Spotless, which no E2E suite runs.
+GRADLE_PROJECTS = {
+    "e2e_viewer": (
+        "sitmun-backend",
+        "sitmun-proxy",
+        "sitmun-common/sitmun-proxy-contract",
+        "sitmun-common/sitmun-spring-upstream",
+    ),
+}
+
+# Catalog entries that only format code. No E2E suite runs Spotless.
+FORMATTER_ACCESSORS = {"libs.plugins.spotless", "libs.versions.spotless", "libs.versions.google.java.format"}
+
+CATALOG_ENTRY = re.compile(r"^[+-]\s*([A-Za-z0-9_.-]+)\s*=\s*(.+?)\s*$")
+VERSION_REF = re.compile(r'version\.ref\s*=\s*"([^"]+)"')
+
 
 def _lock_key(name: str, version: str) -> str:
     # An alias resolves to another package: `shim: string-width@4.2.3`.
@@ -352,13 +370,68 @@ def _lock_unchanged_for(repo: Path, base: str, head: str, importers: tuple[str, 
     return before is not None and before == closure(head)
 
 
-def narrow_by_lockfile(repo: Path, base: str, head: str, paths: list[str], chosen: dict[str, bool],
-                       filters: dict[str, tuple[str, ...]]) -> dict[str, bool]:
-    """Drop a suite that only the lockfile selected when its installed packages are unchanged."""
+def _accessor(prefix: str, alias: str) -> str:
+    return prefix + re.sub(r"[-_.]", ".", alias)
+
+
+def catalog_accessors(changed: str, catalog: str) -> set[str] | None:
+    """Return the `libs.` accessors that changed catalog lines touch, or None for a line it cannot read."""
+    refs: dict[str, set[str]] = {}
+    for line in catalog.splitlines():
+        entry, ref = CATALOG_ENTRY.match("+" + line.strip()), VERSION_REF.search(line)
+        if entry and ref:
+            prefix = "libs.plugins." if re.search(r"\bid\s*=", line) else "libs."
+            refs.setdefault(ref.group(1), set()).add(_accessor(prefix, entry.group(1)))
+    found: set[str] = set()
+    for line in changed.splitlines():
+        entry = CATALOG_ENTRY.match(line)
+        if not entry:
+            return None
+        alias, value = entry.groups()
+        if value.startswith("{"):
+            found.add(_accessor("libs.plugins." if re.search(r"\bid\s*=", value) else "libs.", alias))
+        elif value.startswith("["):
+            found.add(_accessor("libs.bundles.", alias))
+        elif value.startswith('"') and ":" in value:
+            found.add(_accessor("libs.", alias))
+        elif value.startswith('"'):
+            found.add(_accessor("libs.versions.", alias))
+            found |= refs.get(alias, set())
+        else:
+            return None
+    return found
+
+
+def uses_accessor(text: str, accessor: str) -> bool:
+    # `libs.spring.boot.dependencies` is another entry; `libs.versions.spring.boot.get()` is this one.
+    return re.search(re.escape(accessor) + r"(?!\w)(?!\.(?!(?:get|asProvider)\b)\w)", text) is not None
+
+
+def _catalog_unused_by(repo: Path, head: str, changed: str | None, projects: tuple[str, ...]) -> bool:
+    catalog = _show(repo, head, CATALOG)
+    accessors = catalog_accessors(changed or "", catalog or "") if catalog else None
+    builds = [_show(repo, head, f"{project}/build.gradle") for project in projects]
+    if accessors is None or None in builds:
+        return False
+    accessors -= FORMATTER_ACCESSORS
+    return not any(uses_accessor(build, accessor) for build in builds for accessor in accessors)
+
+
+def _unaffected(repo: Path, base: str, head: str, name: str, path: str, text: str | None) -> bool:
+    if path == LOCKFILE and name in LOCK_IMPORTERS:
+        return _lock_unchanged_for(repo, base, head, LOCK_IMPORTERS[name])
+    if path == CATALOG and name in GRADLE_PROJECTS:
+        return _catalog_unused_by(repo, head, text, GRADLE_PROJECTS[name])
+    return False
+
+
+def narrow_unaffected(repo: Path, base: str, head: str, changes: list[tuple[str, str | None]],
+                      chosen: dict[str, bool], filters: dict[str, tuple[str, ...]]) -> dict[str, bool]:
+    """Drop a suite whose only selecting changes are a lockfile or catalog edit it doesn't install or use."""
     narrowed = dict(chosen)
-    for name, importers in LOCK_IMPORTERS.items():
-        selecting = [path for path in paths if any(matches(path, pattern) for pattern in filters[name])]
-        if narrowed[name] and selecting == [LOCKFILE] and _lock_unchanged_for(repo, base, head, importers):
+    for name in LOCK_IMPORTERS.keys() | GRADLE_PROJECTS.keys():
+        selecting = [(p, t) for p, t in changes if any(matches(p, pattern) for pattern in filters[name])]
+        if narrowed[name] and all(_unaffected(repo, base, head, name, p, t) for p, t in selecting):
             narrowed[name] = False
     return narrowed
 
@@ -419,7 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         tier_name = tier(changes)
         filters = PULL_REQUEST_FILTERS if args.event == "pull_request" else FILTERS
         paths = [path for path, _text in changes]
-        chosen = narrow_by_lockfile(args.repo, args.base, args.head, paths, flags_for(paths, filters), filters)
+        chosen = narrow_unaffected(args.repo, args.base, args.head, changes, flags_for(paths, filters), filters)
     print(f"tier={tier_name}")
     if args.install:
         db = "true" if runs(tier_name, args.install, args.base_ref, args.event) else "false"
