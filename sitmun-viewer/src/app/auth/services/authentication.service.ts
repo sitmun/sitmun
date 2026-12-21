@@ -19,6 +19,7 @@ import {
   AuthenticationRequest
 } from '@auth/authentication.options';
 import { NavigationPath, QueryParam } from '@config/app.config';
+import { SKIP_ERROR_PRESENTATION } from '@config/error-handler.interceptor';
 import { TranslateService } from '@ngx-translate/core';
 import {
   Observable,
@@ -116,7 +117,10 @@ export class AuthenticationService<T> {
   login(authenticationRequest: AuthenticationRequest) {
     return this.http
       .post<void>(environment.apiUrl + URL_AUTH_LOGIN, authenticationRequest, {
-        context: suppressAuthRedirectContext()
+        context: suppressAuthRedirectContext().set(
+          SKIP_ERROR_PRESENTATION,
+          true
+        )
       })
       .pipe(
         switchMap(() =>

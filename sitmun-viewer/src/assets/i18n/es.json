@@ -77,6 +77,7 @@
   "error.proxy-service-error": "Error del servicio externo",
   "error.proxy-unauthorized": "Se requiere autenticación del proxy",
   "error.title": "Ha ocurrido un error",
+  "error.too-many-requests": "Demasiados intentos fallidos de inicio de sesión. Vuelva a intentarlo más tarde",
   "error.touristic-tree-constraint": "Un árbol turístico solo puede vincularse a 0 o 1 aplicación turística",
   "error.transaction-required": "Esta operación requiere una transacción activa",
   "error.tree-node-style-not-found": "El estilo especificado no está disponible para esta cartografía",

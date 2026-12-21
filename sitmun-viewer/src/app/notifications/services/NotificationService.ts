@@ -14,13 +14,14 @@ export class NotificationService {
   private notification$: Subject<INotification | null> =
     new BehaviorSubject<INotification | null>(null);
   private notification_duration_base = 2000;
+  private error_duration = 5000;
   success(message: string, duration: number = this.notification_duration_base) {
     this.notify(message, NotificationType.Success, duration);
   }
   warning(message: string, duration: number = this.notification_duration_base) {
     this.notify(message, NotificationType.Warning, duration);
   }
-  error(message: string, duration: number = this.notification_duration_base) {
+  error(message: string, duration: number = this.error_duration) {
     this.notify(message, NotificationType.Error, duration);
   }
   private notify(message: string, type: NotificationType, duration: number) {

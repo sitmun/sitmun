@@ -20,7 +20,7 @@ import { NotificationService } from '@app/notifications/services/NotificationSer
 import { environment } from '@environments/environment';
 
 import {
-  extractProblemType,
+  translateBackendError,
   isProblemDetail
 } from '../../../utils/problem-detail.utils';
 
@@ -114,18 +114,11 @@ export class LoginComponent implements OnInit {
             this.authenticationRequest.username = '';
             this.authenticationRequest.password = '';
 
-            // Try to get error translation, fallback to default message
-            let errorKey = 'loginPage.incorrectLogin';
-            if (isProblemDetail(error)) {
-              const problemType = extractProblemType(error);
-              errorKey = problemType
-                ? `error.${problemType}`
-                : 'error.unauthorized';
-            }
-
-            this.translate.get(errorKey).subscribe((trad) => {
-              this.notificationService.error(trad);
-            });
+            this.notificationService.error(
+              isProblemDetail(error)
+                ? translateBackendError(this.translate, error)
+                : this.translate.instant('loginPage.incorrectLogin')
+            );
           }
         }
       });

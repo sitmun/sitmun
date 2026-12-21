@@ -2,6 +2,8 @@
  * Utility functions for handling RFC 9457 Problem Detail error responses
  */
 
+import { TranslateService } from '@ngx-translate/core';
+
 /**
  * Extracts the problem type slug from a problem detail URI
  *
@@ -69,4 +71,21 @@ export function getErrorMessage(error: any): string {
     // Legacy format
     return error.error?.message || error.message || 'An error occurred';
   }
+}
+
+/**
+ * Translates a failed backend request for display: the problem type's message, or the generic
+ * message when the error is not a problem detail or its type has no translation.
+ */
+export function translateBackendError(
+  translate: Pick<TranslateService, 'instant'>,
+  error: any
+): string {
+  const generic = translate.instant('error.generic');
+  if (!isProblemDetail(error)) {
+    return generic;
+  }
+  const key = getProblemTranslationKey(error);
+  const message = translate.instant(key);
+  return message === key ? generic : message;
 }

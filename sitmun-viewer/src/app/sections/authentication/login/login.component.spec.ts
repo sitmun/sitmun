@@ -173,8 +173,10 @@ describe('LoginComponent', () => {
       throwError(() => ({ status: 401 }))
     );
     jest
-      .spyOn(translate, 'get')
-      .mockReturnValue(of('Incorrect access data'));
+      .spyOn(translate, 'instant')
+      .mockImplementation((key) =>
+        key === 'loginPage.incorrectLogin' ? 'Incorrect access data' : key
+      );
 
     component.authenticationRequest = {
       username: 'wrong',
@@ -186,5 +188,33 @@ describe('LoginComponent', () => {
       'Incorrect access data'
     );
     expect(component.authenticationRequest.password).toBe('');
+  });
+
+  it('shows the translated problem message when the login limit refuses the attempt', () => {
+    const authService = TestBed.inject(AuthenticationService) as jest.Mocked<
+      AuthenticationService<unknown>
+    >;
+    const notificationService = TestBed.inject(
+      NotificationService
+    ) as jest.Mocked<NotificationService>;
+    const translate = TestBed.inject(TranslateService);
+    jest.spyOn(authService, 'login').mockReturnValue(
+      throwError(() => ({
+        status: 429,
+        error: { type: 'https://sitmun.org/problems/too-many-requests' }
+      }))
+    );
+    jest
+      .spyOn(translate, 'instant')
+      .mockImplementation((key) =>
+        key === 'error.too-many-requests' ? 'Too many failed login attempts' : key
+      );
+
+    component.authenticationRequest = { username: 'admin', password: 'secret' };
+    component.login();
+
+    expect(notificationService.error).toHaveBeenCalledWith(
+      'Too many failed login attempts'
+    );
   });
 });

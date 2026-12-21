@@ -1,6 +1,7 @@
 import {
   HTTP_INTERCEPTORS,
   HttpClient,
+  HttpContext,
   HttpErrorResponse,
   HttpHandler,
   HttpHeaders,
@@ -32,6 +33,7 @@ import { ErrorTrackingService } from '../services/error-tracking.service';
 import { CustomAuthConfig } from './app.config';
 import {
   ErrorHandlerInterceptor,
+  SKIP_ERROR_PRESENTATION,
   setIgnoreErrors
 } from './error-handler.interceptor';
 
@@ -39,12 +41,12 @@ describe('ErrorHandlerInterceptor', () => {
   const backendUrl = `${environment.apiUrl}/api/configuration`;
   let interceptor: ErrorHandlerInterceptor;
   let messageBoxService: { alert: jest.Mock };
-  let notificationService: { warning: jest.Mock };
+  let notificationService: { warning: jest.Mock; error: jest.Mock };
   let errorTrackingService: { addError: jest.Mock };
 
   beforeEach(() => {
     messageBoxService = { alert: jest.fn() };
-    notificationService = { warning: jest.fn() };
+    notificationService = { warning: jest.fn(), error: jest.fn() };
     errorTrackingService = { addError: jest.fn() };
 
     TestBed.configureTestingModule({
@@ -56,7 +58,9 @@ describe('ErrorHandlerInterceptor', () => {
         {
           provide: TranslateService,
           useValue: {
-            instant: jest.fn((key: string) => `translated:${key}`)
+            instant: jest.fn((key: string) =>
+              key === 'error.not-translated' ? key : `translated:${key}`
+            )
           }
         }
       ]
@@ -65,9 +69,15 @@ describe('ErrorHandlerInterceptor', () => {
     interceptor = new ErrorHandlerInterceptor(TestBed.inject(Injector));
   });
 
+  const problem = (slug: string) => ({
+    type: `https://sitmun.org/problems/${slug}`,
+    status: 429
+  });
+
   const interceptError = async (
     status: number,
-    error: unknown = { message: `HTTP ${status}` }
+    error: unknown = { message: `HTTP ${status}` },
+    context?: HttpContext
   ): Promise<HttpErrorResponse> => {
     const response = new HttpErrorResponse({
       status,
@@ -80,7 +90,10 @@ describe('ErrorHandlerInterceptor', () => {
 
     try {
       await firstValueFrom(
-        interceptor.intercept(new HttpRequest('GET', backendUrl), next)
+        interceptor.intercept(
+          new HttpRequest('GET', backendUrl, null, { context }),
+          next
+        )
       );
       throw new Error('Expected the HTTP request to fail');
     } catch (caught) {
@@ -109,34 +122,70 @@ describe('ErrorHandlerInterceptor', () => {
     expect(errorTrackingService.addError).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps validation error presentation and tracking', async () => {
+  it('shows legacy validation errors as one error notification', async () => {
     const error = await interceptError(400, {
       message: 'VALIDATION',
       errors: {
-        'update.items[0].name': 'required'
+        'update.items[0].name': 'required',
+        'update.code': 'required'
       }
     });
 
     expect(error.status).toBe(400);
-    expect(messageBoxService.alert).toHaveBeenCalledWith(
-      'An error has ocurred',
-      'Please check the following errors: <ul><li>create.items[].name</li></ul>'
+    expect(notificationService.error).toHaveBeenCalledTimes(1);
+    expect(notificationService.error.mock.calls[0][0]).toBe(
+      'translated:error.validation-legacy create.items[].name, create.code'
     );
-    expect(notificationService.warning).not.toHaveBeenCalled();
+    expect(messageBoxService.alert).not.toHaveBeenCalled();
     expect(errorTrackingService.addError).toHaveBeenCalledTimes(1);
   });
 
   it.each([404, 500])(
-    'keeps generic presentation, tracking, and propagation for HTTP %s',
+    'shows the translated generic message as an error notification for HTTP %s',
     async (status) => {
       const error = await interceptError(status);
 
       expect(error.status).toBe(status);
-      expect(messageBoxService.alert).toHaveBeenCalledTimes(1);
+      expect(notificationService.error).toHaveBeenCalledTimes(1);
+      expect(notificationService.error.mock.calls[0][0]).toBe(
+        'translated:error.generic'
+      );
+      expect(messageBoxService.alert).not.toHaveBeenCalled();
       expect(notificationService.warning).not.toHaveBeenCalled();
       expect(errorTrackingService.addError).toHaveBeenCalledTimes(1);
     }
   );
+
+  it('shows the translated message of a problem detail', async () => {
+    await interceptError(429, problem('too-many-requests'));
+
+    expect(notificationService.error).toHaveBeenCalledTimes(1);
+    expect(notificationService.error.mock.calls[0][0]).toBe(
+      'translated:error.too-many-requests'
+    );
+    expect(messageBoxService.alert).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the generic message for a problem type with no translation', async () => {
+    await interceptError(500, problem('not-translated'));
+
+    expect(notificationService.error.mock.calls[0][0]).toBe(
+      'translated:error.generic'
+    );
+  });
+
+  it('leaves presentation to the caller when the request asks for it', async () => {
+    const error = await interceptError(
+      429,
+      problem('too-many-requests'),
+      new HttpContext().set(SKIP_ERROR_PRESENTATION, true)
+    );
+
+    expect(error.status).toBe(429);
+    expect(errorTrackingService.addError).toHaveBeenCalledTimes(1);
+    expect(notificationService.error).not.toHaveBeenCalled();
+    expect(messageBoxService.alert).not.toHaveBeenCalled();
+  });
 
   it('does not track or present errors outside the trusted backend API', async () => {
     const url = 'assets/js/api-sitna/config.json';
