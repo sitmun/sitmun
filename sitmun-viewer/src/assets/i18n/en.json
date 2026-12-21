@@ -145,6 +145,8 @@
   "loginPage.usernameText": "User",
   "map.applicationsListFilter": "Filter the list of applications",
   "map.basemap.none": "No base map",
+  "map.history.back": "Previous view",
+  "map.history.next": "Next view",
   "map.search.ign.header": "Spain (IGN CartoCiudad)",
   "map.search.ign.kind.municipality": "Municipality",
   "map.search.ign.kind.town": "Town",

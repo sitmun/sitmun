@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- **Map**: With the navigation bar task, **Previous view** and **Next view** buttons under Home in the left toolbar move the map to the extent the user viewed before or after, as in SITMUN 2. Each map move is recorded once it settles, up to 50; a new move after **Previous view** clears **Next view** ([#181](https://github.com/sitmun/sitmun/issues/181)).
 - **Tasks**: The locator list, the more-info row and link, the More Info Advanced tabs and the export button show a task's display title, and its name when it has none ([#624](https://github.com/sitmun/sitmun/issues/624)).
 - **Search**: Typing in the search box lists CartoCiudad municipalities, towns, streets, addresses, place names and postcodes under one group, and picking one draws its geometry on the map and zooms to it. Only the typed text, and then the picked result's id, are sent to CartoCiudad.
 - **Search**: A search type that names a layer (`layer/N`) searches that layer's WFS: its service address, or the layer's proxy address on a proxied service, feature type name, `VERSION` and geometry name replace the IDENA settings. A type whose layer the profile lacks, or whose service is not a WFS, is turned off, or left out for a custom type.

@@ -30,6 +30,7 @@ import {
 
 import { LayerCatalogControlHandler } from '@app/controls/handlers/layer-catalog-control.handler';
 import { ShareControlHandler } from '@app/controls/handlers/share-control.handler';
+import { attachExtentHistory } from '@app/map/extent-history';
 import { showTerrainAttribution } from '@app/map/terrain-attribution';
 import { AppConfigService } from '@app/services/app-config.service';
 import { ConfigLookupService } from '@app/services/config-lookup.service';
@@ -543,9 +544,9 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
         }
         this.mapInterface.updateInterface();
         const mapState = this.route.snapshot.queryParamMap.get('mapState');
-        if (!mapState) {
-          this.applyInitialViewAfterLoad(cfg);
-        }
+        const initialView = mapState
+          ? Promise.resolve()
+          : this.applyInitialViewAfterLoad(cfg);
         try {
           await this.layerCatalogHandler.applyDefaultWorkingLayers(
             this.map,
@@ -575,6 +576,12 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
           );
         }
         this.toolsPanelSplitter.mount(this.document);
+        // SITNA applies setExtent in a timeout; the initial view is the start, not a step.
+        void initialView.then(() => {
+          if (thisLoadId === this.loadId && !this.componentDestroyed.closed) {
+            this.mountExtentHistory();
+          }
+        });
         this.loadingState = 'loaded';
         resolve();
       });
@@ -603,19 +610,35 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Adds Back and Next under the Home button of the `sitna.navBar` task. An application without
+   * that task, or with its `home` option off, gets neither (#181).
+   */
+  private mountExtentHistory(): void {
+    const host = this.document.querySelector<HTMLElement>('.tc-ctl-nav-home');
+    if (!host || typeof this.map?.getExtent !== 'function') {
+      return;
+    }
+    attachExtentHistory(this.map, host, {
+      back: this.translate.instant('map.history.back'),
+      next: this.translate.instant('map.history.next')
+    });
+  }
+
+  /**
    * Applies initial view configuration after map is loaded.
    * Sets extent first, then applies configured zoom level if present.
+   * Resolves once both are applied.
    */
-  private applyInitialViewAfterLoad(cfg: GeneralCfg): void {
+  private applyInitialViewAfterLoad(cfg: GeneralCfg): Promise<void> {
     if (!cfg.initialExtent || typeof this.map?.setExtent !== 'function') {
-      return;
+      return Promise.resolve();
     }
 
     const requestedExtent = cfg.initialExtent;
     const previousExtent =
       typeof this.map.getExtent === 'function' ? this.map.getExtent() : undefined;
 
-    this.map.setExtent(
+    return new Promise((resolve) => this.map.setExtent(
       requestedExtent,
       { animate: false },
       (actualExtent: [number, number, number, number]) => {
@@ -628,8 +651,9 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
 
         // Apply configured zoom level after extent, keeping the center
         this.applyDefaultZoomLevel(cfg);
+        resolve();
       }
-    );
+    ));
   }
 
   /**
