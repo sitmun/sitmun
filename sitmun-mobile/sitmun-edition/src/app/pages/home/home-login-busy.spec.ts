@@ -72,8 +72,9 @@ function setup() {
   const fixture = TestBed.createComponent(HomePage);
   const page = fixture.componentInstance;
   fixture.detectChanges();
+  page.instanceDB = 'https://sitmun.example/backend';
   page.loginForm.setValue({
-    instance: 'https://sitmun.example/backend',
+    instance: page.instanceDB,
     user: 'editor',
     password: 'secret',
   });
