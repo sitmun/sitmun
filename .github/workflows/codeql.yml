@@ -11,11 +11,41 @@ on:
   push:
     branches: [main, dev]
   pull_request:
+  # Pull requests and pushes analyse only the components they change; this run analyses all of them.
+  schedule:
+    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 jobs:
+  changes:
+    name: Select CodeQL Components
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.scope.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Test the component selector
+        run: python3 tools/tests/test_ci_codeql_scope.py
+      - name: Select the changed components
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+            python3 tools/bin/ci_scope.py --all --codeql >> "$GITHUB_OUTPUT"
+          else
+            python3 tools/bin/ci_scope.py --base "$BASE" --head "$HEAD" --codeql >> "$GITHUB_OUTPUT"
+          fi
+
   analyze:
     name: Analyze (${{ matrix.component }})
+    needs: changes
+    if: needs.changes.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -24,27 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - component: backend
-            language: java
-            gradle_tasks: :sitmun-backend:assemble
-          - component: proxy
-            language: java
-            gradle_tasks: :sitmun-proxy:assemble
-          - component: mbtiles
-            language: java
-            gradle_tasks: :sitmun-mbtiles:assemble
-          - component: common
-            language: java
-            gradle_tasks: :sitmun-spring-upstream:assemble :sitmun-proxy-contract:assemble
-          - component: admin
-            language: javascript
-          - component: viewer
-            language: javascript
-          - component: edition
-            language: javascript
-          - component: touristic
-            language: javascript
+        include: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
