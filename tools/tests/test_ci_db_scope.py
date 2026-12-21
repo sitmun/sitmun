@@ -47,10 +47,13 @@ class TierTest(unittest.TestCase):
             ".github/workflows/test-oracle-11.yml",
             ".github/actions/backend-database/action.yml",
             "tools/tests/test_backend_db_boot.sh",
-            "tools/bin/ci_scope.py",
-            "tools/tests/test_ci_db_scope.py",
         ):
             self.assert_tier(path, "persistence")
+
+    def test_scope_selector_is_none(self):
+        # Its unit tests cover it; a database run proves nothing about which jobs it selects.
+        for path in ("tools/bin/ci_scope.py", "tools/tests/test_ci_db_scope.py"):
+            self.assert_tier(path, "none")
 
     def assert_java(self, text: str, expected: str, path: str = "org/sitmun/domain/task/Task.java"):
         full = "sitmun-backend/src/main/java/" + path

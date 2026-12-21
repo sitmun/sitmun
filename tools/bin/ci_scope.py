@@ -19,12 +19,7 @@ PERSISTENCE_PREFIXES = (
     ".github/actions/backend-database/",
 )
 
-PERSISTENCE_FILES = {
-    "tools/tests/test_backend_db_boot.sh",
-    "tools/bin/ci_scope.py",
-    "tools/bin/ci_db_scope.py",
-    "tools/tests/test_ci_db_scope.py",
-}
+PERSISTENCE_FILES = {"tools/tests/test_backend_db_boot.sh"}
 
 MAIN_JAVA = "sitmun-backend/src/main/java/"
 
