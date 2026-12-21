@@ -9,6 +9,8 @@ import { Router } from "@angular/router";
 
 import { AlertController, Platform } from "@ionic/angular";
 
+import { App } from "@capacitor/app";
+
 import { DatabaseService } from "@app/services/database.service";
 import {
   instanceHost,
@@ -182,24 +184,19 @@ export class HomePage implements OnInit, OnDestroy {
 
   async showExitMessage() {
     const alert = await this.alertController.create({
-      cssClass: "my-custom-class",
-      header: "Salir",
-      message: "¿Quiere salir de la aplicación?",
+      header: this.messages_.title,
+      message: this.messages_.message,
       buttons: [
         {
-          text: "Salir",
+          text: this.messages_.exit,
           cssClass: "secondary",
-          handler: (_blah) => {
-            //navigator['app'].exitApp();
-            console.log("exit app");
+          handler: () => {
+            App.exitApp();
           },
         },
         {
-          text: "Continuar",
+          text: this.messages_.continue,
           cssClass: "secondary",
-          handler: () => {
-            console.log("Continue");
-          },
         },
       ],
     });
