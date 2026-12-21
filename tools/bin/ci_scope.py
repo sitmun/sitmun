@@ -55,7 +55,6 @@ E2E_SHARED = (
     ".nvmrc",
     ".java-version",
     ".github/workflows/e2e.yml",
-    ".github/workflows/ci-gate.yml",
     *GRADLE_PATHS,
 )
 
@@ -79,7 +78,6 @@ FILTERS = {
         "sitmun-common/**",
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
-        ".github/workflows/ci-gate.yml",
     ),
     "e2e_admin": (
         "sitmun-admin/**",
@@ -198,6 +196,11 @@ def tier(changes: list[tuple[str, str | None]]) -> str:
     return result
 
 
+def release_pull_request(event: str, base_ref: str) -> bool:
+    """A pull request into main is a release: it runs every job, whatever it changes."""
+    return event == "pull_request" and base_ref == "main"
+
+
 def runs(tier_name: str, install: str, base_ref: str, event: str) -> bool:
     if event == "workflow_dispatch" or base_ref == "main":
         return True
@@ -303,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.passed and args.head and same_tree(args.repo, args.passed, args.head):
         tier_name = "none"
         paths = []
-    elif args.all or blank_sha(args.base):
+    elif args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
         tier_name = "persistence"
         paths = None
     else:

@@ -210,6 +210,19 @@ class FlagTest(unittest.TestCase):
         self.assertFalse(flags["admin"])
         self.assertFalse(flags["docker"])
 
+    def test_gate_workflow_selects_nothing(self):
+        # ci-gate.yml only wires the jobs; e2e.yml and ci-docker.yml run them and select their own.
+        flags = scope.flags_for([".github/workflows/ci-gate.yml"])
+        self.assertEqual({name for name, value in flags.items() if value}, set())
+
+    def test_suite_runner_selects_every_e2e_suite(self):
+        flags = scope.flags_for([".github/workflows/e2e.yml"])
+        self.assertEqual({name for name, value in flags.items() if value}, {n for n in flags if n.startswith("e2e_")})
+
+    def test_docker_workflow_selects_only_docker(self):
+        flags = scope.flags_for([".github/workflows/ci-docker.yml"])
+        self.assertEqual({name for name, value in flags.items() if value}, {"docker"})
+
     def test_docker_file_selects_only_docker(self):
         flags = scope.flags_for(["docker/backend/Dockerfile"])
         self.assertTrue(flags["docker"])
@@ -307,6 +320,21 @@ class PassedTreeTest(unittest.TestCase):
             text=True,
         )
         return dict(line.split("=", 1) for line in out.splitlines())
+
+    def test_release_pull_request_selects_everything(self):
+        out = subprocess.check_output(
+            [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(self.repo), "--base", self.base,
+             "--head", self.base, "--flags", "--event", "pull_request", "--base-ref", "main"],
+            text=True,
+        )
+        flags = dict(line.split("=", 1) for line in out.splitlines())
+        self.assertEqual(flags.pop("tier"), "persistence")
+        self.assertEqual(set(flags.values()), {"true"})
+
+    def test_pull_request_into_dev_keeps_the_diff_scope(self):
+        out = self.run_cli("--event", "pull_request", "--base-ref", "dev")
+        self.assertEqual(out["backend"], "true")
+        self.assertEqual(out["admin"], "false")
 
     def test_same_tree_selects_nothing(self):
         out = self.run_cli("--passed", self.pr_head)
