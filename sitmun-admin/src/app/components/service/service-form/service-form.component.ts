@@ -1285,21 +1285,22 @@ export class ServiceFormComponent extends BaseFormComponent<Service> implements 
       ])
       .withRelationsOrder('name')
       .withRelationsFetcher(() => {
-        if (this.isEdition()) {
-          return this.entityToEdit.getRelationArrayEx(ServiceParameter, 'parameters')
-            .pipe(map(data => data.map(element => Object.assign(new ServiceParameter(), {
-              ...element,
-              typeDescription: this.serviceParameterTypeDescription(element.type)
-            }))))
-        } else {
+        if (this.isNew()) {
           return of([]);
         }
+        return this.entityToEdit.getRelationArrayEx(ServiceParameter, 'parameters')
+          .pipe(map(data => data.map(element => Object.assign(new ServiceParameter(), {
+            ...element,
+            typeDescription: this.serviceParameterTypeDescription(element.type)
+          }))))
       })
       .withRelationsUpdater(async (parameters: (ServiceParameter & Status)[]) => {
-        await onCreate(parameters).forEach(item => this.serviceParameterService.create(Object.assign(new ServiceParameter(), {
-          ...item,
-          service: this.entityToEdit
-        })))
+        // A copied row still holds the original's id; posting it would move that row off the original service.
+        await onCreate(parameters).forEach(({name, type, value, use, rule, allowed}) =>
+          this.serviceParameterService.create(Object.assign(new ServiceParameter(), {
+            name, type, value, use, rule, allowed,
+            service: this.entityToEdit
+          })))
         await onUpdate(parameters).forEach(item => this.serviceParameterService.update(Object.assign(new ServiceParameter(), {
           ...item,
           service: this.entityToEdit
