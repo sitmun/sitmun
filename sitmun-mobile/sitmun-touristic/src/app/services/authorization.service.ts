@@ -222,6 +222,7 @@ export class AuthorizationService {
           params = {
             rootNode,
             nodes,
+            isRoot: rootNodeId === touristicTree.rootNode,
           };
         }
       }

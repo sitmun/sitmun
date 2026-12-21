@@ -23,6 +23,7 @@ export class ListPage {
   languageOptions: any[] = [];
   rootNode: Node | any = {};
   nodes: Node[] = [];
+  isRoot = false;
   isModalOpen: boolean = false;
   imageModal: string = "";
 
@@ -42,6 +43,7 @@ export class ListPage {
         if (tempState && tempState["rootNode"] && tempState["nodes"]) {
           this.rootNode = tempState["rootNode"];
           this.nodes = tempState["nodes"];
+          this.isRoot = !!tempState["isRoot"];
         }
       }
     });
@@ -61,6 +63,7 @@ export class ListPage {
       );
       this.rootNode = data.rootNode;
       this.nodes = data.nodes;
+      this.isRoot = !!data.isRoot;
       this.hideLoading();
     });
   }
@@ -79,6 +82,11 @@ export class ListPage {
       const data = await this.authorizationService.getPagesNodesBD(idNode);
       this.routingService.redirect(data);
     }
+  }
+
+  get showParentHeader(): boolean {
+    const { title, image, description } = this.rootNode ?? {};
+    return !this.isRoot && !!(title || image || description);
   }
 
   backPage() {

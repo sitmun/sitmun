@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Lists**: A list page opens with its parent node's image, title and description above the children. Empty parts are hidden, and the top level of the tree has no header ([#200](https://github.com/sitmun/sitmun/issues/200)).
+
 ### Changed
 
 - **Dependencies**: `xmlbuilder2` is 5.1.4 (was 3.1.1). 4.x shipped no browser build, so the app bundle could not resolve Node's `url` and `events`; 5.x ships one again. It also drops the `js-yaml` 3.15.2 override, since 5.x depends on `js-yaml` 4.

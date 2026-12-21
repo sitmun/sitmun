@@ -488,6 +488,23 @@ async function provisionTouristicTree(gatewayBackend, cookieHeader) {
     throw new Error(`create touristic root node failed: ${node.res.status} ${node.text}`);
   }
 
+  // A list page under the home menu, so touristic-parent-header.yaml can check the parent header (#200).
+  let parentUri = node.body?._links?.self?.href;
+  for (const child of [
+    { name: 'E2E Transport', type: 'list', description: 'E2E transport lines and timetables' },
+    { name: 'E2E Bus', type: 'list', description: 'E2E bus child' },
+  ]) {
+    const created = await jsonFetch(`${gatewayBackend}/api/tree-nodes`, {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({ ...child, visible: true, order: 1, tree: treeUri, parent: parentUri }),
+    });
+    if (!created.res.ok) {
+      throw new Error(`create touristic node ${child.name} failed: ${created.res.status} ${created.text}`);
+    }
+    parentUri = created.body?._links?.self?.href;
+  }
+
   const appTrees = await jsonFetch(`${gatewayBackend}/api/application-trees`, {
     method: 'POST',
     headers: jsonHeaders,
@@ -855,6 +872,7 @@ async function main() {
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-instance-http.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-exit.yaml'),
       join(stackRoot, 'e2e', 'mobile', 'android', 'touristic-public.yaml'),
+      join(stackRoot, 'e2e', 'mobile', 'android', 'touristic-parent-header.yaml'),
       ...[
         'edition-map-add-back',
         'edition-map-point-back',

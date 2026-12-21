@@ -10,6 +10,31 @@
         }
 }
 
+.parent-header {
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    background-color: transparent;
+}
+
+.parent-img {
+    width: 100%;
+    max-height: 30vh;
+    object-fit: cover;
+}
+
+.parent-title {
+    font-weight: 700;
+    color: #333;
+    overflow-wrap: anywhere;
+}
+
+.parent-description {
+    margin-bottom: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 .card-title {
     font-weight: 700; 
     font-size: 1.25rem; 
