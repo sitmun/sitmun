@@ -17,12 +17,6 @@ server {
   set $public_base_path "${PUBLIC_BASE_PATH}";
   set $public_path "${public_url_scheme}://${public_hostname}${mapped_port}${public_base_path}";
 
-  # $remote_addr is the client address the backend counts failed logins by. A peer listed in
-  # TRUSTED_PROXIES may pass on the address it received in X-Forwarded-For; others cannot.
-  ${REAL_IP_FROM}
-  real_ip_header X-Forwarded-For;
-  real_ip_recursive on;
-
   location / {
     root /usr/share/nginx/html;
     include /etc/nginx/mime.types;
@@ -74,9 +68,7 @@ server {
       proxy_set_header X-Forwarded-Proto $public_url_scheme;
       proxy_set_header X-Forwarded-Host $public_hostname;
       proxy_set_header X-Forwarded-Port $public_port;
-      proxy_set_header X-Forwarded-Prefix "${PUBLIC_BASE_PATH}backend";
-      proxy_set_header X-Forwarded-For $remote_addr;
-      proxy_set_header Forwarded "";
+      proxy_set_header X-Forwarded-Prefix "${PUBLIC_BASE_PATH}backend"; 
     }
 
     location ${LOCAL_BASE_PATH}middleware/ {
@@ -84,9 +76,7 @@ server {
       proxy_set_header X-Forwarded-Proto $public_url_scheme;
       proxy_set_header X-Forwarded-Host $public_hostname;
       proxy_set_header X-Forwarded-Port $public_port;
-      proxy_set_header X-Forwarded-Prefix "${PUBLIC_BASE_PATH}middleware";
-      proxy_set_header X-Forwarded-For $remote_addr;
-      proxy_set_header Forwarded "";
+      proxy_set_header X-Forwarded-Prefix "${PUBLIC_BASE_PATH}middleware"; 
     }
 
     # MBTiles is internal-only (Compose network + middleware). Never proxy publicly.
