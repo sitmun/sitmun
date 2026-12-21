@@ -354,6 +354,12 @@ importers:
         specifier: 'catalog:'
         version: 6.0.1
 
+  sitmun-mobile/sitmun-edition:
+    dependencies:
+      '@capacitor/core':
+        specifier: 8.6.0
+        version: 8.6.0
+
   sitmun-viewer:
     dependencies:
       ol:
@@ -370,6 +376,8 @@ snapshots:
   '@playwright/test@1.65.0':
     dependencies:
       playwright: 1.65.0
+
+  '@capacitor/core@8.6.0': {}
 
   codemirror@6.0.1: {}
 
@@ -436,6 +444,18 @@ class LockClosureTest(unittest.TestCase):
         self.assertEqual(out["e2e_viewer"], "false")
         self.assertEqual(out["e2e_admin"], "true")
 
+    def test_cli_selects_only_the_suite_whose_app_bumps(self):
+        admin = self.run_cli(LOCK.replace("6.0.1", "6.0.2"))
+        self.assertEqual((admin["e2e_admin"], admin["e2e_mobile_web"]), ("true", "false"))
+        mobile = self.run_cli(LOCK.replace("8.6.0", "8.6.3"))
+        self.assertEqual((mobile["e2e_admin"], mobile["e2e_viewer"], mobile["e2e_mobile_web"]), ("false", "false", "true"))
+        viewer = self.run_cli(LOCK.replace("rbush: 4.0.1", "rbush: 4.0.2").replace("rbush@4.0.1: {}", "rbush@4.0.2: {}"))
+        self.assertEqual((viewer["e2e_admin"], viewer["e2e_mobile_web"]), ("false", "false"))
+
+    def test_cli_runs_every_suite_for_a_root_bump(self):
+        out = self.run_cli(LOCK.replace("1.65.0", "1.65.2"))
+        self.assertEqual({out[n] for n in ("e2e_admin", "e2e_viewer", "e2e_mobile_web")}, {"true"})
+
     def test_cli_runs_viewer_e2e_for_a_viewer_bump(self):
         out = self.run_cli(LOCK.replace("rbush: 4.0.1", "rbush: 4.0.2").replace("rbush@4.0.1: {}", "rbush@4.0.2: {}"))
         self.assertEqual(out["e2e_viewer"], "true")
@@ -451,11 +471,13 @@ spotless = "8.12.0"
 google-java-format = "1.28.0"
 guava = "33.7.2-jre"
 dom4j = "2.1.0"
+okhttp = "5.5.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 dom4j = { module = "org.dom4j:dom4j", version.ref = "dom4j" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
@@ -468,7 +490,7 @@ BUILD_FILES = {
                                    "spotless {\n  java { googleJavaFormat(libs.versions.google.java.format.get()) }\n}\n"
                                    "dependencies {\n  implementation libs.guava\n}\n",
     "sitmun-addons/sitmun-mbtiles/build.gradle": "dependencies {\n  implementation libs.dom4j\n}\n",
-    "sitmun-proxy/build.gradle": "dependencies {\n  implementation platform(libs.spring.boot.dependencies)\n}\n",
+    "sitmun-proxy/build.gradle": "dependencies {\n  implementation platform(libs.spring.boot.dependencies)\n  implementation libs.okhttp\n}\n",
     "sitmun-common/sitmun-proxy-contract/build.gradle": "dependencies {}\n",
     "sitmun-common/sitmun-spring-upstream/build.gradle": "dependencies {}\n",
 }
@@ -527,6 +549,16 @@ class CatalogScopeTest(unittest.TestCase):
 
     def test_cli_runs_viewer_e2e_for_a_backend_library(self):
         self.assertEqual(self.run_cli('guava = "33.7.2-jre"', 'guava = "33.8.0-jre"')["e2e_viewer"], "true")
+
+    def test_cli_selects_suites_by_the_projects_they_run(self):
+        mbtiles = self.run_cli('dom4j = "2.1.0"', 'dom4j = "2.2.0"')
+        self.assertEqual((mbtiles["e2e_admin"], mbtiles["e2e_mobile_web"]), ("false", "true"))
+        proxy = self.run_cli('okhttp = "5.5.0"', 'okhttp = "5.5.1"')
+        self.assertEqual((proxy["e2e_admin"], proxy["e2e_viewer"], proxy["e2e_mobile_web"]), ("false", "true", "true"))
+        backend = self.run_cli('guava = "33.7.2-jre"', 'guava = "33.8.0-jre"')
+        self.assertEqual({backend[n] for n in ("e2e_admin", "e2e_viewer", "e2e_mobile_web")}, {"true"})
+        formatter = self.run_cli('spotless = "8.12.0"', 'spotless = "8.13.0"')
+        self.assertEqual({formatter[n] for n in ("e2e_admin", "e2e_viewer", "e2e_mobile_web")}, {"false"})
 
     def test_cli_runs_viewer_e2e_for_a_spring_boot_bump(self):
         self.assertEqual(self.run_cli('spring-boot = "4.1.2"', 'spring-boot = "4.1.3"')["e2e_viewer"], "true")
