@@ -16,50 +16,111 @@ import ci_scope as scope  # noqa: E402
 
 
 class TierTest(unittest.TestCase):
+    """Only changelogs and the database test harness select the database tier."""
+
+    def assert_tier(self, path: str, expected: str):
+        self.assertEqual(scope.tier([(path, None)]), expected, path)
+
     def test_docs_is_none(self):
-        self.assertEqual(scope.tier([("docs/x.md", None)]), "none")
+        self.assert_tier("docs/x.md", "none")
 
     def test_viewer_is_none(self):
-        self.assertEqual(scope.tier([("sitmun-viewer/src/app.ts", None)]), "none")
+        self.assert_tier("sitmun-viewer/src/app.ts", "none")
 
-    def test_security_java_without_sql_is_backend(self):
-        path = "sitmun-backend/src/main/java/org/sitmun/infrastructure/security/jwt/JwtFilter.java"
-        self.assertEqual(scope.tier([(path, "class JwtFilter {}")]), "backend")
+    def test_shipped_changelog_is_persistence(self):
+        self.assert_tier("sitmun-backend/src/main/resources/db/changelog/releases/1.3.1/x.yaml", "persistence")
 
-    def test_repository_path_is_persistence(self):
-        path = "sitmun-backend/src/main/java/org/sitmun/domain/task/TaskRepository.java"
-        self.assertEqual(scope.tier([(path, "interface TaskRepository {}")]), "persistence")
+    def test_test_changelog_is_persistence(self):
+        self.assert_tier("sitmun-backend/src/test/resources/db/changelog-test/01-schema.h2.sql", "persistence")
 
-    def test_query_annotation_outside_persistence_paths_is_persistence(self):
-        path = "sitmun-backend/src/main/java/org/sitmun/administration/service/FooService.java"
-        self.assertEqual(scope.tier([(path, "class Foo { @Query void q(); }")]), "persistence")
+    def test_profile_liquibase_is_persistence(self):
+        for path in (
+            "profiles/oracle/liquibase/x.xml",
+            "profiles/postgres/liquibase/x.xml",
+            "profiles/showcase/liquibase/x.yaml",
+            "profiles/development/backend/liquibase/x.yaml",
+        ):
+            self.assert_tier(path, "persistence")
 
-    def test_oracle_profile_is_persistence(self):
-        self.assertEqual(scope.tier([("profiles/oracle/liquibase/x.xml", None)]), "persistence")
+    def test_database_test_harness_is_persistence(self):
+        for path in (
+            ".github/workflows/test-oracle-11.yml",
+            ".github/actions/backend-database/action.yml",
+            "tools/tests/test_backend_db_boot.sh",
+        ):
+            self.assert_tier(path, "persistence")
 
-    def test_version_catalog_is_persistence(self):
-        self.assertEqual(scope.tier([("gradle/libs.versions.toml", None)]), "persistence")
+    def test_scope_selector_is_none(self):
+        # Its unit tests cover it; a database run proves nothing about which jobs it selects.
+        for path in ("tools/bin/ci_scope.py", "tools/tests/test_ci_db_scope.py"):
+            self.assert_tier(path, "none")
 
-    def test_spring_boot_test_is_persistence(self):
+    def assert_java(self, text: str, expected: str, path: str = "org/sitmun/domain/task/Task.java"):
+        full = "sitmun-backend/src/main/java/" + path
+        self.assertEqual(scope.tier([(full, text)]), expected, text)
+
+    def test_entity_is_persistence(self):
+        for marker in ("@Entity", "@Embeddable", "@MappedSuperclass", "@Converter(autoApply = true)"):
+            self.assert_java(f"{marker}\nclass Task {{}}", "persistence")
+
+    def test_repository_interface_is_persistence(self):
+        self.assert_java("interface TaskRepository extends JpaRepository<Task, Integer> {}", "persistence")
+
+    def test_repository_class_is_persistence(self):
+        self.assert_java("public class LiteralTranslationQuerydslRepository {}", "persistence")
+
+    def test_query_annotation_is_persistence(self):
+        self.assert_java('class Foo { @Query("select 1") void q(); }', "persistence",
+                         "org/sitmun/administration/service/FooService.java")
+
+    def test_validator_in_domain_is_backend(self):
+        self.assert_java("class TaskValidator { TaskRepository repository; }", "backend",
+                         "org/sitmun/domain/task/TaskValidator.java")
+
+    def test_entity_text_in_a_test_source_is_backend(self):
         path = "sitmun-backend/src/test/java/org/sitmun/domain/task/TaskTest.java"
-        self.assertEqual(scope.tier([(path, "@SpringBootTest class TaskTest {}")]), "persistence")
+        self.assertEqual(scope.tier([(path, "@Entity class Fake {}")]), "backend")
 
-    def test_mockito_test_is_backend(self):
-        path = "sitmun-backend/src/test/java/org/sitmun/domain/task/TaskUnitTest.java"
-        text = "@ExtendWith(MockitoExtension.class)\nclass TaskUnitTest {}"
-        self.assertEqual(scope.tier([(path, text)]), "backend")
+    def test_other_backend_resource_is_backend(self):
+        self.assert_tier("sitmun-backend/src/main/resources/application.yml", "backend")
 
-    def test_deleted_query_file_content_is_persistence(self):
-        path = "sitmun-backend/src/main/java/org/sitmun/administration/service/FooService.java"
-        self.assertEqual(scope.tier([(path, "class Foo { @Query String q; }")]), "persistence")
+    def test_profile_application_yaml_is_none(self):
+        self.assert_tier("profiles/oracle/application-oracle.yml", "none")
+
+    def test_build_files_are_none(self):
+        for path in ("build.gradle", "gradle.properties", ".java-version"):
+            self.assert_tier(path, "none")
+
+    def assert_catalog(self, changed_lines: str, expected: str):
+        self.assertEqual(scope.tier([("gradle/libs.versions.toml", changed_lines)]), expected, changed_lines)
+
+    def test_database_stack_bump_is_persistence(self):
+        for lines in (
+            '-spring-boot = "4.1.2"\n+spring-boot = "4.2.0"',
+            '-oracle-jdbc = "19.32.0.0"\n+oracle-jdbc = "19.33.0.0"',
+            '-querydsl = "5.1.0"\n+querydsl = "5.2.0"',
+            '+postgresql = { module = "org.postgresql:postgresql" }',
+            '-hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects" }',
+            '+spring-boot-starter-liquibase = { module = "org.springframework.boot:spring-boot-starter-liquibase" }',
+        ):
+            self.assert_catalog(lines, "persistence")
+
+    def test_other_catalog_bump_is_none(self):
+        for lines in (
+            '-guava = "33.7.2-jre"\n+guava = "33.8.0-jre"',
+            '-lombok = "9.8.2"\n+lombok = "9.8.3"',
+            '+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }',
+        ):
+            self.assert_catalog(lines, "none")
+
+    def test_catalog_without_its_diff_is_none(self):
+        self.assert_tier("gradle/libs.versions.toml", "none")
 
 
 class RunsTest(unittest.TestCase):
-    def test_postgres_16_runs_for_backend_tier(self):
-        self.assertTrue(scope.runs("backend", "postgres-16", "dev", "pull_request"))
-
-    def test_oracle_skips_backend_tier(self):
-        self.assertFalse(scope.runs("backend", "oracle-11", "dev", "pull_request"))
+    def test_backend_tier_skips_every_install(self):
+        for install in ("postgres-12", "postgres-16", "oracle-11", "oracle-19"):
+            self.assertFalse(scope.runs("backend", install, "dev", "pull_request"), install)
 
     def test_persistence_runs_every_install(self):
         for install in ("postgres-12", "postgres-16", "oracle-11", "oracle-19"):
@@ -149,6 +210,44 @@ class FlagTest(unittest.TestCase):
         self.assertFalse(flags["admin"])
         self.assertFalse(flags["docker"])
 
+    def test_dictionary_inputs_select_the_dictionary(self):
+        for path in (
+            "tools/dictionary/dictionary.json",
+            "tools/bin/check_data_dictionary.py",
+            "tools/bin/check_data_dictionary_clients.mjs",
+            "tools/bin/data_dictionary_lib.py",
+            "tools/bin/seed_data_dictionary.py",
+            "tools/bin/testdata/data_dictionary/md5/columns",
+            "sitmun-backend/src/main/java/org/sitmun/domain/task/Task.java",
+            "sitmun-admin/src/app/app.component.ts",
+            "sitmun-viewer/src/app/app.component.ts",
+        ):
+            self.assertTrue(scope.flags_for([path])["dictionary"], path)
+
+    def test_other_changes_skip_the_dictionary(self):
+        for path in (
+            "docs/x.md",
+            "e2e/admin/login.spec.ts",
+            "sitmun-admin/package.json",
+            "sitmun-mobile/sitmun-edition/src/main.ts",
+            "sitmun-proxy/src/main/java/A.java",
+            "gradle/libs.versions.toml",
+        ):
+            self.assertFalse(scope.flags_for([path])["dictionary"], path)
+
+    def test_gate_workflow_selects_nothing(self):
+        # ci-gate.yml only wires the jobs; e2e.yml and ci-docker.yml run them and select their own.
+        flags = scope.flags_for([".github/workflows/ci-gate.yml"])
+        self.assertEqual({name for name, value in flags.items() if value}, set())
+
+    def test_suite_runner_selects_every_e2e_suite(self):
+        flags = scope.flags_for([".github/workflows/e2e.yml"])
+        self.assertEqual({name for name, value in flags.items() if value}, {n for n in flags if n.startswith("e2e_")})
+
+    def test_docker_workflow_selects_only_docker(self):
+        flags = scope.flags_for([".github/workflows/ci-docker.yml"])
+        self.assertEqual({name for name, value in flags.items() if value}, {"docker"})
+
     def test_docker_file_selects_only_docker(self):
         flags = scope.flags_for(["docker/backend/Dockerfile"])
         self.assertTrue(flags["docker"])
@@ -171,24 +270,114 @@ class FlagTest(unittest.TestCase):
         self.assertEqual(selected, {"e2e_viewer"})
 
 
-class DeletedFileTest(unittest.TestCase):
-    def test_cli_reads_a_deleted_java_file_from_the_base_commit(self):
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.check_output(["git", *args], cwd=repo, text=True).strip()
+
+
+def _commit(repo: Path, path: str, text: str, message: str) -> str:
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+class DeletedEntityTest(unittest.TestCase):
+    def test_cli_reads_a_deleted_entity_from_the_base_commit(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            subprocess.check_call(["git", "init"], cwd=repo, stdout=subprocess.DEVNULL)
-            subprocess.check_call(["git", "config", "user.email", "ci@example.com"], cwd=repo)
-            subprocess.check_call(["git", "config", "user.name", "ci"], cwd=repo)
-            path = repo / "sitmun-backend/src/main/java/org/sitmun/administration/service/FooService.java"
-            path.parent.mkdir(parents=True)
-            path.write_text("class Foo { @Query void q(); }\n", encoding="utf-8")
-            subprocess.check_call(["git", "add", "."], cwd=repo)
-            subprocess.check_call(["git", "commit", "-m", "add"], cwd=repo, stdout=subprocess.DEVNULL)
-            base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
-            path.unlink()
-            subprocess.check_call(["git", "add", "-A"], cwd=repo)
-            subprocess.check_call(["git", "commit", "-m", "delete"], cwd=repo, stdout=subprocess.DEVNULL)
-            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            _git(repo, "init", "-q")
+            _git(repo, "config", "user.email", "ci@example.com")
+            _git(repo, "config", "user.name", "ci")
+            path = "sitmun-backend/src/main/java/org/sitmun/domain/task/Task.java"
+            base = _commit(repo, path, "@Entity\nclass Task {}\n", "add")
+            (repo / path).unlink()
+            _git(repo, "add", "-A")
+            _git(repo, "commit", "-q", "-m", "delete")
+            head = _git(repo, "rev-parse", "HEAD")
             self.assertEqual(scope.changes_tier(repo, base, head), "persistence")
+
+
+class CatalogDiffTest(unittest.TestCase):
+    def bump(self, before: str, after: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _git(repo, "init", "-q")
+            _git(repo, "config", "user.email", "ci@example.com")
+            _git(repo, "config", "user.name", "ci")
+            catalog = "[versions]\n{}\nguava = \"33.7.2-jre\"\n"
+            base = _commit(repo, "gradle/libs.versions.toml", catalog.format(before), "base")
+            head = _commit(repo, "gradle/libs.versions.toml", catalog.format(after), "bump")
+            return scope.changes_tier(repo, base, head)
+
+    def test_cli_reads_the_changed_catalog_lines(self):
+        self.assertEqual(self.bump('spring-boot = "4.1.2"', 'spring-boot = "4.2.0"'), "persistence")
+
+    def test_cli_ignores_unchanged_database_pins(self):
+        self.assertEqual(self.bump('spring-boot = "4.1.2"\nlombok = "9.8.2"', 'spring-boot = "4.1.2"\nlombok = "9.8.3"'), "none")
+
+
+class PassedTreeTest(unittest.TestCase):
+    """A push whose tree a pull request head already passed selects nothing."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self._tmp.name)
+        _git(self.repo, "init", "-q")
+        _git(self.repo, "config", "user.email", "ci@example.com")
+        _git(self.repo, "config", "user.name", "ci")
+        self.base = _commit(self.repo, "docs/x.md", "x\n", "base")
+        _git(self.repo, "checkout", "-q", "-b", "feature")
+        self.pr_head = _commit(self.repo, "sitmun-backend/src/main/java/Foo.java", "class Foo {}\n", "pr")
+        _git(self.repo, "checkout", "-q", "-")
+        _git(self.repo, "merge", "-q", "--squash", "feature")
+        _git(self.repo, "commit", "-q", "-m", "squash")
+        self.squashed = _git(self.repo, "rev-parse", "HEAD")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_cli(self, *extra: str) -> dict[str, str]:
+        out = subprocess.check_output(
+            [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(self.repo),
+             "--base", self.base, "--head", self.squashed, "--flags", *extra],
+            text=True,
+        )
+        return dict(line.split("=", 1) for line in out.splitlines())
+
+    def test_release_pull_request_selects_everything(self):
+        out = subprocess.check_output(
+            [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(self.repo), "--base", self.base,
+             "--head", self.base, "--flags", "--event", "pull_request", "--base-ref", "main"],
+            text=True,
+        )
+        flags = dict(line.split("=", 1) for line in out.splitlines())
+        self.assertEqual(flags.pop("tier"), "persistence")
+        self.assertEqual(set(flags.values()), {"true"})
+
+    def test_pull_request_into_dev_keeps_the_diff_scope(self):
+        out = self.run_cli("--event", "pull_request", "--base-ref", "dev")
+        self.assertEqual(out["backend"], "true")
+        self.assertEqual(out["admin"], "false")
+
+    def test_same_tree_selects_nothing(self):
+        out = self.run_cli("--passed", self.pr_head)
+        self.assertEqual(out.pop("tier"), "none")
+        self.assertEqual(set(out.values()), {"false"})
+
+    def test_different_tree_keeps_the_diff_scope(self):
+        out = self.run_cli("--passed", self.base)
+        self.assertEqual(out["tier"], "backend")
+        self.assertEqual(out["backend"], "true")
+
+    def test_unknown_passed_commit_keeps_the_diff_scope(self):
+        out = self.run_cli("--passed", "0123456789abcdef0123456789abcdef01234567")
+        self.assertEqual(out["backend"], "true")
+
+    def test_empty_passed_keeps_the_diff_scope(self):
+        out = self.run_cli("--passed", "")
+        self.assertEqual(out["backend"], "true")
 
 
 if __name__ == "__main__":

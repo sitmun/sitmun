@@ -18,6 +18,10 @@ jobs:
   changes:
     timeout-minutes: 5
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
     outputs:
       admin: ${{ steps.filter.outputs.admin }}
       viewer: ${{ steps.filter.outputs.viewer }}
@@ -27,6 +31,7 @@ jobs:
       mbtiles: ${{ steps.filter.outputs.mbtiles }}
       shared: ${{ steps.filter.outputs.shared }}
       docker: ${{ steps.filter.outputs.docker }}
+      dictionary: ${{ steps.filter.outputs.dictionary }}
       e2e_admin: ${{ steps.filter.outputs.e2e_admin }}
       e2e_viewer: ${{ steps.filter.outputs.e2e_viewer }}
       e2e_contact: ${{ steps.filter.outputs.e2e_contact }}
@@ -52,17 +57,39 @@ jobs:
         run: python3 tools/tests/test_changelog_bullet_length.py
       - name: Check i18n quotation marks
         run: python3 tools/tests/test_i18n_quotes.py
+      - name: Check the ci-gate wiring
+        run: python3 tools/tests/test_ci_gate_wiring.py
+      # A merge whose tree equals a pull request head that passed ci-gate tested nothing new.
+      - name: Find the pull request head that passed with this tree
+        id: passed
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0].head.sha // empty') || exit 0
+          [ -n "$head" ] || exit 0
+          git fetch --no-tags --quiet origin "$head" || exit 0
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=ci-gate" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success")] | length') || exit 0
+          if [ "$passed" -gt 0 ]; then
+            echo "head=$head" >> "$GITHUB_OUTPUT"
+          fi
       - name: Select changed components
         id: filter
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
           HEAD: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event_name == 'push' && github.sha || github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          PASSED: ${{ steps.passed.outputs.head }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             python3 tools/bin/ci_scope.py --all --flags >> "$GITHUB_OUTPUT"
           else
-            python3 tools/bin/ci_scope.py --base "$BASE" --head "$HEAD" --flags >> "$GITHUB_OUTPUT"
+            python3 tools/bin/ci_scope.py --base "$BASE" --head "$HEAD" --passed "$PASSED" \
+              --event "$EVENT" --base-ref "$BASE_REF" --flags >> "$GITHUB_OUTPUT"
           fi
   gradle-dependencies:
     name: Gradle Dependencies
@@ -164,7 +191,8 @@ jobs:
 
   dictionary:
     name: Data Dictionary
-    needs: gradle-dependencies
+    needs: [changes, gradle-dependencies]
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.dictionary == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

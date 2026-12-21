@@ -7,53 +7,35 @@ Prints GitHub Actions outputs: tier=none|backend|persistence and db=true|false.
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
 
+# Liquibase changelogs, and the database test harness itself.
 PERSISTENCE_PREFIXES = (
-    "sitmun-backend/src/main/java/org/sitmun/domain/",
-    "sitmun-backend/src/main/java/org/sitmun/infrastructure/persistence/",
-    "sitmun-backend/src/main/java/org/sitmun/administration/service/dashboard/",
-    "sitmun-backend/src/main/java/org/sitmun/administration/service/database/",
-    "sitmun-backend/src/main/resources/",
-    "sitmun-backend/src/test/resources/",
-    "profiles/",
-    "gradle/",
+    "sitmun-backend/src/main/resources/db/changelog/",
+    "sitmun-backend/src/test/resources/db/changelog-test/",
     ".github/actions/backend-database/",
 )
 
-PERSISTENCE_FILES = {
-    "sitmun-backend/build.gradle",
-    "build.gradle",
-    "settings.gradle",
-    "gradle.properties",
-    "gradlew",
-    ".java-version",
-    "tools/tests/test_backend_db_boot.sh",
-    "tools/bin/ci_scope.py",
-    "tools/bin/ci_db_scope.py",
-    "tools/tests/test_ci_db_scope.py",
-}
+PERSISTENCE_FILES = {"tools/tests/test_backend_db_boot.sh"}
 
-SQL_MARKERS = (
-    "@Query",
-    "nativeQuery",
-    "JdbcTemplate",
-    "NamedParameterJdbcTemplate",
-    "EntityManager",
-    "createQuery",
-    "createNativeQuery",
-    "CriteriaBuilder",
-    "Specification<",
-    "@Entity",
-    "@Table",
-    "@Column",
-    "Pageable",
-    "PageRequest",
+MAIN_JAVA = "sitmun-backend/src/main/java/"
+
+# Entities and repositories decide the SQL Hibernate sends, so they select the database tier too.
+ENTITY_OR_REPOSITORY = re.compile(
+    r"@(Entity|Embeddable|MappedSuperclass|Converter|Query)\b|\b(interface|class)\s+\w*Repository\b"
 )
 
-TEST_MARKERS = ("@SpringBootTest", "@DataJpaTest")
+CATALOG = "gradle/libs.versions.toml"
+
+# Hibernate, Liquibase and the PostgreSQL driver take their versions from the Spring Boot BOM.
+DATABASE_CATALOG_LINE = re.compile(
+    r"^[+-]\s*(spring-boot|oracle-jdbc|querydsl)\s*="
+    r"|^[+-].*(hibernate|postgresql|ojdbc|liquibase|querydsl|h2database|mssql|jdbc|data-jpa)",
+    re.MULTILINE,
+)
 
 INSTALLS = ("postgres-12", "postgres-16", "oracle-11", "oracle-19")
 
@@ -73,7 +55,6 @@ E2E_SHARED = (
     ".nvmrc",
     ".java-version",
     ".github/workflows/e2e.yml",
-    ".github/workflows/ci-gate.yml",
     *GRADLE_PATHS,
 )
 
@@ -97,7 +78,18 @@ FILTERS = {
         "sitmun-common/**",
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
-        ".github/workflows/ci-gate.yml",
+    ),
+    # The dictionary checks read the schema files, the entities and OpenAPI, and the admin and viewer forms.
+    "dictionary": (
+        "sitmun-backend/**",
+        "sitmun-admin/src/**",
+        "sitmun-viewer/src/**",
+        "tools/dictionary/**",
+        "tools/bin/check_data_dictionary.py",
+        "tools/bin/check_data_dictionary_clients.mjs",
+        "tools/bin/data_dictionary_lib.py",
+        "tools/bin/seed_data_dictionary.py",
+        "tools/bin/testdata/data_dictionary/**",
     ),
     "e2e_admin": (
         "sitmun-admin/**",
@@ -190,49 +182,70 @@ def persistence_path(path: str) -> bool:
         return True
     if path.startswith(".github/workflows/test-") and path.endswith(".yml"):
         return True
+    if path.startswith("profiles/") and "/liquibase/" in path:
+        return True
     return any(path.startswith(prefix) for prefix in PERSISTENCE_PREFIXES)
 
 
-def content_is_persistence(path: str, text: str | None) -> bool:
-    if not text or not path.endswith(".java") or not path.startswith("sitmun-backend/src/"):
-        return False
-    markers = SQL_MARKERS + TEST_MARKERS if "/src/test/" in path else SQL_MARKERS
-    return any(marker in text for marker in markers)
+def entity_or_repository(path: str, text: str | None) -> bool:
+    return bool(text) and path.startswith(MAIN_JAVA) and path.endswith(".java") and bool(
+        ENTITY_OR_REPOSITORY.search(text)
+    )
+
+
+def database_catalog_change(path: str, text: str | None) -> bool:
+    return path == CATALOG and bool(text) and bool(DATABASE_CATALOG_LINE.search(text))
 
 
 def tier(changes: list[tuple[str, str | None]]) -> str:
+    """Text is a backend main Java file's content, or the catalog's changed lines."""
     result = "none"
     for path, text in changes:
-        if persistence_path(path) or content_is_persistence(path, text):
+        if persistence_path(path) or entity_or_repository(path, text) or database_catalog_change(path, text):
             return "persistence"
         if path.startswith("sitmun-backend/"):
             result = "backend"
     return result
 
 
+def release_pull_request(event: str, base_ref: str) -> bool:
+    """A pull request into main is a release: it runs every job, whatever it changes."""
+    return event == "pull_request" and base_ref == "main"
+
+
 def runs(tier_name: str, install: str, base_ref: str, event: str) -> bool:
     if event == "workflow_dispatch" or base_ref == "main":
         return True
-    if install == "postgres-16":
-        return tier_name != "none"
     return tier_name == "persistence"
 
 
 def _show(repo: Path, rev: str, path: str) -> str | None:
     try:
         return subprocess.check_output(
-            ["git", "show", f"{rev}:{path}"],
-            cwd=repo,
-            text=True,
-            stderr=subprocess.DEVNULL,
+            ["git", "show", f"{rev}:{path}"], cwd=repo, text=True, stderr=subprocess.DEVNULL
         )
     except subprocess.CalledProcessError:
         return None
 
 
-def changes_between(repo: Path, base: str, head: str) -> list[tuple[str, str | None]]:
+def _changed_lines(repo: Path, base: str, head: str, path: str) -> str:
     out = subprocess.check_output(
-        ["git", "diff", "--name-status", "-M", f"{base}...{head}"],
+        ["git", "diff", "--unified=0", f"{base}...{head}", "--", path], cwd=repo, text=True
+    )
+    return "\n".join(
+        line for line in out.splitlines() if line[:1] in "+-" and not line.startswith(("+++", "---"))
+    )
+
+
+def changes_between(repo: Path, base: str, head: str) -> list[tuple[str, str | None]]:
+    """List changed paths with the text of each backend main Java file.
+
+    --no-renames lists both sides of a move, so moving a changelog or an entity away still counts.
+    A deleted file is read from the base commit, any other from the head.
+    For the version catalog, the text is its added and removed lines.
+    """
+    out = subprocess.check_output(
+        ["git", "diff", "--name-status", "--no-renames", f"{base}...{head}"],
         cwd=repo,
         text=True,
     )
@@ -240,20 +253,12 @@ def changes_between(repo: Path, base: str, head: str) -> list[tuple[str, str | N
     for line in out.splitlines():
         if not line.strip():
             continue
-        parts = line.split("\t")
-        status = parts[0]
-        if status.startswith(("R", "C")):
-            path = parts[2]
-            rev = head
-        elif status.startswith("D"):
-            path = parts[1]
-            rev = base
-        else:
-            path = parts[1]
-            rev = head
+        status, path = line.split("\t", 1)
         text = None
-        if path.endswith(".java") and path.startswith("sitmun-backend/src/"):
-            text = _show(repo, rev, path)
+        if path.startswith(MAIN_JAVA) and path.endswith(".java"):
+            text = _show(repo, base if status.startswith("D") else head, path)
+        elif path == CATALOG:
+            text = _changed_lines(repo, base, head, path)
         changes.append((path, text))
     return changes
 
@@ -276,6 +281,22 @@ def flags_for(paths: list[str]) -> dict[str, bool]:
     }
 
 
+def same_tree(repo: Path, a: str, b: str) -> bool:
+    try:
+        trees = {
+            subprocess.check_output(
+                ["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{tree}}"],
+                cwd=repo,
+                text=True,
+                stderr=subprocess.DEVNULL,
+            ).strip()
+            for rev in (a, b)
+        }
+    except subprocess.CalledProcessError:
+        return False
+    return len(trees) == 1
+
+
 def blank_sha(value: str | None) -> bool:
     return bool(value) and set(value) <= {"0"}
 
@@ -290,9 +311,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--install", choices=INSTALLS)
     parser.add_argument("--flags", action="store_true")
     parser.add_argument("--repo", type=Path, default=Path("."))
+    # A commit whose ci-gate passed, such as the head of the pull request a push merged.
+    parser.add_argument("--passed", default="")
     args = parser.parse_args(argv)
     paths: list[str] | None
-    if args.all or blank_sha(args.base):
+    if args.passed and args.head and same_tree(args.repo, args.passed, args.head):
+        tier_name = "none"
+        paths = []
+    elif args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
         tier_name = "persistence"
         paths = None
     else:

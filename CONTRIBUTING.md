@@ -6,8 +6,8 @@ Work happens in [sitmun/sitmun](https://github.com/sitmun/sitmun).
 - Open pull requests against `dev`.
 - `main` only takes release pull requests from `dev`.
 - A `tech-com` code-owner review is required.
-- `ci-gate` must be green.
-- `Test Oracle 11g`, `Test Oracle 21c (stand-in for 19c)`, `Test PostgreSQL 12`, and `Test PostgreSQL 16` must be green or skipped. They skip when the change does not touch the backend. PostgreSQL 16 runs for any backend change. The other three run for persistence changes and for a pull request into `main`.
+- `ci-gate` must be green. It runs the jobs for the components a pull request changes; a release pull request into `main` runs every job.
+- `Test Oracle 11g`, `Test Oracle 21c (stand-in for 19c)`, `Test PostgreSQL 12`, and `Test PostgreSQL 16` must be green or skipped. They run when the change touches a Liquibase changelog (`sitmun-backend/src/main/resources/db/changelog/`, `sitmun-backend/src/test/resources/db/changelog-test/`, `profiles/*/liquibase/`), adds, changes or deletes a backend entity or repository (`@Entity`, `@Embeddable`, `@MappedSuperclass`, `@Converter`, `@Query`, or a `…Repository` type), changes a database pin in `gradle/libs.versions.toml` (Spring Boot, which brings Hibernate, Liquibase and the PostgreSQL driver; the Oracle JDBC driver; Querydsl; or a database library line), or touches the database test harness (`test-*.yml`, the `backend-database` action, `test_backend_db_boot.sh`), and for every pull request into `main`. Otherwise they skip.
 - Pull requests into `dev` merge through the merge queue once that queue is turned on.
 - Direct pushes to `dev` and `main` are rejected.
 
