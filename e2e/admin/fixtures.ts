@@ -9,7 +9,8 @@ export type CreatedResource = {
     | 'cartographies'
     | 'trees'
     | 'services'
-    | 'configuration-parameters';
+    | 'configuration-parameters'
+    | 'applications';
   id: number;
 };
 

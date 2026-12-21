@@ -457,7 +457,7 @@ export class UserFormComponent extends BaseFormComponent<UserProjection> {
       .withRelationsUpdater(async (userPositions: (UserPositionProjection & Status)[]) => {
         await onCreate(userPositions).forEach(item => {
           const newItem = UserPosition.fromObject(item);
-          newItem.user = this.userService.createProxy(item.userId);
+          newItem.user = this.userService.createProxy(this.entityID);
           newItem.territory = this.territoryService.createProxy(item.territoryId);
           return this.userPositionService.create(newItem);
         });

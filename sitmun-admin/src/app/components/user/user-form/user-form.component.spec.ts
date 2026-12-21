@@ -182,6 +182,16 @@ describe('UserFormComponent', () => {
       expect(col?.cellRenderer).toBe('routerLinkRenderer');
       expect(col?.cellRendererParams?.paramFields).toEqual({ id: 'territoryId' });
     });
+
+    it('creates a position copied from another user as a position of this user (#691)', async () => {
+      component.entityID = 9;
+      const create = jest.spyOn(userPositionService, 'create').mockReturnValue(of({} as never));
+      const copied = { id: 3, userId: 7, territoryId: 10001, name: 'Cargo', status: 'pendingCreation', newItem: true };
+
+      await component['userPositionsTable']['relationsUpdateFn']([copied as never]);
+
+      expect(create.mock.calls[0][0].user._links.self.href).toMatch(/\/users\/9$/);
+    });
   });
 
   describe('applicationsAsContactTable fetcher', () => {

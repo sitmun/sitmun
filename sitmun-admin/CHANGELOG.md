@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Duplicates**: Duplicating an application, layer, role, user or territory gives the copy new child rows and leaves the original its own. The copy used to take the original's parameters, filters, styles, service parameters, users per territory and permissions, which left the original without them, and a copied user got none of the positions. Fixes [#691](https://github.com/sitmun/sitmun/issues/691).
 - **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username and/or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Services**: Duplicating a service copies its parameters into the new service. The layers stay with the original. Fixes [#682](https://github.com/sitmun/sitmun/issues/682).
 - **Errors**: A save the backend refuses for a business rule shows the backend's reason, such as `ENV needs a proxied service`, instead of "Cannot complete this create because of database constraints".
