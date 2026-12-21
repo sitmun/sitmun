@@ -96,6 +96,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **API**: `POST` on an `/api` collection always creates a row: an `id` in the body is ignored where the backend generates ids, and no longer overwrites the row that has it ([#691](https://github.com/sitmun/sitmun/issues/691)).
+- **API**: `PUT` to an id that does not exist answers 405, not 500, where the backend generates ids.
 - **Users**: A `PATCH /api/users/{id}` that leaves out `password` keeps the user's password, so the user can still sign in.
 - **Proxy**: A layer blocked on its own is refused on its path and the service path, as the profile already left it out.
 - **Parameters**: A service or layer parameter value holds 4000 characters, and the admin API answers 400 to a longer one. It was cut to 250 characters with a 201. Check rows whose value is exactly 250 characters ([upgrade notes](../docs/upgrade/1.3.0-to-1.3.1.md#value-length)).
