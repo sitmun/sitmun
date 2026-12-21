@@ -157,6 +157,9 @@ overrides:
   "@angular/platform-browser>@angular/animations": "-"
   # @sitna/shpjs 3.4.9 wants jszip ^2.4.0; patches/@sitna__shpjs@3.4.9.patch moves lib/unzip.js to the jszip 3 API.
   "@sitna/shpjs@3.4.9>jszip": 3.10.2
+  # jest-environment-jsdom 30.5.2 asks for jsdom ^26.1.0, which asks for parse5 7; drop both lines when it moves.
+  "jsdom@26.1.0>parse5": 8.1.1
+  "@types/jsdom@21.1.7>parse5": 8.1.1
   "@jest/reporters@30.5.2>glob": 14.0.7
   "jest-config@30.5.2>glob": 14.0.7
   "jest-runtime@30.5.2>glob": 14.0.7
