@@ -25,6 +25,27 @@
 <ion-content [fullscreen]="true">
   <div class="grid-container">
     <div class="container">
+      @if (showParentHeader) {
+      <div class="row">
+        <div class="card parent-header mb-2">
+          @if (rootNode['image']) {
+          <ion-img
+            class="parent-img"
+            src="{{rootNode['image']}}"
+            alt=""
+          ></ion-img>
+          }
+          <div class="card-body">
+            @if (rootNode['title']) {
+            <h4 class="parent-title">{{rootNode['title']}}</h4>
+            }
+            @if (rootNode['description']) {
+            <p class="parent-description">{{rootNode['description']}}</p>
+            }
+          </div>
+        </div>
+      </div>
+      }
       @for (node of nodes; track node) {
       <div class="row">
         <div

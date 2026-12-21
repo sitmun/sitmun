@@ -178,6 +178,7 @@ Builds debug APKs from temporary copies of `sitmun-mobile/*` and runs Maestro fl
 | `mobile/android/edition-login.yaml` | Edition login |
 | `mobile/android/edition-instance-http.yaml` | Edition instance dialog: a plain `http://` address outside the local hosts is refused; the local gateway address is saved and its host shows on the login form ([#640](https://github.com/sitmun/sitmun/issues/640)) |
 | `mobile/android/touristic-public.yaml` | Touristic public profile |
+| `mobile/android/touristic-parent-header.yaml` | Touristic list page: opening a page from the home menu shows the parent node's description above its children; the home menu shows none ([#200](https://github.com/sitmun/sitmun/issues/200)) |
 | `mobile/android/edition-map-add-back.yaml` | Edition map: "+" → back → "+" opens the point form again |
 | `mobile/android/edition-map-point-back.yaml` | Edition map: tap a point → back → tap it opens the point form again |
 | `mobile/android/edition-map-choose-on-map.yaml` | Edition map: "Choose on the map" → confirm keeps the place; the saved point is there |

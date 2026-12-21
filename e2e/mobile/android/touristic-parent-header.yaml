@@ -1,0 +1,17 @@
+appId: org.sitmun.mobile.touristic
+---
+# #200: a list page opens with its parent node's title and description above the children.
+# Card texts merge into one accessibility node, so matches use ".*" around the text.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "E2E Transport"
+    timeout: 90000
+# The home menu is the top level: its cards show titles only.
+- assertNotVisible: ".*E2E transport lines and timetables.*"
+- tapOn: "E2E Transport"
+- extendedWaitUntil:
+    visible: "E2E Bus.*"
+    timeout: 30000
+- takeScreenshot: touristic-list-page
+- assertVisible: ".*E2E transport lines and timetables.*"
