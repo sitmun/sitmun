@@ -140,7 +140,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared == 'true'
     uses: ./.github/workflows/ci-shared.yml
   docker:
-    needs: changes
+    needs: [changes, gradle-dependencies]
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.docker == 'true'
     uses: ./.github/workflows/ci-docker.yml
   e2e-admin:
