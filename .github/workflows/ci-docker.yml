@@ -30,9 +30,13 @@ jobs:
           MIDDLEWARE_SECRET=$(openssl rand -hex 32)
           SITMUN_MBTILES_JOB_HANDLE_SECRET=$(openssl rand -hex 32)
           EOF
-          export COMPOSE_PARALLEL_LIMIT=1
           compose=(docker compose --env-file "$RUNNER_TEMP/compose.env" -f compose.yaml -f .github/docker/compose.ci.yaml)
-          "${compose[@]}" build front backend proxy
+          # Compose builds through Bake, which runs every named service at once and ignores
+          # COMPOSE_PARALLEL_LIMIT. One Java image per call lets proxy and mbtiles reuse the
+          # sitmun-gradle cache mount that backend filled, instead of all three asking Maven
+          # Central for the same artifacts at the same time.
+          "${compose[@]}" build front backend
+          "${compose[@]}" build proxy
           "${compose[@]}" --profile mbtiles build mbtiles
       - name: Wait until the backend is healthy
         env:
