@@ -69,6 +69,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Proxy parameters**: A `NARROW` `FILTER` row may hold a list variable declared in `sitmun.variables.lists`, such as `#{MUN_INES}`, as the whole literal of an equality; each request writes one equality per item ([upgrade notes](../docs/upgrade/1.3.0-to-1.3.1.md#list-variables-in-a-narrow-filter-row)).
 - **Proxy parameters**: A `STYLES` or `STYLE` row is accepted and sent upstream, overriding the style chosen on the layer, as in 1.3.0. Keys set from the layer grant or the service type (`SERVICE`, `REQUEST`, `LAYERS`, `VERSION`) still take no row.
 - **Proxy parameters**: Service and layer parameter rows have a use (`REQUEST`, `UI`, `BOTH`), a rule (`FIXED`, `DEFAULT`, `CLIENT`, `DENY`) and optional allowed client values (`allowed`). The admin API checks each row on save and answers 422 with the reason. **Upgrade**: run the report in [docs/upgrade/1.3.0-to-1.3.1.md](../docs/upgrade/1.3.0-to-1.3.1.md) after upgrading.
+- **Users**: The `view` projection of `/api/user-configurations` has `territoryType`, the name of the territory's type ([#625](https://github.com/sitmun/sitmun/issues/625)).
 
 ### Changed
 

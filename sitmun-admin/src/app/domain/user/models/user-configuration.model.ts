@@ -50,6 +50,7 @@ export class UserConfigurationProjection extends Resource {
   user: string;
   userId: number;
   territory: string;
+  territoryType: string;
   territoryId: number;
   role: string;
   roleId: number;
@@ -66,7 +67,7 @@ export class UserConfigurationProjection extends Resource {
     const propertiesToCopy = [
       'proxyUrl', 'rootUrl', '_links', '_subtypes',
       // UserConfigurationProjection properties
-      'id', 'user', 'userId', 'territory', 'territoryId',
+      'id', 'user', 'userId', 'territory', 'territoryType', 'territoryId',
       'role', 'roleId', 'appliesToChildrenTerritories', 'createdDate'
     ];
     propertiesToCopy.forEach(prop => {
