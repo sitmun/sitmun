@@ -283,11 +283,7 @@ export class TaskMoreInfoAdvancedFormComponent extends BaseFormComponent<TaskPro
     this.rebuildIncludedTaskMappingViews();
     this.afterSave();
     if (duplicated) {
-      const segments = this.activatedRoute.snapshot.url.map(segment => segment.path);
-      const parentRoute = segments.slice(0, -1)
-        .map(segment => segment === '-1' ? ':id' : segment)
-        .join('/');
-      return this.router.navigate(['/' + parentRoute, this.entityID], {skipLocationChange: true});
+      return this.navigateToSavedCopy();
     }
     return false;
   }

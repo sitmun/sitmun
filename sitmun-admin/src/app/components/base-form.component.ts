@@ -572,12 +572,7 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
         return false;
       }
       if (duplicated) {
-        // Fix the navigation to correctly build the relative path
-        const segments = this.activatedRoute.snapshot.url.map(segment => segment.path);
-        const parentRoute = segments.slice(0, -1)
-          .map(segment => segment === '-1' ? ':id' : segment)
-          .join('/');
-        return this.router.navigate(['/' + parentRoute, this.entityID], {skipLocationChange: true});
+        return this.navigateToSavedCopy();
       }
     }
     return Promise.resolve(false)
@@ -586,6 +581,20 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
   // ==================================================
   //                     Utilities
   // ==================================================
+
+  /**
+   * Opens the edit form of the copy just saved, replacing the copy URL in history.
+   * A copy route is the edit route with `-1` as the id plus the source id
+   * (`territory/-1/territoryForm/42` → `territory/77/territoryForm`).
+   *
+   * @returns {Promise<boolean>} the router's navigation result
+   */
+  protected navigateToSavedCopy(): Promise<boolean> {
+    const editRoute = this.activatedRoute.snapshot.url
+      .slice(0, -1)
+      .map(segment => segment.path === '-1' ? String(this.entityID) : segment.path);
+    return this.router.navigate(['/', ...editRoute], {replaceUrl: true});
+  }
 
   /**
    * Determines if the entity can be saved.

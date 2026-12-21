@@ -62,10 +62,10 @@ test.describe('Territory form', () => {
     await expect(control(page, 'description')).toHaveValue(description);
   });
 
-  test('enables save on duplicate with suggested copy name (#384)', async ({
+  test('enables save on duplicate with suggested copy name (#384) and opens the saved copy', async ({
     page,
     createdResources,
-  }) => {
+  }, testInfo) => {
     const name = uniqueValue('e2e-territory-dup');
     const code = uniqueValue('e2edup').replace(/-/g, '').slice(0, 50);
 
@@ -87,5 +87,16 @@ test.describe('Territory form', () => {
     const duplicateId = await saveAndCaptureId(page, 'territories');
     createdResources.push({ collection: 'territories', id: duplicateId });
     expect(duplicateId).not.toBe(sourceId);
+
+    try {
+      await expect(page).toHaveURL(new RegExp(`#/territory/${duplicateId}/territoryForm$`));
+      await waitForFormReady(page, 'name');
+      await expect(control(page, 'name')).toHaveValue(`copy_${name}`);
+    } finally {
+      await testInfo.attach('duplicate-save-landing', {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    }
   });
 });

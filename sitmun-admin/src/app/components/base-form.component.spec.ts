@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { provideRouter } from '@angular/router';
+import { Router, UrlSegment, provideRouter } from '@angular/router';
 
 import { TranslateLoader, TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -182,5 +182,67 @@ describe('BaseFormComponent leave guard during a save', () => {
     await expect(leaving).resolves.toBe(false);
     await expect(saving).resolves.toBe(false);
     expect(dialog.open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BaseFormComponent navigation after saving a copy', () => {
+  let component: BaseFormStubComponent;
+  let navigate: jest.SpyInstance;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [BaseFormStubComponent],
+      imports: [ReactiveFormsModule, TranslatePipe],
+      providers: [
+        provideTranslateService({
+          loader: { provide: TranslateLoader, useFactory: () => ({ getTranslation: () => of({}) }) },
+        }),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideErrorHandlerForTests(),
+        TranslationService,
+        CodeListService,
+        ResourceService,
+        ExternalService,
+        LoggerService,
+        LoadingOverlayService,
+        MessagesInterceptorStateService,
+        { provide: MatDialog, useValue: { open: jest.fn(() => ({ afterClosed: () => of(undefined) })) } },
+        { provide: 'ExternalConfigurationService', useClass: ExternalConfigurationService },
+      ],
+    }).compileComponents();
+
+    component = TestBed.createComponent(BaseFormStubComponent).componentInstance;
+    configureLoggerForTests(TestBed.inject(LoggerService));
+    navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.postFetchData();
+    component.entityID = -1;
+    component.duplicateID = 42;
+    component.entityForm.patchValue({ name: 'copy_Example' });
+    jest.spyOn(component, 'saveEntity').mockImplementation(async () => {
+      component.entityID = 77;
+    });
+    jest.spyOn(component, 'fetchOriginal').mockResolvedValue(new StubResource());
+  });
+
+  function onCopyRoute(...paths: string[]): void {
+    (component as any).activatedRoute = { snapshot: { url: paths.map((path) => new UrlSegment(path, {})) } };
+  }
+
+  it('opens the edit form of the saved copy', async () => {
+    onCopyRoute('territory', '-1', 'territoryForm', '42');
+
+    await component.onSaveButtonClicked();
+
+    expect(navigate).toHaveBeenCalledWith(['/', 'territory', '77', 'territoryForm'], { replaceUrl: true });
+  });
+
+  it('keeps the task type segment when the copy is a task', async () => {
+    onCopyRoute('taskEdit', '-1', 'edit', '42');
+
+    await component.onSaveButtonClicked();
+
+    expect(navigate).toHaveBeenCalledWith(['/', 'taskEdit', '77', 'edit'], { replaceUrl: true });
   });
 });
