@@ -196,6 +196,18 @@ describe('DataGridComponent', () => {
     expect((component.gridApi.setGridOption as jest.Mock).mock.calls.map(([key]) => key)).not.toContain('autoSizeStrategy');
   });
 
+  it('creates a relation grid without content sizing when its last column fills the width', () => {
+    component.rowModelMode = 'clientSide';
+    component.columnDefs = [
+      {headerName: 'Name', field: 'name'},
+      {headerName: 'Description', field: 'description'},
+    ];
+
+    component.ngOnInit();
+
+    expect(component.gridOptions.autoSizeStrategy).toBeUndefined();
+  });
+
   it('auto-sizes fixed display columns in flex-layout relation grids', () => {
     component.rowModelMode = 'clientSide';
     component.columnDefs = [

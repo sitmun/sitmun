@@ -658,7 +658,8 @@ export class DataGridComponent implements OnInit, OnDestroy, OnChanges {
     if (this.extraComponents) {
       this.components = {...this.components, ...this.extraComponents};
     }
-    this.configureAutoSizeStrategy();
+    // AG Grid reads the strategy only when it creates the grid, so it must match the prepared columns.
+    this.configureAutoSizeStrategy(this.prepareColumnDefsForRowModel(this.columnDefs ?? []));
 
     // Set up debounced search (300ms delay)
     this.searchSubject
