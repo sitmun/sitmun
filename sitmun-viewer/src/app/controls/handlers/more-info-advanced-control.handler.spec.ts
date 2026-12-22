@@ -664,11 +664,31 @@ describe('splitMiaLayers', () => {
       deps
     );
 
-    expect(split.attributeServices).toEqual([]);
+    expect(split.attributeServices).toEqual([{ layers: [] }]);
     expect(split.featureCount).toBe(0);
     expect(split.miaServices).toEqual([
       { layers: [{ name: '34_TOPO_TX', features: [mia] }] }
     ]);
+  });
+
+  it('keeps every service at its index so SITNA can merge partial responses', () => {
+    const plain = { getData: () => ({ id: 'plain' }) };
+    const mia = { getData: () => ({ id: 'mia' }) };
+
+    const split = splitMiaLayers(
+      {
+        services: [
+          { url: 'a', layers: [{ name: '34_TOPO_TX', features: [mia] }] },
+          { url: 'b', layers: [{ name: 'OTHER_LAYER', features: [plain] }] }
+        ]
+      },
+      deps
+    );
+
+    expect(split.attributeServices.map((s) => s.url)).toEqual(['a', 'b']);
+    expect(split.attributeServices[0].layers).toEqual([]);
+    expect(split.featureCount).toBe(1);
+    expect(split.miaServices.map((s) => s.url)).toEqual(['a']);
   });
 
   it('leaves a response with no MiaTask unchanged', () => {
@@ -868,7 +888,7 @@ describe('MoreInfoAdvancedControlHandler GFI targeting', () => {
     wrapped.call({}, options);
     timeout.mockRestore();
 
-    expect(options.services).toEqual([]);
+    expect(options.services).toEqual([{ layers: [] }]);
     expect(options.featureCount).toBe(0);
     expect(options.coords).toBeUndefined();
     expect(original).toHaveBeenCalledWith(options);
@@ -877,6 +897,106 @@ describe('MoreInfoAdvancedControlHandler GFI targeting', () => {
       { id: 'only-mia' },
       { featureBbox: null, applicationId: 7, territoryId: 11, clickCoordinates: [2, 2] }
     );
+  });
+
+  describe('separate responses of one click (#710)', () => {
+    const square = (id: string, size: number) => ({
+      getData: () => ({ id }),
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0, 0],
+            [size, 0],
+            [size, size],
+            [0, size],
+            [0, 0]
+          ]
+        ]
+      }
+    });
+    const first = square('first', 10);
+    const second = square('second', 20);
+    const firstOnly = [0, 0, 10, 10];
+    const both = [0, 0, 20, 20];
+
+    /** One service per layer, all pending; `answer` delivers one of them, as api-sitna does. */
+    async function click() {
+      await handler.loadPatches(appCfg);
+      const services = ['34_TOPO_TX', '34_TOPO_TX', 'OTHER_LAYER'].map(
+        (name) => ({ layers: [{ name, features: [] as unknown[] }] })
+      );
+      return (index: number, feature: unknown) => {
+        services[index].layers[0].features = [feature];
+        mockTC.control.FeatureInfo.prototype.responseCallback.call(
+          {},
+          { coords: [5, 5], services }
+        );
+      };
+    }
+
+    const requestedBboxes = () =>
+      miaService.renderMiaTasks.mock.calls.map(
+        ([, , context]) => context.featureBbox
+      );
+    const report = () =>
+      document.querySelector('.sitmun-mia-popup-content')?.textContent ?? '';
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      ['in service order', [0, 1]],
+      ['in reverse order', [1, 0]]
+    ])('opens one report for both features %s', async (_order, order) => {
+      const answer = await click();
+      for (const index of order) {
+        answer(index, [first, second][index]);
+        jest.advanceTimersByTime(100);
+      }
+      jest.runAllTimers();
+
+      expect(requestedBboxes()).toEqual([both]);
+    });
+
+    it('adds the features of a response that arrives after the report is shown', async () => {
+      const answer = await click();
+      answer(0, first);
+      jest.advanceTimersByTime(1000);
+      answer(1, second);
+      jest.runAllTimers();
+
+      expect(requestedBboxes()).toEqual([firstOnly, both]);
+    });
+
+    it('replaces a report still loading when a response adds features', async () => {
+      const stale$ = new Subject<any>();
+      miaService.renderMiaTasks.mockReturnValueOnce(stale$);
+      const answer = await click();
+      answer(0, first);
+      jest.advanceTimersByTime(1000);
+      answer(1, second);
+      jest.runAllTimers();
+      stale$.next([{ taskId: 42, title: 'MIA', html: '<p>stale</p>' }]);
+
+      expect(requestedBboxes()).toEqual([firstOnly, both]);
+      expect(report()).toContain('ok');
+      expect(report()).not.toContain('stale');
+    });
+
+    it('keeps a report still loading when a response adds none of its features', async () => {
+      const loading$ = new Subject<any>();
+      miaService.renderMiaTasks.mockReturnValueOnce(loading$);
+      const answer = await click();
+      answer(0, first);
+      jest.advanceTimersByTime(1000);
+      answer(2, square('plain', 30));
+      jest.runAllTimers();
+      loading$.next([{ taskId: 42, title: 'MIA', html: '<p>loaded</p>' }]);
+
+      expect(requestedBboxes()).toEqual([firstOnly]);
+      expect(report()).toContain('loaded');
+    });
   });
 
   it('hides the previous report when a later identify has no MiaTask layer', async () => {
