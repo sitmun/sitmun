@@ -1,6 +1,7 @@
 package org.sitmun.domain.user;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.Date;
 import org.sitmun.infrastructure.security.core.SecurityConstants;
 import org.springframework.data.rest.core.annotation.HandleBeforeCreate;
 import org.springframework.data.rest.core.annotation.HandleBeforeDelete;
@@ -55,7 +56,9 @@ public class UserEventHandler {
   /**
    * Handles password update logic. If the password is null or still the stored hash, this method
    * keeps the stored password. If the password is empty, this method rejects it with an exception.
-   * Otherwise the password is encoded. Also enforces built-in admin and public user invariants.
+   * Otherwise the password is encoded. The date of the last password change follows the password
+   * and never the request, because sessions opened before it are refused. Also enforces built-in
+   * admin and public user invariants.
    *
    * @param user the user entity after being loaded from database and updated with request data
    */
@@ -109,10 +112,12 @@ public class UserEventHandler {
     // PUT leaves the password null; PATCH merges into the loaded entity and leaves the stored hash.
     if (user.getPassword() == null || user.getPassword().equals(user.getStoredPassword())) {
       user.setPassword(user.getStoredPassword());
+      user.setLastPasswordChange(user.getStoredLastPasswordChange());
     } else if (user.getPassword().isEmpty()) {
       throw new IllegalArgumentException(PASSWORD_CANNOT_BE_EMPTY);
     } else {
       user.setPassword(passwordEncoder.encode(user.getPassword()));
+      user.setLastPasswordChange(new Date());
     }
   }
 
