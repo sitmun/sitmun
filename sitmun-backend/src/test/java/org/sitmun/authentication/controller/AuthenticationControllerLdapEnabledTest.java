@@ -6,17 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.unboundid.ldap.listener.InMemoryDirectoryServer;
-import com.unboundid.ldap.listener.InMemoryDirectoryServerConfig;
-import com.unboundid.ldap.listener.InMemoryListenerConfig;
-import com.unboundid.ldap.sdk.LDAPException;
-import java.net.URI;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.sitmun.authentication.dto.UserPasswordAuthenticationRequest;
 import org.sitmun.infrastructure.config.Profiles;
 import org.sitmun.infrastructure.security.core.LdapUserAuthoritiesPopulator;
@@ -24,53 +17,35 @@ import org.sitmun.infrastructure.security.core.userdetails.UserDetailsServiceImp
 import org.sitmun.test.AdditiveActiveProfiles;
 import org.sitmun.test.TestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @AdditiveActiveProfiles(value = Profiles.LDAP)
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @DisplayName("Authentication Controller LDAP enabled tests")
 class AuthenticationControllerLdapEnabledTest {
 
-  @Value("${sitmun.authentication.ldap.url}")
-  private String url;
-
-  @Value("${sitmun.authentication.ldap.base-dn}")
-  private String baseDN;
-
-  @Value("${test.ldap.ldif}")
-  private String ldif;
-
-  @Value("${test.ldap.schema}")
-  private String schema;
+  private static final LocalLdapServer LDAP = LocalLdapServer.start();
 
   @Autowired private MockMvc mvc;
 
   @MockitoSpyBean private UserDetailsServiceImplementation userDetailsService;
 
-  private InMemoryDirectoryServer directoryServer;
-
-  @BeforeAll
-  void setupLdapServer() throws LDAPException {
-    InMemoryDirectoryServerConfig config = new InMemoryDirectoryServerConfig(baseDN);
-    int port = URI.create(url).getPort();
-    config.setListenerConfigs(InMemoryListenerConfig.createLDAPConfig("LDAP", port));
-    directoryServer = new InMemoryDirectoryServer(config);
-    directoryServer.applyChangesFromLDIF(schema);
-    directoryServer.importFromLDIF(false, ldif);
-    directoryServer.startListening();
+  @DynamicPropertySource
+  static void ldapUrl(DynamicPropertyRegistry registry) {
+    registry.add("sitmun.authentication.ldap.url", LDAP::url);
   }
 
   @AfterAll
-  void shutdownLdapServer() {
-    directoryServer.shutDown(true);
+  static void stopLdapServer() {
+    LDAP.stop();
   }
 
   @Test
