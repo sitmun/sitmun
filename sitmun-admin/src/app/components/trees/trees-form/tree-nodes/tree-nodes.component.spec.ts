@@ -2592,6 +2592,7 @@ describe('TreeNodesComponent', () => {
       const node = component['createNewNodeWithCapabilities']({ Name: 'AD.Address', Title: 'Address' }, 20);
 
       expect(node.cartography.id).toBe(2);
+      expect(node.cartographyId).toBe(2);
       expect(node.cartographyName).toBe('Selected service');
     });
   });
