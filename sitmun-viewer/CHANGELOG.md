@@ -56,6 +56,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **MIA**: A click on several layers with a More Info Advanced task no longer fails with a `TypeError` when their services answer separately. The window includes the features of every layer, also of one that answers after it opened ([#710](https://github.com/sitmun/sitmun/issues/710)).
 - **Search**: A search the proxy denies (403) or refuses (400) says so in the results list: "You are not allowed to run this search." or "This search could not be run.". It showed "No results found" ([#647](https://github.com/sitmun/sitmun/issues/647)).
 - **Offline maps**: SITNA's offline map cache runs inside the viewer's service worker, `ServiceWorker.js`, which imports SITNA's worker. Before, SITNA asked for `tc-cb-service-worker.js` at the site root, got the viewer page back, and showed a warning that the site must be accessed through HTTPS. Proxy requests are still answered by the viewer's own listener, with the proxy token; other requests reach SITNA's listener only while SITNA holds a cache.
 - **Feature Info**: A profile with both Feature Information and Multi Feature Information loads the map without a `TypeError` in the console.
