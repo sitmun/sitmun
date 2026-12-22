@@ -70,7 +70,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 
 | Project | Spec | Covers | Issues |
 |---|---|---|---|
-| `viewer-public` | `language-chrome.spec.ts` | Login language chrome and endonyms | |
+| `viewer-public` | `language-chrome.spec.ts` | Login language chrome and endonyms; a notification has its title in the viewer language. Attaches `notification-title` | |
 | `viewer-public` | `public-access.spec.ts` | Public dashboard; private profile and its WMS answer 403; contact email rules | |
 | `viewer-territory` | `territory-information.spec.ts` | Public and signed-in: the territory information button on the application page and in the dashboard territory dialog opens the territory page with its applications and description; selecting the territory still opens the map | [#497](https://github.com/sitmun/sitmun/issues/497) |
 | `viewer-embedded` | `embedded-map.spec.ts` | `embedded-map/{app}/{territory}/{lang}` opens without login, shows and requests the address language, and loads in a cross-origin `iframe`; a non-public application shows **You cannot open this map.** and stays on the address | [#416](https://github.com/sitmun/sitmun/issues/416) |

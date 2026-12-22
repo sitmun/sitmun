@@ -8,6 +8,7 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 
+import { TranslateService } from '@ngx-translate/core';
 import { takeWhile } from 'rxjs';
 
 import { INotification } from '@app/notifications/models/INotification';
@@ -29,7 +30,8 @@ export class NotificationComponent implements OnInit, OnDestroy {
 
   constructor(
     private service: NotificationService,
-    private renderer: Renderer2
+    private renderer: Renderer2,
+    private translate: TranslateService
   ) {
     this.classMap = new Map<NotificationType, string>();
   }
@@ -70,7 +72,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
 
     const header = this.renderer.createElement('b');
     const headerText = this.renderer.createText(
-      NotificationType[notification.type]
+      this.translate.instant(`notification.title.${boxColorClass}`)
     );
     this.renderer.appendChild(header, headerText);
 
