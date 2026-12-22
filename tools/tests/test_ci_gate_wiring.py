@@ -72,6 +72,10 @@ class GateWiringTest(unittest.TestCase):
         text = GATE.read_text(encoding="utf-8").replace(" e2e-mia,", "")
         self.assertIn("e2e_mia: ci-gate needs: lacks e2e-mia", problems(text))
 
+    def test_docker_waits_for_the_module_cache(self):
+        block = job_block(GATE.read_text(encoding="utf-8"), "docker")
+        self.assertIn("needs: [changes, gradle-dependencies]", block)
+
 
 if __name__ == "__main__":
     unittest.main()

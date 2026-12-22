@@ -20,6 +20,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Restore the Gradle modules
+        uses: ./.github/actions/setup-gradle
+        with:
+          modules-only: "true"
+      # A cache mount starts empty on every runner. Without this, the Java images download
+      # their modules from Maven Central, which can answer 429 Too Many Requests for minutes.
+      - name: Seed the Gradle cache mount
+        run: |
+          mkdir -p ~/.gradle/caches/modules-2
+          docker buildx build --output type=cacheonly \
+            --build-context modules="$HOME/.gradle/caches/modules-2" docker/gradle-seed
       - name: Build images
         env:
           IMAGE_ARCH: ${{ runner.arch }}
@@ -32,9 +43,8 @@ jobs:
           EOF
           compose=(docker compose --env-file "$RUNNER_TEMP/compose.env" -f compose.yaml -f .github/docker/compose.ci.yaml)
           # Compose builds through Bake, which runs every named service at once and ignores
-          # COMPOSE_PARALLEL_LIMIT. One Java image per call lets proxy and mbtiles reuse the
-          # sitmun-gradle cache mount that backend filled, instead of all three asking Maven
-          # Central for the same artifacts at the same time.
+          # COMPOSE_PARALLEL_LIMIT. One Java image per call lets proxy and mbtiles reuse what
+          # backend added to the sitmun-gradle cache mount, such as the Gradle distribution.
           "${compose[@]}" build front backend
           "${compose[@]}" build proxy
           "${compose[@]}" --profile mbtiles build mbtiles

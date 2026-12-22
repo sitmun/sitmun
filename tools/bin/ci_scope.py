@@ -80,6 +80,7 @@ FILTERS = {
         "sitmun-common/**",
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
+        ".github/actions/setup-gradle/**",
     ),
     # The dictionary checks read the schema files, the entities and OpenAPI, and the admin and viewer forms.
     "dictionary": (
