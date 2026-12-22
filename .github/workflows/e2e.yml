@@ -55,7 +55,7 @@ jobs:
           && format('[{{"suite":"{0}","title":"{1} 1","shard":"1"}},{{"suite":"{0}","title":"{1} 2","shard":"2"}}]', inputs.suite, inputs.title)
           || format('[{{"suite":"{0}","title":"{1}"}}]', inputs.suite, inputs.title)) }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.suite == 'mobile_android' && 120 || (inputs.suite == 'mia' || inputs.suite == 'mobile_web') && 60 || 45 }}
+    timeout-minutes: ${{ contains(fromJSON('["mia","mobile_web","mobile_android"]'), inputs.suite) && 60 || 45 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -213,10 +213,10 @@ jobs:
           key: gradle-android-v1-${{ runner.os }}-${{ steps.capacitor.outputs.hash }}
           restore-keys: gradle-android-v1-${{ runner.os }}-
 
-      # A passing shard should take about 25 min. Failing here, not at the job timeout, still uploads artifacts.
+      # A passing shard takes 20 to 26 min. Failing here, not at the job timeout, still uploads artifacts.
       - name: Run Android mobile E2E suite
         if: inputs.suite == 'mobile_android'
-        timeout-minutes: 80
+        timeout-minutes: 45
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
