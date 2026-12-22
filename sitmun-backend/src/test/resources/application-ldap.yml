@@ -9,14 +9,6 @@
 # =====================================================================================================================
 
 # ===================================================================
-# Test-specific Configuration
-# ===================================================================
-test:
-  ldap:
-    ldif: src/test/resources/ldap/test-server.ldif
-    schema: src/test/resources/ldap/test-schema.ldif
-
-# ===================================================================
 # Management and Monitoring
 # ===================================================================
 management:
@@ -30,6 +22,7 @@ management:
 sitmun:
   authentication:
     ldap:
+      # A test that needs a server starts LocalLdapServer and sets its url.
       url: ldap://localhost:8389
       base-dn: dc=diputaciolleida,dc=es
       user-dn-pattern: sAMAccountName={0},ou=Departamento
