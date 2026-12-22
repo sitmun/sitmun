@@ -4054,7 +4054,7 @@ describe('LayerCatalogControlHandler', () => {
       ).toBe('layerCatalog.featureTypeInformation');
       expect(
         wmsLeaf.querySelector('.tc-ctl-lcat-btn-info')?.getAttribute('aria-label')
-      ).toBe('Layer information');
+      ).toBe('layerCatalog.layerInformation');
       expect(
         wmsLeaf.querySelector('.tc-ctl-lcat-btn-info')?.getAttribute('title')
       ).toBeNull();

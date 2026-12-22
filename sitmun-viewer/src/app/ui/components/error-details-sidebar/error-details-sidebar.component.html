@@ -48,7 +48,7 @@
                 <div class="error-details">
                   @if (error.stackTrace) {
                     <div class="error-detail-row">
-                      <strong>Stack Trace:</strong>
+                      <strong>{{ 'systemInfo.stackTrace' | translate }}:</strong>
                       <pre class="stack-trace">{{ error.stackTrace }}</pre>
                     </div>
                   }
@@ -62,13 +62,13 @@
                       </p>
                     } @else {
                       <p class="error-message no-message">
-                        <em>No error message available</em>
+                        <em>{{ 'systemInfo.noErrorMessage' | translate }}</em>
                       </p>
                     }
                   </div>
                   @if (error.httpStatus) {
                     <div class="error-detail-row">
-                      <strong>HTTP Status:</strong>
+                      <strong>{{ 'systemInfo.httpStatus' | translate }}:</strong>
                       <span>{{ error.httpStatus }}</span>
                     </div>
                   }
@@ -79,12 +79,12 @@
                     </div>
                   }
                   <div class="error-detail-row">
-                    <strong>Timestamp:</strong>
+                    <strong>{{ 'systemInfo.timestamp' | translate }}:</strong>
                     <span>{{ getFullTimestamp(error.timestamp) }}</span>
                   </div>
                   @if (error.details) {
                     <div class="error-detail-row">
-                      <strong>Details:</strong>
+                      <strong>{{ 'systemInfo.details' | translate }}:</strong>
                       <pre class="error-details-json">{{
                         stringifyErrorDetails(error.details)
                       }}</pre>
