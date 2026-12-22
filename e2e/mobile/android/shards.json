@@ -4,6 +4,7 @@
     "edition-login-limit",
     "edition-instance-http",
     "edition-login-exit",
+    "edition-login-offline",
     "touristic-public",
     "touristic-parent-header",
     "edition-map-add-back",

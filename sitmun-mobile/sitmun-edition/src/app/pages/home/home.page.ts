@@ -41,11 +41,6 @@ export class HomePage implements OnInit, OnDestroy {
   languageOptions: any[] = [];
   networkConnected = true;
   loginForm: FormGroup;
-  loginusers: any[] = [];
-  offline: { instances: any[]; users: any[] } = {
-    instances: [],
-    users: [],
-  };
   loginError = false;
   errorMsgKey = "";
   dbinit = false;
@@ -132,7 +127,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   async access() {
-    if (this.loggingIn) {
+    if (this.loggingIn || !this.hasCredentials) {
       return;
     }
     this.loginForm.get("instance")?.markAsTouched();
@@ -145,7 +140,12 @@ export class HomePage implements OnInit, OnDestroy {
     this.loggingIn = true;
     try {
       if (!this.networkConnected) {
-        await this.login(formValue);
+        if (await this.loginService.checkOfflinePassword(formValue.user, formValue.password)) {
+          await this.login(formValue);
+        } else {
+          this.errorMsgKey = "home.offlineLoginError";
+          this.loginError = true;
+        }
         return;
       }
       const instanceError = instanceUrlError(this.instanceDB);
@@ -217,19 +217,11 @@ export class HomePage implements OnInit, OnDestroy {
   updateNetworkStatus(connected: boolean) {
     console.log("Network status updated:", connected);
     this.networkConnected = connected;
-    if (!connected) {
-      this.getCachedUsers();
-    }
   }
 
-  async getCachedUsers() {
-    console.log("Network disconnected, fetching cached users");
-    this.loginusers = await this.databaseService.getLoginUsers();
-    this.refreshOfflineUsers();
-  }
-
-  refreshOfflineUsers() {
-    this.offline.users = this.loginusers.map((u) => u.name);
+  get hasCredentials(): boolean {
+    const { user, password } = this.loginForm.value;
+    return Boolean(user && password);
   }
 
   get instanceHost(): string {

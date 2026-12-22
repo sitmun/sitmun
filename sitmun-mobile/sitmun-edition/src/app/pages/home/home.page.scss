@@ -49,16 +49,6 @@ ion-content {
   padding: 0 50px !important;
 }
 
-#instance-selector {
-  --padding-start: 1em;
-}
-
-#instance-selector::part(icon) {
-  position: absolute;
-  right: 1em;
-  left: auto;
-}
-
 ion-modal {
   --width: fit-content;
   --min-width: 75vw;

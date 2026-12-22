@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Tests**: Root `e2e:mobile:android` logs in in airplane mode: a wrong password is refused, the right one opens the application list ([#639](https://github.com/sitmun/sitmun/issues/639)).
 - **Login**: The login page shows the host of the instance the login goes to ([#640](https://github.com/sitmun/sitmun/issues/640)).
 - **Tests**: Root `e2e:mobile:android` checks that the instance dialog refuses a plain `http://` address and that the login page shows the saved host ([#640](https://github.com/sitmun/sitmun/issues/640)).
 - **Tests**: Root `e2e:mobile:android` presses Android back on the login screen, checks the exit dialog is in Catalan, and taps its exit button ([#643](https://github.com/sitmun/sitmun/issues/643)).
@@ -32,6 +33,7 @@
 
 ### Fixed
 
+- **Login**: ACCEDIR stays disabled until there is a user and a password ([#639](https://github.com/sitmun/sitmun/issues/639)).
 - **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Login**: While a login runs, ACCEDIR is disabled and shows a spinner, so a second tap no longer starts a second login (Fixes [#644](https://github.com/sitmun/sitmun/issues/644)).
 - **Login**: The instance dialog refuses an address that is not a URL, and a plain `http://` address except `localhost`, `127.0.0.1` and `10.0.2.2`. A saved `http://` instance gets no password: the login shows the same message. Closing the dialog without Registrar drops the edit (Fixes [#640](https://github.com/sitmun/sitmun/issues/640)).
@@ -63,4 +65,5 @@
 
 ### Security
 
+- **Login**: Offline login asks for the user and password and opens the user's data only when they match that user's last online login on the phone. It used to list every earlier user and open their data with no password. After this update, each user must log in online once before logging in offline (Fixes [#639](https://github.com/sitmun/sitmun/issues/639)).
 - **Storage**: On Android and iOS the local databases are encrypted with SQLCipher, using a random key kept in the device keystore or keychain; databases from an earlier version are encrypted the first time they open, with unsent edits kept. Android backup and device-to-device transfer leave out the app's data. Clearing the app's data loses the key, and the databases with it. The web build stays unencrypted (Fixes [#641](https://github.com/sitmun/sitmun/issues/641)).
