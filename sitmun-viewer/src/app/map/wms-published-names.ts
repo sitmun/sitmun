@@ -15,13 +15,15 @@ function namesIn(layer: CapabilityLayer | CapabilityLayer[] | undefined, into: S
   return into;
 }
 
+/** Splits names by whether the capabilities publish them. A workspace's own WMS lists `roads` and also draws `ws:roads`. */
 export function splitPublishedWmsNames(
   capabilityRoot: CapabilityLayer | CapabilityLayer[] | undefined,
   names: string[]
 ): { published: string[]; missing: string[] } {
   const known = namesIn(capabilityRoot, new Set());
+  const isPublished = (name: string) => known.has(name) || known.has(name.slice(name.indexOf(':') + 1));
   return {
-    published: names.filter((name) => known.has(name)),
-    missing: names.filter((name) => !known.has(name))
+    published: names.filter(isPublished),
+    missing: names.filter((name) => !isPublished(name))
   };
 }
