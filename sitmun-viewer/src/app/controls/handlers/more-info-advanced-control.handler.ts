@@ -552,15 +552,19 @@ export class MoreInfoAdvancedControlHandler extends ControlHandlerBase {
 
   /** Abort in-flight open timer / render; bumps generation so late fills are ignored. */
   cancelMiaRender(): void {
-    if (this.openTimer != null) {
-      clearTimeout(this.openTimer);
-      this.openTimer = null;
-    }
+    this.cancelMiaOpenTimer();
     this.renderSub?.unsubscribe();
     this.renderSub = null;
     this.exportSub?.unsubscribe();
     this.exportSub = null;
     this.renderGeneration++;
+  }
+
+  private cancelMiaOpenTimer(): void {
+    if (this.openTimer != null) {
+      clearTimeout(this.openTimer);
+      this.openTimer = null;
+    }
   }
 
   /**
@@ -671,7 +675,7 @@ export class MoreInfoAdvancedControlHandler extends ControlHandlerBase {
             if (miaOptions) {
               this.lastGfiOptions = miaOptions;
               this.ensureFeatureSelectionHook(control);
-              this.cancelMiaRender();
+              this.cancelMiaOpenTimer();
               const generation = this.renderGeneration;
               this.openTimer = setTimeout(() => {
                 this.openTimer = null;
@@ -754,10 +758,15 @@ export class MoreInfoAdvancedControlHandler extends ControlHandlerBase {
       return;
     }
 
+    // A later response of the same click can add features to the same target.
+    const reportKey = [
+      target.featureKey,
+      ...target.selectedFeatures.map((feature) => featureKeyOf('', feature))
+    ].join('|');
     const overlayVisible = !!this.miaOverlayElement?.classList.contains(
       'sitmun-mia-popup-visible'
     );
-    if (overlayVisible && this.lastOpenedFeatureKey === target.featureKey) {
+    if (overlayVisible && this.lastOpenedFeatureKey === reportKey) {
       return;
     }
 
@@ -772,7 +781,7 @@ export class MoreInfoAdvancedControlHandler extends ControlHandlerBase {
     this.openMiaPopup(
       target.miaTasks,
       target.featureData,
-      target.featureKey,
+      reportKey,
       viewerContext
     );
   }

@@ -259,6 +259,62 @@ export async function simulateGetFeatureInfoLayers(
 }
 
 /**
+ * One click on two services that answer separately, as two proxied layers do. Call it once per
+ * response; api-sitna's own responseCallback merges them by service index. Each service has the
+ * MIA layer with one square feature from the origin, `sizes[index]` wide.
+ */
+export async function simulatePartialGetFeatureInfo(
+  page: Page,
+  sizes: number[],
+  answered: number[],
+): Promise<void> {
+  await page.evaluate(
+    ({ sizes, answered }) => {
+      type Control = {
+        responseCallback: (options: unknown) => void;
+        filterFeature?: unknown;
+      };
+      const w = window as unknown as {
+        TC: {
+          Map: { get: (el: Element) => { controls: Control[] } };
+          control: { FeatureInfo: new () => Control };
+        };
+        __sitmunE2eMiaClick?: number;
+      };
+      const map = w.TC.Map.get(document.querySelector('.tc-map')!);
+      const control = map.controls.find((ctl) => ctl instanceof w.TC.control.FeatureInfo)!;
+      if (answered.length === 1) w.__sitmunE2eMiaClick = Date.now();
+      // api-sitna merges responses only while the control holds the clicked point.
+      control.filterFeature ??= {};
+      const services = sizes.map((size, index) => {
+        const pending = !answered.includes(index);
+        const feature = {
+          getData: () => ({ id: index + 1 }),
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[[0, 0], [size, 0], [size, size], [0, size], [0, 0]]],
+          },
+        };
+        return {
+          url: `https://example.org/e2e-mia/${index}`,
+          pending,
+          mapLayers: [],
+          layers: [{ name: '34_TOPO_TX', features: pending ? [] : [feature] }],
+        };
+      });
+      control.responseCallback({
+        timestamp: w.__sitmunE2eMiaClick,
+        coords: [1, 1],
+        services,
+        featureCount: answered.length,
+        lastResponse: answered.length === sizes.length,
+      });
+    },
+    { sizes, answered },
+  );
+}
+
+/**
  * Fire SITNA popup.tc as if FeatureInfo selected another GFI feature (by index
  * into window.__sitmunE2eMiaFeatures from the last simulateGetFeatureInfoLayers).
  */

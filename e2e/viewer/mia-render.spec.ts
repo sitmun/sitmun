@@ -8,6 +8,7 @@ import {
   selectMiaGfiFeature,
   simulateGetFeatureInfo,
   simulateGetFeatureInfoLayers,
+  simulatePartialGetFeatureInfo,
 } from './helpers/mia';
 
 /**
@@ -229,6 +230,54 @@ test.describe('Viewer MIA render', () => {
     await expect(page.locator('[data-e2e-mia-marker="fresh"]')).toBeVisible();
     await expect(page.locator('[data-e2e-mia-marker="stale"]')).toHaveCount(0);
   });
+
+  for (const [state, resolveFirst] of [
+    ['shown', true],
+    ['still loading', false],
+  ] as const) {
+    test(`a second layer answering while the report is ${state} joins it (#710)`, async ({
+      page,
+    }, testInfo) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (/reading 'layers'/.test(message.text())) errors.push(message.text());
+      });
+      const requested: unknown[] = [];
+      page.on('request', (request) => {
+        if (request.method() === 'POST' && request.url().includes('/more-info-advanced/render')) {
+          requested.push((request.postDataJSON() as { featureBbox?: number[] }).featureBbox);
+        }
+      });
+      const deferreds = await installMiaRenderDeferredRoute(page);
+
+      await loginAndOpenMap(page);
+      await loadQueryableLeafIntoCapas(page);
+
+      await simulatePartialGetFeatureInfo(page, [10, 20], [0]);
+      await expect.poll(() => deferreds.length).toBe(1);
+      if (resolveFirst) {
+        deferreds[0].resolve(miaRenderTasksBody('first-layer'));
+        await expect(page.locator('[data-e2e-mia-marker="first-layer"]')).toBeVisible();
+      }
+
+      await simulatePartialGetFeatureInfo(page, [10, 20], [0, 1]);
+      // Past the open delay, so the picture shows what the second response left on screen.
+      await page.waitForTimeout(1_000);
+      deferreds[1]?.resolve(miaRenderTasksBody('both-layers'));
+      if (!resolveFirst) deferreds[0].resolve(miaRenderTasksBody('first-layer'));
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: testInfo.outputPath(`710-${resolveFirst ? 'shown' : 'loading'}.png`) });
+
+      expect(errors).toEqual([]);
+      expect(requested).toEqual([
+        [0, 0, 10, 10],
+        [0, 0, 20, 20],
+      ]);
+      await expect(page.locator('[data-e2e-mia-marker="both-layers"]')).toBeVisible();
+      await expect(page.locator('[data-e2e-mia-marker="first-layer"]')).toHaveCount(0);
+    });
+  }
 
   test('close during load ignores a late render fulfill', async ({ page }) => {
     const deferreds = await installMiaRenderDeferredRoute(page);
