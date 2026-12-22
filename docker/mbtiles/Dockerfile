@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM amazoncorretto:17.0.21@sha256:89dc5d071e9dc43e76e4c5fa380fc507313326b61c4c4b837724c5878f7af95d AS build-mbtiles
+FROM --platform=$BUILDPLATFORM amazoncorretto:17.0.21@sha256:63909ab3207e3069b87acbdde86854b19f0ced86bdd71a2c08ea9aacd0b9279f AS build-mbtiles
 WORKDIR /usr/src
 COPY gradlew settings.gradle build.gradle gradle.properties .java-version /usr/src/
 COPY gradle /usr/src/gradle
@@ -9,7 +9,7 @@ RUN --mount=type=cache,id=sitmun-gradle,target=/root/.gradle \
     GRADLE_USER_HOME=/root/.gradle ./gradlew --no-daemon :sitmun-mbtiles:build \
     -x :sitmun-mbtiles:check
 
-FROM amazoncorretto:17.0.21@sha256:89dc5d071e9dc43e76e4c5fa380fc507313326b61c4c4b837724c5878f7af95d
+FROM amazoncorretto:17.0.21@sha256:63909ab3207e3069b87acbdde86854b19f0ced86bdd71a2c08ea9aacd0b9279f
 LABEL org.opencontainers.image.source=https://github.com/sitmun/sitmun
 LABEL org.opencontainers.image.licenses=EUPL-1.2
 LABEL org.opencontainers.image.description="SITMUN MBTiles"
