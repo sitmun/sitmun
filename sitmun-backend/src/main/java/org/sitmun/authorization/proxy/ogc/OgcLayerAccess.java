@@ -76,6 +76,10 @@ public final class OgcLayerAccess {
         || operation == Operation.OTHER;
   }
 
+  /**
+   * Whether a request on a layer's own path stays within that layer. A GetMap may name only some of
+   * its names: the viewer leaves out those the service does not publish.
+   */
   public static boolean allowCartography(View view, CartographyGrant grant) {
     if (view.rejected() || namesNoType(view)) {
       return false;
@@ -88,7 +92,9 @@ public final class OgcLayerAccess {
       if (!owned.containsAll(view.layers())) {
         return false;
       }
-      if (!allowsSubset(view.operation()) && !owned.equals(view.layers())) {
+      if (view.operation() != Operation.GET_MAP
+          && !allowsSubset(view.operation())
+          && !owned.equals(view.layers())) {
         return false;
       }
     }

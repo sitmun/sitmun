@@ -929,13 +929,16 @@ class ServiceResourceAccessValidatorTest {
   }
 
   @Test
-  @DisplayName("Cartography path denies a GetMap subset and allows it for GetFeatureInfo")
-  void cartographyPathSubsetDependsOnOperation() {
+  @DisplayName("Cartography path allows some of its names in GetMap and GetFeatureInfo, no others")
+  void cartographyPathAllowsSubset() {
     stubAccess(List.of(cartography(42, List.of("id1", "id2"))));
 
-    assertFalse(
+    assertTrue(
         validator.validate(
             request(Map.of("REQUEST", "GetMap", "LAYERS", "id1"), 42, null), "testuser"));
+    assertFalse(
+        validator.validate(
+            request(Map.of("REQUEST", "GetMap", "LAYERS", "id1,id3"), 42, null), "testuser"));
     assertTrue(
         validator.validate(
             request(

@@ -68,7 +68,8 @@ import org.springframework.stereotype.Component;
  *   <li>A request with {@code cartographyId} may name only that cartography's layers
  *   <li>A WFS Transaction on a cartography path needs a role that reaches the cartography through a
  *       read/write permission
- *   <li>GetMap requires the full layer set. GetFeatureInfo and DescribeLayer may name a subset
+ *   <li>On the service path, GetMap requires a full layer set. On a cartography path, and in
+ *       GetFeatureInfo and DescribeLayer, a request may name a subset
  *   <li>On the service path, each name must belong to some accessible cartography. A transaction is
  *       denied. GetMap, GetFeatureInfo, GetFeature, and DescribeLayer are denied when a cartography
  *       involved has its own service parameters; reads of field values when it has field rules

@@ -6,10 +6,11 @@ const PUBLISHED = 'DTE50_MUN';
 const UNPUBLISHED = 'E2E_NOT_IN_CAPABILITIES';
 const TITLE = 'E2E layer with an unpublished name';
 
-test('a layer name missing from the capabilities does not stop the other names drawing (#568)', async ({
+for (const isProxied of [false, true])
+  test(`a layer name missing from the capabilities does not stop the other names drawing, ${isProxied ? 'proxied' : 'direct'} (#568)`, async ({
   page,
   playwright,
-}) => {
+}, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const admin = await playwright.request.newContext({ baseURL: urls.viewer });
@@ -19,7 +20,7 @@ test('a layer name missing from the capabilities does not stop the other names d
     await createLeaf(admin, created, {
       title: TITLE,
       serviceURL: `${urls.wmsStub}/wms`,
-      isProxied: false,
+      isProxied,
       layers: [PUBLISHED, UNPUBLISHED],
     });
 
@@ -39,6 +40,11 @@ test('a layer name missing from the capabilities does not stop the other names d
     await expect(toast).not.toContainText(PUBLISHED);
 
     const response = await getMap;
+    await expect(page.locator('.tc-map canvas, canvas').first()).toBeVisible();
+    const path = testInfo.outputPath('unknown-layer-name.png');
+    await page.screenshot({ path });
+    await testInfo.attach('unknown-layer-name', { path, contentType: 'image/png' });
+    expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/png');
     expect(errors.filter((message) => message.includes('isRaster'))).toEqual([]);
   } finally {
