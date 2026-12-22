@@ -72,5 +72,23 @@ class E2eInputsTest(unittest.TestCase):
         self.assertIn("e2e/scripts/e2e-h2-changelog.mjs", files)
 
 
+class AndroidShardsTest(unittest.TestCase):
+    """CI splits the Android flows over jobs; a flow in no shard would never run."""
+
+    FLOWS = ROOT / "e2e" / "mobile" / "android"
+
+    def shards(self) -> list[list[str]]:
+        return json.loads((self.FLOWS / "shards.json").read_text(encoding="utf-8"))
+
+    def test_every_flow_is_in_one_shard(self):
+        listed = [flow for shard in self.shards() for flow in shard]
+        self.assertEqual(sorted(listed), sorted(path.stem for path in self.FLOWS.glob("*.yaml")))
+
+    def test_the_workflow_runs_every_shard(self):
+        workflow = (ROOT / ".github" / "workflows" / "e2e.yml").read_text(encoding="utf-8")
+        run = re.findall(r'"shard":"(\d+)"', workflow)
+        self.assertEqual(run, [str(n) for n in range(1, len(self.shards()) + 1)])
+
+
 if __name__ == "__main__":
     unittest.main()

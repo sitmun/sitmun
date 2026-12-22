@@ -9,7 +9,6 @@ appId: org.sitmun.mobile.editor
     timeout: 10000
 - tapOn:
     id: "instance-url"
-- eraseText
 - inputText: ${GATEWAY_BACKEND_URL}
 - tapOn:
     id: "instance-register"

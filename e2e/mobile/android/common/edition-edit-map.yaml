@@ -1,7 +1,7 @@
 # Logs in, opens the edition map and turns on edition for the seeded WFS point layer.
 appId: org.sitmun.mobile.editor
 ---
-- runFlow: ../edition-login.yaml
+- runFlow: edition-login.yaml
 - tapOn:
     id: "app-10001"
 - extendedWaitUntil:
