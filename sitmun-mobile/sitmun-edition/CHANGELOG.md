@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- **Database**: Operations on the phone's databases run one after another. Overlapping ones could read or write the other's database: an application opened right after the list appeared could offer territories of the public user, and an edit could be lost.
 - **Login**: ACCEDIR stays disabled until there is a user and a password ([#639](https://github.com/sitmun/sitmun/issues/639)).
 - **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Login**: While a login runs, ACCEDIR is disabled and shows a spinner, so a second tap no longer starts a second login (Fixes [#644](https://github.com/sitmun/sitmun/issues/644)).

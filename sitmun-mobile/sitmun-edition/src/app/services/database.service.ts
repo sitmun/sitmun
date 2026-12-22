@@ -17,6 +17,8 @@ export class DatabaseService {
   private dbUser: string = ''
   private secretReady: Promise<void> | null = null;
   private readonly encryptedDatabases = new Set<string>();
+  private lastTurn: Promise<void> = Promise.resolve();
+  private endTurn: () => void = () => undefined;
 
   constructor(private sqlite: SQLiteService) {
   }
@@ -57,7 +59,16 @@ export class DatabaseService {
     }
   }
 
+  /**
+   * Opens a database for one operation, after the operation before it has closed its own:
+   * all of them share `db`. Every call that succeeds needs a `closeConnection`.
+   */
   async loadConnection(name: string) {
+    const previousTurn = this.lastTurn;
+    let endTurn: () => void = () => undefined;
+    this.lastTurn = new Promise((resolve) => { endTurn = resolve; });
+    await previousTurn;
+    this.endTurn = endTurn;
     try {
       const isConnection = await this.sqlite.isConnection(name);
       if (isConnection.result) {
@@ -71,14 +82,19 @@ export class DatabaseService {
         await this.db.open();
       }
     } catch (error) {
+      this.endTurn();
       throw Error(`DatabaseServiceError: ${error}`, { cause: error });
     }
   }
 
   async closeConnection(name: string): Promise<void> {
-    await this.sqlite.closeConnection(name);
-    this.db = null;
-    console.log("Conexion cerrada");
+    try {
+      await this.sqlite.closeConnection(name);
+      console.log("Conexion cerrada");
+    } finally {
+      this.db = null;
+      this.endTurn();
+    }
   }
 
   checkPlugin() {
@@ -100,8 +116,11 @@ export class DatabaseService {
         console.log('Web store inicializado');
       }
       await this.loadConnection(dbName);
-      await createTables();
-      await this.closeConnection(dbName);
+      try {
+        await createTables();
+      } finally {
+        await this.closeConnection(dbName);
+      }
       console.log(`Base de datos ${dbName} inicializada`);
     } catch (error) {
       throw Error(`DatabaseServiceError: ${error}`, { cause: error });
@@ -722,7 +741,7 @@ export class DatabaseService {
     } catch (error) {
       console.error('Error al eliminar ediciones:', error);
     } finally {
-      await this.sqlite.closeConnection(this.dbUser);
+      await this.closeConnection(this.dbUser);
     }
   }
 
@@ -739,7 +758,7 @@ export class DatabaseService {
     } catch (error) {
       console.error('Error al eliminar ediciones:', error);
     } finally {
-      await this.sqlite.closeConnection(this.dbUser);
+      await this.closeConnection(this.dbUser);
     }
   }
 
@@ -757,7 +776,7 @@ export class DatabaseService {
     } catch (error) {
       console.error('Error al eliminar la app:', error);
     } finally {
-      await this.sqlite.closeConnection(this.dbUser);
+      await this.closeConnection(this.dbUser);
     }
   }
 
@@ -774,7 +793,7 @@ export class DatabaseService {
     } catch (error) {
       console.error('Error al eliminar territorio:', error);
     } finally {
-      await this.sqlite.closeConnection(this.dbUser);
+      await this.closeConnection(this.dbUser);
     }
   }
 
@@ -791,7 +810,7 @@ export class DatabaseService {
     } catch (error) {
       console.error('Error al eliminar capas:', error);
     } finally {
-      await this.sqlite.closeConnection(this.dbUser);
+      await this.closeConnection(this.dbUser);
     }
   }
 

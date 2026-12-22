@@ -80,3 +80,62 @@ describe('DatabaseService encryption (#641)', () => {
     expect(sqlite['setEncryptionSecret']).not.toHaveBeenCalled();
   });
 });
+
+describe('DatabaseService with overlapping calls', () => {
+  const rows: Record<string, unknown[]> = {
+    'public.db': [{ instance: 'https://sitmun.example/backend' }],
+    'ana.db': [{ id_app: 1, id_layer: 'puntos' }],
+  };
+  let service: DatabaseService;
+  let written: string[];
+
+  const later = <T>(value?: T, ms = 5) => new Promise<T>((resolve) => setTimeout(() => resolve(value as T), ms));
+
+  beforeEach(async () => {
+    written = [];
+    const connection = (name: string) => ({
+      // Opening an encrypted database is the slow step on a phone.
+      open: () => later(undefined, 40),
+      execute: () => later(),
+      query: () => later({ values: rows[name] }),
+      run: async () => { await later(); written.push(name); },
+    });
+    const sqlite = {
+      getPlatform: () => 'web',
+      initializeWebStore: () => later(),
+      isConnection: () => later({ result: false }),
+      createConnection: (name: string) => later(connection(name)),
+      closeConnection: () => later(),
+    };
+    TestBed.configureTestingModule({
+      providers: [DatabaseService, { provide: SQLiteService, useValue: sqlite }],
+    });
+    service = TestBed.inject(DatabaseService);
+    await service.initUserDatabase('ana');
+  });
+
+  it('gives each call the rows of its own database', async () => {
+    const layers = service.getLayersByApp(1);
+    await later();
+    const instances = service.getInstances();
+
+    expect(await layers).toEqual(rows['ana.db']);
+    expect(await instances).toEqual(rows['public.db']);
+  });
+
+  it('saves an edit while another call reads the instance', async () => {
+    const edit = service.insertEdition(1, 2, 'puntos', '{}');
+    await later();
+    await Promise.all([edit, service.getInstances()]);
+
+    expect(written).toEqual(['ana.db']);
+  });
+
+  it('answers the next call after one fails to open', async () => {
+    const sqlite = TestBed.inject(SQLiteService);
+    jest.spyOn(sqlite, 'createConnection').mockRejectedValueOnce(new Error('locked'));
+
+    await expect(service.getLayersByApp(1)).rejects.toThrow('locked');
+    expect(await service.getInstances()).toEqual(rows['public.db']);
+  });
+});
