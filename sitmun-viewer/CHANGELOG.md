@@ -57,6 +57,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Language**: Signing in and changing the language no longer send a request to the viewer's own address, which always failed. The language is kept in the browser, as before.
 - **Login**: **Forgot password?** opens the password recovery page in the packaged viewer. It reloaded the login page.
 - **MIA**: A click on several layers with a More Info Advanced task no longer fails with a `TypeError` when their services answer separately. The window includes the features of every layer, also of one that answers after it opened ([#710](https://github.com/sitmun/sitmun/issues/710)).
 - **Search**: A search the proxy denies (403) or refuses (400) says so in the results list: "You are not allowed to run this search." or "This search could not be run.". It showed "No results found" ([#647](https://github.com/sitmun/sitmun/issues/647)).

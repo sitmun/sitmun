@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
 import {
-  URL_API_I18N_LANGUAGE,
   URL_API_I18N_MESSAGES_LIST,
   URL_API_I18N_LANGUAGES_TRANSLATED
 } from '@api/api-config';
@@ -41,10 +40,6 @@ export class I18nService {
     return this.http.get<LanguageDTO[]>(
       environment.apiUrl + URL_API_I18N_LANGUAGES_TRANSLATED(lang)
     );
-  }
-
-  updateUserLanguage(language: LanguageDTO): Observable<LanguageDTO> {
-    return this.http.put<LanguageDTO>(URL_API_I18N_LANGUAGE, language);
   }
 
   hasMessage(code: string): boolean {

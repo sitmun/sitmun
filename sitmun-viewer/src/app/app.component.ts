@@ -3,7 +3,6 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 
 import { AuthenticationService } from './auth/services/authentication.service';
-import { LanguageService } from './services/language.service';
 
 @Component({
   standalone: false,
@@ -16,11 +15,9 @@ export class AppComponent implements OnInit {
   title = 'sitmun-viewer-app';
 
   constructor(
-    private readonly languageService: LanguageService,
     private readonly authenticationService: AuthenticationService<any>
   ) {
     // UI language is bootstrapped in APP_INITIALIZER (language.default + languages).
-    this.languageService.loadUserLanguage().subscribe();
     this.generateDeviceID();
   }
 
