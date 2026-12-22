@@ -30,6 +30,8 @@ export interface GeneralCfg {
     i18n: string;
   };
   baseLayers: SitnaBaseLayer[];
+  /** Replaces SITNA's predefined layers. When it is empty, SITNA loads them and calls Navarra's servers. */
+  availableBaseLayers: SitnaBaseLayer[];
   controls: SitnaControls;
   views: SitnaViews;
 }

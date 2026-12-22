@@ -83,7 +83,7 @@ Specs under `e2e/viewer/`. Every project depends on `viewer-setup`.
 | `viewer-catalog` | `layer-catalog.spec.ts` | A WFS leaf loads, shows a legend swatch, and its popup shows only the INFO list | [sitmun-application-stack#91](https://github.com/sitmun/sitmun-application-stack/issues/91) |
 | `viewer-catalog` | `folder-catalog-info.spec.ts` | The folder information window follows the folder kind | |
 | `viewer-legend` | `legend.spec.ts` | Capas and the Legend task show symbology when DescribeLayer and GetLegendGraphic fail | #164 |
-| `viewer-basemap` | `basemap-none.spec.ts` | **No base map** clears the background and keeps catalog layers | #167 |
+| `viewer-basemap` | `basemap-none.spec.ts` | **No base map** clears the background and keeps catalog layers; opening a map sends no request to `navarra.es` | #167 |
 | `viewer-overview` | `overview-map-wmts.spec.ts` | A WMTS overview layer is found | [#388](https://github.com/sitmun/sitmun/issues/388) |
 | `viewer-overview` | `overview-map-proxy.spec.ts` | The overview GetMap goes through the proxy with the token | [#421](https://github.com/sitmun/sitmun/issues/421) |
 | `viewer-overview` | `overview-map-layer.spec.ts` | The overview draws the WMS or WMTS layer its task names; a deleted layer or none draws the default. Attaches screenshots | |

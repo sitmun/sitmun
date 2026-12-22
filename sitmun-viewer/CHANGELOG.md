@@ -32,6 +32,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Changed
 
+- **Map**: Opening a map no longer asks Navarra's IDENA for the capabilities of base maps the application does not use. SITNA's predefined base maps are replaced by the application's own. An application with a Navarra service still calls it.
 - **Errors**: A failed backend request shows an error notification with its problem type's message, or a generic one, in the viewer's language. It opened an English **An error has ocurred** dialog that named no cause. Error notifications stay 5 s, not 2 s. A login refused by the attempt limit shows **Too many failed login attempts. Try again later** once; it showed that dialog and the key `error.too-many-requests` ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **3D**: A 3D view whose task stores no terrain uses IGN's national terrain (`qm-mdt.idee.es`) and no fallback terrain. It used Navarra's 5 m terrain, which SITNA 4.10 picks unasked, so inside Navarra the relief now comes from IGN's model.
 - **Search**: A Search task that stores no search types searches coordinates and Spain through IGN's CartoCiudad geocoder, no longer Navarra's IDENA. The `controlDefaults` for `sitna.search` set `coordinates`, the SITMUN option `ignGeocoder`, and IDENA's `municipality`, `town`, `street`, `postalAddress` and `cadastralParcel` off. A task that stores `ignGeocoder` `false` leaves CartoCiudad out.

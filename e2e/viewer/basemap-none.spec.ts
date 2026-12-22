@@ -71,6 +71,19 @@ async function loginAndOpenMap(page: Page): Promise<void> {
   });
 }
 
+test('a map calls no server of Navarra that the application does not use', async ({ page }) => {
+  const navarra: string[] = [];
+  await page.context().route(/navarra\.es\//, async (route) => {
+    navarra.push(route.request().url());
+    await route.abort();
+  });
+
+  await loginAndOpenMap(page);
+  await page.waitForLoadState('networkidle');
+
+  expect(navarra, 'requests to Navarra').toEqual([]);
+});
+
 async function expandNodeByTitle(page: Page, title: string): Promise<void> {
   const item = page.locator('#tc-slot-toc li').filter({
     has: page.locator(':scope > span, :scope > .tc-ctl-lcat-node-title').filter({

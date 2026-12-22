@@ -330,6 +330,7 @@ export abstract class AbstractMapComponent implements OnInit, OnDestroy {
         attribution: attribution,
         layout: this.mapConfig.toLayout(appCfg),
         baseLayers,
+        availableBaseLayers: baseLayers.map((layer) => ({ ...layer })),
         ...(defaultBaseLayer ? { defaultBaseLayer } : {}),
         controls: controls as any, // Handler system returns Partial<SitnaControls>
         views: this.mapConfig.toViews(appCfg)
