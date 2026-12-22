@@ -494,4 +494,36 @@ describe('DataTablesRegistry.saveAll', () => {
     expect(save).toHaveBeenCalledTimes(1);
     subscription.unsubscribe();
   });
+
+  it('saves the rows of a table never opened as rows of the copy', async () => {
+    const rows = [{ id: 7, name: 'a' }];
+    const fetch = jest.fn(() => of(rows));
+    const update = jest.fn().mockResolvedValue(undefined);
+    const definition = DataTableDefinition.builder<any, any>(matDialog, errorHandler, loadingService)
+      .withRelationsFetcher(fetch)
+      .withRelationsUpdater(update)
+      .build();
+    const registry = new DataTablesRegistry().register(definition);
+
+    const unopened = await registry.fetchUnopened();
+    fetch.mockReturnValue(of([]));
+    await registry.saveAll(unopened);
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith([{ id: 7, name: 'a', status: 'pendingCreation', newItem: true }]);
+  });
+
+  it('leaves the rows of an opened table to its grid', async () => {
+    const fetch = jest.fn(() => of([{ id: 7 }]));
+    const definition = DataTableDefinition.builder<any, any>(matDialog, errorHandler, loadingService)
+      .withRelationsFetcher(fetch)
+      .withRelationsUpdater(jest.fn())
+      .build();
+    const subscription = definition.saveCommandEvent$.subscribe();
+    const registry = new DataTablesRegistry().register(definition);
+
+    expect((await registry.fetchUnopened()).size).toBe(0);
+    expect(fetch).not.toHaveBeenCalled();
+    subscription.unsubscribe();
+  });
 });

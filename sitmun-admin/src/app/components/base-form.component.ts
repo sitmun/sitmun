@@ -544,8 +544,9 @@ export class BaseFormComponent<T extends Resource> implements OnInit, AfterViewI
    */
   private async persist(): Promise<boolean> {
     try {
+      const unopened = this.isDuplicated() ? await this.dataTables.fetchUnopened() : undefined;
       await this.saveEntity();
-      await this.dataTables.saveAll();
+      await this.dataTables.saveAll(unopened);
     } catch (error) {
       this.loggerService.error('Save failed', error);
       return false;
