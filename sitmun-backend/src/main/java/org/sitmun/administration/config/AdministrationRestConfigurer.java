@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.metamodel.Type;
 import java.util.List;
 import java.util.Map;
+import org.sitmun.infrastructure.persistence.identity.GeneratedId;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -84,5 +85,14 @@ public class AdministrationRestConfigurer implements RepositoryRestConfigurer {
         entityManager.getMetamodel().getEntities().stream()
             .map(Type::getJavaType)
             .toArray(Class[]::new));
+    // The create path drops a generated id, so a PUT to an unused id would create another one.
+    entityManager.getMetamodel().getEntities().stream()
+        .filter(entity -> GeneratedId.of(entity).isPresent())
+        .forEach(
+            entity ->
+                config
+                    .getExposureConfiguration()
+                    .forDomainType(entity.getJavaType())
+                    .disablePutForCreation());
   }
 }
