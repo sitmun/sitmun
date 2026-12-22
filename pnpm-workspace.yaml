@@ -103,7 +103,7 @@ catalog:
   ngx-echarts: 19.0.0
   ngx-pagination: 6.0.3
   pako: 2.2.0
-  prettier: 3.9.10
+  prettier: 3.10.3
   process: 0.11.10
   proj4: 2.23.0
   regex-parser: 2.3.1
