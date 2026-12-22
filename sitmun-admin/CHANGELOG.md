@@ -84,6 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Forms**: List grids no longer log AG Grid console warnings about `autoSizeStrategy`, `getFilterInstance` or the header checkbox of the template task and literal translation lists.
 - **Forms**: Grids with a date column, such as the user **Positions** tab, no longer log the AG Grid console warning `invalid colDef property 'emptyValueKey'`.
 - **Trees**: The **Load from service** dialog in **Tree structure** lists the WMS and WFS services with their columns. Opened soon after the tree loaded, it showed an empty grid.
+- **Services**: A service that announces thousands of coordinate systems, as GeoServer does by default, can be saved after **Fetch details from Service Capabilities**. Save stayed off without a reason. The service keeps the common codes and as many others as fit.
+- **Services**: **Fetch details from Service Capabilities** reads the coordinate system of a WMS that announces only one. Its code was split into letters.
 - **Trees**: The layer nodes that **Load from service** adds are saved with their layer. They were saved without it, so each layer had to be chosen again in its node.
 - **Trees**: Opening a tree warns about nodes whose style their layer no longer has and names them. The viewer draws those nodes with the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Trees**: A layer node's **Style** field lists the layer's styles and shows the stored one. It was always disabled at **Default** ([#502](https://github.com/sitmun/sitmun/issues/502)).

@@ -14,6 +14,25 @@ export interface WMSMultilingualField {
   translations: Map<string, string>;
 }
 
+/** Length of the column `SER_PROJECTS`, which holds the codes joined with commas. */
+const PROJECTIONS_LENGTH = 1000;
+
+/** Codes kept first when the list does not fit. The task forms look for the geographic ones. */
+const COMMON_PROJECTIONS = [
+  'CRS:84', 'EPSG:4326', 'EPSG:3857', 'EPSG:4258', 'EPSG:25828', 'EPSG:25829', 'EPSG:25830', 'EPSG:25831'
+];
+
+/** Cuts a list of codes to what a service can store. A GeoServer announces thousands unless its list is limited. */
+function storableProjections(codes: string[]): string[] {
+  if (codes.join(',').length <= PROJECTIONS_LENGTH) {
+    return codes;
+  }
+  const announced = new Set(codes);
+  const ordered = new Set([...COMMON_PROJECTIONS.filter((code) => announced.has(code)), ...codes]);
+  const joined = [...ordered].join(',').slice(0, PROJECTIONS_LENGTH + 1);
+  return joined.slice(0, joined.lastIndexOf(',')).split(',');
+}
+
 /**
  * Class representing WMS service capabilities metadata.
  * Contains service information retrieved from WMS GetCapabilities request.
@@ -27,7 +46,7 @@ export class WMSServiceCapabilities {
    * @param titleTranslations - Map of language codes to translated titles
    * @param abstract - Service description/abstract in the selected main language
    * @param abstractTranslations - Map of language codes to translated abstracts
-   * @param supportedSRS - Array of supported spatial reference systems (projections)
+   * @param supportedSRS - Supported spatial reference systems, cut to what a service can store
    */
   constructor(
     public capabilities: unknown,
@@ -36,7 +55,9 @@ export class WMSServiceCapabilities {
     public abstract: string,
     public abstractTranslations: Map<string, string>,
     public supportedSRS: string[]
-  ) {}
+  ) {
+    this.supportedSRS = storableProjections(supportedSRS);
+  }
 }
 
 /**
@@ -394,12 +415,7 @@ export class WMSCapabilitiesService {
    */
   private extractProjections(data: any): string[] {
     const layer = data.Layer;
-    const capabilitiesList = layer.SRS ?? layer.CRS;
-    const supportedSRS: string[] = [];
-    if (capabilitiesList) {
-      supportedSRS.push(...capabilitiesList);
-    }
-    return supportedSRS;
+    return [layer.SRS ?? layer.CRS ?? []].flat();
   }
 
   /**

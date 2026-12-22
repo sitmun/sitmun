@@ -203,6 +203,33 @@ describe('WMSCapabilitiesService', () => {
     });
   });
 
+  describe('coordinate systems of the service', () => {
+    async function read(CRS: string | string[]): Promise<string[]> {
+      capabilitiesService.getInfo.mockReturnValue(
+        of({ asJson: { WMS_Capabilities: { Service: { Title: 'Any' }, Capability: { Layer: { CRS } } } } } as never)
+      );
+      return (await service.processWMSServiceMetadata({ url: 'https://example.org/wms', type: 'WMS' })).supportedSRS;
+    }
+
+    it('keeps a list that fits as the server sends it', async () => {
+      expect(await read(['EPSG:25831', 'EPSG:4326'])).toEqual(['EPSG:25831', 'EPSG:4326']);
+    });
+
+    it('reads a single code', async () => {
+      expect(await read('EPSG:25831')).toEqual(['EPSG:25831']);
+    });
+
+    it('cuts a longer list to the size of the column, the common codes first', async () => {
+      const codes = [...Array.from({ length: 8000 }, (_, i) => `EPSG:${2000 + i}`), 'EPSG:25831', 'CRS:84'];
+
+      const kept = await read(codes);
+
+      expect(kept.join(',').length).toBeLessThanOrEqual(1000);
+      expect(kept).toEqual(expect.arrayContaining(['CRS:84', 'EPSG:4326', 'EPSG:3857', 'EPSG:25831', 'EPSG:2000']));
+      expect(new Set(kept).size).toBe(kept.length);
+    });
+  });
+
   describe('layer styles (#384)', () => {
     it('marks no style as default: WMS capabilities have no default marker (#502)', async () => {
       capabilitiesService.getInfo.mockReturnValue(

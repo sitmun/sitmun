@@ -37,7 +37,7 @@ Specs under `e2e/admin/`. Project `login` runs `login` and `language-chrome`; `a
 | `forms/cartography-list.spec.ts` | `GET /api/cartographies?size=10000` answers 200 (MIA cartography autocomplete) | |
 | `forms/service-type-options.spec.ts` | The service type list offers only WMS, WFS and WMTS | [sitmun-application-stack#101](https://github.com/sitmun/sitmun-application-stack/issues/101) |
 | `forms/service-access-check.spec.ts` | The service access check shows each status with its observer and time | |
-| `forms/service-capabilities-mapserver.spec.ts` | **Get Metadata** on a MapServer URL with `?map=` | [#391](https://github.com/sitmun/sitmun/issues/391) |
+| `forms/service-capabilities-mapserver.spec.ts` | **Get Metadata** on a MapServer URL with `?map=`; a service that announces 8,000 coordinate systems can be saved (attaches `service-many-crs`) | [#391](https://github.com/sitmun/sitmun/issues/391) |
 | `forms/service-capabilities-wfs.spec.ts` | **Get Metadata** and **Feature types** for a WFS service | [#382](https://github.com/sitmun/sitmun/issues/382) |
 | `forms/service-capabilities-wmts.spec.ts` | **Get Metadata** for a WMTS service by KVP and by the RESTful `1.0.0/WMTSCapabilities.xml`; registering a WMTS layer stores its styles, with the `isDefault` one as default. Attaches screenshots of the form, the **Layers** tab and the layer **Styles** tab | [#553](https://github.com/sitmun/sitmun/issues/553) |
 | `forms/service-layer-styles.spec.ts` | A layer registered from the Layers tab keeps all its styles | [#384](https://github.com/sitmun/sitmun/issues/384) |
