@@ -40,6 +40,17 @@ jobs:
           fi
           echo "SITMUN_VERSION=${version}" >> "$GITHUB_ENV"
           echo "tag=${version}" >> "$GITHUB_OUTPUT"
+      # A tag run reads the module cache of dev, the default branch. Without an entry for these
+      # build files, the images download from Maven Central what the seed lacks.
+      - name: Restore the Gradle modules
+        uses: ./.github/actions/setup-gradle
+        with:
+          modules-only: "true"
+      - name: Seed the Gradle cache mount
+        run: |
+          mkdir -p ~/.gradle/caches/modules-2
+          docker buildx build --builder "${{ steps.buildx.outputs.name }}" --output type=cacheonly \
+            --build-context modules="$HOME/.gradle/caches/modules-2" docker/gradle-seed
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Publish the images

@@ -104,6 +104,12 @@ class PublishedImagesTest(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("RELEASE.md#images", readme)
 
+    def test_publish_seeds_the_gradle_mount_before_the_images_build(self) -> None:
+        text = (ROOT / ".github/workflows/publish-images.yml").read_text(encoding="utf-8")
+        steps = [text.find(s) for s in ("Set up Buildx", 'modules-only: "true"', "docker/gradle-seed", "publish-images.sh")]
+        self.assertNotIn(-1, steps)
+        self.assertEqual(steps, sorted(steps))
+
     def test_backend_and_proxy_forward_the_unsafe_allowed_hosts(self) -> None:
         text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
         backend = text.split("\n  backend:\n", 1)[1].split("\n  proxy:\n", 1)[0]
