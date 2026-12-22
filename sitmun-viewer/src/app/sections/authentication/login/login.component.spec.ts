@@ -1,9 +1,9 @@
-import { NgOptimizedImage } from '@angular/common';
+import { HashLocationStrategy, LocationStrategy, NgOptimizedImage } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatIconModule } from '@angular/material/icon';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterModule, provideRouter } from '@angular/router';
 
 import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslatePipe, TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -216,5 +216,36 @@ describe('LoginComponent', () => {
     expect(notificationService.error).toHaveBeenCalledWith(
       'Too many failed login attempts'
     );
+  });
+
+  // The packaged viewer has hash addresses; the development server does not.
+  it('links to password recovery with the address style of the application', async () => {
+    const authentication = TestBed.inject(AuthenticationService);
+    const notifications = TestBed.inject(NotificationService);
+    await TestBed.resetTestingModule()
+      .configureTestingModule({
+        imports: [TranslatePipe, NgOptimizedImage, MatIconModule, RouterModule],
+        declarations: [
+          LoginComponent,
+          PrimaryButtonComponent,
+          SecondaryButtonComponent,
+          FormFieldInputComponent
+        ],
+        providers: [
+          provideTranslateService(),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          { provide: LocationStrategy, useClass: HashLocationStrategy },
+          { provide: AuthenticationService, useValue: authentication },
+          { provide: NotificationService, useValue: notifications }
+        ]
+      })
+      .compileComponents();
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+
+    const link = login.nativeElement.querySelector('form a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('#/auth/forgot-password');
   });
 });
