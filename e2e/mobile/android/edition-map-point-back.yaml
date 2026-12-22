@@ -1,8 +1,11 @@
-# Tap a point → Android back → tap the point opens the point form again (#590, #619).
+# "Choose on the map" → confirm keeps the chosen place: a tap there opens the saved point (#590, #622).
+# Then Android back → a tap on the point opens the form again (#590, #619).
 appId: org.sitmun.mobile.editor
 ---
 - runFlow: common/edition-edit-map.yaml
 - runFlow: common/edition-add-point.yaml
+- waitForAnimationToEnd
+- takeScreenshot: saved
 - tapOn:
     id: "map"
 - extendedWaitUntil:

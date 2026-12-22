@@ -1,6 +1,7 @@
+# Saves the gateway as the instance and logs in. Every edition map flow starts here, so it has no flow of its own.
 appId: org.sitmun.mobile.editor
 ---
-- runFlow: common/edition-launch.yaml
+- runFlow: edition-launch.yaml
 - tapOn:
     id: "instance-settings"
 - extendedWaitUntil:
@@ -9,7 +10,6 @@ appId: org.sitmun.mobile.editor
     timeout: 10000
 - tapOn:
     id: "instance-url"
-- eraseText
 - inputText: ${GATEWAY_BACKEND_URL}
 - tapOn:
     id: "instance-register"
@@ -17,6 +17,6 @@ appId: org.sitmun.mobile.editor
     visible:
       id: "login-user"
     timeout: 10000
-- runFlow: common/edition-credentials.yaml
+- runFlow: edition-credentials.yaml
 - assertVisible:
     id: "applist-title"

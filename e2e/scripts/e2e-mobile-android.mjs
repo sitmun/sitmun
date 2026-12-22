@@ -673,6 +673,27 @@ function copyMobileWorkspace(workRoot) {
   copyAppSource(touristicSrc, join(workRoot, 'sitmun-mobile', 'sitmun-touristic'));
 }
 
+/**
+ * Returns the flow files to run, in shards.json order: every shard, one with
+ * E2E_MOBILE_ANDROID_SHARD=1, or named flows with
+ * E2E_MOBILE_ANDROID_FLOWS=edition-login-limit,edition-map-close-x.
+ */
+function selectFlows() {
+  const flowDir = join(stackRoot, 'e2e', 'mobile', 'android');
+  const shards = JSON.parse(readFileSync(join(flowDir, 'shards.json'), 'utf8'));
+  const shard = process.env.E2E_MOBILE_ANDROID_SHARD;
+  if (shard && !shards[shard - 1]) {
+    throw new Error(`E2E_MOBILE_ANDROID_SHARD must be 1 to ${shards.length}, got "${shard}"`);
+  }
+  const names = shard ? shards[shard - 1] : shards.flat();
+  const only = process.env.E2E_MOBILE_ANDROID_FLOWS?.split(',').map((name) => name.trim()).filter(Boolean);
+  const selected = only ? names.filter((name) => only.includes(name)) : names;
+  if (only && selected.length !== only.length) {
+    throw new Error(`E2E_MOBILE_ANDROID_FLOWS names an unknown flow: ${only.join(', ')}`);
+  }
+  return selected.map((name) => join(flowDir, `${name}.yaml`));
+}
+
 async function main() {
   if (!existsSync(editionSrc) || !existsSync(touristicSrc)) {
     failEarly('Mobile apps missing under sitmun-mobile/');
@@ -730,6 +751,7 @@ async function main() {
   }
 
   try {
+    const selected = selectFlows();
     const devices = execSync('adb devices', { encoding: 'utf8' });
     const ready = devices
       .split('\n')
@@ -871,33 +893,6 @@ async function main() {
       '-e',
       `EDITION_USER_URL=${gatewayBackend}/api/users/${fixture.userId}`,
     ];
-    const flows = [
-      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-denied.yaml'),
-      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-limit.yaml'),
-      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login.yaml'),
-      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-instance-http.yaml'),
-      join(stackRoot, 'e2e', 'mobile', 'android', 'edition-login-exit.yaml'),
-      join(stackRoot, 'e2e', 'mobile', 'android', 'touristic-public.yaml'),
-      join(stackRoot, 'e2e', 'mobile', 'android', 'touristic-parent-header.yaml'),
-      ...[
-        'edition-map-add-back',
-        'edition-map-point-back',
-        'edition-map-choose-on-map',
-        'edition-map-close-x',
-        'edition-map-form-back',
-        'edition-upload-new-point',
-        'edition-upload-cleared-fields',
-        'edition-upload-proxy-token-expired',
-        'edition-upload-access-token-expired',
-        'edition-upload-token-request-fails',
-      ].map((name) => join(stackRoot, 'e2e', 'mobile', 'android', `${name}.yaml`)),
-    ];
-    // E2E_MOBILE_ANDROID_FLOWS=edition-login-limit,edition-login runs only the named flows.
-    const only = process.env.E2E_MOBILE_ANDROID_FLOWS?.split(',').map((name) => name.trim()).filter(Boolean);
-    const selected = only ? flows.filter((flow) => only.includes(basename(flow, '.yaml'))) : flows;
-    if (only && selected.length !== only.length) {
-      throw new Error(`E2E_MOBILE_ANDROID_FLOWS names an unknown flow: ${only.join(', ')}`);
-    }
     for (const flow of selected) {
       run('adb', ['shell', 'am', 'force-stop', 'org.sitmun.mobile.editor']);
       run('adb', ['shell', 'am', 'force-stop', 'org.sitmun.mobile.touristic']);

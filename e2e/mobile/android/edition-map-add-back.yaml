@@ -1,4 +1,4 @@
-# "+" → Android back → "+" opens the point form again (#590, #619).
+# "+" → Android back closes only the form; the map stays, and "+" opens the form again (#590, #619).
 appId: org.sitmun.mobile.editor
 ---
 - runFlow: common/edition-edit-map.yaml
@@ -15,6 +15,10 @@ appId: org.sitmun.mobile.editor
     notVisible:
       id: "feature-add-title"
     timeout: 10000
+- assertVisible:
+    id: "map-add-point"
+- assertNotVisible:
+    id: "applist-title"
 - waitForAnimationToEnd
 - takeScreenshot: after-back
 - tapOn:

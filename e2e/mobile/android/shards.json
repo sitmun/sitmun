@@ -1,0 +1,19 @@
+[
+  [
+    "edition-login-denied",
+    "edition-login-limit",
+    "edition-instance-http",
+    "edition-login-exit",
+    "touristic-public",
+    "touristic-parent-header",
+    "edition-map-add-back",
+    "edition-map-point-back",
+    "edition-map-close-x",
+    "edition-upload-cleared-fields"
+  ],
+  [
+    "edition-upload-proxy-token-expired",
+    "edition-upload-access-token-expired",
+    "edition-upload-token-request-fails"
+  ]
+]

@@ -1,4 +1,5 @@
-# Starts the edition app with no saved state and waits for its first screen.
+# Starts the edition app with no saved state and waits for its first screen. The instance and login
+# fields start empty, so flows type into them without eraseText, which takes about 12 s on CI.
 appId: org.sitmun.mobile.editor
 ---
 - launchApp:

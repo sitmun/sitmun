@@ -1,5 +1,7 @@
 # #196: the proxy token expires between the change and the upload, the access token does not →
 # the upload gets a new proxy token and sends the Insert without a new login.
+# #194: only code is filled, so the Insert has no element for the empty place, population, surveyed
+# or photo (not 0, not "null").
 appId: org.sitmun.mobile.editor
 ---
 - runFlow: common/edition-edit-map.yaml
