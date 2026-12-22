@@ -59,7 +59,7 @@
           mat-icon-button
           class="hide-toolbar-btn"
           (click)="navigationBarIsHidden = true"
-          aria-label="Hide toolbar">
+          [attr.aria-label]="'menu.hideToolbar' | translate">
           <mat-icon>expand_less</mat-icon>
         </button>
       }
@@ -135,7 +135,7 @@
       mat-icon-button
       class="show-toolbar-btn"
       (click)="navigationBarIsHidden = false"
-      aria-label="Show toolbar">
+      [attr.aria-label]="'menu.showToolbar' | translate">
       <mat-icon>expand_more</mat-icon>
     </button>
   </div>
