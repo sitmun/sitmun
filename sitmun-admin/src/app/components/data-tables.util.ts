@@ -300,7 +300,8 @@ export class DataTableDefinition<RELATION, TARGET> implements RelationGridTable<
             columnDefsTable: [this.targetsColumnsDefs],
             title: this.targetsTitle,
             titlesTable: [''],
-            currentData: [relations],
+            // targetIncludeFn already leaves out linked targets; a relation's id is not its target's.
+            currentData: [],
             nonEditable: false,
           }
         }
@@ -1168,9 +1169,10 @@ class DataTableDefinitionBuilder<RELATION, TARGET> {
 
   /**
    * Default function to filter which targets should be shown.
-   * Shows all targets if not overridden.
+   * Leaves out the targets already added, for tables whose relations are the targets themselves.
    */
-  private targetIncludeFn: (relations: RELATION[]) => ((target: TARGET) => boolean) = (_relations) => ((_target) => true);
+  private targetIncludeFn: (relations: RELATION[]) => ((target: TARGET) => boolean) = (relations) => ((target) =>
+    !relations.some((relation) => (relation as { id?: number }).id === (target as { id?: number }).id));
 
   /**
    * Default function to convert selected targets to relations.
