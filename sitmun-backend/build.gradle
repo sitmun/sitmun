@@ -184,6 +184,10 @@ dependencies {
 
 // Test configuration
 tasks.withType(Test).configureEach {
+  // Gradle sets these only on the built-in 'test' task. A registered Test task without them
+  // ends as NO-SOURCE and the build still succeeds.
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
   useJUnitPlatform()
   maxHeapSize = '1024m'
   minHeapSize = '64m'
@@ -268,8 +272,6 @@ tasks.register('testOracle', Test) {
 tasks.register('testOracle11', Test) {
   group = 'verification'
   description = 'Run tests against a running Oracle 11g XE database at SITMUN_ORACLE_URL'
-  testClassesDirs = sourceSets.test.output.classesDirs
-  classpath = sourceSets.test.runtimeClasspath
   def oracleUrl = System.getenv('SITMUN_ORACLE_URL') ?: 'jdbc:oracle:thin:@//127.0.0.1:15211/XE'
   systemProperty 'spring.profiles.active', 'test,oracle,oracle-11'
   systemProperty 'spring.datasource.url', oracleUrl
@@ -290,8 +292,6 @@ tasks.register('testOracle11', Test) {
 tasks.register('testOracle19', Test) {
   group = 'verification'
   description = 'Run tests against a running Oracle database at SITMUN_ORACLE_URL (19c install, XE 21 stand-in)'
-  testClassesDirs = sourceSets.test.output.classesDirs
-  classpath = sourceSets.test.runtimeClasspath
   def oracleUrl = System.getenv('SITMUN_ORACLE_URL') ?: 'jdbc:oracle:thin:@//127.0.0.1:15219/sitmun3'
   systemProperty 'spring.profiles.active', 'test,oracle'
   systemProperty 'spring.datasource.url', oracleUrl
@@ -310,8 +310,6 @@ tasks.register('testOracle19', Test) {
 tasks.register('testPostgres12', Test) {
   group = 'verification'
   description = 'Run tests against a running PostgreSQL 12 database at SITMUN_POSTGRES_URL'
-  testClassesDirs = sourceSets.test.output.classesDirs
-  classpath = sourceSets.test.runtimeClasspath
   def postgresUrl = System.getenv('SITMUN_POSTGRES_URL') ?: 'jdbc:postgresql://127.0.0.1:54312/sitmun3'
   systemProperty 'sitmun.test.database.enabled', 'true'
   systemProperty 'sitmun.test.database.product', 'postgres'
@@ -330,8 +328,6 @@ tasks.register('testPostgres12', Test) {
 tasks.register('testPostgres16', Test) {
   group = 'verification'
   description = 'Run tests against a running PostgreSQL 16 database at SITMUN_POSTGRES_URL'
-  testClassesDirs = sourceSets.test.output.classesDirs
-  classpath = sourceSets.test.runtimeClasspath
   def postgresUrl = System.getenv('SITMUN_POSTGRES_URL') ?: 'jdbc:postgresql://127.0.0.1:54316/sitmun3'
   systemProperty 'sitmun.test.database.enabled', 'true'
   systemProperty 'sitmun.test.database.product', 'postgres'
@@ -350,8 +346,6 @@ tasks.register('testPostgres16', Test) {
 tasks.register('testRequiredCodeListsPostgres', Test) {
   group = 'verification'
   description = 'Production PostgreSQL master must contain every code-list value the code reads'
-  testClassesDirs = sourceSets.test.output.classesDirs
-  classpath = sourceSets.test.runtimeClasspath
   systemProperty 'spring.profiles.active', 'test,postgres'
   systemProperty 'sitmun.test.database.enabled', 'true'
   systemProperty 'sitmun.test.database.product', 'postgres'
@@ -371,8 +365,6 @@ tasks.register('testRequiredCodeListsPostgres', Test) {
 tasks.register('testRequiredCodeListsOracle', Test) {
   group = 'verification'
   description = 'Production Oracle master must contain every code-list value the code reads'
-  testClassesDirs = sourceSets.test.output.classesDirs
-  classpath = sourceSets.test.runtimeClasspath
   systemProperty 'spring.profiles.active', 'test,oracle'
   systemProperty 'sitmun.test.database.enabled', 'true'
   systemProperty 'sitmun.test.database.product', 'oracle'
@@ -397,8 +389,6 @@ def registerRequiredCodeLists = { String name, String profiles, String product, 
   tasks.register(name, Test) {
     group = 'verification'
     description = 'Production master must contain every code-list value the code reads'
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
     def jdbcUrl = System.getenv(urlEnv) ?: urlDefault
     systemProperty 'spring.profiles.active', profiles
     systemProperty 'spring.datasource.url', jdbcUrl
@@ -459,17 +449,10 @@ dockerCompose {
 }
 
 // All Database Tests
-tasks.register('testAll', Test) {
+tasks.register('testAll') {
   group = 'verification'
   description = 'Run tests with both H2 and PostgreSQL databases'
-  
   dependsOn testH2, testPostgres
-  
-  // This task will run both test suites
-  testLogging {
-    events "passed", "skipped", "failed"
-    exceptionFormat = 'full'
-  }
 }
 
 // Code coverage reporting
