@@ -6,7 +6,7 @@ import type { AppCfg, AppTasks } from '@api/model/app-cfg';
 
 import { AppConfigService } from '../../services/app-config.service';
 import { SitnaApiService } from '../../services/sitna-api.service';
-import { ScaleSelectorControlHandler } from './scale-selector-control.handler';
+import { ScaleSelectorControlHandler, selectMapScale } from './scale-selector-control.handler';
 
 describe('ScaleSelectorControlHandler', () => {
   let handler: ScaleSelectorControlHandler;
@@ -138,6 +138,26 @@ describe('ScaleSelectorControlHandler', () => {
       const config = handler.buildConfiguration(task, context);
       expect(config).toBeDefined();
       expect(config?.['custom']).toBe('value');
+    });
+  });
+
+  describe('selectMapScale()', () => {
+    const html = (scales: number[]) =>
+      `<select>${scales.map((scale) => `<option value="${scale}">1:${Math.round(scale)}</option>`).join('')}</select>`;
+    const read = (markup: string) => {
+      const host = document.createElement('div');
+      host.innerHTML = markup;
+      const select = host.querySelector('select')!;
+      return { shown: select.selectedOptions[0]?.text, listed: Array.from(select.options, (o) => o.text) };
+    };
+
+    it('selects the scale of the map, or the closest one', () => {
+      expect(read(selectMapScale(html([8000, 4000, 2000]), 4000)).shown).toBe('1:4000');
+      expect(read(selectMapScale(html([8000, 4000, 2000]), 2100)).shown).toBe('1:2000');
+    });
+
+    it('leaves out the scales that round to zero', () => {
+      expect(read(selectMapScale(html([2, 1, 0.4, 0.2]), 2)).listed).toEqual(['1:2', '1:1']);
     });
   });
 });

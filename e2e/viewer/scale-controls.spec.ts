@@ -90,4 +90,30 @@ test.describe('Scale and scale bar together (#374)', () => {
     await expect(button).not.toHaveAttribute('title', /\[\[/);
     expect(controllerErrors).toEqual([]);
   });
+
+  test('the scale selector shows the scale of the map and lists no scale of zero', async ({ page }, testInfo) => {
+    await login(page);
+    await page.goto(`/user/map/${APP_ID}/${TERRITORY_ID}`, { waitUntil: 'domcontentloaded' });
+    const select = page.locator('.tc-ctl-ss select');
+    await expect(select).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator('.map-loading-overlay')).toBeHidden({ timeout: 90_000 });
+    const picture = testInfo.outputPath('scale-selector.png');
+    await page.screenshot({ path: picture });
+    await testInfo.attach('scale-selector', { path: picture, contentType: 'image/png' });
+
+    const shown = () => select.evaluate((element: HTMLSelectElement) => element.selectedOptions[0]?.text);
+    const ofMap = () =>
+      page.locator('.tc-ctl-ss').evaluate((control) => {
+        const { getScale, format } = control as unknown as { getScale(): number; format(n: number): string };
+        return `1:${format.call(control, getScale.call(control))}`;
+      });
+    expect(await shown()).toBe(await ofMap());
+
+    const before = await shown();
+    await page.locator('.tc-ctl-nav-btn-zoomin, .ol-zoom-in').first().click();
+    await expect.poll(shown).not.toBe(before);
+    expect(await shown()).toBe(await ofMap());
+
+    expect(await select.locator('option').allTextContents()).not.toContain('1:0');
+  });
 });

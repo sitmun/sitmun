@@ -57,6 +57,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Scale selector**: It shows the scale of the map, also after zooming, and lists no **1:0** scales. It always showed the smallest scale.
 - **Language**: Signing in and changing the language no longer send a request to the viewer's own address, which always failed. The language is kept in the browser, as before.
 - **Login**: **Forgot password?** opens the password recovery page in the packaged viewer. It reloaded the login page.
 - **MIA**: A click on several layers with a More Info Advanced task no longer fails with a `TypeError` when their services answer separately. The window includes the features of every layer, also of one that answers after it opened ([#710](https://github.com/sitmun/sitmun/issues/710)).
