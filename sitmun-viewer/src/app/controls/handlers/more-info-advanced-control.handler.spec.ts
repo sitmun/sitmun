@@ -664,11 +664,31 @@ describe('splitMiaLayers', () => {
       deps
     );
 
-    expect(split.attributeServices).toEqual([]);
+    expect(split.attributeServices).toEqual([{ layers: [] }]);
     expect(split.featureCount).toBe(0);
     expect(split.miaServices).toEqual([
       { layers: [{ name: '34_TOPO_TX', features: [mia] }] }
     ]);
+  });
+
+  it('keeps every service at its index so SITNA can merge partial responses', () => {
+    const plain = { getData: () => ({ id: 'plain' }) };
+    const mia = { getData: () => ({ id: 'mia' }) };
+
+    const split = splitMiaLayers(
+      {
+        services: [
+          { url: 'a', layers: [{ name: '34_TOPO_TX', features: [mia] }] },
+          { url: 'b', layers: [{ name: 'OTHER_LAYER', features: [plain] }] }
+        ]
+      },
+      deps
+    );
+
+    expect(split.attributeServices.map((s) => s.url)).toEqual(['a', 'b']);
+    expect(split.attributeServices[0].layers).toEqual([]);
+    expect(split.featureCount).toBe(1);
+    expect(split.miaServices.map((s) => s.url)).toEqual(['a']);
   });
 
   it('leaves a response with no MiaTask unchanged', () => {
@@ -868,7 +888,7 @@ describe('MoreInfoAdvancedControlHandler GFI targeting', () => {
     wrapped.call({}, options);
     timeout.mockRestore();
 
-    expect(options.services).toEqual([]);
+    expect(options.services).toEqual([{ layers: [] }]);
     expect(options.featureCount).toBe(0);
     expect(options.coords).toBeUndefined();
     expect(original).toHaveBeenCalledWith(options);

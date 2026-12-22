@@ -246,9 +246,10 @@ export function splitMiaLayers<T extends { layers?: MiaFeatureInfoLayer[] }>(
         attributeLayers.push(layer);
       }
     }
-    if (attributeLayers.length > 0) {
-      attributeServices.push({ ...service, layers: attributeLayers });
-    }
+    // Keep every service, even with no layers left: SITNA merges the partial
+    // GFI responses of one click by service index (FeatureInfoCommons
+    // responseCallback), so dropping one shifts the rest and crashes it.
+    attributeServices.push({ ...service, layers: attributeLayers });
     if (miaLayers.length > 0) {
       miaServices.push({ ...service, layers: miaLayers });
     }
