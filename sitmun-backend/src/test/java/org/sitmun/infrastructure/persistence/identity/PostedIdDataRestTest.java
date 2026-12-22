@@ -53,9 +53,11 @@ class PostedIdDataRestTest {
 
     assertThat(copy).isNotEqualTo(original);
     assertThat(storedRow(original)).isEqualTo(before);
-    assertThat(storedRow(copy))
-        .containsEntry("PSE_VALUE", "image/jpeg")
-        .containsEntry("PSE_SERID", 10005);
+    assertThat(storedRow(copy)).containsEntry("PSE_VALUE", "image/jpeg");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT PSE_SERID FROM STM_PAR_SER WHERE PSE_ID = ?", Integer.class, copy))
+        .isEqualTo(10005);
   }
 
   @Test
