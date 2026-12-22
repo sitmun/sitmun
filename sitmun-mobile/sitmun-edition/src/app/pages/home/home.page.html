@@ -57,7 +57,6 @@
     <div class="row">
       <form [formGroup]="loginForm" (ngSubmit)="access()">
         <div class="container">
-          @if (networkConnected) {
           <div class="row">
             <div class="col">
               <ion-input
@@ -75,7 +74,6 @@
               </ion-input>
             </div>
           </div>
-          } @if (networkConnected) {
           <div class="row">
             <div class="col">
               <ion-input
@@ -98,26 +96,6 @@
               </ion-input>
             </div>
           </div>
-          } @if (!networkConnected) {
-          <div class="row">
-            <div class="col">
-              <ion-select
-                id="instance-selector"
-                class="login-input mx-auto text-center"
-                [placeholder]="'home.user' | translate"
-                [attr.aria-label]="'home.user' | translate"
-                interface="action-sheet"
-                formControlName="user"
-                cancelText="{{ 'home.cancel' | translate }}"
-                [interfaceOptions]="{ header: 'home.selectUser' | translate }"
-              >
-                @for (user of offline.users; track user) {
-                <ion-select-option value="{{user}}">{{user}}</ion-select-option>
-                }
-              </ion-select>
-            </div>
-          </div>
-          }
           <div
             class="row error"
             id="login-error"
@@ -135,7 +113,7 @@
                 class="access-btn"
                 shape="round"
                 type="submit"
-                [disabled]="loggingIn"
+                [disabled]="loggingIn || !hasCredentials"
                 [attr.aria-busy]="loggingIn"
                 >@if (loggingIn) {
                 <ion-spinner name="crescent" slot="start"></ion-spinner>

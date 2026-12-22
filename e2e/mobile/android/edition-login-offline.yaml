@@ -1,0 +1,44 @@
+# Offline, the login asks for the password of the last online login on this phone (#639).
+appId: org.sitmun.mobile.editor
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow: common/edition-login.yaml
+- stopApp
+- setAirplaneMode: enabled
+- launchApp
+- extendedWaitUntil:
+    visible: "(?i).*(sense connexió|sin conexión|offline|hors ligne).*"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 15000
+- assertVisible:
+    id: "login-password"
+- tapOn:
+    id: "login-user"
+- inputText: ${EDITION_USERNAME}
+- tapOn:
+    id: "login-password"
+- inputText: wrong-password
+- hideKeyboard
+- tapOn:
+    id: "login-access"
+- extendedWaitUntil:
+    visible: ".*en aquest telèfon.*|.*en este teléfono.*|.*on this phone.*|.*sur ce téléphone.*"
+    timeout: 30000
+- takeScreenshot: login-offline-refused
+- assertNotVisible:
+    id: "applist-title"
+- tapOn:
+    id: "login-password"
+    point: "70%,50%"
+- eraseText
+- inputText: ${EDITION_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "login-access"
+- extendedWaitUntil:
+    visible:
+      id: "applist-title"
+    timeout: 60000
+- takeScreenshot: login-offline-opened

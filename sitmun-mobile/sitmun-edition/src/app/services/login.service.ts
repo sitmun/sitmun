@@ -6,6 +6,7 @@ import { environment } from '@environments/environment';
 
 import { DatabaseService } from './database.service';
 import { InstancesService } from './instances.service';
+import { createOfflinePassword, matchesOfflinePassword } from './offline-password';
 
 export class SessionExpiredError extends Error {
   constructor() {
@@ -88,7 +89,14 @@ export class LoginService {
     };
     const token = await this.request(options, this.authenticateSuccess.bind(this));
     await this.ensureProxyToken();
+    await this.dbService.saveOfflinePassword(user, await createOfflinePassword(password));
     return token;
+  }
+
+  /** Checks the password against the one of the user's last online login on this phone. */
+  async checkOfflinePassword(user: string, password: string): Promise<boolean> {
+    const saved = await this.dbService.getOfflinePassword(user);
+    return saved !== null && matchesOfflinePassword(password, saved);
   }
 
   async ensureProxyToken() {

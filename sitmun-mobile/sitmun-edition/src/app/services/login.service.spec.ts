@@ -15,7 +15,7 @@ function jwtWithExp(expSeconds: number): string {
 describe('LoginService', () => {
   let service: LoginService;
   let instances: { getInstanceUrl: jest.Mock };
-  let db: { logoutUser: jest.Mock };
+  let db: { logoutUser: jest.Mock; saveOfflinePassword: jest.Mock };
   let httpRequest: jest.SpyInstance;
   let validAccessJwt: string;
 
@@ -25,7 +25,8 @@ describe('LoginService', () => {
       getInstanceUrl: jest.fn().mockResolvedValue('https://gw.example.com/backend')
     };
     db = {
-      logoutUser: jest.fn()
+      logoutUser: jest.fn(),
+      saveOfflinePassword: jest.fn()
     };
 
     TestBed.configureTestingModule({

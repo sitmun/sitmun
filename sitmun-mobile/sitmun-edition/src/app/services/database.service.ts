@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 
 import { SQLiteDBConnection } from '@capacitor-community/sqlite';
 
+import type { OfflinePassword } from './offline-password';
 import { SQLiteService } from './sqlite.service';
 
 @Injectable({
@@ -135,6 +136,7 @@ export class DatabaseService {
 
   private async createPublicTables(): Promise<void> {
     await this.createUserLoginTable();
+    await this.createOfflinePasswordTable();
     await this.createInstanceTable();
   }
 
@@ -157,6 +159,23 @@ export class DatabaseService {
       }
     } catch (error) {
       console.error('Error creando tabla userlogin:', error);
+    }
+  }
+
+  private async createOfflinePasswordTable() {
+    const createTableQuery = `
+      CREATE TABLE IF NOT EXISTS offlinepassword (
+        name TEXT PRIMARY KEY,
+        salt TEXT NOT NULL,
+        iterations INTEGER NOT NULL,
+        hash TEXT NOT NULL
+      );
+    `;
+
+    try {
+      await this.db?.execute(createTableQuery);
+    } catch (error) {
+      console.error('Error creando tabla offlinepassword:', error);
     }
   }
 
@@ -438,6 +457,18 @@ export class DatabaseService {
     await this.closeConnection(this.dbPublic);
   }
 
+  async saveOfflinePassword(user: string, { salt, iterations, hash }: OfflinePassword) {
+    await this.loadConnection(this.dbPublic);
+    const statement = `INSERT OR REPLACE INTO offlinepassword (name, salt, iterations, hash) VALUES (?, ?, ?, ?)`;
+
+    try {
+      await this.db?.run(statement, [user, salt, iterations, hash]);
+    } catch (error) {
+      console.error('Error al guardar la contraseña offline:', error);
+    }
+    await this.closeConnection(this.dbPublic);
+  }
+
    async insertInstance(instance: string) {
     await this.loadConnection(this.dbPublic);
     await this.truncateInstances();
@@ -483,23 +514,15 @@ export class DatabaseService {
     await this.closeConnection(this.dbPublic);
   }
 
-  async getLoginUsers() {
+  async getOfflinePassword(user: string): Promise<OfflinePassword | null> {
     await this.loadConnection(this.dbPublic);
-    const statement = `SELECT name, logged, datetime(last_login, 'unixepoch') as last_login FROM userlogin ORDER BY last_login DESC`;
+    const statement = `SELECT salt, iterations, hash FROM offlinepassword WHERE name = ?`;
 
     try {
-      if (this.db) {
-        const results = (await this.db.query(statement)).values;
-        if (results) {
-          return results;
-        } else {
-          return [];
-        }
-      }
-      return [];
+      return (await this.db?.query(statement, [user]))?.values?.[0] ?? null;
     } catch (error) {
-      console.error('Error obteniendo los usuarios:', error);
-      return [];
+      console.error('Error al leer la contraseña offline:', error);
+      return null;
     } finally {
       await this.closeConnection(this.dbPublic);
     }
