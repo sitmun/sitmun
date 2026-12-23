@@ -96,6 +96,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Password change**: A new password closes the user's open sessions, also when an administrator sets it or the user changes it in the profile. Saving a user without a new password keeps the date of the last change, so sessions closed before stay closed.
 - **API**: `POST` on an `/api` collection always creates a row: an `id` in the body is ignored where the backend generates ids, and no longer overwrites the row that has it ([#691](https://github.com/sitmun/sitmun/issues/691)).
 - **Proxy**: A `GetMap` on a layer's own path may name only some of the layer's names, so a proxied layer with a name its service does not publish draws the others. It was refused with 403 ([#568](https://github.com/sitmun/sitmun/issues/568)).
 - **API**: `PUT` to an id that does not exist answers 405, not 500, where the backend generates ids.

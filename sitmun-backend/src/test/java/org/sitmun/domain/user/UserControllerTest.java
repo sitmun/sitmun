@@ -2,8 +2,10 @@ package org.sitmun.domain.user;
 
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import jakarta.servlet.http.Cookie;
@@ -243,5 +245,73 @@ class UserControllerTest {
     Optional<User> unchangedUser = userRepository.findById(user.getId());
     assertTrue(unchangedUser.isPresent());
     assertEquals(previousPassword, unchangedUser.get().getPassword());
+  }
+
+  @Test
+  @DisplayName("A password set by an administrator ends the user's open sessions")
+  void administratorPasswordChangeEndsSessions() throws Exception {
+    readAccountExpecting(validToken, 200);
+
+    saveAsAdministrator(
+        """
+        {"username":"%s","password":"changed-by-admin","administrator":false,"blocked":false}
+        """);
+
+    readAccountExpecting(validToken, 401);
+    readAccountExpecting(newToken(), 200);
+  }
+
+  @Test
+  @DisplayName("A password the user changes in the profile ends their open sessions")
+  void ownPasswordChangeEndsSessions() throws Exception {
+    mvc.perform(
+            post(URIConstants.ACCOUNT_URI)
+                .cookie(new Cookie(ACCESS_TOKEN, validToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"username":"%s","password":"changed-by-me","administrator":false,"blocked":false}
+                    """
+                        .formatted(username)))
+        .andExpect(status().isOk());
+
+    readAccountExpecting(validToken, 401);
+    readAccountExpecting(newToken(), 200);
+  }
+
+  @Test
+  @DisplayName("A later save without a password keeps old sessions closed and new ones open")
+  void saveWithoutPasswordKeepsThePasswordDate() throws Exception {
+    user.setLastPasswordChange(new Date());
+    user = userRepository.save(user);
+    String current = newToken();
+    readAccountExpecting(validToken, 401);
+
+    saveAsAdministrator(
+        """
+        {"username":"%s","firstName":"Renamed","administrator":false,"blocked":false}
+        """);
+
+    readAccountExpecting(validToken, 401);
+    readAccountExpecting(current, 200);
+  }
+
+  private String newToken() {
+    Date changed = userRepository.findById(user.getId()).orElseThrow().getLastPasswordChange();
+    return tokenProvider.generateToken(username, new Date(), changed, 60_000);
+  }
+
+  private void saveAsAdministrator(String body) throws Exception {
+    mvc.perform(
+            put(URIConstants.USER_URI + "/" + user.getId())
+                .with(user("admin").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted(username)))
+        .andExpect(status().is2xxSuccessful());
+  }
+
+  private void readAccountExpecting(String token, int expected) throws Exception {
+    mvc.perform(get(URIConstants.ACCOUNT_URI).cookie(new Cookie(ACCESS_TOKEN, token)))
+        .andExpect(status().is(expected));
   }
 }

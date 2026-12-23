@@ -115,9 +115,12 @@ public class User {
   @Column(name = "USE_LAST_PASSWORD_CHANGE")
   private Date lastPasswordChange;
 
+  @JsonIgnore @Transient private Date storedLastPasswordChange;
+
   @PostLoad
   public void postLoad() {
     storedPassword = password;
+    storedLastPasswordChange = lastPasswordChange;
   }
 
   /**
