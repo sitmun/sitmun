@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- **Feature info**: A tap on the map shows the information of the layers that loaded when the service of another layer does not answer. One such layer stopped it for all of them.
 - **Database**: Operations on the phone's databases run one after another. Overlapping ones could read or write the other's database: an application opened right after the list appeared could offer territories of the public user, and an edit could be lost.
 - **Map**: Two quick taps on the upload button send the edits once. Each tap sent them, so a new point was created twice. The map is covered until the upload ends: an edit saved meanwhile was deleted without being sent.
 - **Login**: ACCEDIR stays disabled until there is a user and a password ([#639](https://github.com/sitmun/sitmun/issues/639)).
