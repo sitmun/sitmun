@@ -30,6 +30,7 @@ import org.springframework.data.rest.core.event.BeforeSaveEvent;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.MailException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -125,8 +126,7 @@ public class ResetPasswordController {
                 .active(true)
                 .build();
         userTokenService.saveUserToken(userTokenDTO);
-        EmailForgotPassword emailContent = mailService.buildForgotPasswordEmail(codeOTP);
-        mailService.sendEmail(from, email, emailContent);
+        sendCode(email, codeOTP);
       }
       return ResponseEntity.status(HttpStatus.OK).body("Mail sent");
     } catch (MailNotImplementedException e) {
@@ -134,10 +134,19 @@ public class ResetPasswordController {
       return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
           .body(
               "Mail service is not available. Please enable the 'mail' profile to use password recovery.");
-    } catch (EmailTemplateException e) {
-      log.error("Email template rendering failed", e);
-      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-          .body("Server error: Failed to render forgot password email body");
+    }
+  }
+
+  /**
+   * Sends the code. A failure is only logged: an error in the answer would show that a user has the
+   * email.
+   */
+  private void sendCode(String email, String codeOTP) {
+    try {
+      EmailForgotPassword emailContent = mailService.buildForgotPasswordEmail(codeOTP);
+      mailService.sendEmail(from, email, emailContent);
+    } catch (MailException | EmailTemplateException e) {
+      log.error("The password-reset code could not be sent", e);
     }
   }
 

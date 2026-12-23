@@ -1,6 +1,10 @@
 package org.sitmun.infrastructure.security.password.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -24,6 +28,7 @@ import org.sitmun.domain.user.token.UserTokenRepository;
 import org.sitmun.infrastructure.config.Profiles;
 import org.sitmun.infrastructure.security.password.dto.RequestNewPassword;
 import org.sitmun.infrastructure.security.password.dto.ResetPasswordRequest;
+import org.sitmun.infrastructure.security.password.exception.EmailTemplateException;
 import org.sitmun.infrastructure.security.password.service.CodeOTPService;
 import org.sitmun.test.AdditiveActiveProfiles;
 import org.sitmun.test.TestUtils;
@@ -34,8 +39,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mail.MailSendException;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -52,6 +59,8 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class ResetPasswordControllerTest {
   @Autowired private MockMvc mvc;
+
+  @MockitoSpyBean private TestMailService mailService;
 
   @Autowired private UserRepository userRepository;
 
@@ -236,6 +245,32 @@ class ResetPasswordControllerTest {
     assertThat(known.get(5)).startsWith("429 ");
     assertThat(unknown).isEqualTo(known);
     assertThat(blocked).isEqualTo(known);
+  }
+
+  @Test
+  @DisplayName("When the mail cannot be sent the answer is the same with and without an account")
+  void failedMailDoesNotShowWhoHasAnAccount() throws Exception {
+    doThrow(new MailSendException("connection refused"))
+        .when(mailService)
+        .sendEmail(any(), any(), any());
+    assertSameAnswerWithAndWithoutAccount("request", "198.18.4.");
+    assertSameAnswerWithAndWithoutAccount("resend", "198.18.4.");
+    verify(mailService, times(2)).sendEmail(any(), any(), any());
+
+    doThrow(new EmailTemplateException("no template", null))
+        .when(mailService)
+        .buildForgotPasswordEmail(any());
+    assertSameAnswerWithAndWithoutAccount("request", "198.18.5.");
+  }
+
+  private void assertSameAnswerWithAndWithoutAccount(String endpoint, String network)
+      throws Exception {
+    MockHttpServletResponse known =
+        askFrom(network + 1, endpoint, testUser.getEmail()).andReturn().getResponse();
+    MockHttpServletResponse unknown =
+        askFrom(network + 2, endpoint, "nobody-" + testUser.getEmail()).andReturn().getResponse();
+    assertThat(known.getStatus()).isEqualTo(200).isEqualTo(unknown.getStatus());
+    assertThat(known.getContentAsString()).isEqualTo(unknown.getContentAsString());
   }
 
   private List<String> answersToSix(String email, String network) throws Exception {
