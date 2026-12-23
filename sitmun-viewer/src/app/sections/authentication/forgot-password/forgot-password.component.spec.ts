@@ -10,6 +10,7 @@ import { ResetPasswordService } from '@auth/services/resetPassword.service';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { FormFieldInputComponent } from '@ui/components/form-field-input/form-field-input.component';
 import { PrimaryButtonComponent } from '@ui/components/primary-button/primary-button.component';
+import { of, throwError } from 'rxjs';
 
 import { NotificationService } from '@app/notifications/services/NotificationService';
 
@@ -46,6 +47,7 @@ describe('ForgotPasswordComponent', () => {
           provide: ResetPasswordService,
           useValue: {
             requestNewPassword: jest.fn(),
+            confirmNewPassword: jest.fn(),
             resetPassword: jest.fn(),
             validateToken: jest.fn()
           }
@@ -88,5 +90,76 @@ describe('ForgotPasswordComponent', () => {
     fixture.detectChanges();
     expect(component.recoveryRequest.email).toBe(email);
     expect(component.recoveryRequest.email.length).toBe(60);
+  });
+
+  describe('request of a code', () => {
+    let request: jest.Mock;
+    let notification: { error: jest.Mock; success: jest.Mock };
+
+    beforeEach(() => {
+      request = TestBed.inject(ResetPasswordService)
+        .requestNewPassword as unknown as jest.Mock;
+      notification = TestBed.inject(
+        NotificationService
+      ) as unknown as typeof notification;
+      component.recoveryRequest.email = 'user@example.org';
+    });
+
+    it('announces the mail and offers the code once the server accepts', () => {
+      request.mockReturnValue(of('Mail sent'));
+      component.requestNewPassword();
+      expect(notification.success).toHaveBeenCalledWith(
+        'forgotPasswordPage.forgotPasswordForm.mailSent'
+      );
+      expect(component.codeReceived).toBe(true);
+      expect(component.resetPasswordRequest.email).toBe('user@example.org');
+    });
+
+    it.each([
+      [429, 'forgotPasswordPage.resetPasswordForm.tooManyRequest'],
+      [404, 'forgotPasswordPage.forgotPasswordForm.errorSubmitMail']
+    ])('says why no mail was sent after a %i', (status, message) => {
+      request.mockReturnValue(throwError(() => ({ status })));
+      component.requestNewPassword();
+      expect(notification.success).not.toHaveBeenCalled();
+      expect(notification.error).toHaveBeenCalledWith(message);
+      expect(component.codeReceived).toBe(false);
+      expect(component.recoveryRequest.email).toBe('user@example.org');
+    });
+  });
+
+  describe('confirmation of the code', () => {
+    let confirm: jest.Mock;
+    let error: jest.Mock;
+
+    beforeEach(() => {
+      confirm = TestBed.inject(ResetPasswordService)
+        .confirmNewPassword as unknown as jest.Mock;
+      error = TestBed.inject(NotificationService).error as unknown as jest.Mock;
+      component.showResetPasswordForm = true;
+      component.resetPasswordRequest = {
+        email: 'user@example.org',
+        codeOTP: '01234567',
+        newPassword: 'New-pass-1'
+      };
+      component.confirmationNewPassword = 'New-pass-1';
+    });
+
+    it.each([
+      [429, 'tooManyAttempts', false],
+      [410, 'gone', true],
+      [400, 'badRequest', false],
+      [500, 'error', false]
+    ])('a %i shows only the message %s', (status, message, offersCode) => {
+      confirm.mockReturnValue(throwError(() => ({ status, error: '2' })));
+      component.ConfirmResetPassword();
+      expect(error.mock.calls).toEqual([
+        [`forgotPasswordPage.resetPasswordForm.${message}`]
+      ]);
+      expect(component.showResendCode).toBe(offersCode);
+      expect(component.showResetPasswordForm).toBe(true);
+      expect(component.resetPasswordRequest.email).toBe('user@example.org');
+      expect(component.resetPasswordRequest.codeOTP).toBe('01234567');
+    });
   });
 });

@@ -57,6 +57,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Password recovery**: The page asks for the email address. It offered the user name too, but refused it.
+- **Password recovery**: When the server sends no mail, the page says so and why: too many requests, or an error. It said that the code was on its way beside a general error. A wrong code shows one message, not two. After too many codes tried from one address, the page says to try again in a few minutes.
 - **Scale selector**: It shows the scale of the map, also after zooming, and lists no **1:0** scales. It always showed the smallest scale.
 - **Language**: Signing in and changing the language no longer send a request to the viewer's own address, which always failed. The language is kept in the browser, as before.
 - **Login**: **Forgot password?** opens the password recovery page in the packaged viewer. It reloaded the login page.

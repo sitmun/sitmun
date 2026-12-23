@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
 import {
@@ -10,6 +10,7 @@ import {
   RequestNewPassword,
   ResetPasswordRequest
 } from '@auth/authentication.options';
+import { SKIP_ERROR_PRESENTATION } from '@config/error-handler.interceptor';
 
 import { environment } from '../../../environments/environment';
 
@@ -18,6 +19,11 @@ import { environment } from '../../../environments/environment';
 })
 export class ResetPasswordService {
   constructor(private readonly http: HttpClient) {}
+
+  /** The page shows its own message for each failure. */
+  private ownErrors(): HttpContext {
+    return new HttpContext().set(SKIP_ERROR_PRESENTATION, true);
+  }
 
   private getHeaders(): HttpHeaders {
     const deviceId = localStorage.getItem('deviceId');
@@ -32,6 +38,7 @@ export class ResetPasswordService {
       userRequest,
       {
         headers: this.getHeaders(),
+        context: this.ownErrors(),
         responseType: 'text' as 'json'
       }
     );
@@ -43,6 +50,7 @@ export class ResetPasswordService {
       userRequest,
       {
         headers: this.getHeaders(),
+        context: this.ownErrors(),
         responseType: 'text' as 'json'
       }
     );
@@ -54,6 +62,7 @@ export class ResetPasswordService {
       userRequest,
       {
         headers: this.getHeaders(),
+        context: this.ownErrors(),
         responseType: 'text' as 'json'
       }
     );

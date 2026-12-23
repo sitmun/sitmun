@@ -96,6 +96,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Password recovery**: Requests for a code are limited per email: 5 in a row, then one every 3 minutes. `/api/password-reset/request` and `/api/password-reset/resend` share the count, and the answer is the same whether or not a user has the email. Over the limit they answer 429 with `Retry-After`. Settings: `sitmun.recover-password.rate-limit`.
+- **Password recovery**: The limits per client address use the address in `Forwarded` or `X-Forwarded-For` behind a reverse proxy, as the login limits do.
 - **OIDC**: A blocked user whom the provider accepts gets no session. The session was refused on its first request, and the admin app showed an initialization error.
 - **LDAP**: The directory checks the password. The backend read the stored password and compared it, so only `{SHA}`, `{SSHA}` or plain passwords that a service account can read worked, and Active Directory never did. The service account no longer needs to read passwords.
 - **LDAP**: `sitmun.authentication.ldap.user-search-filter`, for example `(sAMAccountName={0})`, and `user-search-base` find users whose entry is not named by their login, as in Active Directory. `user-dn-pattern` is then optional.

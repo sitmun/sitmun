@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
@@ -57,20 +58,31 @@ export class ForgotPasswordComponent {
   /* Forgot Password Form */
   requestNewPassword(): void {
     if (this.recoveryRequest.email && this.checkIfMailIsValid()) {
-      this.translateService
-        .get('forgotPasswordPage.forgotPasswordForm.mailSent')
-        .subscribe((trad) => {
-          this.notificationService.success(trad);
-        });
-      this.resetPasswordService
-        .requestNewPassword(this.recoveryRequest)
-        .subscribe({
-          next: () => {}
-        });
-      this.codeReceived = true;
-      this.resetPasswordRequest.email = this.recoveryRequest.email;
-      this.recoveryRequest.email = '';
+      const { email } = this.recoveryRequest;
+      this.resetPasswordService.requestNewPassword({ email }).subscribe({
+        next: () => {
+          this.notificationService.success(
+            this.translateService.instant(
+              'forgotPasswordPage.forgotPasswordForm.mailSent'
+            )
+          );
+          this.codeReceived = true;
+          this.resetPasswordRequest.email = email;
+          this.recoveryRequest.email = '';
+        },
+        error: (error: HttpErrorResponse) => this.showMailNotSent(error)
+      });
     }
+  }
+
+  private showMailNotSent(error: HttpErrorResponse): void {
+    this.notificationService.error(
+      this.translateService.instant(
+        error.status === 429
+          ? 'forgotPasswordPage.resetPasswordForm.tooManyRequest'
+          : 'forgotPasswordPage.forgotPasswordForm.errorSubmitMail'
+      )
+    );
   }
 
   checkIfMailIsValid(): boolean {
@@ -146,6 +158,12 @@ export class ForgotPasswordComponent {
                   const message = trad.replace('{0}', attemptsRemaining);
                   this.notificationService.error(message);
                 });
+            } else if (error.status === 429) {
+              this.notificationService.error(
+                this.translateService.instant(
+                  'forgotPasswordPage.resetPasswordForm.tooManyAttempts'
+                )
+              );
             } else {
               this.translateService
                 .get('forgotPasswordPage.resetPasswordForm.error')
@@ -195,15 +213,7 @@ export class ForgotPasswordComponent {
               this.notificationService.success(trad);
             });
         },
-        error: (error: any) => {
-          if (error.status == 429) {
-            this.translateService
-              .get('forgotPasswordPage.resetPasswordForm.tooManyRequest')
-              .subscribe((trad) => {
-                this.notificationService.error(trad);
-              });
-          }
-        }
+        error: (error: HttpErrorResponse) => this.showMailNotSent(error)
       });
   }
 }
