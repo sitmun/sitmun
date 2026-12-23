@@ -341,6 +341,26 @@ def matches(path: str, pattern: str) -> bool:
     return path == pattern
 
 
+# Sources that no running server, built app or image contains: Java tests (the suites start bootRun
+# and the images build with -x check) and app unit specs. Test resources are not here: the suites
+# boot H2 from the backend's test changelog.
+TEST_SOURCE = re.compile(
+    r"^sitmun-(backend|proxy|common/[^/]+|addons/[^/]+)/src/test/java/"
+    r"|^sitmun-(admin|viewer|mobile/[^/]+)/src/.*\.spec\.ts$"
+)
+
+# A component's notes, which no suite reads.
+NOTES = re.compile(r"^sitmun-(admin|viewer|backend|proxy|mobile/[^/]+|common/[^/]+|addons/[^/]+)/(CHANGELOG|README)\.md$")
+
+
+def selects(name: str, path: str, patterns: tuple[str, ...]) -> bool:
+    """Whether a changed path selects a job; the E2E suites and the image build ignore what they never load."""
+    suite = name.startswith("e2e_")
+    if (suite or name == "docker") and TEST_SOURCE.search(path) or suite and NOTES.search(path):
+        return False
+    return any(matches(path, pattern) for pattern in patterns)
+
+
 # Server-side inputs of the Android suite. On a pull request they don't select it: Mobile Web runs
 # against the same servers there. The push to dev runs it (see main(), --passed).
 ANDROID_SERVER_SIDE = (
@@ -522,17 +542,14 @@ def narrow_unaffected(repo: Path, base: str, head: str, changes: list[tuple[str,
     """Drop a suite whose only selecting changes are a lockfile or catalog edit it doesn't install or use."""
     narrowed = dict(chosen)
     for name in LOCK_IMPORTERS.keys() | GRADLE_PROJECTS.keys():
-        selecting = [(p, t) for p, t in changes if any(matches(p, pattern) for pattern in filters[name])]
+        selecting = [(p, t) for p, t in changes if selects(name, p, filters[name])]
         if narrowed[name] and all(_unaffected(repo, base, head, name, p, t) for p, t in selecting):
             narrowed[name] = False
     return narrowed
 
 
 def flags_for(paths: list[str], filters: dict[str, tuple[str, ...]] = FILTERS) -> dict[str, bool]:
-    return {
-        name: any(matches(path, pattern) for path in paths for pattern in patterns)
-        for name, patterns in filters.items()
-    }
+    return {name: any(selects(name, path, patterns) for path in paths) for name, patterns in filters.items()}
 
 
 def same_tree(repo: Path, a: str, b: str) -> bool:

@@ -278,6 +278,37 @@ class FlagTest(unittest.TestCase):
         flags = scope.flags_for([".github/workflows/e2e.yml"])
         self.assertEqual({name for name, value in flags.items() if value}, {n for n in flags if n.startswith("e2e_")})
 
+    def assert_selected(self, path: str, expected: set[str]):
+        flags = scope.flags_for([path])
+        self.assertEqual({name for name, value in flags.items() if value}, expected, path)
+
+    def test_java_test_sources_select_no_suite_and_no_image(self):
+        # The suites start bootRun and the images build with -x check: neither compiles a test.
+        self.assert_selected("sitmun-backend/src/test/java/org/sitmun/FooTest.java", {"backend", "dictionary"})
+        self.assert_selected("sitmun-proxy/src/test/java/org/sitmun/FooTest.java", {"proxy"})
+        self.assert_selected("sitmun-addons/sitmun-mbtiles/src/test/java/FooTest.java", {"mbtiles"})
+        self.assert_selected("sitmun-common/sitmun-proxy-contract/src/test/java/FooTest.java", {"shared"})
+
+    def test_test_resources_still_select_the_suites(self):
+        # The suites boot H2 from the test changelog.
+        flags = scope.flags_for(["sitmun-backend/src/test/resources/db/changelog-test/01-schema.h2.sql"])
+        for name in flags:
+            if name.startswith("e2e_") or name == "docker":
+                self.assertTrue(flags[name], name)
+
+    def test_app_unit_specs_select_no_suite_and_no_image(self):
+        self.assert_selected("sitmun-admin/src/app/x.component.spec.ts", {"admin", "dictionary"})
+        self.assert_selected("sitmun-viewer/src/app/x.spec.ts", {"viewer", "dictionary"})
+        self.assert_selected("sitmun-mobile/sitmun-edition/src/app/x.spec.ts", {"mobile"})
+        self.assertTrue(scope.flags_for(["e2e/admin/forms/x.spec.ts"])["e2e_admin"])
+
+    def test_component_notes_select_no_suite(self):
+        # They still select the image build, which a lockfile or catalog change does not select by itself.
+        self.assert_selected("sitmun-admin/CHANGELOG.md", {"admin", "docker"})
+        self.assert_selected("sitmun-backend/README.md", {"backend", "dictionary", "docker"})
+        self.assert_selected("sitmun-mobile/sitmun-edition/CHANGELOG.md", {"mobile"})
+        self.assert_selected("sitmun-addons/sitmun-mbtiles/CHANGELOG.md", {"mbtiles", "docker"})
+
     def test_component_workflow_selects_only_its_job(self):
         for job in ("admin", "viewer", "mobile", "backend", "proxy", "mbtiles", "shared"):
             flags = scope.flags_for([f".github/workflows/ci-{job}.yml"])
@@ -493,6 +524,10 @@ class LockClosureTest(unittest.TestCase):
     def test_cli_runs_viewer_e2e_when_another_viewer_input_changes(self):
         out = self.run_cli(LOCK.replace("6.0.1", "6.0.2"), ("sitmun-viewer/src/main.ts", "x\n"))
         self.assertEqual(out["e2e_viewer"], "true")
+
+    def test_cli_skips_viewer_e2e_for_another_app_bump_with_a_viewer_unit_spec(self):
+        out = self.run_cli(LOCK.replace("6.0.1", "6.0.2"), ("sitmun-viewer/src/app/x.spec.ts", "x\n"))
+        self.assertEqual((out["viewer"], out["e2e_viewer"]), ("true", "false"))
 
 
 CATALOG_TOML = """[versions]
