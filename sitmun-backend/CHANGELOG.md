@@ -96,6 +96,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **LDAP**: The directory checks the password. The backend read the stored password and compared it, so only `{SHA}`, `{SSHA}` or plain passwords that a service account can read worked, and Active Directory never did. The service account no longer needs to read passwords.
+- **LDAP**: `sitmun.authentication.ldap.user-search-filter`, for example `(sAMAccountName={0})`, and `user-search-base` find users whose entry is not named by their login, as in Active Directory. `user-dn-pattern` is then optional.
 - **Password change**: A new password closes the user's open sessions, also when an administrator sets it or the user changes it in the profile. Saving a user without a new password keeps the date of the last change, so sessions closed before stay closed.
 - **API**: `POST` on an `/api` collection always creates a row: an `id` in the body is ignored where the backend generates ids, and no longer overwrites the row that has it ([#691](https://github.com/sitmun/sitmun/issues/691)).
 - **Proxy**: A `GetMap` on a layer's own path may name only some of the layer's names, so a proxied layer with a name its service does not publish draws the others. It was refused with 403 ([#568](https://github.com/sitmun/sitmun/issues/568)).

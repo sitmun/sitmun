@@ -18,7 +18,7 @@ cn: Usuario12 pruebas
 sn: Usuario12
 userPrincipalName: user12@diputaciolleida.cat
 sAMAccountName: user12
-userPassword: {SSHA}lUP6+W5HwrbDJ9ejOB8XB2xVOWybx0m9
+userPassword: password12
 
 dn: sAMAccountName=internal,ou=Departamento,dc=diputaciolleida,dc=es
 objectclass: top
@@ -29,7 +29,7 @@ cn: Internal pruebas
 sn: Internal
 userPrincipalName: internal@diputaciolleida.cat
 sAMAccountName: internal
-userPassword: {SSHA}lUP6+W5HwrbDJ9ejOB8XB2xVOWybx0m9
+userPassword: password12
 
 dn: sAMAccountName=nositmunuser,ou=Departamento,dc=diputaciolleida,dc=es
 objectclass: top
@@ -40,4 +40,21 @@ cn: NoSitmunUser pruebas
 sn: NoSitmunUser
 userPrincipalName: nositmunuser@diputaciolleida.cat
 sAMAccountName: nositmunuser
-userPassword: {SSHA}wgUvzd+hyzWIrnAwUCFac8ntwZ193uWz
+userPassword: nositmunpassword
+
+# Named by the full name, as Active Directory does
+dn: ou=Personas,dc=diputaciolleida,dc=es
+objectclass: top
+objectclass: organizationalUnit
+ou: Personas
+
+dn: cn=Internal Nombre Completo,ou=Personas,dc=diputaciolleida,dc=es
+objectclass: top
+objectclass: person
+objectclass: organizationalPerson
+objectclass: inetOrgPerson
+cn: Internal Nombre Completo
+sn: Nombre Completo
+userPrincipalName: internal@diputaciolleida.cat
+sAMAccountName: internal
+userPassword: password12
