@@ -13,6 +13,7 @@
 - **Tests**: Root `e2e:mobile:web` checks that the middleware answers 401 to an expired proxy token and accepts one reissued from the same access token, the reply the upload retry relies on ([#196](https://github.com/sitmun/sitmun/issues/196)).
 - **Tests**: Root `e2e:mobile:android` uses 30 s proxy and 300 s access tokens and uploads after each expires, and after a refused proxy-token request: renewal with no new login, or "session expired" with the change still pending ([#196](https://github.com/sitmun/sitmun/issues/196)).
 - **Tests**: Root `e2e:mobile:android` uploads a new point and a point with cleared fields to a WFS-T stub and checks the Transaction: empty fields are left out of an Insert and written with no Value in an Update, a server 0 shows as 0 ([#194](https://github.com/sitmun/sitmun/issues/194)).
+- **Tests**: Root `e2e:mobile:android` taps the upload button twice and checks that the WFS gets one Transaction.
 
 
 ### Changed
@@ -33,6 +34,8 @@
 
 ### Fixed
 
+- **Database**: Operations on the phone's databases run one after another. Overlapping ones could read or write the other's database: an application opened right after the list appeared could offer territories of the public user, and an edit could be lost.
+- **Map**: Two quick taps on the upload button send the edits once. Each tap sent them, so a new point was created twice. The map is covered until the upload ends: an edit saved meanwhile was deleted without being sent.
 - **Login**: ACCEDIR stays disabled until there is a user and a password ([#639](https://github.com/sitmun/sitmun/issues/639)).
 - **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Login**: While a login runs, ACCEDIR is disabled and shows a spinner, so a second tap no longer starts a second login (Fixes [#644](https://github.com/sitmun/sitmun/issues/644)).

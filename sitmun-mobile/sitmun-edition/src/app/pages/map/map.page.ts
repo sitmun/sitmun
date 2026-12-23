@@ -59,6 +59,7 @@ export class MapPage implements OnInit {
   feature: any = null;
   newPoint = false;
   saving = false;
+  private uploading = false;
   layersTreeData: TreeNode[] = [];
   bgTreeData: TreeNode[] = [];
   featureEditions: Record<
@@ -965,25 +966,41 @@ export class MapPage implements OnInit {
   }
 
   async saveAllFeatures() {
-    this.saveErrors = [];
-    this.saveSuccesses = [];
-    const layers = this.mapa.getImpl().getAllLayerInGroup();
-    //recorre cada capa y comprueba si se realizaron ediciones
-    for (const layer of layers) {
-      await this.saveFeaturesByLayer(layer);
-    }
-    this.openSaveResultModal();
+    await this.upload(this.mapa.getImpl().getAllLayerInGroup());
   }
 
   async saveFeaturesByLayerId(layerId: string) {
-    this.saveErrors = [];
-    this.saveSuccesses = [];
-    console.log(`Guardando capa con ID ${layerId}`);
-    const layer = this.mapa
-      .getImpl()
-      .getAllLayerInGroup()
-      .find((l: any) => l.idLayer === layerId);
-    await this.saveFeaturesByLayer(layer);
+    const layers = this.mapa.getImpl().getAllLayerInGroup();
+    await this.upload([layers.find((l: any) => l.idLayer === layerId)]);
+  }
+
+  /**
+   * Sends the edits of the layers and shows the result. An upload ends by deleting the saved edits
+   * of its layers, so nothing can be edited or uploaded until then.
+   */
+  private async upload(layers: any[]) {
+    if (this.uploading) {
+      return;
+    }
+    this.uploading = true;
+    try {
+      const message = await firstValueFrom(
+        this.languageService.translateTag("map.saving"),
+      );
+      const loading = await this.loadingCtrl.create({ message });
+      try {
+        await loading.present();
+        this.saveErrors = [];
+        this.saveSuccesses = [];
+        for (const layer of layers) {
+          await this.saveFeaturesByLayer(layer);
+        }
+      } finally {
+        await loading.dismiss().catch(() => undefined);
+      }
+    } finally {
+      this.uploading = false;
+    }
     this.openSaveResultModal();
   }
 

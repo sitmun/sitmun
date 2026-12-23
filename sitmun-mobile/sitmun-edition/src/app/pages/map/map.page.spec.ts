@@ -519,3 +519,61 @@ describe('MapPage saved edits after a new login (#196)', () => {
     expect(page.canUpload()).toBe(true);
   });
 });
+
+describe('MapPage upload', () => {
+  function uploadPage(saveFeatures: () => Promise<any>): any {
+    const page = Object.create(MapPage.prototype) as any;
+    page.featureEditions = { points: { inserts: [{}], updates: [], deletes: [] } };
+    page.layersRestoringEditions = new Set();
+    page.app = { id: 1 };
+    page.ter = { id: 2 };
+    page.networkConnected = true;
+    page.mapa = {
+      getImpl: () => ({ getAllLayerInGroup: () => [{ idLayer: 'points', name: 'Points' }] }),
+      getProjection: () => ({ code: 'EPSG:25831' }),
+    };
+    page.languageService = { translateTag: () => of('text'), translateTagWithParams: () => of('text') };
+    page.getWfsTransactionSummary = () => ({});
+    page.databaseService = { deleteEditionsByLayer: jest.fn(async () => {}) };
+    page.wfsService = { saveFeatures: jest.fn(saveFeatures) };
+    page.overlay = { present: jest.fn(async () => {}), dismiss: jest.fn(async () => {}) };
+    page.loadingCtrl = { create: jest.fn(async () => page.overlay) };
+    return page;
+  }
+
+  it.each(['saveAllFeatures', 'saveFeaturesByLayerId'])('%s sends the edits once when it is tapped twice', async (upload) => {
+    const page = uploadPage(async () => ({ status: 200 }));
+
+    await Promise.all([page[upload]('points'), page[upload]('points')]);
+
+    expect(page.wfsService.saveFeatures).toHaveBeenCalledTimes(1);
+    expect(page.saveSuccesses).toHaveLength(1);
+    expect(page.isSaveModalOpen).toBe(true);
+  });
+
+  it('covers the map until the upload ends, so no edit is saved while it runs', async () => {
+    const page = uploadPage(async () => {
+      expect(page.overlay.present).toHaveBeenCalledTimes(1);
+      expect(page.overlay.dismiss).not.toHaveBeenCalled();
+      return { status: 200 };
+    });
+
+    await page.saveAllFeatures();
+
+    expect(page.saveErrors).toEqual([]);
+    expect(page.overlay.dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('can upload again after a failed upload', async () => {
+    const page = uploadPage(async () => {
+      throw new Error('no answer');
+    });
+    jest.spyOn(console, 'error').mockImplementationOnce(() => undefined).mockImplementationOnce(() => undefined);
+
+    await page.saveAllFeatures();
+    await page.saveAllFeatures();
+
+    expect(page.wfsService.saveFeatures).toHaveBeenCalledTimes(2);
+    expect(page.featureEditions.points.inserts).toHaveLength(1);
+  });
+});

@@ -87,7 +87,7 @@ export class FeatureInfoMoreInfoHandler {
           this.inFlightPlaceholderIds.delete(placeholderId);
           this.displayMoreInfoResult(
             task,
-            { error: error?.message || 'Error obtenint més informació' },
+            { error: error?.message || this.translateService.instant('moreInfo.error') },
             placeholderId
           );
         }
@@ -165,7 +165,7 @@ export class FeatureInfoMoreInfoHandler {
             this.displayMoreInfoResult(task, result);
           },
           error: (error: any) => {
-            alert('Error obtenint més informació: ' + error.message);
+            alert(`${this.translateService.instant('moreInfo.error')}: ${error.message}`);
           }
         });
       });
@@ -195,8 +195,7 @@ export class FeatureInfoMoreInfoHandler {
         return;
       }
 
-      const text = (placeholder.textContent || '').trim();
-      if (!text.includes('Carregant...')) return;
+      if (!placeholder.classList.contains('sitmun-more-info-loading')) return;
 
       const tasks = this.moreInfoService.getMoreInfoTasks(cartographyId);
       const task = this.resolveTaskFromTaskKey(tasks, taskKey) as any;
@@ -215,7 +214,7 @@ export class FeatureInfoMoreInfoHandler {
           this.inFlightPlaceholderIds.delete(placeholderId);
           this.displayMoreInfoResult(
             task,
-            { error: error?.message || 'Error obtenint més informació' },
+            { error: error?.message || this.translateService.instant('moreInfo.error') },
             placeholderId
           );
         }
@@ -596,7 +595,7 @@ export class FeatureInfoMoreInfoHandler {
           }
         }
       });
-      return '<span data-blob-id="' + placeholderId + '">Carregant...</span>';
+      return '<span data-blob-id="' + placeholderId + '">' + this.translateService.instant('mia.popup.loading') + '</span>';
     }
 
     if (mimeType === 'application/xml' || mimeType === 'text/xml') {
@@ -610,7 +609,7 @@ export class FeatureInfoMoreInfoHandler {
             : '<pre style="white-space:pre-wrap;word-break:break-word">' + this.escapeHtml(text) + '</pre>';
         }
       });
-      return '<span data-blob-id="' + placeholderId + '">Carregant...</span>';
+      return '<span data-blob-id="' + placeholderId + '">' + this.translateService.instant('mia.popup.loading') + '</span>';
     }
 
     // Binary / PDF / other: render open and download action icons.
@@ -635,7 +634,7 @@ export class FeatureInfoMoreInfoHandler {
 
   private renderTableHtml(rows: any[]): string {
     if (!rows || rows.length === 0) {
-      return '<div class="sitmun-more-info-empty">Sense dades</div>';
+      return '<div class="sitmun-more-info-empty">' + this.translateService.instant('mia.empty') + '</div>';
     }
 
     const columns = Object.keys(rows[0]);
@@ -855,7 +854,7 @@ export class FeatureInfoMoreInfoHandler {
       '<div class="sitmun-more-info-placeholder sitmun-more-info-loading" data-task-id="' + taskId +
       '" data-cartography-id="' + cartographyId +
       '" data-placeholder-id="' + placeholderId +
-      '">Carregant...</div>' +
+      '">' + this.translateService.instant('mia.popup.loading') + '</div>' +
       '</details>'
     );
   }

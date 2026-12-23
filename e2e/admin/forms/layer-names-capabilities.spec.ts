@@ -85,6 +85,25 @@ test('warns about layer names the WMS capabilities do not publish (#569)', async
   await expect(warning).toBeHidden();
 });
 
+test('a name with its workspace is not reported when the workspace service lists it without', async ({
+  page,
+  request,
+  createdResources,
+}, testInfo) => {
+  await openLayer(page, request, createdResources, 200, CAPABILITIES);
+  const warning = page.getByTestId('unpublished-layers-warning');
+  await expect(warning).toContainText('4', { timeout: 15_000 });
+
+  const names = control(page, 'joinedLayers');
+  await names.fill('ws:1,2,ws:4');
+  await expect(warning).toContainText('ws:4');
+  const path = testInfo.outputPath('workspace-layer-name.png');
+  await warning.scrollIntoViewIfNeeded();
+  await page.screenshot({ path });
+  await testInfo.attach('workspace-layer-name', { path, contentType: 'image/png' });
+  await expect(warning).not.toContainText('ws:1');
+});
+
 test('an unreachable WMS gives no warning and no error message', async ({
   page,
   request,

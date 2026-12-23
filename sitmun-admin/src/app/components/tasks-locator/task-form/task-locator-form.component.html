@@ -110,7 +110,7 @@
                 <button
                   matSuffix
                   mat-icon-button
-                  aria-label="Clear"
+                  [attr.aria-label]="'common.button.clear' | translate"
                   (click)="clearQueryTask()"
                   type="button">
                   <mat-icon>close</mat-icon>
@@ -240,7 +240,7 @@
               </div>
             </div>
             <div class="full request-keys" data-testid="locator-request-keys">
-              <h4>{{ 'entity.task.locator.parameters.requestKeys.header' | translate }}</h4>
+              <h3>{{ 'entity.task.locator.parameters.requestKeys.header' | translate }}</h3>
               <p class="toggle-hint">{{ 'entity.task.locator.parameters.requestKeys.hint' | translate }}</p>
               <ul>
                 @for (key of requestKeys; track key) {

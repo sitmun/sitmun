@@ -300,7 +300,8 @@ export class DataTableDefinition<RELATION, TARGET> implements RelationGridTable<
             columnDefsTable: [this.targetsColumnsDefs],
             title: this.targetsTitle,
             titlesTable: [''],
-            currentData: [relations],
+            // targetIncludeFn already leaves out linked targets; a relation's id is not its target's.
+            currentData: [],
             nonEditable: false,
           }
         }
@@ -705,7 +706,19 @@ export interface DataTableSpec {
    * Omitted means always eligible, matching historical eager tabs.
    */
   canSaveNow?(): boolean;
+
+  /** Reads the rows; with {@link handleSaveRelations}, lets a copy save a table never opened. */
+  readonly relationsFetchFn?: () => Observable<any[]>;
+
+  /** Writes the given rows. */
+  handleSaveRelations?(event: GridEvent<any>): Promise<void>;
+
+  /** Whether the table writes rows at all. */
+  hasRelationsUpdater?(): boolean;
 }
+
+/** Rows of the tables never opened, read from the original before its copy is created. */
+export type UnopenedRows = Map<DataTableSpec, any[]>;
 
 /**
  * Interface for relation grid tables that can be used with RelationGridComponent.
@@ -823,12 +836,31 @@ export class DataTablesRegistry {
   }
 
   /**
+   * Reads the rows of the tables whose lazy tab was never opened, marked as new.
+   * Call it on a copy before the entity is created: the rows then still come from the original.
+   *
+   * @returns the rows per table, to pass to {@link saveAll}
+   */
+  async fetchUnopened(): Promise<UnopenedRows> {
+    const specs = this.registry.filter((spec) => spec.canSaveNow?.() === false && spec.hasRelationsUpdater?.());
+    return new Map(await Promise.all(specs.map(async (spec): Promise<[DataTableSpec, any[]]> => {
+      const rows = await firstValueFrom(spec.relationsFetchFn!());
+      return [spec, rows.map((row) => Object.assign(row, {status: 'pendingCreation', newItem: true}))];
+    })));
+  }
+
+  /**
    * Saves all registered data tables.
    * Triggers save operations on all tables and wait for them to complete.
    *
+   * @param unopened - rows of never opened tables to write for a copy, from {@link fetchUnopened}
    * @returns Promise that resolves when all tables are saved or timeout occurs
    */
-  async saveAll(): Promise<void> {
+  async saveAll(unopened: UnopenedRows = new Map()): Promise<void> {
+    await Promise.all([...unopened]
+      .filter(([, rows]) => rows.length > 0)
+      .map(([spec, data]) => spec.handleSaveRelations!({event: 'save', data})));
+
     const specs = this.registry.filter((spec) => spec.canSaveNow?.() !== false);
     if (specs.length === 0) {
       return;
@@ -1137,9 +1169,10 @@ class DataTableDefinitionBuilder<RELATION, TARGET> {
 
   /**
    * Default function to filter which targets should be shown.
-   * Shows all targets if not overridden.
+   * Leaves out the targets already added, for tables whose relations are the targets themselves.
    */
-  private targetIncludeFn: (relations: RELATION[]) => ((target: TARGET) => boolean) = (_relations) => ((_target) => true);
+  private targetIncludeFn: (relations: RELATION[]) => ((target: TARGET) => boolean) = (relations) => ((target) =>
+    !relations.some((relation) => (relation as { id?: number }).id === (target as { id?: number }).id));
 
   /**
    * Default function to convert selected targets to relations.

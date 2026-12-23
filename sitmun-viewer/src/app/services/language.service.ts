@@ -3,12 +3,9 @@ import { Injectable } from '@angular/core';
 
 import {
   URL_API_CONFIGURATION_PARAMETERS,
-  URL_API_I18N_LANGUAGE,
   URL_API_I18N_MESSAGES_LIST
 } from '@api/api-config';
 import { I18nService } from '@api/services/i18n.service';
-import { CustomDetails } from '@api/services/user.service';
-import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslateService } from '@ngx-translate/core';
 import {
   BehaviorSubject,
@@ -38,7 +35,6 @@ export class LanguageService {
     private i18nService: I18nService,
     private appConfigService: AppConfigService,
     private translateService: TranslateService,
-    private authenticationService: AuthenticationService<CustomDetails>,
     private http: HttpClient
   ) {}
   readonly STORED_LANGUAGE: string = 'language';
@@ -161,20 +157,9 @@ export class LanguageService {
       );
   }
 
-  setLanguage(lang: string, syncBackend = true): Observable<void> {
+  setLanguage(lang: string): Observable<void> {
     localStorage.setItem(this.STORED_LANGUAGE, lang);
     this.translateService.use(lang);
-
-    if (syncBackend && this.authenticationService.isLoggedIn()) {
-      const languageDTO: LanguageDTO = { name: lang, shortname: lang };
-      return this.i18nService.updateUserLanguage(languageDTO).pipe(
-        map(() => undefined),
-        catchError(() => {
-          console.warn('Failed to sync language with backend');
-          return of(undefined);
-        })
-      );
-    }
 
     return of(undefined);
   }
@@ -211,26 +196,6 @@ export class LanguageService {
 
   getLanguagesTranslatedSorted(_lang: string): Observable<LanguageDTO[]> {
     return this.getLanguagesForSwitcher();
-  }
-
-  loadUserLanguage(): Observable<string> {
-    if (this.authenticationService.isLoggedIn()) {
-      return this.http.get<LanguageDTO>(URL_API_I18N_LANGUAGE).pipe(
-        map((languageDto: LanguageDTO) => {
-          const lang =
-            languageDto?.shortname ||
-            languageDto?.name ||
-            this.getCurrentLanguage();
-          if (lang && lang !== this.getCurrentLanguage()) {
-            localStorage.setItem('language', lang);
-            this.translateService.use(lang);
-          }
-          return lang;
-        }),
-        catchError(() => of(this.getCurrentLanguage()))
-      );
-    }
-    return of(this.getCurrentLanguage());
   }
 
   getLanguageIcon(shortname: string): string {

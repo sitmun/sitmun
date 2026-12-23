@@ -7,6 +7,8 @@ import {
   ChangeDetectionStrategy
 } from '@angular/core';
 
+import { TranslateService } from '@ngx-translate/core';
+
 import { NotificationService } from '@app/notifications/services/NotificationService';
 
 @Component({
@@ -32,7 +34,10 @@ export class ProfileInformationComponent implements OnInit {
 
   @Output() new_value = new EventEmitter<string>();
 
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(
+    private readonly notificationService: NotificationService,
+    private readonly translate: TranslateService
+  ) {}
 
   ngOnInit() {
     this.newProfileValue = this.profile_value
@@ -56,7 +61,9 @@ export class ProfileInformationComponent implements OnInit {
 
   editInformation(): void {
     if (this.newProfileValue == '') {
-      this.notificationService.warning('Need to enter a value');
+      this.notificationService.warning(
+        this.translate.instant('profile.valueRequired')
+      );
     } else {
       this.setEditionNotActive();
       this.new_value.emit(this.newProfileValue);

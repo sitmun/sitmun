@@ -34,7 +34,6 @@ export const URL_API_MAP_CONFIG = (appId: number, territoryId: number) =>
 
 // TODO Ver si son necesarios
 
-export const URL_API_I18N_LANGUAGE = '';
 
 export const URL_API_I18N_MESSAGES_LIST = '/api/languages';
 export const URL_API_I18N_LANGUAGES_TRANSLATED = (lang: string) =>

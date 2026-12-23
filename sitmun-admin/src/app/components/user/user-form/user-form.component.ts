@@ -480,6 +480,8 @@ export class UserFormComponent extends BaseFormComponent<UserProjection> {
         this.utils.getNonEditableColumnDef('common.form.code', 'code'),
       ])
       .withTargetsFetcher(() => this.territoryService.fetchProjectionItems(TerritoryProjection))
+      // A user can have several positions in a territory.
+      .withTargetInclude(() => () => true)
       .withTargetToRelation((territories: TerritoryProjection[]) => {
         return territories.map(t => {
           const p = new UserPositionProjection();

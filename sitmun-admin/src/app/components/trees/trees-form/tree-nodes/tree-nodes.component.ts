@@ -2097,6 +2097,7 @@ export class TreeNodesComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     newNode.cartography = cartography;
+    newNode.cartographyId = cartography.id;
     newNode.cartographyName = cartography.name;
     newNode.visible = true;
     newNode.active = false;

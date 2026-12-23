@@ -21,6 +21,10 @@ test.describe('Locator request keys', () => {
       const keys = page.getByTestId('locator-request-keys');
       await keys.scrollIntoViewIfNeeded();
       await expect(keys.locator('li')).toHaveText(['text']);
+      const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+      const heading = await keys.getByText(/keys the viewer sends|claves que envía el visor/i).first().evaluate(size);
+      const section = await page.locator('mat-card-title:visible').first().evaluate(size);
+      expect(heading, 'not larger than the section titles').toBeLessThanOrEqual(section);
 
       await page.getByRole('button', { name: /^(add)?\s*(Add parameter|Añadir parámetro|Afegir paràmetre|Ajouter un paramètre)$/i }).click();
       await page.locator('[formControlName="requestParam"]').last().fill('municipi');

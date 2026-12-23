@@ -22,6 +22,13 @@ describe('splitPublishedWmsNames', () => {
     });
   });
 
+  it('counts a workspace-qualified name as published when the workspace service lists its local part', () => {
+    expect(splitPublishedWmsNames({ Layer: { Name: 'zones' } }, ['menorca:zones', 'menorca:roads'])).toEqual({
+      published: ['menorca:zones'],
+      missing: ['menorca:roads']
+    });
+  });
+
   it('reports every name when there are no capabilities', () => {
     expect(splitPublishedWmsNames(undefined, ['1'])).toEqual({ published: [], missing: ['1'] });
   });

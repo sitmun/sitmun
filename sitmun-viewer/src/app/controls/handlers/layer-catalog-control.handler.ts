@@ -50,6 +50,7 @@ const LCAT_LOADING_I18N = 'layerCatalog.loading';
 const LCAT_LOADING_WFS_I18N = 'layerCatalog.loading.wfs';
 const LCAT_LOAD_FAILED_I18N = 'layerCatalog.loadFailed';
 const LCAT_LOAD_FAILED_WFS_I18N = 'layerCatalog.loadFailed.wfs';
+const LCAT_LAYER_INFO_I18N = 'layerCatalog.layerInformation';
 const LCAT_FEATURE_TYPE_INFO_I18N = 'layerCatalog.featureTypeInformation';
 const LCAT_UNPUBLISHED_NAMES_I18N = 'layerCatalog.unpublishedNames';
 const LCAT_LOAD_FEATURE_TYPE_I18N = 'layerCatalog.loadFeatureType';
@@ -1485,7 +1486,10 @@ export class LayerCatalogControlHandler extends ControlHandlerBase {
           element.setAttribute('title', featureTypeLabel);
         }
         if (!element.getAttribute('aria-label')) {
-          element.setAttribute('aria-label', featureTypeLabel ?? 'Layer information');
+          element.setAttribute(
+            'aria-label',
+            featureTypeLabel ?? this.translate.instant(LCAT_LAYER_INFO_I18N)
+          );
         }
         this.placeMetadataControl(element);
       });

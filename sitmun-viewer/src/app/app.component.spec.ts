@@ -1,8 +1,5 @@
-import { of } from 'rxjs';
-
 import { AppComponent } from './app.component';
 import { AuthenticationService } from './auth/services/authentication.service';
-import { LanguageService } from './services/language.service';
 
 const V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -10,7 +7,6 @@ const V4 =
 describe('AppComponent device id', () => {
   const createComponent = () =>
     new AppComponent(
-      { loadUserLanguage: () => of(undefined) } as unknown as LanguageService,
       {} as AuthenticationService<unknown>
     );
 

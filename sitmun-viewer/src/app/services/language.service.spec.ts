@@ -3,7 +3,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { I18nService } from '@api/services/i18n.service';
-import { AuthenticationService } from '@auth/services/authentication.service';
 import { TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
@@ -45,13 +44,7 @@ describe('LanguageService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         LanguageService,
-        {
-          provide: I18nService,
-          useValue: {
-            getLanguagesTranslated: jest.fn(),
-            updateUserLanguage: jest.fn()
-          }
-        },
+        { provide: I18nService, useValue: { getLanguagesTranslated: jest.fn() } },
         { provide: AppConfigService, useValue: appConfig },
         {
           provide: TranslateService,
@@ -59,10 +52,6 @@ describe('LanguageService', () => {
             setFallbackLang: jest.fn(),
             use: jest.fn().mockReturnValue(of({}))
           }
-        },
-        {
-          provide: AuthenticationService,
-          useValue: { isLoggedIn: jest.fn().mockReturnValue(false) }
         }
       ]
     });
@@ -156,5 +145,13 @@ describe('LanguageService', () => {
     });
     await flushBootstrap('en');
     expect(emissions.at(-1)).toEqual(['ca', 'es', 'en']);
+  });
+
+  // The API keeps no language per user, so a request for it goes to the page's own address.
+  it('changes the language without calling the server', () => {
+    service.setLanguage('ca').subscribe();
+
+    httpMock.expectNone(() => true);
+    expect(service.getCurrentLanguage()).toBe('ca');
   });
 });

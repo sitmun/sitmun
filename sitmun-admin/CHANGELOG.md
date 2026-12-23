@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Basic tasks**: An Overview Map task has **Overview map layer**, a search among the WMS and WMTS layers. A layer that no longer exists shows its name and a warning.
 - **Basic tasks**: A Street View task has **Google Maps key** and the map width and height beside the panorama. The key shows as plain text, as every viewer user receives it.
 - **UI controls**: A control that declares its options shows them in a read-only **Options schema** tab.
-- **Layers**: **Details** warns under the layer names about any name the WMS service's capabilities do not publish. Save stays allowed, and a service that cannot be reached shows no warning or error ([#569](https://github.com/sitmun/sitmun/issues/569)).
+- **Layers**: **Details** warns under the layer names about any name the WMS service's capabilities do not publish. A name with its workspace, such as `ws:roads`, counts as published when the service lists `roads`. Save stays allowed, and a service that cannot be reached shows no warning or error ([#569](https://github.com/sitmun/sitmun/issues/569)).
 - **Services**: A WMTS service reads its capabilities like a WMS one ([#553](https://github.com/sitmun/sitmun/issues/553)). **Fetch details from Service Capabilities** fills the name and description from `ows:ServiceIdentification` and the projections from the tile matrix sets. **Get layers** lists `Contents/Layer` by `ows:Identifier`; a registered layer gets every `Style`, with `isDefault="true"` as its default and `LegendURL` as its legend. Both buttons were hidden for WMTS.
 - **Users**: The **Roles per Territory** table of a user has a **Territory type** column, also filled on a row just added ([#625](https://github.com/sitmun/sitmun/issues/625)).
 
@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Duplicates**: Duplicating an application, layer, role, user or territory gives the copy new child rows and leaves the original its own. The copy used to take the original's parameters, filters, styles, service parameters, users per territory and permissions, which left the original without them, and a copied user got none of the positions. Fixes [#691](https://github.com/sitmun/sitmun/issues/691).
+- **Layers**: A duplicated layer keeps the territories, permissions, styles, filters, fields and service parameters of tabs that were not opened before saving. Only the rows of opened tabs were copied.
 - **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username and/or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
 - **Services**: Duplicating a service copies its parameters into the new service. The layers stay with the original. Fixes [#682](https://github.com/sitmun/sitmun/issues/682).
 - **Forms**: Saving a copy opens the edit form of the new copy. It opened the Dashboard instead.
@@ -83,6 +84,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Forms**: List grids no longer log AG Grid console warnings about `autoSizeStrategy`, `getFilterInstance` or the header checkbox of the template task and literal translation lists.
 - **Forms**: Grids with a date column, such as the user **Positions** tab, no longer log the AG Grid console warning `invalid colDef property 'emptyValueKey'`.
 - **Trees**: The **Load from service** dialog in **Tree structure** lists the WMS and WFS services with their columns. Opened soon after the tree loaded, it showed an empty grid.
+- **Services**: A service that announces thousands of coordinate systems, as GeoServer does by default, can be saved after **Fetch details from Service Capabilities**. Save stayed off without a reason. The service keeps the common codes and as many others as fit.
+- **Services**: **Fetch details from Service Capabilities** reads the coordinate system of a WMS that announces only one. Its code was split into letters.
+- **Trees**: The layer nodes that **Load from service** adds are saved with their layer. They were saved without it, so each layer had to be chosen again in its node.
 - **Trees**: Opening a tree warns about nodes whose style their layer no longer has and names them. The viewer draws those nodes with the layer's default style ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Trees**: A layer node's **Style** field lists the layer's styles and shows the stored one. It was always disabled at **Default** ([#502](https://github.com/sitmun/sitmun/issues/502)).
 - **Layers**: Deleting a style that a tree node uses, from the **Styles** tab, names the style and says tree nodes use it: `Cannot delete "<style>" because it is being used by Tree nodes`. A delete from any relation tab without an entity type gets the same message when the backend names the referencing entity, through the new key `backend.error.data-integrity-violation.constraint.named` ([#502](https://github.com/sitmun/sitmun/issues/502)).
@@ -99,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **More info advanced**: A parameter added on the **Parámetros** tab can be mapped to an included task under **Mapeo de parámetros** before the task is saved ([#373](https://github.com/sitmun/sitmun/issues/373)).
 - **Build**: An admin build, the published `front` image included, no longer ships `assets/i18n/i18n-tree-resize-hint.spec.ts`. The Jest spec that locks the `entity.tree.image.*` wording sat in `src/assets`, which every build copies; it now lives in `src/app/components/trees/trees-form/`. Jest also ignores `<rootDir>/dist/`, so `pnpm test` after `pnpm run build` no longer runs a copied spec twice. `jest/test-layout.spec.ts` checks both ([#428](https://github.com/sitmun/sitmun/issues/428)).
 - **Trees**: Opening and closing branches of a large cartography tree in the tree form no longer lags; folder and layer icons are unchanged ([#73](https://github.com/sitmun/sitmun/issues/73)).
+- **i18n**: The French messages about a task group and about trees that do not fit their application were in English. The button that clears the linked task in locator and more information tasks has a translated accessible name.
+- **Forms**: The dialog that adds territories, layers, tasks, trees, backgrounds, applications or roles to a form lists every one not yet added. One whose id was the id of an existing link, such as territory 8 on a task with link 8, was missing.
 
 ### Added
 

@@ -1,6 +1,7 @@
 import { Location, NgOptimizedImage } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -124,6 +125,18 @@ describe('NavigationBarComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it.each([
+    ['.hide-toolbar-btn', false, 'menu.hideToolbar'],
+    ['.show-toolbar-btn', true, 'menu.showToolbar']
+  ])('names the map button %s in the viewer language', (selector, hidden, key) => {
+    jest.spyOn(component, 'isOnMap').mockReturnValue(true);
+    component.navigationBarIsHidden = hidden;
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector(selector)?.getAttribute('aria-label')).toBe(key);
   });
 
   it('should return correct toolbar class for login route', () => {

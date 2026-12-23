@@ -49,6 +49,8 @@ async function duplicateAndCheck(
     /** Tabs that hold the relation grids, opened in this order; the first is shown in the screenshot. */
     tabs: (string | RegExp)[];
     beforeSave?: () => Promise<void>;
+    /** Save at once, with every tab but the first still unopened. */
+    unopened?: boolean;
   },
 ): Promise<void> {
   const before = new Map<string, Row[]>();
@@ -62,8 +64,7 @@ async function duplicateAndCheck(
   await waitForFormReady(page, options.primaryField);
   await expect(control(page, options.primaryField)).toHaveValue(/^copy_/);
   await options.beforeSave?.();
-  // Lazy tabs build their grid, and so copy its rows, only once opened.
-  for (const tab of options.tabs) {
+  for (const tab of options.unopened ? [] : options.tabs) {
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.locator('.mat-mdc-tab-body-active .ag-center-cols-container .ag-row').first()).toBeVisible({
       timeout: 15_000,
@@ -140,7 +141,7 @@ test.describe('Duplicating an entity copies its child rows and leaves the origin
     });
   });
 
-  test('layer parameters, filters, styles and service parameters', async ({
+  for (const unopened of [false, true]) test(`layer rows, tabs ${unopened ? 'never opened' : 'opened'}`, async ({
     page, request, createdResources,
   }, testInfo) => {
     const name = `e2e-dup-layer-${Date.now()}`;
@@ -162,10 +163,12 @@ test.describe('Duplicating an entity copies its child rows and leaves the origin
     await post(request, 'cartography-service-parameters', {
       name: 'FORMAT', value: 'image/png', type: 'WMS', use: 'REQUEST', rule: 'FIXED', cartography,
     });
+    await post(request, 'cartography-availabilities', { territory: TERRITORY, cartography });
 
     await duplicateAndCheck(page, request, createdResources, testInfo, {
       route: 'layers/-1/layersForm', primaryField: 'name', collection: 'cartographies', sourceId,
-      tabs: [/^Feature information$/, /^Service parameters$/, /^Styles$/, /^Filters$/],
+      unopened,
+      tabs: [/^Territories$/, /^Feature information$/, /^Service parameters$/, /^Styles$/, /^Filters$/],
       relations: [
         { label: 'parameters', path: (id) => `cartographies/${id}/parameters`, fields: ['name', 'value', 'format', 'type'] },
         { label: 'filters', path: (id) => `cartographies/${id}/filters`, fields: ['name', 'required', 'type', 'column', 'valueType'] },
@@ -173,6 +176,10 @@ test.describe('Duplicating an entity copies its child rows and leaves the origin
         {
           label: 'service parameters', path: (id) => `cartographies/${id}/serviceParameters`,
           fields: ['name', 'value', 'type', 'use', 'rule'],
+        },
+        {
+          label: 'territories', path: (id) => `cartographies/${id}/availabilities?projection=view`,
+          fields: ['territoryId'],
         },
       ],
     });

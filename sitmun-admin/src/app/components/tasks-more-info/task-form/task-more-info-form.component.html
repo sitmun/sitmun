@@ -110,7 +110,7 @@
                 <button
                   matSuffix
                   mat-icon-button
-                  aria-label="Clear"
+                  [attr.aria-label]="'common.button.clear' | translate"
                   (click)="clearCartography()"
                   type="button">
                   <mat-icon>close</mat-icon>
@@ -160,7 +160,7 @@
                 <button
                   matSuffix
                   mat-icon-button
-                  aria-label="Clear"
+                  [attr.aria-label]="'common.button.clear' | translate"
                   (click)="clearQueryTask()"
                   type="button">
                   <mat-icon>close</mat-icon>

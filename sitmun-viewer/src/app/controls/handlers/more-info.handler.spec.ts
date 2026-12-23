@@ -145,11 +145,11 @@ describe('FeatureInfoMoreInfoHandler', () => {
 
       expect(sqlField).toContain('sitmun-more-info-placeholder');
       expect(sqlField).toContain('data-task-id="task-sql"');
-      expect(sqlField).toContain('Carregant...');
+      expect(sqlField).toContain('mia.popup.loading');
 
       expect(apiField).toContain('sitmun-more-info-placeholder');
       expect(apiField).toContain('data-task-id="task-api"');
-      expect(apiField).toContain('Carregant...');
+      expect(apiField).toContain('mia.popup.loading');
     });
 
     it('should keep original command when task parameters JSON is invalid', () => {
@@ -297,7 +297,7 @@ describe('FeatureInfoMoreInfoHandler', () => {
           <tr>
             <td>
               <span
-                class="sitmun-more-info-placeholder"
+                class="sitmun-more-info-placeholder sitmun-more-info-loading"
                 data-task-id="task-sql"
                 data-cartography-id="12"
                 data-placeholder-id="ph-1"
@@ -332,6 +332,23 @@ describe('FeatureInfoMoreInfoHandler', () => {
       expect(placeholder.innerHTML).toContain('<td>15</td>');
     });
 
+    it('translates the message of a failure without one of its own', () => {
+      mockMoreInfoService.getMoreInfoTasks.mockReturnValue([{ id: 'task-sql', name: 'SQL', scope: 'SQL' }]);
+      mockMoreInfoService.executeMoreInfo.mockReturnValue(throwError(() => ({})));
+      const container = document.createElement('div');
+      container.innerHTML = `
+        <table class="tc-attr"><tbody>
+          <tr><th>ID</th><td>123</td></tr>
+          <tr><td><span class="sitmun-more-info-placeholder sitmun-more-info-loading"
+            data-task-id="task-sql" data-cartography-id="12" data-placeholder-id="ph-9">SQL</span></td></tr>
+        </tbody></table>`;
+      document.body.appendChild(container);
+
+      handler.attachMoreInfoListeners({ getInfoContainer: () => container });
+
+      expect(container.textContent).toContain('moreInfo.error');
+    });
+
     it('should render escaped error in placeholder when execution fails', () => {
       const container = document.createElement('div');
       container.innerHTML = `
@@ -340,7 +357,7 @@ describe('FeatureInfoMoreInfoHandler', () => {
           <tr>
             <td>
               <span
-                class="sitmun-more-info-placeholder"
+                class="sitmun-more-info-placeholder sitmun-more-info-loading"
                 data-task-id="task-sql"
                 data-cartography-id="12"
                 data-placeholder-id="ph-2"
@@ -373,7 +390,7 @@ describe('FeatureInfoMoreInfoHandler', () => {
       const container = document.createElement('div');
       container.innerHTML = `
         <span
-          class="sitmun-more-info-placeholder"
+          class="sitmun-more-info-placeholder sitmun-more-info-loading"
           data-placeholder-id="ph-redirect"
         >pending</span>
       `;
@@ -402,7 +419,7 @@ describe('FeatureInfoMoreInfoHandler', () => {
       const container = document.createElement('div');
       container.innerHTML = `
         <span
-          class="sitmun-more-info-placeholder"
+          class="sitmun-more-info-placeholder sitmun-more-info-loading"
           data-placeholder-id="ph-pending"
         >Carregant...</span>
       `;

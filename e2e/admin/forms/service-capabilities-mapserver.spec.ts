@@ -109,4 +109,43 @@ test.describe('Service form MapServer capabilities', () => {
       'reading capabilities saves nothing (#391)',
     ).toBe(0);
   });
+
+  test('a service that announces thousands of coordinate systems can be saved', async ({ page }, testInfo) => {
+    const title = `E2E many CRS ${Date.now()}`;
+    const codes = [...Array.from({ length: 8000 }, (_, i) => `EPSG:${2000 + i}`), 'EPSG:25831'];
+    await gotoCreateForm(page, '/#/service/-1/serviceForm', 'name');
+    await selectServiceTypeWms(page);
+    await control(page, 'serviceURL').fill('https://example.org/geoserver/wms');
+    await page.route('**/helpers/capabilities**', (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          type: 'OGC:WMS 1.3.0',
+          asJson: {
+            WMS_Capabilities: { version: '1.3.0', Service: { Title: title }, Capability: { Layer: { CRS: codes } } },
+          },
+        },
+      }),
+    );
+    await page.locator('.sitmun-service-form-metadata-button').click();
+    await page
+      .locator('mat-dialog-container button')
+      .filter({ has: page.locator('mat-icon', { hasText: 'check' }) })
+      .click();
+    await expect(control(page, 'name')).toHaveValue(title, { timeout: 15_000 });
+    const picture = testInfo.outputPath('service-many-crs.png');
+    await page.screenshot({ path: picture });
+    await testInfo.attach('service-many-crs', { path: picture, contentType: 'image/png' });
+
+    const save = page.getByTestId('form-save');
+    await expect(save).toBeEnabled();
+    const [saved] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/services')),
+      save.click(),
+    ]);
+
+    expect(saved.status()).toBe(201);
+    const { supportedSRS } = (await saved.json()) as { supportedSRS: string[] };
+    expect(supportedSRS).toEqual(expect.arrayContaining(['EPSG:4326', 'EPSG:3857', 'EPSG:25831']));
+  });
 });

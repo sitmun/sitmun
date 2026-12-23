@@ -70,6 +70,37 @@ describe('DataTableDefinitionBuilder', () => {
     });
   });
 
+  describe('openDialog', () => {
+    const offered = async (definition: DataTableDefinition<any, any>, relations: any[]) => {
+      matDialog.open = jest.fn().mockReturnValue({ afterClosed: () => of(null) });
+      loadingService.show = jest.fn();
+      loadingService.hide = jest.fn();
+      definition.openDialog(relations);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const { data } = (matDialog.open as jest.Mock).mock.calls[0][1];
+      const rows = await firstValueFrom<any[]>(data.getAllsTable[0]());
+      const added = data.currentData[0] ?? [];
+      return rows.filter((row) => !added.some((it: any) => it.id === row.id)).map((row) => row.id);
+    };
+
+    it('offers a target whose id is the id of a link to another target', async () => {
+      const definition = DataTableDefinition.builder<any, any>(matDialog, errorHandler, loadingService)
+        .withTargetsFetcher(() => of([{ id: 5 }, { id: 6 }]))
+        .withTargetInclude((links) => (target) => !links.some((link) => link.territoryId === target.id))
+        .build();
+
+      expect(await offered(definition, [{ id: 6, territoryId: 5 }])).toEqual([6]);
+    });
+
+    it('leaves out the targets already added when no filter is set', async () => {
+      const definition = DataTableDefinition.builder<any, any>(matDialog, errorHandler, loadingService)
+        .withTargetsFetcher(() => of([{ id: 5 }, { id: 6 }]))
+        .build();
+
+      expect(await offered(definition, [{ id: 5 }])).toEqual([6]);
+    });
+  });
+
   describe('openTemplateDialog', () => {
     it('opens DialogFormComponent with formDialogs sizing', () => {
       const afterClosedSubject = of(null);
@@ -492,6 +523,38 @@ describe('DataTablesRegistry.saveAll', () => {
 
     await registry.saveAll();
     expect(save).toHaveBeenCalledTimes(1);
+    subscription.unsubscribe();
+  });
+
+  it('saves the rows of a table never opened as rows of the copy', async () => {
+    const rows = [{ id: 7, name: 'a' }];
+    const fetch = jest.fn(() => of(rows));
+    const update = jest.fn().mockResolvedValue(undefined);
+    const definition = DataTableDefinition.builder<any, any>(matDialog, errorHandler, loadingService)
+      .withRelationsFetcher(fetch)
+      .withRelationsUpdater(update)
+      .build();
+    const registry = new DataTablesRegistry().register(definition);
+
+    const unopened = await registry.fetchUnopened();
+    fetch.mockReturnValue(of([]));
+    await registry.saveAll(unopened);
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith([{ id: 7, name: 'a', status: 'pendingCreation', newItem: true }]);
+  });
+
+  it('leaves the rows of an opened table to its grid', async () => {
+    const fetch = jest.fn(() => of([{ id: 7 }]));
+    const definition = DataTableDefinition.builder<any, any>(matDialog, errorHandler, loadingService)
+      .withRelationsFetcher(fetch)
+      .withRelationsUpdater(jest.fn())
+      .build();
+    const subscription = definition.saveCommandEvent$.subscribe();
+    const registry = new DataTablesRegistry().register(definition);
+
+    expect((await registry.fetchUnopened()).size).toBe(0);
+    expect(fetch).not.toHaveBeenCalled();
     subscription.unsubscribe();
   });
 });

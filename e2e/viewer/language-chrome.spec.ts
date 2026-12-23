@@ -62,4 +62,17 @@ test.describe('Viewer language chrome', () => {
     await expect(appMenu.getByRole('menuitem', { name: 'Català' })).toHaveCount(0);
     await expect(appMenu.getByRole('menuitem', { name: 'English' })).toHaveCount(0);
   });
+
+  test('a notification has its title in the viewer language', async ({ page }, testInfo) => {
+    await page.addInitScript(() => localStorage.setItem('language', 'es'));
+    await page.route('**/authenticate/logout', (route) => route.fulfill({ status: 500 }));
+
+    await page.goto('/public/dashboard');
+    const notification = page.locator('app-notification .message-box.warning');
+    await expect(notification).toBeVisible({ timeout: 30_000 });
+    const path = testInfo.outputPath('notification-title.png');
+    await page.screenshot({ path });
+    await testInfo.attach('notification-title', { path, contentType: 'image/png' });
+    await expect(notification.locator('b')).toHaveText('Aviso');
+  });
 });

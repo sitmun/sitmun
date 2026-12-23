@@ -127,6 +127,9 @@ type StyleDialogValue = CartographyStyle & {
   height?: number | null;
 };
 
+/** Name without its workspace: a workspace's own WMS lists `roads` and also draws `ws:roads`. */
+const localName = (name: string): string => name.slice(name.indexOf(':') + 1);
+
 @Component({
     selector: 'app-layers-form',
     templateUrl: './layers-form.component.html',
@@ -447,7 +450,7 @@ export class LayersFormComponent extends BaseFormComponent<CartographyProjection
     let unpublished: string[] = [];
     if (service?.type === this.codeValues.serviceType.wms && names.length > 0) {
       const published = await this.publishedLayerNames(service);
-      unpublished = published ? names.filter((name) => !published.has(name)) : [];
+      unpublished = published ? names.filter((name) => !published.has(name) && !published.has(localName(name))) : [];
     }
     if (check === this.unpublishedCheck) {
       this.unpublishedLayers = unpublished;
