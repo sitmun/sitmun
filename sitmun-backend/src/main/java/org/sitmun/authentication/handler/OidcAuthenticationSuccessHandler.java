@@ -16,6 +16,7 @@ import org.sitmun.domain.user.UserRepository;
 import org.sitmun.infrastructure.config.Profiles;
 import org.sitmun.infrastructure.security.service.JsonWebTokenService;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -62,6 +63,9 @@ public class OidcAuthenticationSuccessHandler extends SimpleUrlAuthenticationSuc
               .findByUsername(username)
               .orElseThrow(() -> new RuntimeException("User not found in database"));
       final UserDetails userDetails = userDetailsService.loadUserByUsername(user.getUsername());
+      if (!userDetails.isAccountNonLocked()) {
+        throw new LockedException("User is blocked");
+      }
       final String jwtToken =
           jsonWebTokenService.generateToken(userDetails, user.getLastPasswordChange());
 

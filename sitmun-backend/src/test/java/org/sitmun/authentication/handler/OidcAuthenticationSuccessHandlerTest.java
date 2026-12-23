@@ -87,6 +87,7 @@ class OidcAuthenticationSuccessHandlerTest {
             .lastPasswordChange(new Date())
             .build();
     UserDetails userDetails = org.mockito.Mockito.mock(UserDetails.class);
+    when(userDetails.isAccountNonLocked()).thenReturn(true);
     when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(user));
     when(userDetailsService.loadUserByUsername("testuser")).thenReturn(userDetails);
     when(jsonWebTokenService.generateToken(any(UserDetails.class), any(Date.class)))
@@ -116,6 +117,7 @@ class OidcAuthenticationSuccessHandlerTest {
     OAuth2AuthenticationToken token = oauth2TokenWithOidcUser(null, "sub-123");
     User user = User.builder().username("sub-123").administrator(false).build();
     UserDetails userDetails = org.mockito.Mockito.mock(UserDetails.class);
+    when(userDetails.isAccountNonLocked()).thenReturn(true);
     when(userRepository.findByUsername("sub-123")).thenReturn(Optional.of(user));
     when(userDetailsService.loadUserByUsername("sub-123")).thenReturn(userDetails);
     when(jsonWebTokenService.generateToken(any(UserDetails.class), any())).thenReturn(JWT_TOKEN);
@@ -124,6 +126,28 @@ class OidcAuthenticationSuccessHandlerTest {
 
     verify(userRepository).findByUsername("sub-123");
     assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URL);
+  }
+
+  @Test
+  @DisplayName("blocked user: still redirects, no cookie")
+  void blockedUser_stillRedirects_noCookie() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    when(redirectService.selectRedirectUrl(request)).thenReturn(REDIRECT_URL);
+    OAuth2AuthenticationToken token = oauth2TokenWithOidcUser("blocked", "sub-123");
+    UserDetails userDetails = org.mockito.Mockito.mock(UserDetails.class);
+    when(userRepository.findByUsername("blocked"))
+        .thenReturn(Optional.of(User.builder().username("blocked").blocked(true).build()));
+    when(userDetailsService.loadUserByUsername("blocked")).thenReturn(userDetails);
+    lenient()
+        .when(jsonWebTokenService.generateToken(any(UserDetails.class), any()))
+        .thenReturn(JWT_TOKEN);
+
+    handler.onAuthenticationSuccess(request, response, token);
+
+    assertThat(response.getRedirectedUrl()).isEqualTo(REDIRECT_URL);
+    assertThat(response.getCookie(AuthenticationController.VIEWER_ACCESS_TOKEN_COOKIE_NAME))
+        .isNull();
   }
 
   @Test
@@ -186,6 +210,7 @@ class OidcAuthenticationSuccessHandlerTest {
             .lastPasswordChange(new Date())
             .build();
     UserDetails userDetails = org.mockito.Mockito.mock(UserDetails.class);
+    when(userDetails.isAccountNonLocked()).thenReturn(true);
     when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(user));
     when(userDetailsService.loadUserByUsername("testuser")).thenReturn(userDetails);
     when(jsonWebTokenService.generateToken(any(UserDetails.class), any(Date.class)))

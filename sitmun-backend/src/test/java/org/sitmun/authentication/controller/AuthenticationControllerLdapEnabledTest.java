@@ -21,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -90,6 +91,28 @@ class AuthenticationControllerLdapEnabledTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(TestUtils.asJsonString(login)))
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("POST: a blocked user that LDAP accepts gets no session cookie")
+  void blockedLdapUserGetsNoCookie() throws Exception {
+    UserDetails blocked =
+        org.springframework.security.core.userdetails.User.withUsername("internal")
+            .password("")
+            .accountLocked(true)
+            .authorities("ROLE_USER")
+            .build();
+    doAnswer(invocation -> blocked).when(userDetailsService).loadUserByUsername("internal");
+    UserPasswordAuthenticationRequest login = new UserPasswordAuthenticationRequest();
+    login.setUsername("internal");
+    login.setPassword("password12");
+
+    mvc.perform(
+            post("/api/authenticate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(TestUtils.asJsonString(login)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(cookie().doesNotExist(AuthenticationController.VIEWER_ACCESS_TOKEN_COOKIE_NAME));
   }
 
   @Test
