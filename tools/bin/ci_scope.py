@@ -552,20 +552,24 @@ def flags_for(paths: list[str], filters: dict[str, tuple[str, ...]] = FILTERS) -
     return {name: any(selects(name, path, patterns) for path in paths) for name, patterns in filters.items()}
 
 
-def same_tree(repo: Path, a: str, b: str) -> bool:
+def passed_scope(repo: Path, base: str, passed: str, head: str) -> tuple[dict[str, bool], list[str]] | None:
+    """Return what a pull request head selected, and the paths where the pushed tree differs from it.
+
+    `passed` is the head of the pull request the push merged, and `base` the branch before the push.
+    None when git cannot compare the commits.
+    """
     try:
-        trees = {
-            subprocess.check_output(
-                ["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{tree}}"],
-                cwd=repo,
-                text=True,
-                stderr=subprocess.DEVNULL,
-            ).strip()
-            for rev in (a, b)
-        }
+        fork = subprocess.check_output(
+            ["git", "merge-base", base, passed], cwd=repo, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        differing = subprocess.check_output(
+            ["git", "diff", "--name-only", "--no-renames", passed, head], cwd=repo, text=True, stderr=subprocess.DEVNULL
+        ).splitlines()
+        changes = changes_between(repo, fork, passed)
     except subprocess.CalledProcessError:
-        return False
-    return len(trees) == 1
+        return None
+    selected = flags_for([path for path, _text in changes], PULL_REQUEST_FILTERS)
+    return narrow_unaffected(repo, fork, passed, changes, selected, PULL_REQUEST_FILTERS), differing
 
 
 def blank_sha(value: str | None) -> bool:
@@ -586,17 +590,10 @@ def main(argv: list[str] | None = None) -> int:
     # A commit whose ci-gate passed, such as the head of the pull request a push merged.
     parser.add_argument("--passed", default="")
     args = parser.parse_args(argv)
-    if args.passed and args.head and same_tree(args.repo, args.passed, args.head):
-        # The pull request passed this tree: run only what its narrower scope skipped.
-        tier_name = "none"
-        paths = [] if blank_sha(args.base) else [p for p, _ in changes_between(args.repo, args.base, args.head)]
-        pushed, pulled = flags_for(paths), flags_for(paths, PULL_REQUEST_FILTERS)
-        chosen = {name: pushed[name] and not pulled[name] for name in FILTERS}
-        analysed: list[str] | None = []
-    elif args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
+    if args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
         tier_name = "persistence"
         chosen = {name: True for name in FILTERS}
-        analysed = None
+        analysed: list[str] | None = None
     else:
         if not args.base or not args.head:
             parser.error("--base and --head are required unless --all is set")
@@ -605,6 +602,16 @@ def main(argv: list[str] | None = None) -> int:
         filters = PULL_REQUEST_FILTERS if args.event == "pull_request" else FILTERS
         analysed = [path for path, _text in changes]
         chosen = narrow_unaffected(args.repo, args.base, args.head, changes, flags_for(analysed, filters), filters)
+        seen = passed_scope(args.repo, args.base, args.passed, args.head) if args.passed else None
+        if seen:
+            # The pull request ran a job on these inputs unless the pushed tree differs in one of them.
+            ran, differing = seen
+            for name in chosen:
+                if ran[name] and not any(selects(name, path, FILTERS[name]) for path in differing):
+                    chosen[name] = False
+            if not differing:
+                tier_name = "none"
+                analysed = []
     print(f"tier={tier_name}")
     if args.install:
         db = "true" if runs(tier_name, args.install, args.base_ref, args.event) else "false"

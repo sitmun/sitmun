@@ -743,6 +743,39 @@ class PassedTreeTest(unittest.TestCase):
         self.assertEqual(flags.pop("tier"), "none")
         self.assertEqual(set(flags.values()), {"false"})
 
+    def merge_behind(self, path: str) -> dict[str, str]:
+        """Flags for the push that merges the backend pull request after `path` changed on the base branch."""
+        _git(self.repo, "reset", "-q", "--hard", self.base)
+        before = _commit(self.repo, path, "x\n", "another merge")
+        _git(self.repo, "merge", "-q", "--squash", "feature")
+        _git(self.repo, "commit", "-q", "-m", "squash behind")
+        out = subprocess.check_output(
+            [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(self.repo), "--base", before,
+             "--head", _git(self.repo, "rev-parse", "HEAD"), "--passed", self.pr_head, "--event", "push", "--flags"],
+            text=True,
+        )
+        return dict(line.split("=", 1) for line in out.splitlines())
+
+    def selected(self, flags: dict[str, str]) -> set[str]:
+        return {name for name, value in flags.items() if value == "true"}
+
+    def test_behind_by_an_unrelated_file_selects_only_what_the_pull_request_skipped(self):
+        flags = self.merge_behind("docs/y.md")
+        self.assertEqual(flags.pop("tier"), "backend")
+        self.assertEqual(self.selected(flags), {"e2e_mobile_android"})
+
+    def test_behind_by_another_component_selects_the_jobs_both_changes_reach(self):
+        flags = self.merge_behind("sitmun-admin/src/main.ts")
+        flags.pop("tier")
+        # The pull request ran these on its own tree, but not with the admin change under them.
+        self.assertEqual(
+            self.selected(flags), {"docker", "dictionary", "e2e_admin", "e2e_contact", "e2e_mia", "e2e_mobile_android"}
+        )
+
+    def test_behind_by_the_same_component_keeps_the_diff_scope(self):
+        flags = self.merge_behind("sitmun-backend/src/main/java/Other.java")
+        self.assertEqual(self.selected(flags), self.selected(self.run_cli("--event", "push")))
+
     def test_different_tree_keeps_the_diff_scope(self):
         out = self.run_cli("--passed", self.base)
         self.assertEqual(out["tier"], "backend")
