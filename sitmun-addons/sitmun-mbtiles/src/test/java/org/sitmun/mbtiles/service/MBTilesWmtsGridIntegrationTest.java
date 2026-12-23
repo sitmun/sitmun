@@ -81,6 +81,17 @@ class MBTilesWmtsGridIntegrationTest {
   }
 
   @Test
+  @DisplayName("Tiles are asked for as PNG when the layer offers it, else in a format it offers")
+  void tilesAreAskedForInAFormatOfTheLayer() {
+    run(request());
+    assertThat(tileRequests).hasSize(4).allMatch(q -> q.contains("FORMAT=image/png"));
+    tileRequests.clear();
+
+    run(request("/webmercator", "orto_jpeg"));
+    assertThat(tileRequests).hasSize(4).allMatch(q -> q.contains("FORMAT=image/jpeg"));
+  }
+
+  @Test
   @DisplayName("A job with no usable service fails and lists why")
   void jobWithOnlyUnusableServicesFails() {
     JobExecution execution = run(request("/arcgis", "imatges_GOIB_Orto_IB"));

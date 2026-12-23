@@ -15,13 +15,19 @@ public class WMTSUtils {
   }
 
   private static final String TEMPLATE =
-      "%s?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=%s&TILEMATRIXSET=%s&TILEMATRIX=%s&TILEROW=%d&TILECOL=%d&FORMAT=image/png";
+      "%s?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=%s&TILEMATRIXSET=%s&TILEMATRIX=%s&TILEROW=%d&TILECOL=%d&FORMAT=%s";
 
   public static byte @Nullable [] downloadTile(
-      String urlService, String layer, String matrixSet, int tileX, int tileY, String zoomLevel) {
+      String urlService,
+      String layer,
+      String matrixSet,
+      String format,
+      int tileX,
+      int tileY,
+      String zoomLevel) {
     String fullUrl = null;
     try {
-      fullUrl = getFullUrl(urlService, layer, matrixSet, tileX, tileY, zoomLevel);
+      fullUrl = getFullUrl(urlService, layer, matrixSet, format, tileX, tileY, zoomLevel);
       URL url = new URL(fullUrl);
       BufferedImage image = ImageIO.read(url);
       try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
@@ -46,7 +52,13 @@ public class WMTSUtils {
   }
 
   private static String getFullUrl(
-      String urlService, String layer, String matrixSet, int tileX, int tileY, String zoomLevel) {
-    return TEMPLATE.formatted(urlService, layer, matrixSet, zoomLevel, tileY, tileX);
+      String urlService,
+      String layer,
+      String matrixSet,
+      String format,
+      int tileX,
+      int tileY,
+      String zoomLevel) {
+    return TEMPLATE.formatted(urlService, layer, matrixSet, zoomLevel, tileY, tileX, format);
   }
 }
