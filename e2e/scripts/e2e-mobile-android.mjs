@@ -33,6 +33,7 @@ const EDITION_ROLE_ID = 10001;
 const TOURISTIC_APP_ID = 10006;
 const WMTS_SERVICE_ID = 10001;
 const WMTS_LAYER_ID = 10001;
+const WMTS_MATRIX_SET_PARAMETER_ID = 10002;
 const WMTS_UPSTREAM_URL = `${urls.wmtsStub}/wmts`;
 // The WMS stub's /wfs-edit feature type, saved with its prefix.
 const EDITABLE_TYPE_NAME = 'app:e2e_edit_point';
@@ -209,6 +210,13 @@ async function provisionMobileBackend(gatewayBackend) {
     }),
   });
   requireOk('update WMTS service', updateService.res, updateService.text);
+
+  // The fixture names a grid the stub does not publish, and the map would ask for no tile.
+  const updateMatrixSet = await jsonFetch(
+    `${gatewayBackend}/api/service-parameters/${WMTS_MATRIX_SET_PARAMETER_ID}`,
+    { method: 'PATCH', headers: patchHeaders, body: JSON.stringify({ value: 'styled-25831' }) },
+  );
+  requireOk('update WMTS matrix set', updateMatrixSet.res, updateMatrixSet.text);
 
   // Keep credentials short: ion-input + Maestro can truncate long values.
   const username = `ea${Date.now().toString(36)}`;
@@ -890,6 +898,8 @@ async function main() {
       `EDITION_TASK=${fixture.editionTask}`,
       '-e',
       `WFS_EDIT_TRANSACTIONS_URL=${urls.wmsStub}/wfs-edit/transactions`,
+      '-e',
+      `WMTS_TILES_URL=${urls.wmtsStub}/last-query`,
       '-e',
       `EDITION_USER_URL=${gatewayBackend}/api/users/${fixture.userId}`,
     ];

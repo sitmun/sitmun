@@ -155,4 +155,60 @@ describe('LoginService', () => {
       expect(service.hasValidAccessToken()).toBe(true);
     });
   });
+
+  describe('getFreshProxyToken', () => {
+    const issued = (name: string, seconds: number, clockAhead = 0) => {
+      const iat = Math.floor(Date.now() / 1000) - clockAhead;
+      const payload = Buffer.from(JSON.stringify({ iat, exp: iat + seconds, name })).toString('base64url');
+      return `h.${payload}.s`;
+    };
+    let tokens: string[];
+
+    beforeEach(async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+      tokens = [issued('one', 60), issued('two', 60), issued('three', 60)];
+      const original = httpRequest.getMockImplementation()!;
+      httpRequest.mockImplementation(async (...args: unknown[]) =>
+        String((args[0] as { url: string }).url).endsWith('/api/authenticate/proxy')
+          ? (args[1] as (resp: any) => unknown)({ status: 200, data: { proxy_token: tokens.shift() } })
+          : original(...args)
+      );
+      await service.login('user', 'secret');
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    it('reuses the token until it is about to expire', async () => {
+      const first = service.getProxyToken();
+      jest.advanceTimersByTime(50_000);
+      expect(await service.getFreshProxyToken()).toBe(first);
+      jest.advanceTimersByTime(8_000);
+      expect(await service.getFreshProxyToken()).not.toBe(first);
+    });
+
+    it('renews once for requests made at the same time and keeps the old token meanwhile', async () => {
+      const first = service.getProxyToken();
+      jest.advanceTimersByTime(61_000);
+      const calls = httpRequest.mock.calls.length;
+      const renewals = Promise.all([service.getFreshProxyToken(), service.getFreshProxyToken()]);
+      expect(service.getProxyToken()).toBe(first);
+      const [a, b] = await renewals;
+      expect(a).toBe(b);
+      expect(httpRequest.mock.calls.length).toBe(calls + 1);
+    });
+
+    it('does not depend on the phone clock', async () => {
+      tokens = [issued('behind', 60, 7200), issued('next', 60, 7200)];
+      const token = await service.reissueProxyToken();
+      expect(await service.getFreshProxyToken()).toBe(token);
+    });
+
+    it('does not keep a token that arrives after the user logged out', async () => {
+      jest.advanceTimersByTime(61_000);
+      const renewal = service.getFreshProxyToken();
+      service.logout();
+      await expect(renewal).rejects.toBeInstanceOf(SessionExpiredError);
+      expect(service.getProxyToken()).toBe('');
+    });
+  });
 });
