@@ -4,7 +4,6 @@ import static org.sitmun.domain.DomainConstants.Tasks.*;
 import static org.sitmun.domain.task.parameter.TaskParameterType.*;
 
 import java.util.*;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -40,12 +39,6 @@ import org.springframework.util.StringUtils;
 public class TaskParameterProcessor {
 
   private final SystemVariableResolver systemVariableResolver;
-
-  /**
-   * Broad regex to detect any {@code #{...}} pattern in client-supplied values. Catches arbitrary
-   * content inside braces to defend against injection at the client boundary.
-   */
-  private static final Pattern CLIENT_SYSTEM_VAR_DETECTOR = Pattern.compile("#\\{[^}]*}");
 
   /**
    * Parses task.properties.parameters into TaskParameter records. Returns empty list if task is
@@ -359,7 +352,9 @@ public class TaskParameterProcessor {
 
     for (Map.Entry<String, String> entry : clientParameters.entrySet()) {
       String value = entry.getValue();
-      if (value != null && CLIENT_SYSTEM_VAR_DETECTOR.matcher(value).find()) {
+      // Not a regex, so a value is read once however long it is.
+      int open = value == null ? -1 : value.indexOf("#{");
+      if (open >= 0 && value.indexOf('}', open + 2) >= 0) {
         throw new BadRequestException(
             "Parameter values containing system variable patterns #{...} are not allowed");
       }

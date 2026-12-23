@@ -96,6 +96,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Proxy**: The check that refuses `#{…}` in a client value takes the same short time for a long value as for a short one.
 - **Password recovery**: When the mail with the code cannot be sent, the request answers as any other and the backend log has the error.
 - **Password recovery**: Requests for a code are limited per email: 5 in a row, then one every 3 minutes. `/api/password-reset/request` and `/api/password-reset/resend` share the count, and the answer is the same whether or not a user has the email. Over the limit they answer 429 with `Retry-After`. Settings: `sitmun.recover-password.rate-limit`.
 - **Password recovery**: The limits per client address use the address in `Forwarded` or `X-Forwarded-For` behind a reverse proxy, as the login limits do.
