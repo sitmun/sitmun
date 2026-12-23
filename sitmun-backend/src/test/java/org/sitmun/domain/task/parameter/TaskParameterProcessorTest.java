@@ -1,9 +1,11 @@
 package org.sitmun.domain.task.parameter;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.*;
 import static org.sitmun.domain.DomainConstants.Tasks.*;
 
+import java.time.Duration;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -576,6 +578,29 @@ class TaskParameterProcessorTest {
 
       assertThatCode(() -> processor.rejectClientSystemVariables(clientParams))
           .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("accepts #{ with no closing brace")
+    void acceptsAnOpeningWithNoClosingBrace() {
+      assertThatCode(() -> processor.rejectClientSystemVariables(Map.of("param", "a #{ b")))
+          .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("throws BadRequestException when a } closes a later #{")
+    void throwsWhenABraceClosesALaterOpening() {
+      assertThatThrownBy(() -> processor.rejectClientSystemVariables(Map.of("param", "} #{#{x}")))
+          .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("accepts a long value of repeated #{ within a second")
+    void acceptsALongValueWithinASecond() {
+      Map<String, String> clientParams = Map.of("param", "#{".repeat(200_000));
+
+      assertTimeoutPreemptively(
+          Duration.ofSeconds(1), () -> processor.rejectClientSystemVariables(clientParams));
     }
   }
 
