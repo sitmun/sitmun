@@ -10,7 +10,7 @@ import { of } from 'rxjs';
 import {EntityListComponent} from '@app/components/shared/entity-list/entity-list.component';
 import { ExternalConfigurationService } from '@app/core/config/external-configuration.service';
 import {ExternalService, ResourceService} from '@app/core/hal';
-import { CartographyService, CodeListService, TranslationService } from '@app/domain';
+import { CartographyProjection, CartographyService, CodeListService, TranslationService } from '@app/domain';
 import { SitmunFrontendGuiModule } from '@app/frontend-gui/src/lib/public_api';
 import { MaterialModule } from '@app/material-module';
 
@@ -89,6 +89,13 @@ describe('LayersComponent', () => {
       'sitmun-centered-cell sitmun-loading-checkbox-cell'
     );
     expect(checkboxColumn.columnDef.cellClass({data: {id: 1}})).toBe('sitmun-centered-cell');
+  });
+
+  it('takes the empty answer of a deletion as a success', async () => {
+    jest.spyOn(cartographyService, 'delete').mockReturnValue(of(null));
+    const layer = Object.assign(new CartographyProjection(), {id: 1, name: 'Road layer'});
+
+    await expect(component.dataDeleteFn(layer)).resolves.toBe(layer);
   });
 
   it('uses backend search and disables progressive local filtering', () => {

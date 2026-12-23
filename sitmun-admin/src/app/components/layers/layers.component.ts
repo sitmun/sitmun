@@ -153,5 +153,5 @@ export class LayersComponent extends BaseListComponent<CartographyProjection> {
 
   override dataUpdateFn = (data: CartographyProjection) => firstValueFrom(this.cartographyService.update(Cartography.fromObject(data))).then(cartography => CartographyProjection.fromObject(cartography));
 
-  override dataDeleteFn = (data: CartographyProjection) => firstValueFrom(this.cartographyService.delete(Cartography.fromObject(data))).then(cartography => CartographyProjection.fromObject(cartography));
+  override dataDeleteFn = (data: CartographyProjection) => firstValueFrom(this.cartographyService.delete(Cartography.fromObject(data))).then(() => data);
 }

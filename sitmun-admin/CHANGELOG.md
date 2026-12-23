@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Layers**: The list refreshes as soon as a layer is deleted. It took the deletion for a failure and waited two seconds.
 - **Duplicates**: Duplicating an application, layer, role, user or territory gives the copy new child rows and leaves the original its own. The copy used to take the original's parameters, filters, styles, service parameters, users per territory and permissions, which left the original without them, and a copied user got none of the positions. Fixes [#691](https://github.com/sitmun/sitmun/issues/691).
 - **Layers**: A duplicated layer keeps the territories, permissions, styles, filters, fields and service parameters of tabs that were not opened before saving. Only the rows of opened tabs were copied.
 - **Login**: A login refused by the attempt limit says **Too many failed login attempts. Try again later**. It said **Incorrect username and/or password** ([#642](https://github.com/sitmun/sitmun/issues/642)).
