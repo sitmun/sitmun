@@ -800,6 +800,22 @@ sitmun:
       password: admin_password
 ```
 
+The directory checks the password with a bind as the user. The user must exist in SITMUN with the same username, compared exactly. `username` and `password` are the service account that searches the directory. They are not needed with `user-dn-pattern` alone.
+
+In Active Directory an entry is named by the full name, not by the login. Search for it instead:
+
+```yaml
+sitmun:
+  authentication:
+    ldap:
+      url: ldaps://dc1.example.com:636
+      base-dn: dc=example,dc=com
+      user-search-base: ou=Staff                  # optional, relative to base-dn
+      user-search-filter: (sAMAccountName={0})
+      username: cn=sitmun,cn=Users,dc=example,dc=com
+      password: service_account_password
+```
+
 #### OIDC/OAuth2 Configuration
 
 Enable OIDC authentication with external identity providers:

@@ -2,6 +2,7 @@ package org.sitmun.authentication.oidc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -51,6 +52,15 @@ class OidcLoginUnitTest {
 
   @BeforeEach
   void setUp() {
+    // The real service returns the details of the user or throws.
+    lenient()
+        .when(userDetailsService.loadUserByUsername(any()))
+        .thenAnswer(
+            call ->
+                org.springframework.security.core.userdetails.User.withUsername(call.getArgument(0))
+                    .password("")
+                    .authorities("ROLE_USER")
+                    .build());
     ReflectionTestUtils.setField(cookieService, "tokenCookieHttpOnly", Boolean.TRUE);
     ReflectionTestUtils.setField(cookieService, "cookieMaxAgeSeconds", COOKIE_MAX_AGE_SECONDS);
     ReflectionTestUtils.setField(cookieService, "sameSiteCookie", "Strict");
