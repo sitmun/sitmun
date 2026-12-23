@@ -1,0 +1,24 @@
+# Two quick taps on the upload button send the new point once.
+appId: org.sitmun.mobile.editor
+---
+- runFlow: common/edition-edit-map.yaml
+- runFlow: common/edition-new-point.yaml
+- runScript: scripts/wfs-edit-count.js
+- doubleTapOn:
+    id: "map-upload"
+    delay: 300
+- extendedWaitUntil:
+    visible:
+      id: "save-result-title"
+    timeout: 30000
+# Leaves time for a second Transaction, which ends after the first result opens.
+- extendedWaitUntil:
+    visible:
+      id: "e2e-never-shown"
+    timeout: 8000
+    optional: true
+- takeScreenshot: double-tap-uploaded
+- runScript:
+    file: scripts/wfs-edit-check.js
+    env:
+      CHECK: insert

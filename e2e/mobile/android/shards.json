@@ -10,7 +10,8 @@
     "edition-map-add-back",
     "edition-map-point-back",
     "edition-map-close-x",
-    "edition-upload-cleared-fields"
+    "edition-upload-cleared-fields",
+    "edition-upload-double-tap"
   ],
   [
     "edition-upload-proxy-token-expired",
