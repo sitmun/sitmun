@@ -270,8 +270,9 @@ spring.profiles.active=prod
 | `/api/user-verification/verify-password` | POST | Verify user password | Public | VerificationController |
 | `/api/user-verification/verify-email` | POST | Verify email availability | Public | VerificationController |
 | `/api/userTokenValid` | GET | Validate user token | Public | UserTokenController |
-| `/api/recover-password` | POST | Send password recovery email | Public | RecoverPasswordController |
-| `/api/recover-password` | PUT | Reset password with token | Public | RecoverPasswordController |
+| `/api/password-reset/request` | POST | Send a password reset code by email (`mail` profile) | Public | ResetPasswordController |
+| `/api/password-reset/resend` | POST | Send a new code (`mail` profile) | Public | ResetPasswordController |
+| `/api/password-reset/confirm` | POST | Set a new password with the code (`mail` profile) | Public | ResetPasswordController |
 | `/api/connections/{id}/test` | GET | Test database connection | Admin | DatabaseConnectionController |
 | `/api/connections/test` | POST | Test database connection config | Admin | DatabaseConnectionController |
 | `/api/helpers/capabilities` | POST | Extract service capabilities | Admin | ServiceCapabilitiesExtractorController |
@@ -340,15 +341,15 @@ curl -X POST http://localhost:8080/api/user-verification/verify-email \
 #### Password Recovery
 
 ```bash
-# Request password recovery
-curl -X POST http://localhost:8080/api/recover-password \
+# Ask for a code
+curl -X POST http://localhost:8080/api/password-reset/request \
   -H "Content-Type: application/json" \
-  -d '{"login":"admin@example.com"}'
+  -d '{"email":"user@example.com"}'
 
-# Reset password
-curl -X PUT http://localhost:8080/api/recover-password \
+# Set the new password with the 8-digit code of the email
+curl -X POST http://localhost:8080/api/password-reset/confirm \
   -H "Content-Type: application/json" \
-  -d '{"token":"recovery-token","newPassword":"newpassword"}'
+  -d '{"email":"user@example.com","codeOTP":"12345678","newPassword":"newpassword"}'
 ```
 
 #### Database Connection Testing
