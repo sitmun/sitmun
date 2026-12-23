@@ -20,7 +20,7 @@ PERSISTENCE_PREFIXES = (
     ".github/actions/backend-database/",
 )
 
-PERSISTENCE_FILES = {"tools/tests/test_backend_db_boot.sh"}
+PERSISTENCE_FILES = {"tools/tests/test_backend_db_boot.sh", ".github/workflows/required-codelists.yml"}
 
 MAIN_JAVA = "sitmun-backend/src/main/java/"
 
@@ -49,6 +49,10 @@ GRADLE_PATHS = (
     ".java-version",
 )
 
+SETUP_GRADLE = ".github/actions/setup-gradle/**"
+
+JAVA_BUILD = (*GRADLE_PATHS, SETUP_GRADLE)
+
 E2E_SHARED = (
     "e2e/fixtures/**",
     "e2e/ports.mjs",
@@ -57,17 +61,18 @@ E2E_SHARED = (
     ".nvmrc",
     ".java-version",
     ".github/workflows/e2e.yml",
-    *GRADLE_PATHS,
+    *JAVA_BUILD,
 )
 
 FILTERS = {
-    "admin": ("sitmun-admin/**", ".nvmrc", "pnpm-lock.yaml"),
-    "viewer": ("sitmun-viewer/**", ".nvmrc", "pnpm-lock.yaml"),
-    "mobile": ("sitmun-mobile/**", ".nvmrc", "pnpm-lock.yaml"),
-    "backend": ("sitmun-backend/**", *GRADLE_PATHS),
-    "proxy": ("sitmun-proxy/**", *GRADLE_PATHS),
-    "mbtiles": ("sitmun-addons/sitmun-mbtiles/**", *GRADLE_PATHS),
-    "shared": ("sitmun-common/**", *GRADLE_PATHS),
+    # Each job's own workflow file selects it, so an edit to the file runs the job it changes.
+    "admin": ("sitmun-admin/**", ".nvmrc", "pnpm-lock.yaml", ".github/workflows/ci-admin.yml"),
+    "viewer": ("sitmun-viewer/**", ".nvmrc", "pnpm-lock.yaml", ".github/workflows/ci-viewer.yml"),
+    "mobile": ("sitmun-mobile/**", ".nvmrc", "pnpm-lock.yaml", ".github/workflows/ci-mobile.yml"),
+    "backend": ("sitmun-backend/**", ".github/workflows/ci-backend.yml", *JAVA_BUILD),
+    "proxy": ("sitmun-proxy/**", ".github/workflows/ci-proxy.yml", *JAVA_BUILD),
+    "mbtiles": ("sitmun-addons/sitmun-mbtiles/**", ".github/workflows/ci-mbtiles.yml", *JAVA_BUILD),
+    "shared": ("sitmun-common/**", ".github/workflows/ci-shared.yml", *JAVA_BUILD),
     "docker": (
         "docker/**",
         "compose.yaml",
@@ -80,7 +85,7 @@ FILTERS = {
         "sitmun-common/**",
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
-        ".github/actions/setup-gradle/**",
+        SETUP_GRADLE,
     ),
     # The dictionary checks read the schema files, the entities and OpenAPI, and the admin and viewer forms.
     "dictionary": (
@@ -93,6 +98,7 @@ FILTERS = {
         "tools/bin/data_dictionary_lib.py",
         "tools/bin/seed_data_dictionary.py",
         "tools/bin/testdata/data_dictionary/**",
+        SETUP_GRADLE,
     ),
     "e2e_admin": (
         "sitmun-admin/**",
@@ -198,8 +204,6 @@ FILTERS = {
     ),
 }
 
-
-JAVA_BUILD = (*GRADLE_PATHS, ".github/actions/setup-gradle/**")
 
 # CodeQL extracts every source file a Java build compiles, so a module's entry lists the
 # sitmun-common modules it depends on.
@@ -335,6 +339,26 @@ def matches(path: str, pattern: str) -> bool:
         root = pattern[:-3]
         return path == root or path.startswith(root + "/")
     return path == pattern
+
+
+# Sources that no running server, built app or image contains: Java tests (the suites start bootRun
+# and the images build with -x check) and app unit specs. Test resources are not here: the suites
+# boot H2 from the backend's test changelog.
+TEST_SOURCE = re.compile(
+    r"^sitmun-(backend|proxy|common/[^/]+|addons/[^/]+)/src/test/java/"
+    r"|^sitmun-(admin|viewer|mobile/[^/]+)/src/.*\.spec\.ts$"
+)
+
+# A component's notes, which no suite reads.
+NOTES = re.compile(r"^sitmun-(admin|viewer|backend|proxy|mobile/[^/]+|common/[^/]+|addons/[^/]+)/(CHANGELOG|README)\.md$")
+
+
+def selects(name: str, path: str, patterns: tuple[str, ...]) -> bool:
+    """Whether a changed path selects a job; the E2E suites and the image build ignore what they never load."""
+    suite = name.startswith("e2e_")
+    if (suite or name == "docker") and TEST_SOURCE.search(path) or suite and NOTES.search(path):
+        return False
+    return any(matches(path, pattern) for pattern in patterns)
 
 
 # Server-side inputs of the Android suite. On a pull request they don't select it: Mobile Web runs
@@ -518,33 +542,34 @@ def narrow_unaffected(repo: Path, base: str, head: str, changes: list[tuple[str,
     """Drop a suite whose only selecting changes are a lockfile or catalog edit it doesn't install or use."""
     narrowed = dict(chosen)
     for name in LOCK_IMPORTERS.keys() | GRADLE_PROJECTS.keys():
-        selecting = [(p, t) for p, t in changes if any(matches(p, pattern) for pattern in filters[name])]
+        selecting = [(p, t) for p, t in changes if selects(name, p, filters[name])]
         if narrowed[name] and all(_unaffected(repo, base, head, name, p, t) for p, t in selecting):
             narrowed[name] = False
     return narrowed
 
 
 def flags_for(paths: list[str], filters: dict[str, tuple[str, ...]] = FILTERS) -> dict[str, bool]:
-    return {
-        name: any(matches(path, pattern) for path in paths for pattern in patterns)
-        for name, patterns in filters.items()
-    }
+    return {name: any(selects(name, path, patterns) for path in paths) for name, patterns in filters.items()}
 
 
-def same_tree(repo: Path, a: str, b: str) -> bool:
+def passed_scope(repo: Path, base: str, passed: str, head: str) -> tuple[dict[str, bool], list[str]] | None:
+    """Return what a pull request head selected, and the paths where the pushed tree differs from it.
+
+    `passed` is the head of the pull request the push merged, and `base` the branch before the push.
+    None when git cannot compare the commits.
+    """
     try:
-        trees = {
-            subprocess.check_output(
-                ["git", "rev-parse", "--verify", "--quiet", f"{rev}^{{tree}}"],
-                cwd=repo,
-                text=True,
-                stderr=subprocess.DEVNULL,
-            ).strip()
-            for rev in (a, b)
-        }
+        fork = subprocess.check_output(
+            ["git", "merge-base", base, passed], cwd=repo, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        differing = subprocess.check_output(
+            ["git", "diff", "--name-only", "--no-renames", passed, head], cwd=repo, text=True, stderr=subprocess.DEVNULL
+        ).splitlines()
+        changes = changes_between(repo, fork, passed)
     except subprocess.CalledProcessError:
-        return False
-    return len(trees) == 1
+        return None
+    selected = flags_for([path for path, _text in changes], PULL_REQUEST_FILTERS)
+    return narrow_unaffected(repo, fork, passed, changes, selected, PULL_REQUEST_FILTERS), differing
 
 
 def blank_sha(value: str | None) -> bool:
@@ -565,17 +590,10 @@ def main(argv: list[str] | None = None) -> int:
     # A commit whose ci-gate passed, such as the head of the pull request a push merged.
     parser.add_argument("--passed", default="")
     args = parser.parse_args(argv)
-    if args.passed and args.head and same_tree(args.repo, args.passed, args.head):
-        # The pull request passed this tree: run only what its narrower scope skipped.
-        tier_name = "none"
-        paths = [] if blank_sha(args.base) else [p for p, _ in changes_between(args.repo, args.base, args.head)]
-        pushed, pulled = flags_for(paths), flags_for(paths, PULL_REQUEST_FILTERS)
-        chosen = {name: pushed[name] and not pulled[name] for name in FILTERS}
-        analysed: list[str] | None = []
-    elif args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
+    if args.all or blank_sha(args.base) or release_pull_request(args.event, args.base_ref):
         tier_name = "persistence"
         chosen = {name: True for name in FILTERS}
-        analysed = None
+        analysed: list[str] | None = None
     else:
         if not args.base or not args.head:
             parser.error("--base and --head are required unless --all is set")
@@ -584,6 +602,16 @@ def main(argv: list[str] | None = None) -> int:
         filters = PULL_REQUEST_FILTERS if args.event == "pull_request" else FILTERS
         analysed = [path for path, _text in changes]
         chosen = narrow_unaffected(args.repo, args.base, args.head, changes, flags_for(analysed, filters), filters)
+        seen = passed_scope(args.repo, args.base, args.passed, args.head) if args.passed else None
+        if seen:
+            # The pull request ran a job on these inputs unless the pushed tree differs in one of them.
+            ran, differing = seen
+            for name in chosen:
+                if ran[name] and not any(selects(name, path, FILTERS[name]) for path in differing):
+                    chosen[name] = False
+            if not differing:
+                tier_name = "none"
+                analysed = []
     print(f"tier={tier_name}")
     if args.install:
         db = "true" if runs(tier_name, args.install, args.base_ref, args.event) else "false"

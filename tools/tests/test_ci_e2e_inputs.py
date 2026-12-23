@@ -71,6 +71,18 @@ class E2eInputsTest(unittest.TestCase):
         self.assertIn("e2e/scripts/e2e-backend.mjs", files)
         self.assertIn("e2e/scripts/e2e-h2-changelog.mjs", files)
 
+    def test_no_harness_file_reads_what_selects_no_suite(self):
+        # Java test sources, app unit specs and component notes select no suite (ci_scope.selects).
+        named = re.compile(r"src/test/java|\.spec\.ts\b|CHANGELOG\.md|README\.md")
+        found = [
+            f"{path}: {line.strip()}"
+            for path in sorted({p for entry in ENTRY.values() for p in loaded(entry)})
+            if path.startswith("e2e/scripts/")
+            for line in (ROOT / path).read_text(encoding="utf-8").splitlines()
+            if named.search(line) and not line.strip().startswith(("//", "*", "/*"))
+        ]
+        self.assertEqual(found, [])
+
 
 class AndroidShardsTest(unittest.TestCase):
     """CI splits the Android flows over jobs; a flow in no shard would never run."""

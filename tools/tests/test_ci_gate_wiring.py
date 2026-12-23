@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "bin"))
 
-from ci_scope import FILTERS  # noqa: E402
+from ci_scope import FILTERS, flags_for, tier  # noqa: E402
 
 GATE = ROOT / ".github" / "workflows" / "ci-gate.yml"
 
@@ -52,6 +52,21 @@ def problems(text: str) -> list[str]:
     return found
 
 
+def unselected_workflows(text: str) -> list[str]:
+    """Return each reusable workflow ci-gate calls whose own file does not select the job that calls it."""
+    found = []
+    for flag, job in WIRING:
+        for line in job_block(text, job):
+            called = re.match(r"uses: \./(\.github/workflows/\S+)", line)
+            if not called:
+                continue
+            path = called.group(1)
+            selected = tier([(path, None)]) == "persistence" if flag == "tier" else flags_for([path])[flag]
+            if not selected:
+                found.append(f"{path} does not select {job}")
+    return found
+
+
 class GateWiringTest(unittest.TestCase):
     def test_every_flag_is_wired(self):
         self.assertEqual(problems(GATE.read_text(encoding="utf-8")), [])
@@ -71,6 +86,13 @@ class GateWiringTest(unittest.TestCase):
     def test_a_job_missing_from_the_gate_is_reported(self):
         text = GATE.read_text(encoding="utf-8").replace(" e2e-mia,", "")
         self.assertIn("e2e_mia: ci-gate needs: lacks e2e-mia", problems(text))
+
+    def test_every_called_workflow_selects_its_job(self):
+        self.assertEqual(unselected_workflows(GATE.read_text(encoding="utf-8")), [])
+
+    def test_a_workflow_outside_its_filter_is_reported(self):
+        text = GATE.read_text(encoding="utf-8").replace("ci-admin.yml", "ci-admin-next.yml")
+        self.assertEqual(unselected_workflows(text), [".github/workflows/ci-admin-next.yml does not select admin"])
 
     def test_docker_waits_for_the_module_cache(self):
         block = job_block(GATE.read_text(encoding="utf-8"), "docker")
