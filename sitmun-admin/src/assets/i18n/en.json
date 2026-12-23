@@ -572,6 +572,7 @@
   "entity.layer.label": "Layers",
   "entity.login.alternatives": "Or login with",
   "entity.login.bad-credentials": "Incorrect username and/or password",
+  "entity.login.provider-login-refused": "You could not enter SITMUN with this account. Contact the administrator",
   "entity.login.closeSession": "Log out",
   "entity.login.language": "Language",
   "entity.login.login": "Login",

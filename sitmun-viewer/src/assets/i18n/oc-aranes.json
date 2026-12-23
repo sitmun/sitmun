@@ -134,6 +134,7 @@
   "loginPage.DNIE": "Accés amb certificat digital o DNIE",
   "loginPage.alternativeLoginMethods": "O inicia sessió amb",
   "loginPage.incorrectLogin": "Dades d'accés incorrectes",
+  "loginPage.providerLoginRefused": "Non auetz pogut entrar en SITMUN damb aguest compde. Contactatz damb er administrador",
   "loginPage.logoutText": "Desconnexió",
   "loginPage.noConnexionDetails": "No tens compte d'usuari?",
   "loginPage.passwordForgotten": "Has oblidat la teva contrasenya?",

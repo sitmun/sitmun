@@ -33,7 +33,7 @@ export class CallbackComponent implements OnInit {
       error: () => {
         this.router.navigateByUrl('/').then(() => {
           this.notificationService.error(
-            this.translateService.instant('loginPage.incorrectLogin')
+            this.translateService.instant('loginPage.providerLoginRefused')
           );
         });
       }

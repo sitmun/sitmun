@@ -57,6 +57,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **Login**: When an external provider such as CAS accepts a person who cannot enter SITMUN, the message says **You could not enter SITMUN with this account. Contact the administrator**. It said **Incorrect access data**.
 - **Password recovery**: The page asks for the email address. It offered the user name too, but refused it.
 - **Password recovery**: When the server sends no mail, the page says so and why: too many requests, or an error. It said that the code was on its way beside a general error. A wrong code shows one message, not two. After too many codes tried from one address, the page says to try again in a few minutes.
 - **Scale selector**: It shows the scale of the map, also after zooming, and lists no **1:0** scales. It always showed the smallest scale.

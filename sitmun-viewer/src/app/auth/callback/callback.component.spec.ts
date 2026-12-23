@@ -95,6 +95,6 @@ describe('CallbackComponent', () => {
     component.ngOnInit();
     tick();
     expect(navByUrlSpy).toHaveBeenCalledWith('/');
-    expect(showErrorSpy).toHaveBeenCalled();
+    expect(showErrorSpy).toHaveBeenCalledWith('loginPage.providerLoginRefused');
   }));
 });

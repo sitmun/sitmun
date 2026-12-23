@@ -89,6 +89,9 @@ describe('CallbackComponent', () => {
     await fixture.detectChanges();
     await component.ngOnInit();
     expect(navByUrlSpy).toHaveBeenCalledWith('/');
-    expect(showErrorSpy).toHaveBeenCalled();
+    expect(showErrorSpy).toHaveBeenCalledWith(
+      'backend.error.general.title',
+      'entity.login.provider-login-refused'
+    );
   });
 });

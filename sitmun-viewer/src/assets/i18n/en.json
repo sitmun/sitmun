@@ -134,6 +134,7 @@
   "loginPage.DNIE": "Access with electronic certificate or national identification system",
   "loginPage.alternativeLoginMethods": "Or login using",
   "loginPage.incorrectLogin": "Incorrect access data",
+  "loginPage.providerLoginRefused": "You could not enter SITMUN with this account. Contact the administrator",
   "loginPage.logoutText": "Log out",
   "loginPage.noConnexionDetails": "No credentials?",
   "loginPage.passwordForgotten": "Forgot password?",

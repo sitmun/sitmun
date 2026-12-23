@@ -629,6 +629,7 @@
   "entity.literalTranslation.translationField": "Valor traduzido",
   "entity.login.alternatives": "Ou inicie sessão com",
   "entity.login.bad-credentials": "Usuário e/ou senha incorreto",
+  "entity.login.provider-login-refused": "Não foi possível entrar no SITMUN com esta conta. Contacte o administrador",
   "entity.login.closeSession": "Encerrar sessão",
   "entity.login.language": "Idioma",
   "entity.login.login": "Iniciar sessão",

@@ -572,6 +572,7 @@
   "entity.layer.label": "Capes",
   "entity.login.alternatives": "O inicia sessió amb",
   "entity.login.bad-credentials": "Usuari i/o contrasenya incorrecte",
+  "entity.login.provider-login-refused": "No heu pogut entrar a SITMUN amb aquest compte. Contacteu amb l'administrador",
   "entity.login.closeSession": "Tancar sessió",
   "entity.login.language": "Idioma",
   "entity.login.login": "Iniciar sessió",
