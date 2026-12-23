@@ -404,18 +404,18 @@ async function assertAndroidStackContracts(gatewayBackend, fixture) {
   );
   requireStatus('mbtiles status', status.res, (s) => s < 500, status.text);
 
-  // File may fail upstream when the WMTS stub cannot harvest tiles; still require
-  // the authenticated route is not rejected as unauthorized.
-  const file = await jsonFetch(
-    `${MIDDLEWARE}/proxy/${fixture.appId}/${fixture.territoryId}/mbtiles/${jobHandle}/file`,
-    { headers: { Authorization: `Bearer ${proxyToken}` } },
-  );
-  requireStatus(
-    'mbtiles file auth',
-    file.res,
-    (s) => s !== 401 && s !== 403,
-    file.text,
-  );
+  // The job runs in the background: ask for the file until the job has written it.
+  let file;
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    file = await jsonFetch(
+      `${MIDDLEWARE}/proxy/${fixture.appId}/${fixture.territoryId}/mbtiles/${jobHandle}/file`,
+      { headers: { Authorization: `Bearer ${proxyToken}` } },
+    );
+    if (file.res.ok) break;
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+  requireOk('mbtiles file', file.res, file.text);
+  if (!file.text.startsWith('SQLite format 3')) throw new Error('mbtiles file is not an MBTiles database');
   const fileDenied = await jsonFetch(
     `${MIDDLEWARE}/proxy/${fixture.appId}/${fixture.territoryId}/mbtiles/${jobHandle}/file`,
   );

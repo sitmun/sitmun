@@ -22,13 +22,13 @@ import org.sitmun.proxy.middleware.mbtiles.MbtilesDtos.ClientCreateRequest;
 import org.sitmun.proxy.middleware.mbtiles.MbtilesDtos.CreateResponse;
 import org.sitmun.proxy.middleware.mbtiles.MbtilesJobHandleService.JobHandleClaims;
 import org.sitmun.proxy.middleware.protocols.http.HttpRequestExecutor.StreamedHttpResponse;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
@@ -170,13 +170,10 @@ public class MbtilesProxyService {
             if (!headers.containsHeader(HttpHeaders.CONTENT_TYPE)) {
               headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
             }
-            StreamingResponseBody stream =
-                output -> {
-                  try (upstream) {
-                    upstream.bodyStream().transferTo(output);
-                  }
-                };
-            return ResponseEntity.status(upstream.response().code()).headers(headers).body(stream);
+            // Under ResponseEntity<?>, Spring streams a resource but not a StreamingResponseBody.
+            return ResponseEntity.status(upstream.response().code())
+                .headers(headers)
+                .body(new InputStreamResource(upstream.bodyStream()));
           } catch (IOException e) {
             log.error("MBTiles file download failed with {}", e.getClass().getSimpleName());
             return upstreamUnavailable();
