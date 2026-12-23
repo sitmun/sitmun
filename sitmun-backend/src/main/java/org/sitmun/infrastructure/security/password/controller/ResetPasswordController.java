@@ -7,20 +7,17 @@ import jakarta.validation.Validator;
 import java.util.Date;
 import java.util.Optional;
 import java.util.OptionalLong;
-import lombok.extern.slf4j.Slf4j;
 import org.sitmun.domain.user.User;
 import org.sitmun.domain.user.UserRepository;
 import org.sitmun.domain.user.token.UserTokenDTO;
 import org.sitmun.domain.user.token.UserTokenService;
 import org.sitmun.infrastructure.config.Profiles;
-import org.sitmun.infrastructure.security.password.dto.EmailForgotPassword;
 import org.sitmun.infrastructure.security.password.dto.RequestNewPassword;
 import org.sitmun.infrastructure.security.password.dto.ResetPasswordRequest;
-import org.sitmun.infrastructure.security.password.exception.EmailTemplateException;
-import org.sitmun.infrastructure.security.password.exception.MailNotImplementedException;
 import org.sitmun.infrastructure.security.password.service.CodeOTPService;
 import org.sitmun.infrastructure.security.password.service.MailService;
 import org.sitmun.infrastructure.security.password.service.PasswordResetLimiter;
+import org.sitmun.infrastructure.security.password.service.PasswordResetMailSender;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
@@ -30,7 +27,6 @@ import org.springframework.data.rest.core.event.BeforeSaveEvent;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mail.MailException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.annotation.Validated;
@@ -42,7 +38,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Controller to authenticate users. */
-@Slf4j
 @RestController
 @RequestMapping("/api/password-reset")
 @Tag(name = "ResetPassword", description = "Reset the password of the user")
@@ -51,9 +46,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class ResetPasswordController {
   @Value("${sitmun.recover-password.code-otp.max-attempt}")
   private int maxAttempt;
-
-  @Value("${sitmun.recover-password.mail.from}")
-  private String from;
 
   @Value("${sitmun.recover-password.jwt.token-recovery-password-validity-in-milliseconds}")
   private int recoveryValidity;
@@ -66,6 +58,7 @@ public class ResetPasswordController {
   private final ApplicationEventPublisher publisher;
   private final CodeOTPService codeOTPService;
   private final PasswordResetLimiter passwordResetLimiter;
+  private final PasswordResetMailSender mailSender;
 
   public ResetPasswordController(
       MailService mailService,
@@ -74,7 +67,8 @@ public class ResetPasswordController {
       ApplicationEventPublisher publisher,
       CodeOTPService codeOtpService,
       UserTokenService userTokenService,
-      PasswordResetLimiter passwordResetLimiter) {
+      PasswordResetLimiter passwordResetLimiter,
+      PasswordResetMailSender mailSender) {
     this.mailService = mailService;
     this.userRepository = userRepository;
     this.publisher = publisher;
@@ -82,6 +76,7 @@ public class ResetPasswordController {
     this.userTokenService = userTokenService;
     this.codeOTPService = codeOtpService;
     this.passwordResetLimiter = passwordResetLimiter;
+    this.mailSender = mailSender;
   }
 
   @PostMapping("/request")
@@ -102,52 +97,32 @@ public class ResetPasswordController {
           .body("Too many requests. Please try again later.");
     }
 
-    try {
-      Optional<User> optionalUser = this.userRepository.findByEmail(email); // Does user mail exist
-      User user = null;
-      if (optionalUser.isPresent()) {
-        user = optionalUser.get();
+    Optional<User> optionalUser = this.userRepository.findByEmail(email); // Does user mail exist
+    User user = null;
+    if (optionalUser.isPresent()) {
+      user = optionalUser.get();
+    }
+
+    if (user != null && !user.getBlocked() && email != null && !email.trim().isEmpty()) {
+      if (this.userTokenService.getUserTokenByUserId(user.getId()) != null) {
+        userTokenService.deleteUserTokenByUserId(user.getId());
       }
 
-      if (user != null && !user.getBlocked() && email != null && !email.trim().isEmpty()) {
-        if (this.userTokenService.getUserTokenByUserId(user.getId()) != null) {
-          userTokenService.deleteUserTokenByUserId(user.getId());
-        }
-
-        String codeOTP = this.codeOTPService.createCodeOTP();
-        String hashedCodeOTP = this.codeOTPService.hashCodeOTP(codeOTP);
-        long currentTimeMillis = new Date().getTime();
-        UserTokenDTO userTokenDTO =
-            UserTokenDTO.builder()
-                .userID(user.getId())
-                .codeOTP(hashedCodeOTP)
-                .expireAt(new Date(currentTimeMillis + recoveryValidity))
-                .attemptCounter(0)
-                .active(true)
-                .build();
-        userTokenService.saveUserToken(userTokenDTO);
-        sendCode(email, codeOTP);
-      }
-      return ResponseEntity.status(HttpStatus.OK).body("Mail sent");
-    } catch (MailNotImplementedException e) {
-      log.error("Mail service not available", e);
-      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-          .body(
-              "Mail service is not available. Please enable the 'mail' profile to use password recovery.");
+      String codeOTP = this.codeOTPService.createCodeOTP();
+      String hashedCodeOTP = this.codeOTPService.hashCodeOTP(codeOTP);
+      long currentTimeMillis = new Date().getTime();
+      UserTokenDTO userTokenDTO =
+          UserTokenDTO.builder()
+              .userID(user.getId())
+              .codeOTP(hashedCodeOTP)
+              .expireAt(new Date(currentTimeMillis + recoveryValidity))
+              .attemptCounter(0)
+              .active(true)
+              .build();
+      userTokenService.saveUserToken(userTokenDTO);
+      mailSender.send(email, codeOTP);
     }
-  }
-
-  /**
-   * Sends the code. A failure is only logged: an error in the answer would show that a user has the
-   * email.
-   */
-  private void sendCode(String email, String codeOTP) {
-    try {
-      EmailForgotPassword emailContent = mailService.buildForgotPasswordEmail(codeOTP);
-      mailService.sendEmail(from, email, emailContent);
-    } catch (MailException | EmailTemplateException e) {
-      log.error("The password-reset code could not be sent", e);
-    }
+    return ResponseEntity.status(HttpStatus.OK).body("Mail sent");
   }
 
   @PostMapping("/confirm")

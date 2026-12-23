@@ -2,8 +2,9 @@ package org.sitmun.infrastructure.security.password.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -16,6 +17,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -255,12 +259,36 @@ class ResetPasswordControllerTest {
         .sendEmail(any(), any(), any());
     assertSameAnswerWithAndWithoutAccount("request", "198.18.4.");
     assertSameAnswerWithAndWithoutAccount("resend", "198.18.4.");
-    verify(mailService, times(2)).sendEmail(any(), any(), any());
+    verify(mailService, timeout(5000).times(2)).sendEmail(any(), any(), any());
 
     doThrow(new EmailTemplateException("no template", null))
         .when(mailService)
         .buildForgotPasswordEmail(any());
     assertSameAnswerWithAndWithoutAccount("request", "198.18.5.");
+  }
+
+  @Test
+  @DisplayName("The answer does not wait for the mail server")
+  void answerDoesNotWaitForTheMailServer() throws Exception {
+    CountDownLatch mailServerAnswers = new CountDownLatch(1);
+    AtomicBoolean answeredFirst = new AtomicBoolean();
+    CountDownLatch mailSent = new CountDownLatch(1);
+    doAnswer(
+            invocation -> {
+              answeredFirst.set(mailServerAnswers.await(3, TimeUnit.SECONDS));
+              mailSent.countDown();
+              return null;
+            })
+        .when(mailService)
+        .sendEmail(any(), any(), any());
+
+    askFrom("198.18.6.1", "request", testUser.getEmail())
+        .andExpect(status().isOk())
+        .andExpect(content().string("Mail sent"));
+    mailServerAnswers.countDown();
+
+    assertThat(mailSent.await(10, TimeUnit.SECONDS)).isTrue();
+    assertThat(answeredFirst).isTrue();
   }
 
   private void assertSameAnswerWithAndWithoutAccount(String endpoint, String network)
