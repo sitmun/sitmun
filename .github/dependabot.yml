@@ -43,6 +43,14 @@ updates:
         patterns:
           - eslint
           - "@eslint/js"
+      # Every other patch and minor update opens one pull request. A dependency joins the
+      # first group it matches, so the groups above keep theirs. Majors still open alone.
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: gradle
     directory: /
     target-branch: dev
@@ -52,6 +60,14 @@ updates:
     ignore:
       - dependency-name: "com.oracle.database.jdbc:ojdbc10"
         update-types: ["version-update:semver-major"]
+    # Patch and minor updates open one pull request. Majors still open alone.
+    groups:
+      gradle-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directories:
       - "/"
