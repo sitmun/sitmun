@@ -21,6 +21,24 @@
       </TileMatrixSetLink>
     </Layer>
     <Layer>
+      <ows:Title>orto_jpeg</ows:Title>
+      <ows:Identifier>orto_jpeg</ows:Identifier>
+      <ows:WGS84BoundingBox>
+        <ows:LowerCorner>3.7 39.7</ows:LowerCorner>
+        <ows:UpperCorner>4.4 40.1</ows:UpperCorner>
+      </ows:WGS84BoundingBox>
+      <Style isDefault="true">
+        <ows:Identifier>default</ows:Identifier>
+      </Style>
+      <Format>image/jpeg</Format>
+      <TileMatrixSetLink>
+        <TileMatrixSet>UTM31</TileMatrixSet>
+      </TileMatrixSetLink>
+      <TileMatrixSetLink>
+        <TileMatrixSet>GoogleMapsCompatible</TileMatrixSet>
+      </TileMatrixSetLink>
+    </Layer>
+    <Layer>
       <ows:Title>orto_utm</ows:Title>
       <ows:Identifier>orto_utm</ows:Identifier>
       <ows:WGS84BoundingBox>

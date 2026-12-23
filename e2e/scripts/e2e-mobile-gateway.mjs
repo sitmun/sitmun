@@ -27,7 +27,16 @@ function proxy(req, res, targetBase, stripPrefix) {
     return;
   }
 
-  const headers = { ...req.headers, host: target.host };
+  // As docker/front/config/default.conf.template sends them: the proxy writes the public address
+  // into the capabilities it answers.
+  const headers = {
+    ...req.headers,
+    host: target.host,
+    'x-forwarded-proto': incoming.protocol.slice(0, -1),
+    'x-forwarded-host': incoming.hostname,
+    'x-forwarded-port': incoming.port,
+    'x-forwarded-prefix': stripPrefix,
+  };
   delete headers['content-length'];
 
   const upstream = httpRequest(

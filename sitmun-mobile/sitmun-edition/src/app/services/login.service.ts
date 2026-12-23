@@ -23,6 +23,18 @@ export class TooManyLoginAttemptsError extends Error {
   }
 }
 
+const PROXY_TOKEN_MARGIN = 5000;
+
+/** Milliseconds from issue to expiry. The phone's clock may differ from the server's, so neither date is compared with it. */
+function tokenLifetime(token: string): number {
+  try {
+    const { iat, exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return (exp - iat) * 1000 || 0;
+  } catch {
+    return 0;
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -30,6 +42,8 @@ export class LoginService {
 
   private accessToken = '';
   private proxyToken = '';
+  private proxyTokenRenewAt = 0;
+  private proxyRenewal: Promise<string> | null = null;
 
   constructor(
     private dbService: DatabaseService,
@@ -69,6 +83,7 @@ export class LoginService {
     }
     this.accessToken = '';
     this.proxyToken = '';
+    this.proxyRenewal = null;
   }
 
   async login(user: string, password: string) {
@@ -106,6 +121,30 @@ export class LoginService {
     if (this.proxyToken) {
       return this.proxyToken;
     }
+    return this.requestProxyToken();
+  }
+
+  /** Returns a proxy token that is not about to expire. Calls made at the same time share one renewal. */
+  async getFreshProxyToken(): Promise<string> {
+    if (this.proxyToken && Date.now() < this.proxyTokenRenewAt) {
+      return this.proxyToken;
+    }
+    if (!this.hasValidAccessToken()) {
+      throw new SessionExpiredError();
+    }
+    if (!this.proxyRenewal) {
+      const renewal = this.requestProxyToken().finally(() => {
+        if (this.proxyRenewal === renewal) {
+          this.proxyRenewal = null;
+        }
+      });
+      this.proxyRenewal = renewal;
+    }
+    return this.proxyRenewal;
+  }
+
+  private async requestProxyToken(): Promise<string> {
+    const session = this.accessToken;
     const base = await this.instancesServices.getInstanceUrl();
     const url = base.concat('/api/authenticate/proxy');
     const options = {
@@ -113,17 +152,21 @@ export class LoginService {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${this.accessToken}`
+        Authorization: `Bearer ${session}`
       },
       params: {},
       data: {}
     };
     return this.request(options, (resp: any) => {
+      if (this.accessToken !== session) {
+        throw new SessionExpiredError();
+      }
       if (resp.status !== 200 || !resp.data?.proxy_token) {
         this.proxyToken = '';
         throw new SessionExpiredError();
       }
       this.proxyToken = resp.data.proxy_token;
+      this.proxyTokenRenewAt = Date.now() + tokenLifetime(this.proxyToken) - PROXY_TOKEN_MARGIN;
       return this.proxyToken;
     });
   }
@@ -154,6 +197,7 @@ export class LoginService {
     }
     this.accessToken = resp.data.access_token;
     this.proxyToken = '';
+    this.proxyRenewal = null;
     return this.accessToken;
   }
 

@@ -1,0 +1,59 @@
+# A private application: the map sends the user's login with the requests for its background and its
+# layer, so both are drawn, also after the first proxy token has expired.
+appId: org.sitmun.mobile.editor
+onFlowComplete:
+  - runScript:
+      file: scripts/edition-app-private.js
+      env:
+        PRIVATE: "false"
+---
+- runScript:
+    file: scripts/edition-app-private.js
+    env:
+      PRIVATE: "true"
+- runScript:
+    file: scripts/wmts-tiles.js
+    env:
+      CHECK: count
+- runFlow: common/edition-edit-map.yaml
+- waitForAnimationToEnd
+- takeScreenshot: private-map
+# The stub's point sits at the map's opening centre: the form opens only if the layer was drawn.
+- tapOn:
+    id: "map"
+- extendedWaitUntil:
+    visible:
+      id: "feature-edit-title"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "feature-edit-title"
+    timeout: 10000
+- runScript:
+    file: scripts/wmts-tiles.js
+    env:
+      CHECK: more
+# Waits past the 30 s proxy token (PROXY_TOKEN_MS in e2e/scripts/e2e-mobile-android.mjs).
+- extendedWaitUntil:
+    visible:
+      id: "e2e-never-shown"
+    timeout: 40000
+    optional: true
+- runScript:
+    file: scripts/wmts-tiles.js
+    env:
+      CHECK: count
+- swipe:
+    start: 50%, 70%
+    end: 50%, 30%
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "e2e-never-shown"
+    timeout: 5000
+    optional: true
+- runScript:
+    file: scripts/wmts-tiles.js
+    env:
+      CHECK: more

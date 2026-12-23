@@ -5,7 +5,7 @@
  * Layer `styled` lists style `alt` before the `isDefault` style `default`, with titles unlike
  * their identifiers. GetTile on it paints red for style `default`, blue for `alt`, grey otherwise;
  * each style's LegendURL, /legend/<style>.png, is a swatch of the same colour.
- * /last-query → recent GetTile queries. /rest/1.0.0/WMTSCapabilities.xml serves the capabilities
+ * /last-query → recent GetTile queries on `styled`, and how many tiles any layer has served. /rest/1.0.0/WMTSCapabilities.xml serves the capabilities
  * RESTful-style; /rest answers no KVP request.
  */
 import { createServer } from 'node:http';
@@ -53,6 +53,10 @@ const CAPABILITIES = `<?xml version="1.0" encoding="UTF-8"?>
       <!-- MBTiles downloads only Web Mercator grids (#321); the mobile suites use topo. -->
       <TileMatrixSetLink>
         <TileMatrixSet>EPSG:3857</TileMatrixSet>
+      </TileMatrixSetLink>
+      <!-- The grid the edition app draws topo with (e2e/scripts/e2e-mobile-android.mjs). -->
+      <TileMatrixSetLink>
+        <TileMatrixSet>styled-25831</TileMatrixSet>
       </TileMatrixSetLink>
       <ResourceURL format="image/png" resourceType="tile"
         template="${urls.wmtsStub}/wmts/tile/topo/{TileMatrix}/{TileCol}/{TileRow}.png"/>
@@ -327,6 +331,7 @@ function tilePng([r, g, b, a], size = 256) {
 }
 
 const recentTiles = [];
+let tiles = 0;
 
 function fail(message) {
   console.error(`[e2e-wmts-stub] ${message}`);
@@ -355,7 +360,7 @@ const server = createServer((req, res) => {
   }
   if (req.method === 'GET' && url.pathname === '/last-query') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ recent: recentTiles }));
+    res.end(JSON.stringify({ recent: recentTiles, tiles }));
     return;
   }
   if (req.method === 'GET' && (url.pathname === '/wmts' || url.pathname.startsWith('/wmts/'))) {
@@ -372,6 +377,7 @@ const server = createServer((req, res) => {
       res.end(CAPABILITIES);
       return;
     }
+    tiles += 1;
     if (query.layer === 'styled') {
       recentTiles.push(query);
       if (recentTiles.length > 50) recentTiles.shift();

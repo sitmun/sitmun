@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **MBTiles**: `GET /proxy/{appId}/{terId}/mbtiles/{jobHandle}/file` sends the file. It answered 500, so the edition app could not download a background for offline use.
 - **Requests**: A `+` in a parameter value goes upstream as `%2B`, so the server reads a `+`. GeoServer 2.27.2 read it as a space, so WFS Edit on a proxied WFS 2.0 layer got 400 for `outputFormat=application/gml+xml; version=3.2` and opened no edit session. The service URL's own query is sent as stored.
 - **Requests**: A query value already encoded in the service URL, such as MapServer `map=%2Fmaps%2Fa.map`, reaches the server as stored. It was encoded a second time.
 - **WMS**: A proxied WMS whose URL redirects (300, 301, 302, 303, 307 or 308), such as AMB `topografia_1000`, draws through the proxy with its service parameters ([#502](https://github.com/sitmun/sitmun/issues/502)).

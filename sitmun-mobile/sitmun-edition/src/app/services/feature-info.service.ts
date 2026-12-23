@@ -31,7 +31,7 @@ export class FeatureInfoService {
     return wmsLayers.map((layer) => {
       const olLayer = layer.getImpl().getOL3Layer();
       let param;
-      if (layer.isVisible() && layer.isQueryable() && !M.utils.isNullOrEmpty(olLayer)) {
+      if (layer.isVisible() && layer.isQueryable() && !M.utils.isNullOrEmpty(olLayer?.getSource())) {
         const informationParams: any = {
           INFO_FORMAT: this.controlImpl.format_,
           FEATURE_COUNT: this.controlImpl.featureCount_,

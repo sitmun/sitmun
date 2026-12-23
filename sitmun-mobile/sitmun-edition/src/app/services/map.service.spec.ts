@@ -3,11 +3,14 @@ import { ToastController } from '@ionic/angular';
 import { FeatureInfoService } from './feature-info.service';
 import { InstancesService } from './instances.service';
 import { LanguageService } from './language.service';
+import { MapRequestsService } from './map-requests.service';
 import { MapService } from './map.service';
 
 jest.mock('@ionic/angular', () => ({ ToastController: class {} }));
 jest.mock('@capacitor/geolocation', () => ({ Geolocation: {} }));
 jest.mock('@capacitor/filesystem', () => ({ Filesystem: {}, Directory: {} }));
+
+const mapRequests = { start: jest.fn().mockResolvedValue(undefined) };
 
 const units: Record<string, string> = {
   'EPSG:3857': 'm',
@@ -66,6 +69,7 @@ describe('MapService.initMap projection', () => {
       {} as LanguageService,
       { init: jest.fn() } as unknown as FeatureInfoService,
       {} as InstancesService,
+      mapRequests as unknown as MapRequestsService,
     );
   });
 
@@ -75,6 +79,17 @@ describe('MapService.initMap projection', () => {
     await service.initMap('map', profile('EPSG:25831'), 9, [], '');
     expect(mapCtor).toHaveBeenCalledWith(expect.objectContaining({ projection: 'EPSG:25831*m' }));
     expect(service.mapProj).toBe('EPSG:25831');
+  });
+
+  it('sends the login with the map requests from the first one', async () => {
+    mapRequests.start.mockClear();
+    let startedBefore = false;
+    mapCtor.mockImplementation(() => {
+      startedBefore = mapRequests.start.mock.calls.length === 1;
+      return facade;
+    });
+    await service.initMap('map', profile('EPSG:25831'), 9, [], '');
+    expect(startedBefore).toBe(true);
   });
 
   it('uses degree units for a geographic application projection', async () => {
@@ -150,6 +165,7 @@ describe('MapService.createLayer parameters', () => {
       {} as LanguageService,
       {} as FeatureInfoService,
       {} as InstancesService,
+      mapRequests as unknown as MapRequestsService,
     );
     const build = jest.spyOn(service as any, 'buildLayerByType').mockReturnValue({});
 

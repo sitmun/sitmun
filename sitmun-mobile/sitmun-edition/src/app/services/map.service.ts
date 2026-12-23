@@ -9,6 +9,7 @@ import { FeatureInfoService } from './feature-info.service';
 import { InstancesService } from './instances.service';
 import { LanguageService } from './language.service';
 import { locationFromFix, locationRequestOptions } from './location-fix';
+import { MapRequestsService } from './map-requests.service';
 import { resolveAgainstBase } from './trusted-origin.util';
 
 // eslint-disable-next-line no-var -- ambient global shared across modules
@@ -37,7 +38,8 @@ export class MapService {
     private toastController: ToastController,
     private languageService: LanguageService,
     private featureInfoService: FeatureInfoService,
-    private instancesService: InstancesService
+    private instancesService: InstancesService,
+    private mapRequestsService: MapRequestsService
   ) { 
     M.config('SQL_WASM_URL', '/assets/external/api-cnig/');
   }
@@ -48,6 +50,7 @@ export class MapService {
     this.mapProfileApplication = profile.application;
     this.mapProj = ol.proj.get(profile.application?.srs) ? profile.application.srs : WEB_MERCATOR;
     M.proxy(false);
+    await this.mapRequestsService.start();
 
     const mapa = new M.map({
       container,

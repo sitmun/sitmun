@@ -144,6 +144,7 @@ public class WMTSProcess implements MBTilesTaskStrategy, MBTilesEstimateStrategy
                 service.getUrl(),
                 layer.getLayerIdentifier(),
                 layer.getTileMatrixSet(),
+                layer.getFormat(),
                 tileColumn,
                 tileRow,
                 zoomLevel);
@@ -266,6 +267,7 @@ public class WMTSProcess implements MBTilesTaskStrategy, MBTilesEstimateStrategy
             service.getUrl(),
             layer.getLayerIdentifier(),
             layer.getTileMatrixSet(),
+            layer.getFormat(),
             coordinate.getX(),
             coordinate.getY(),
             coordinate.getZId());

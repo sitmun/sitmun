@@ -11,6 +11,7 @@ import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,6 +21,11 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import okhttp3.MediaType;
+import okhttp3.Protocol;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -33,6 +39,7 @@ import org.sitmun.proxy.middleware.mbtiles.MbtilesProperties;
 import org.sitmun.proxy.middleware.mbtiles.MbtilesProxyService;
 import org.sitmun.proxy.middleware.mbtiles.MbtilesRequestValidator;
 import org.sitmun.proxy.middleware.mbtiles.MbtilesUpstreamClient;
+import org.sitmun.proxy.middleware.protocols.http.HttpRequestExecutor.StreamedHttpResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -187,6 +194,36 @@ class MbtilesProxyControllerTest {
         .andExpect(jsonPath("$.status").value("RUNNING"));
 
     verify(upstreamClient).getStatus(77L);
+  }
+
+  @Test
+  @DisplayName("File sends the bytes and headers of the MBTiles file")
+  void fileSendsTheMbtilesFile() throws Exception {
+    byte[] file = "SQLite format 3".getBytes(StandardCharsets.UTF_8);
+    String handle = jobHandleService.mint("alice", 10, 20, 77L);
+    when(configClient.authorize(any(), eq(jwtWithSub("alice"))))
+        .thenReturn(new BackendConfigResponse(10, 20, "file", "alice", 1L, null));
+    ResponseBody body = ResponseBody.create(file, MediaType.parse("application/octet-stream"));
+    Response upstream =
+        new Response.Builder()
+            .request(new Request.Builder().url("http://mbtiles.test/mbtiles/77/file").build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .header(HttpHeaders.CONTENT_TYPE, "application/octet-stream")
+            .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.length))
+            .body(body)
+            .build();
+    when(upstreamClient.getFile(77L))
+        .thenReturn(new StreamedHttpResponse(upstream, body.byteStream()));
+
+    mvc.perform(
+            get("/proxy/10/20/mbtiles/" + handle + "/file")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtWithSub("alice")))
+        .andExpect(status().isOk())
+        .andExpect(content().contentType("application/octet-stream"))
+        .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, file.length))
+        .andExpect(content().bytes(file));
   }
 
   @Test

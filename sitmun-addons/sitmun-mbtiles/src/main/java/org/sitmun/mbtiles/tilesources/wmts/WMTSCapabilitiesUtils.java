@@ -128,6 +128,15 @@ public class WMTSCapabilitiesUtils {
         .toList();
   }
 
+  private static String tileFormat(Node capLayer) {
+    List<String> offered =
+        capLayer.selectNodes("*[local-name()='Format']").stream()
+            .map(n -> n.getStringValue().trim())
+            .filter(f -> f.startsWith("image/"))
+            .toList();
+    return offered.isEmpty() || offered.contains("image/png") ? "image/png" : offered.get(0);
+  }
+
   private static String supportedCrs(Node matrixSet) {
     Node crs = matrixSet.selectSingleNode("*[local-name()='SupportedCRS']");
     return crs == null ? "" : crs.getStringValue().trim();
@@ -159,6 +168,7 @@ public class WMTSCapabilitiesUtils {
         return Optional.of(
             extractLayerCapabilities(name, capLayer)
                 .withTileMatrixSet(setId)
+                .withFormat(tileFormat(capLayer))
                 .withTileMatrices(matrices));
       }
     }
