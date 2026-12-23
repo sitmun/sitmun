@@ -710,6 +710,18 @@ class PassedTreeTest(unittest.TestCase):
         self.assertEqual(flags.pop("tier"), "persistence")
         self.assertEqual(set(flags.values()), {"true"})
 
+    def test_all_selects_everything(self):
+        # A manual ci-gate run passes --all: the release runs it on the commit it tags.
+        for extra in ((), ("--base", self.base, "--head", self.squashed, "--passed", self.pr_head, "--event", "push")):
+            out = subprocess.check_output(
+                [sys.executable, str(BIN / "ci_scope.py"), "--repo", str(self.repo), "--all", "--flags", *extra],
+                text=True,
+            )
+            flags = dict(line.split("=", 1) for line in out.splitlines())
+            self.assertEqual(flags.pop("tier"), "persistence")
+            self.assertEqual(sorted(flags), sorted(scope.FILTERS))
+            self.assertEqual(set(flags.values()), {"true"})
+
     def test_pull_request_into_dev_keeps_the_diff_scope(self):
         out = self.run_cli("--event", "pull_request", "--base-ref", "dev")
         self.assertEqual(out["backend"], "true")

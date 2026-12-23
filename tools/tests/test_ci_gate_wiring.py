@@ -47,6 +47,8 @@ def problems(text: str) -> list[str]:
         check = f"needs.changes.outputs.{flag} == '{value}'"
         if not any(line.startswith("if:") and check in line for line in job_block(text, job)):
             found.append(f"{flag}: job {job} has no if: testing {check}")
+        if not any(line.startswith("if: github.event_name == 'workflow_dispatch' ||") for line in job_block(text, job)):
+            found.append(f"{flag}: job {job} does not run on every workflow_dispatch")
         if f" {job}," not in needs and f" {job}]" not in needs:
             found.append(f"{flag}: ci-gate needs: lacks {job}")
     return found
@@ -82,6 +84,17 @@ class GateWiringTest(unittest.TestCase):
             "needs.changes.outputs.e2e_viewer == 'true'", "needs.changes.outputs.e2e_admin == 'true'"
         )
         self.assertIn("e2e_viewer: job e2e-viewer has no if: testing needs.changes.outputs.e2e_viewer == 'true'", problems(text))
+
+    def test_a_job_that_a_manual_run_could_skip_is_reported(self):
+        text = GATE.read_text(encoding="utf-8").replace(
+            "if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.e2e_mia", "if: needs.changes.outputs.e2e_mia"
+        )
+        self.assertEqual(problems(text), ["e2e_mia: job e2e-mia does not run on every workflow_dispatch"])
+
+    def test_a_manual_run_selects_everything(self):
+        steps = job_block(GATE.read_text(encoding="utf-8"), "changes")
+        at = steps.index('if [ "$EVENT" = "workflow_dispatch" ]; then')
+        self.assertEqual(steps[at + 1], 'python3 tools/bin/ci_scope.py --all --flags >> "$GITHUB_OUTPUT"')
 
     def test_a_job_missing_from_the_gate_is_reported(self):
         text = GATE.read_text(encoding="utf-8").replace(" e2e-mia,", "")
