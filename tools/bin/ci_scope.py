@@ -20,7 +20,7 @@ PERSISTENCE_PREFIXES = (
     ".github/actions/backend-database/",
 )
 
-PERSISTENCE_FILES = {"tools/tests/test_backend_db_boot.sh"}
+PERSISTENCE_FILES = {"tools/tests/test_backend_db_boot.sh", ".github/workflows/required-codelists.yml"}
 
 MAIN_JAVA = "sitmun-backend/src/main/java/"
 
@@ -49,6 +49,10 @@ GRADLE_PATHS = (
     ".java-version",
 )
 
+SETUP_GRADLE = ".github/actions/setup-gradle/**"
+
+JAVA_BUILD = (*GRADLE_PATHS, SETUP_GRADLE)
+
 E2E_SHARED = (
     "e2e/fixtures/**",
     "e2e/ports.mjs",
@@ -57,17 +61,18 @@ E2E_SHARED = (
     ".nvmrc",
     ".java-version",
     ".github/workflows/e2e.yml",
-    *GRADLE_PATHS,
+    *JAVA_BUILD,
 )
 
 FILTERS = {
-    "admin": ("sitmun-admin/**", ".nvmrc", "pnpm-lock.yaml"),
-    "viewer": ("sitmun-viewer/**", ".nvmrc", "pnpm-lock.yaml"),
-    "mobile": ("sitmun-mobile/**", ".nvmrc", "pnpm-lock.yaml"),
-    "backend": ("sitmun-backend/**", *GRADLE_PATHS),
-    "proxy": ("sitmun-proxy/**", *GRADLE_PATHS),
-    "mbtiles": ("sitmun-addons/sitmun-mbtiles/**", *GRADLE_PATHS),
-    "shared": ("sitmun-common/**", *GRADLE_PATHS),
+    # Each job's own workflow file selects it, so an edit to the file runs the job it changes.
+    "admin": ("sitmun-admin/**", ".nvmrc", "pnpm-lock.yaml", ".github/workflows/ci-admin.yml"),
+    "viewer": ("sitmun-viewer/**", ".nvmrc", "pnpm-lock.yaml", ".github/workflows/ci-viewer.yml"),
+    "mobile": ("sitmun-mobile/**", ".nvmrc", "pnpm-lock.yaml", ".github/workflows/ci-mobile.yml"),
+    "backend": ("sitmun-backend/**", ".github/workflows/ci-backend.yml", *JAVA_BUILD),
+    "proxy": ("sitmun-proxy/**", ".github/workflows/ci-proxy.yml", *JAVA_BUILD),
+    "mbtiles": ("sitmun-addons/sitmun-mbtiles/**", ".github/workflows/ci-mbtiles.yml", *JAVA_BUILD),
+    "shared": ("sitmun-common/**", ".github/workflows/ci-shared.yml", *JAVA_BUILD),
     "docker": (
         "docker/**",
         "compose.yaml",
@@ -80,7 +85,7 @@ FILTERS = {
         "sitmun-common/**",
         "sitmun-addons/**",
         ".github/workflows/ci-docker.yml",
-        ".github/actions/setup-gradle/**",
+        SETUP_GRADLE,
     ),
     # The dictionary checks read the schema files, the entities and OpenAPI, and the admin and viewer forms.
     "dictionary": (
@@ -93,6 +98,7 @@ FILTERS = {
         "tools/bin/data_dictionary_lib.py",
         "tools/bin/seed_data_dictionary.py",
         "tools/bin/testdata/data_dictionary/**",
+        SETUP_GRADLE,
     ),
     "e2e_admin": (
         "sitmun-admin/**",
@@ -198,8 +204,6 @@ FILTERS = {
     ),
 }
 
-
-JAVA_BUILD = (*GRADLE_PATHS, ".github/actions/setup-gradle/**")
 
 # CodeQL extracts every source file a Java build compiles, so a module's entry lists the
 # sitmun-common modules it depends on.

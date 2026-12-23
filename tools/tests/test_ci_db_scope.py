@@ -45,6 +45,7 @@ class TierTest(unittest.TestCase):
     def test_database_test_harness_is_persistence(self):
         for path in (
             ".github/workflows/test-oracle-11.yml",
+            ".github/workflows/required-codelists.yml",
             ".github/actions/backend-database/action.yml",
             "tools/tests/test_backend_db_boot.sh",
         ):
@@ -276,6 +277,19 @@ class FlagTest(unittest.TestCase):
     def test_suite_runner_selects_every_e2e_suite(self):
         flags = scope.flags_for([".github/workflows/e2e.yml"])
         self.assertEqual({name for name, value in flags.items() if value}, {n for n in flags if n.startswith("e2e_")})
+
+    def test_component_workflow_selects_only_its_job(self):
+        for job in ("admin", "viewer", "mobile", "backend", "proxy", "mbtiles", "shared"):
+            flags = scope.flags_for([f".github/workflows/ci-{job}.yml"])
+            self.assertEqual({name for name, value in flags.items() if value}, {job})
+
+    def test_gradle_setup_selects_every_job_that_uses_it(self):
+        path = ".github/actions/setup-gradle/action.yml"
+        users = {"backend", "proxy", "mbtiles", "shared", "docker", "dictionary"}
+        users |= {name for name in scope.FILTERS if name.startswith("e2e_")}
+        for filters in (scope.FILTERS, scope.PULL_REQUEST_FILTERS):
+            flags = scope.flags_for([path], filters)
+            self.assertEqual({name for name, value in flags.items() if value}, users)
 
     def test_docker_workflow_selects_only_docker(self):
         flags = scope.flags_for([".github/workflows/ci-docker.yml"])
