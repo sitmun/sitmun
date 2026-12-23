@@ -91,7 +91,7 @@ catalog:
   dompurify: 3.5.1
   draggabilly: 2.4.1
   echarts: 6.1.0
-  eslint: 10.16.0
+  eslint: 10.17.0
   eslint-plugin-import-x: 4.19.0
   eslint-plugin-unused-imports: 4.4.1
   fast-xml-parser: 5.12.1
