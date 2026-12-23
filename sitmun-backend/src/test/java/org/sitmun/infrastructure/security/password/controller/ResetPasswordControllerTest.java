@@ -6,7 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,9 +34,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -182,6 +187,80 @@ class ResetPasswordControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(TestUtils.asJsonString(request)))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("Clients behind one reverse proxy have a password-reset limit each")
+  void limitCountsTheForwardedAddress() throws Exception {
+    for (int client = 1; client <= 7; client++) {
+      mvc.perform(
+              post("/api/password-reset/request")
+                  .header("X-Forwarded-For", "198.51.100." + client)
+                  .with(
+                      request -> {
+                        request.setRemoteAddr("192.0.2.80");
+                        return request;
+                      })
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content("{\"email\":\"nobody" + client + "@example.org\"}"))
+          .andExpect(status().isOk());
+    }
+  }
+
+  @Test
+  @DisplayName("Request and resend share one limit per email, whatever the address or the spelling")
+  void limitCountsTheEmail() throws Exception {
+    String email = testUser.getEmail();
+    List<String> spellings =
+        List.of(email, email.toUpperCase(Locale.ROOT), " " + email, email + " ", email);
+    for (int i = 0; i < spellings.size(); i++) {
+      askFrom("203.0.113." + i, i % 2 == 0 ? "request" : "resend", spellings.get(i))
+          .andExpect(status().isOk());
+    }
+
+    askFrom("203.0.113.20", "request", email).andExpect(status().isTooManyRequests());
+    askFrom("203.0.113.21", "resend", email).andExpect(status().isTooManyRequests());
+    askFrom("203.0.113.22", "request", "other-" + email).andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("The limit per email answers the same with and without an account")
+  void limitDoesNotShowWhoHasAnAccount() throws Exception {
+    List<String> known = answersToSix(testUser.getEmail(), "198.18.1.");
+    List<String> unknown = answersToSix("nobody-" + testUser.getEmail(), "198.18.2.");
+    testUser.setBlocked(true);
+    testUser.setEmail("blocked-" + testUser.getEmail());
+    userRepository.save(testUser);
+    List<String> blocked = answersToSix(testUser.getEmail(), "198.18.3.");
+
+    assertThat(known.get(5)).startsWith("429 ");
+    assertThat(unknown).isEqualTo(known);
+    assertThat(blocked).isEqualTo(known);
+  }
+
+  private List<String> answersToSix(String email, String network) throws Exception {
+    List<String> answers = new ArrayList<>();
+    for (int i = 1; i <= 6; i++) {
+      MockHttpServletResponse answer =
+          askFrom(network + i, "request", email).andReturn().getResponse();
+      answers.add(
+          answer.getStatus()
+              + " "
+              + (answer.getHeader("Retry-After") != null)
+              + " "
+              + answer.getContentAsString());
+    }
+    return answers;
+  }
+
+  private ResultActions askFrom(String client, String endpoint, String email) throws Exception {
+    RequestNewPassword request = new RequestNewPassword();
+    request.setEmail(email);
+    return mvc.perform(
+        post(API_URL + endpoint)
+            .header("X-Forwarded-For", client)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(TestUtils.asJsonString(request)));
   }
 
   @Test

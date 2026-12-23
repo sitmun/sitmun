@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.Validator;
 import java.util.Date;
 import java.util.Optional;
+import java.util.OptionalLong;
 import lombok.extern.slf4j.Slf4j;
 import org.sitmun.domain.user.User;
 import org.sitmun.domain.user.UserRepository;
@@ -19,12 +20,14 @@ import org.sitmun.infrastructure.security.password.exception.EmailTemplateExcept
 import org.sitmun.infrastructure.security.password.exception.MailNotImplementedException;
 import org.sitmun.infrastructure.security.password.service.CodeOTPService;
 import org.sitmun.infrastructure.security.password.service.MailService;
+import org.sitmun.infrastructure.security.password.service.PasswordResetLimiter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.rest.core.RepositoryConstraintViolationException;
 import org.springframework.data.rest.core.event.AfterSaveEvent;
 import org.springframework.data.rest.core.event.BeforeSaveEvent;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BeanPropertyBindingResult;
@@ -61,6 +64,7 @@ public class ResetPasswordController {
   private final UserRepository userRepository;
   private final ApplicationEventPublisher publisher;
   private final CodeOTPService codeOTPService;
+  private final PasswordResetLimiter passwordResetLimiter;
 
   public ResetPasswordController(
       MailService mailService,
@@ -68,13 +72,15 @@ public class ResetPasswordController {
       Validator validator,
       ApplicationEventPublisher publisher,
       CodeOTPService codeOtpService,
-      UserTokenService userTokenService) {
+      UserTokenService userTokenService,
+      PasswordResetLimiter passwordResetLimiter) {
     this.mailService = mailService;
     this.userRepository = userRepository;
     this.publisher = publisher;
     this.springValidator = new SpringValidatorAdapter(validator);
     this.userTokenService = userTokenService;
     this.codeOTPService = codeOtpService;
+    this.passwordResetLimiter = passwordResetLimiter;
   }
 
   @PostMapping("/request")
@@ -87,8 +93,15 @@ public class ResetPasswordController {
               "Mail service is not available. Please enable the 'mail' profile to use password recovery.");
     }
 
+    String email = requestNewPassword.getEmail();
+    OptionalLong retryAfter = passwordResetLimiter.retryAfterSeconds(email);
+    if (retryAfter.isPresent()) {
+      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+          .header(HttpHeaders.RETRY_AFTER, Long.toString(retryAfter.getAsLong()))
+          .body("Too many requests. Please try again later.");
+    }
+
     try {
-      String email = requestNewPassword.getEmail();
       Optional<User> optionalUser = this.userRepository.findByEmail(email); // Does user mail exist
       User user = null;
       if (optionalUser.isPresent()) {

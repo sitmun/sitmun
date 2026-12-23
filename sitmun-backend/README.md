@@ -768,6 +768,23 @@ The client address is `getRemoteAddr()` after Spring's `ForwardedHeaderFilter`, 
 
 Anyone can spend a username's limit and so hold that user out until it refills. A low `max-failures-per-username` makes that easier; a high one lets more passwords be guessed per account.
 
+#### Password Reset Limits
+
+```yaml
+sitmun:
+  recover-password:
+    rate-limit:
+      enabled: true
+      window: 15m                # a spent limit refills fully over this time
+      max-requests-per-email: 5  # codes asked for one email, from any address
+```
+
+`POST /api/password-reset/request` and `/resend` share this limit. Case and surrounding spaces do not matter, and an email no user has counts the same. Over the limit they answer `429` with `Retry-After` in seconds and send no mail. The limit refills one request every `window / max-requests-per-email` (3 minutes with the defaults). Counts live in memory on each backend node and restart empty.
+
+Anyone can spend an email's limit and so delay that user's next code until it refills.
+
+Each client address has fixed limits too, reset every 15 minutes: 5 `/request`, 3 `/resend` and 5 `/confirm`. The address is found as for the login limits.
+
 JWT tokens are stored in an HTTP-only cookie (`viewer_access_token` or `admin_access_token`) set during authentication. `POST /api/authenticate/refresh` reissues that cookie while the JWT is valid and `auth_time` is inside the session cap. The cookie's `max-age` comes from `cookie-max-age-in-seconds`, not from the JWT TTL property. The `http-only-cookie` setting controls whether the cookie can be accessed by JavaScript.
 
 #### Proxy Token Configuration
