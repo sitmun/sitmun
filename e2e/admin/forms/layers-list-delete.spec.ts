@@ -65,6 +65,10 @@ test.describe('Layers list delete', () => {
       }
     });
 
+    const failures: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().includes('Failed to delete')) failures.push(message.text());
+    });
     await deleteBtn.click();
     const confirm = page
       .locator('mat-dialog-container button')
@@ -82,6 +86,7 @@ test.describe('Layers list delete', () => {
     await expect(
       page.locator('.ag-center-cols-container .ag-row').filter({ hasText: name }),
     ).toHaveCount(0, { timeout: 20_000 });
+    expect(failures).toEqual([]);
 
     const getAfter = await request.get(`/backend/api/cartographies/${id}`, {
       headers: { 'X-SITMUN-Client': 'admin' },
