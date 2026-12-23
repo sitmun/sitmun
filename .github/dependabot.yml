@@ -65,6 +65,9 @@ updates:
       gradle-minor-patch:
         patterns:
           - "*"
+        # Spring Boot opens its own pull request, so a minor can wait for the next release.
+        exclude-patterns:
+          - "org.springframework.boot*"
         update-types:
           - minor
           - patch
