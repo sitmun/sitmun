@@ -44,16 +44,20 @@ onFlowComplete:
     file: scripts/wmts-tiles.js
     env:
       CHECK: count
-- swipe:
-    start: 50%, 70%
-    end: 50%, 30%
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible:
-      id: "e2e-never-shown"
-    timeout: 5000
-    optional: true
-- runScript:
-    file: scripts/wmts-tiles.js
-    env:
-      CHECK: more
+# One swipe can move the map so little that the tiles already loaded still cover the screen.
+- retry:
+    maxRetries: 3
+    commands:
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 30%
+      - waitForAnimationToEnd
+      - extendedWaitUntil:
+          visible:
+            id: "e2e-never-shown"
+          timeout: 5000
+          optional: true
+      - runScript:
+          file: scripts/wmts-tiles.js
+          env:
+            CHECK: more
