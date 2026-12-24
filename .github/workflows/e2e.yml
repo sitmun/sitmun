@@ -45,13 +45,14 @@ env:
 jobs:
   e2e:
     name: E2E ${{ matrix.title }}
-    # setup-gradle keys its cache by job id and matrix: one cache per suite, or per Android shard.
-    # The Android shards are the flow lists in e2e/mobile/android/shards.json.
+    # setup-gradle keys its cache by job id and matrix: one cache per suite, or per shard.
+    # Admin and Viewer split by Playwright's --shard; each job boots its own H2 and runs the setup
+    # project. The Android shards are the flow lists in e2e/mobile/android/shards.json.
     strategy:
       fail-fast: false
       matrix:
         include: >-
-          ${{ fromJSON(inputs.suite == 'mobile_android'
+          ${{ fromJSON(contains(fromJSON('["admin","viewer","mobile_android"]'), inputs.suite)
           && format('[{{"suite":"{0}","title":"{1} 1","shard":"1"}},{{"suite":"{0}","title":"{1} 2","shard":"2"}}]', inputs.suite, inputs.title)
           || format('[{{"suite":"{0}","title":"{1}"}}]', inputs.suite, inputs.title)) }}
     runs-on: ubuntu-latest
@@ -163,10 +164,11 @@ jobs:
         env:
           CI: true
           SUITE: ${{ inputs.suite }}
+          SHARD: ${{ matrix.shard }}
         run: |
           case "$SUITE" in
-            admin) pnpm run e2e ;;
-            viewer) pnpm run e2e:viewer ;;
+            admin) pnpm run e2e --shard="$SHARD/2" ;;
+            viewer) pnpm run e2e:viewer --shard="$SHARD/2" ;;
             contact) pnpm exec playwright test --config=e2e/playwright.application-contact.config.ts ;;
             mia) pnpm run e2e:mia-cross ;;
             mobile_web) pnpm run e2e:mobile:web ;;
@@ -238,7 +240,7 @@ jobs:
         if: failure() && inputs.suite != 'mobile_android'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-${{ inputs.suite }}-artifacts
+          name: playwright-${{ inputs.suite }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}-artifacts
           path: |
             playwright-report/
             test-results/

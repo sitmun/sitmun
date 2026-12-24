@@ -102,5 +102,30 @@ class AndroidShardsTest(unittest.TestCase):
         self.assertEqual(run, [str(n) for n in range(1, len(self.shards()) + 1)])
 
 
+class BrowserShardsTest(unittest.TestCase):
+    """CI runs the Admin and Viewer suites as two jobs each, split by Playwright's --shard."""
+
+    WORKFLOW = (ROOT / ".github" / "workflows" / "e2e.yml").read_text(encoding="utf-8")
+
+    def test_admin_and_viewer_run_in_shards(self):
+        sharded = re.search(r"contains\(fromJSON\('(\[[^']+\])'\), inputs\.suite\)\s+&& format\('\[\{\{\"suite", self.WORKFLOW)
+        self.assertIsNotNone(sharded, "no list of sharded suites in the matrix")
+        self.assertEqual(json.loads(sharded.group(1)), ["admin", "viewer", "mobile_android"])
+
+    def test_each_browser_shard_runs_its_part_of_the_suite(self):
+        shards = len(re.findall(r'"shard":"(\d+)"', self.WORKFLOW))
+        for script in ("e2e", "e2e:viewer"):
+            with self.subTest(script=script):
+                self.assertIn(f'pnpm run {script} --shard="$SHARD/{shards}"', self.WORKFLOW)
+
+    def test_each_shard_uploads_its_own_artifact(self):
+        names = re.findall(r"name: (playwright-.*-artifacts)", self.WORKFLOW)
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(name=name):
+                self.assertIn("matrix.shard", name)
+
+
+
 if __name__ == "__main__":
     unittest.main()
