@@ -18,7 +18,8 @@ appId: org.sitmun.mobile.editor
 - extendedWaitUntil:
     visible:
       id: "save-result-title"
-    timeout: 30000
+    # Takes 16 to 24 s on CI: the upload gets a 401, asks for a new token and sends again.
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: proxy-token-expired-uploaded
 - assertNotVisible:

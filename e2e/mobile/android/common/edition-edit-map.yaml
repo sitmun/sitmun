@@ -15,7 +15,8 @@ appId: org.sitmun.mobile.editor
     element:
       id: "toc-edit-${EDITION_TASK}"
     centerElement: true
-    timeout: 30000
+    # Takes 16 to 20 s on CI.
+    timeout: 60000
 - tapOn:
     id: "toc-edit-${EDITION_TASK}"
 - tapOn:
