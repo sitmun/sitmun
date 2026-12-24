@@ -572,6 +572,7 @@
   "entity.layer.label": "Calques",
   "entity.login.alternatives": "Ou connectez-vous avec",
   "entity.login.bad-credentials": "Identifiant et/ou mot de passe incorrects",
+  "entity.login.provider-login-refused": "Vous n'avez pas pu entrer dans SITMUN avec ce compte. Contactez l'administrateur",
   "entity.login.closeSession": "Se déconnecter",
   "entity.login.language": "Langue",
   "entity.login.login": "Login",

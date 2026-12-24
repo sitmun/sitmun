@@ -134,6 +134,7 @@
   "loginPage.DNIE": "Acceso mediante certificado digital o DNIE",
   "loginPage.alternativeLoginMethods": "O inicia sesión con",
   "loginPage.incorrectLogin": "Datos de acceso incorrectos",
+  "loginPage.providerLoginRefused": "No ha podido entrar en SITMUN con esta cuenta. Contacte con el administrador",
   "loginPage.logoutText": "Desconexión",
   "loginPage.noConnexionDetails": "No tienes una cuenta?",
   "loginPage.passwordForgotten": "¿Contraseña olvidada?",

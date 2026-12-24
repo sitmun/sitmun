@@ -572,6 +572,7 @@
   "entity.layer.label": "Capes",
   "entity.login.alternatives": "O inicia era session damb",
   "entity.login.bad-credentials": "Usatgèr e/o clau incorrèctes",
+  "entity.login.provider-login-refused": "Non auetz pogut entrar en SITMUN damb aguest compde. Contactatz damb er administrador",
   "entity.login.closeSession": "Barrar session",
   "entity.login.language": "Idiòma",
   "entity.login.login": "Iniciar session",

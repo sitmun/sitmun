@@ -134,6 +134,7 @@
   "loginPage.DNIE": "Aceder com certificado eletrónico ou sistema de identificação nacional",
   "loginPage.alternativeLoginMethods": "Ou iniciar sessão usando",
   "loginPage.incorrectLogin": "Dados de acesso incorretos",
+  "loginPage.providerLoginRefused": "Não foi possível entrar no SITMUN com esta conta. Contacte o administrador",
   "loginPage.logoutText": "Terminar sessão",
   "loginPage.noConnexionDetails": "Sem credenciais?",
   "loginPage.passwordForgotten": "Esqueceu-se da senha?",

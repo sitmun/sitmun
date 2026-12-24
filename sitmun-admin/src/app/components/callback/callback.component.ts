@@ -32,7 +32,7 @@ export class CallbackComponent implements OnInit {
         this.router.navigateByUrl('/').then(() => {
           this.notificationService.showError(
             this.translateService.instant('backend.error.general.title'),
-            this.translateService.instant('entity.login.bad-credentials')
+            this.translateService.instant('entity.login.provider-login-refused')
           );
         });
       }
