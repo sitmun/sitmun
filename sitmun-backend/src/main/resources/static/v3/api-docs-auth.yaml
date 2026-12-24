@@ -191,8 +191,8 @@ paths:
         4. El proveedor redirige de vuelta a `/login/oauth2/code/{providerId}`
         5. Spring Security procesa el código de autorización
         6. Se invoca `OidcAuthenticationSuccessHandler` que genera el JWT (validando el usuario en base de datos, no lo crea)
-        7. El backend establece una cookie `oidc_token` y redirige al frontend según `client_type`
-        8. El frontend extrae el JWT de la cookie y lo usa para futuras llamadas a la API
+        7. El backend establece la cookie de sesión (`viewer_access_token`, o `admin_access_token` si `client_type` es `admin`) y redirige al frontend según `client_type`
+        8. El frontend llama a `/api/account`; el navegador envía la cookie, que el frontend no lee
 
       operationId: initiateOidcLogin
       parameters:
@@ -283,11 +283,11 @@ paths:
       responses:
         '302':
           description: |-
-            El backend establece una cookie `oidc_token` con el JWT (en caso de éxito) y redirige a la URL
+            El backend establece la cookie de sesión (`viewer_access_token` o `admin_access_token`) con el JWT (en caso de éxito) y redirige a la URL
             configurada en `sitmun.authentication.oidc.frontend-redirect-url-(admin/viewer)` según el parámetro `client_type`.
             
             **Detección de errores en el frontend:**
-            Si no existe la cookie `oidc_token` después de la redirección, significa que hubo un error.
+            Si `/api/account` responde 401 después de la redirección, significa que hubo un error.
             Los detalles del error se encuentran en los logs del servidor.
           headers:
             Location:
@@ -299,7 +299,7 @@ paths:
               description: Cookie con el JWT token (solo en caso de éxito)
               schema:
                 type: string
-                example: oidc_token=<token_value>; Path=/; Max-Age=3600
+                example: viewer_access_token=<token_value>; Path=/; Max-Age=900; HttpOnly; SameSite=Strict
         '401':
           description: Error de autenticación (código inválido, usuario no encontrado en BD, etc.)
 

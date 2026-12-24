@@ -849,10 +849,6 @@ sitmun:
       frontend-redirect-url: "https://frontend.example.com/callback"
       frontend-redirect-url-admin: "https://frontend.example.com/admin/#/callback"
       frontend-redirect-url-viewer: "https://frontend.example.com/viewer/callback"
-      # HttpOnly flag for the oidc_token JWT cookie.
-      # false (default): cookie readable by frontend JavaScript (required by current clients).
-      # true: cookie hidden from JavaScript (more secure, requires planned frontend changes).
-      http-only-cookie: false
       providers:
         cas:
           provider-name: "cas"
@@ -880,7 +876,6 @@ sitmun:
 | `sitmun.authentication.oidc.frontend-redirect-url` | `SITMUN_AUTHENTICATION_OIDC_FRONTENDREDIRECTURL` | Default frontend callback URL |
 | `sitmun.authentication.oidc.frontend-redirect-url-admin` | `SITMUN_AUTHENTICATION_OIDC_FRONTENDREDIRECTURLADMIN` | Admin frontend callback URL |
 | `sitmun.authentication.oidc.frontend-redirect-url-viewer` | `SITMUN_AUTHENTICATION_OIDC_FRONTENDREDIRECTURLVIEWER` | Viewer frontend callback URL |
-| `sitmun.authentication.oidc.http-only-cookie` | `SITMUN_AUTHENTICATION_OIDC_HTTPONLYCOOKIE` | HttpOnly flag for the `oidc_token` cookie. Default `false`. |
 | `sitmun.authentication.oidc.providers.{id}.provider-name` | `SITMUN_AUTHENTICATION_OIDC_PROVIDERS_{ID}_PROVIDERNAME` | Provider identifier |
 | `sitmun.authentication.oidc.providers.{id}.display-name` | `SITMUN_AUTHENTICATION_OIDC_PROVIDERS_{ID}_DISPLAYNAME` | Display name shown to users |
 | `sitmun.authentication.oidc.providers.{id}.image-path` | `SITMUN_AUTHENTICATION_OIDC_PROVIDERS_{ID}_IMAGEPATH` | Provider logo URL |
@@ -910,12 +905,12 @@ sitmun:
 3. Frontend redirects to `/oauth2/authorization/{providerId}`
 4. User authenticates at external provider
 5. Provider redirects back to `/login/oauth2/code/{providerId}`
-6. Backend validates user, generates JWT, sets cookie and redirects to frontend
-7. Frontend extracts token from `oidc_token` cookie
+6. Backend validates user, generates JWT, sets the session cookie and redirects to frontend
+7. Frontend calls `/api/account`; the browser sends the cookie, and a `200` confirms the login
 
-**Current limitation and future improvement (`http-only-cookie`):**
+**Session cookie:**
 
-The current viewer frontend reads the `oidc_token` cookie with JavaScript. When `HttpOnly` is `true` the browser hides the cookie from JavaScript, so `CookieService.get()` returns an empty string and the OIDC callback silently fails. For this reason, the default is `false`.
+An OIDC login sets the same cookie as a password login: `viewer_access_token`, or `admin_access_token` when `client_type` is `admin`. Its attributes come from the same settings (`sitmun.authentication.http-only-cookie`, `sitmun.authentication.same-site-cookie`, `sitmun.user.cookie-max-age-in-seconds`). OIDC has no cookie setting of its own, and the frontends do not read the cookie with JavaScript.
 
 ### Monitoring and Observability
 
