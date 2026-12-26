@@ -1,6 +1,6 @@
 # Stage 0, "build-apps", based on Node.js, to build and compile both frontend apps sequentially
 # Each app's About-dialog version comes from its package.json at build time (not stack VERSION).
-FROM --platform=$BUILDPLATFORM node:24.24.0@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS build-apps
+FROM --platform=$BUILDPLATFORM node:24.24.0@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f AS build-apps
 ARG PUBLIC_BASE_PATH=/
 ARG ENVIRONMENT=development
 ENV PUBLIC_BASE_PATH=${PUBLIC_BASE_PATH}
@@ -64,7 +64,7 @@ RUN if [ "${ENVIRONMENT}" = "development" ]; then \
     fi
 
 # Stage 1, based on Nginx, to have only the compiled apps, ready for production with Nginx
-FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 LABEL org.opencontainers.image.source=https://github.com/sitmun/sitmun
 LABEL org.opencontainers.image.licenses=EUPL-1.2
 LABEL org.opencontainers.image.description="SITMUN admin and viewer"
