@@ -249,6 +249,45 @@ index af35b69d8494ae9dd9d5fd86377d5cc7deb9d744..ba01e27a86c42b4b9a8fda438dc7eb7d
                  return onLogoError();
              });
          } else {
+diff --git a/TC/control/ResultsPanel.js b/TC/control/ResultsPanel.js
+--- a/TC/control/ResultsPanel.js
++++ b/TC/control/ResultsPanel.js
+@@ -1042,21 +1042,26 @@
+     exportToExcel() {
+         const self = this;
+ 
+-        var rows = [self.tableData.columns];
++        // SITMUN patch: read each row by its columns, as a feature can lack a key, the first one included; columnTypes tells
++        // which text is a number or a date. Id, Geom and the h3_ and h4_ source headings are left out.
++        const types = self.tableData.columnTypes || {};
++        const columns = [...new Set([self.tableData.columns, ...self.tableData.results.map(Object.keys)].flat())].filter((k) => k !== "Id" && k !== "Geom" && !/^h[34]_/.test(k));
++        const typed = (value, type) => {
++            if (type === 'number' && typeof value === 'string' && value.trim() && !/\d{16}/.test(value.split('.')[0]) && Number.isFinite(Number(value))) {
++                return Number(value);
++            }
++            const day = type === 'date' && /^(\d{4}-\d{2}-\d{2})(Z|[+-]\d{2}:\d{2})?$/.exec(value);
++            return day && day[1] >= '1900-03-01' ? new Date(day[1] + 'T00:00:00Z') : value;
++        };
++        var rows = [columns];
+ 
+         self.tableData.results.forEach(function (value) {
+-            var row = [];
+-            for (var k in value) {
+-                if (Object.hasOwn(value, k) && k !== "Id" && k !== "Geom") { //Las columnas ID y Geom no aparece en la exportaci\u00f3n
+-                    row.push(value[k]);
+-                }
+-            }
+-            rows.push(row);
++            rows.push(columns.map((k) => typed(value[k], types[k])));
+         });
+         import('../tool/ExcelExport').then(function saveToExcel(module) {
+             const ExcelExport = module.default;
+             const exporter = new ExcelExport();
+-            var fileName = self.save.fileName ? self.save.fileName : 'resultados.xls';
++            var fileName = self.save.fileName ? self.save.fileName : 'resultados.xlsx';
+             var title = self.#titles && self.#titles.main ? self.#titles.main : null;
+             exporter.Save(fileName, rows, title);
+         });
 diff --git a/TC/control/SWCacheClient.js b/TC/control/SWCacheClient.js
 index d66865f..41566c1 100644
 --- a/TC/control/SWCacheClient.js
@@ -506,6 +545,24 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
                                      layers = layers.filter(function (l) {
                                          return Object.hasOwn(WFSCapabilities.FeatureTypes, l.substring(l.indexOf(":") + 1));
                                      });
+@@ -1011,7 +1011,7 @@
+                     max: ""
+                 },
+                 save: {
+-                    fileName: _layerName + ".xls"
++                    fileName: _layerName + ".xlsx"
+                 },
+                 download: () => _downloadClickHandler(self),
+                 share: true,
+@@ -1079,7 +1079,7 @@
+             });
+         }
+         else {
+-            self.resultsPanel.options.save.fileName = _layerName + ".xls";
++            self.resultsPanel.options.save.fileName = _layerName + ".xlsx";
+         }
+         self.resultsPanel.options.titles.max = self.resultsPanel.getLocaleString('geo.trk.chart.exp');
+     }
 @@ -1139,7 +1139,7 @@
  
          const currentQuery = self.getCurrentQuery();
@@ -515,7 +572,7 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
              self.definitiveFilters = [queryFilter];
              if (self.#cache.queried && self.#cache.queried.layer !== currentQuery.layer) {
                  self.#cache.queried.filter.reduce((i, c) => i.concat(c.geometry || []), []).forEach((geom) => self.drawControl?.layer.removeFeature(geom));
-@@ -1336,10 +1336,15 @@
+@@ -1336,26 +1336,33 @@
                  self.resultsPanel.maximize();
                  console.log("render del panel de resultados");
                  var col = tabla.querySelectorAll(".tc-table > tbody > tr");
@@ -523,6 +580,7 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
 +                // SITMUN patch: a column may be named by a label (resultsColumnFields: label -> field); place each type
 +                // class on the column with that key, not on a count that skips keys without a type.
 +                const fields = self.resultsColumnFields || {};
++                const columnTypes = self.resultsPanel.tableData.columnTypes = {}; // SITMUN patch: read by exportToExcel.
 +                const headers = Array.from(tabla.querySelectorAll('.tc-table th')).map((th) => th.dataset.orderField || th.textContent.trim());
                  for (var key in data[0]) {
 -                    if (Object.hasOwn(dataTypes, key)) {
@@ -534,7 +592,17 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
                          if (dataType && !(dataType instanceof Object)) {
                              if (dataType.indexOf("int") >= 0 ||
                                  dataType.indexOf("float") >= 0 ||
-@@ -1355,7 +1360,6 @@
+                                 dataType.indexOf("double") >= 0 ||
+                                 dataType.indexOf("long") >= 0 ||
+                                 dataType.indexOf("decimal") >= 0) {
++                                columnTypes[key] = 'number';
+                                 var tdNumeric = tabla.querySelectorAll("td:nth-child(" + j + ")");
+                                 for (var k = 0; k < tdNumeric.length; k++) {
+                                     tdNumeric[k].classList.add("tc-numeric");
+                                 }
+                             }
+                             if (dataType.indexOf("date")>=0) {
++                                columnTypes[key] = 'date';
                                  tabla.querySelectorAll(".tc-table > tbody > tr > td:nth-child(" + j + ")").forEach((td) => td.classList.add("tc-date"))
                              }
                          }
@@ -542,7 +610,7 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
                      }
                  }
  
-@@ -2036,7 +2040,7 @@
+@@ -2036,7 +2043,7 @@
          }
  
          //analizamos si es una o varias capas, si es una agrupación la disgregamos
@@ -551,7 +619,7 @@ diff --git a/TC/control/WFSQuery.js b/TC/control/WFSQuery.js
          //quitamos aquellas que no estén disponibles en el WFS
          layers = layers.filter(function (l) {
              return Object.hasOwn(capabilities.FeatureTypes, l.substring(l.indexOf(":") + 1));
-@@ -2190,7 +2194,7 @@
+@@ -2190,7 +2197,7 @@
              });
          }
          else {
@@ -898,6 +966,92 @@ index 27e46cf450b3db1f63d16eb8ae272c97e6d82972..2e21f71dc1a18fc2a43e346d3e528788
                  const ElevationService = elevationModule.default;
                  TC.tool[ctorName] = ElevationService;
                  try {
+diff --git a/TC/tool/ExcelExport.js b/TC/tool/ExcelExport.js
+--- a/TC/tool/ExcelExport.js
++++ b/TC/tool/ExcelExport.js
+@@ -262,28 +262,62 @@
+     };
+ 
+ };
+-TC.tool.ExcelExport.prototype.Save = function (filename, rows, title) {
+-    
+-    var exporter = this;
+-    const csvFile = exporter.stringify(rows, { txtDelim: "\"", fieldSep: ";", title: title || "" });
+-
+-    var blob = new Blob([csvFile], { type: 'text/csv;charset=utf-8;' });
+-    if (navigator.msSaveBlob) { // IE 10+
+-        navigator.msSaveBlob(blob, filename);
+-    } else {
+-        var link = document.createElement("a");
+-        if (link.download !== undefined) { // feature detection
+-            // Browsers that support HTML5 download attribute
+-            var url = URL.createObjectURL(blob);
+-            link.setAttribute("href", url);
+-            link.setAttribute("download", filename);
+-            link.style.visibility = 'hidden';
+-            document.body.appendChild(link);
+-            link.click();
+-            document.body.removeChild(link);
+-        }
++// SITMUN patch: a real .xlsx workbook. Save wrote an HTML table named .xls, with unescaped values.
++const escapeXml = (value) => String(value)
++    .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
++    .slice(0, 32767) // Excel's limit for the text of a cell
++    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
++
++const columnName = (index) => (index >= 26 ? columnName(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + index % 26);
++
++const cellText = (value) => value instanceof Object
++    ? Object.entries(value).map(([key, item]) => (Array.isArray(value) ? '' : key + ': ') + cellText(item)).join('\n')
++    : String(value ?? '');
++
++const cellXml = (value, reference) => {
++    if (value === null || value === undefined || value === '') {
++        return '';
++    }
++    if (typeof value === 'number' && Number.isFinite(value)) {
++        return `<c r="${reference}"><v>${value}</v></c>`;
+     }
++    if (value instanceof Date) {
++        return `<c r="${reference}" s="1"><v>${value.getTime() / 86400000 + 25569}</v></c>`;
++    }
++    return `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(cellText(value))}</t></is></c>`;
++};
++
++const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
++const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
++const OFFICE_RELATIONS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
++const PACKAGE_RELATIONS = 'http://schemas.openxmlformats.org/package/2006/relationships';
++const CONTENT = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
++
++// Numbers and Date values (UTC midnight) become Excel values; anything else is text, so a formula is never run.
++TC.tool.ExcelExport.prototype.toXlsx = async function (rows, title) {
++    const JSZip = (await import('jszip')).default;
++    const sheet = (title ? [[title], ...rows] : rows).map((row, r) =>
++        `<row r="${r + 1}">${row.map((value, c) => cellXml(value, columnName(c) + (r + 1))).join('')}</row>`).join('');
++    const zip = new JSZip();
++    zip.file('[Content_Types].xml', `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CONTENT}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CONTENT}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CONTENT}.styles+xml"/></Types>`);
++    zip.file('_rels/.rels', `${XML}<Relationships xmlns="${PACKAGE_RELATIONS}"><Relationship Id="rId1" Type="${OFFICE_RELATIONS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
++    zip.file('xl/workbook.xml', `${XML}<workbook xmlns="${MAIN}" xmlns:r="${OFFICE_RELATIONS}"><sheets><sheet name="1" sheetId="1" r:id="rId1"/></sheets></workbook>`);
++    zip.file('xl/_rels/workbook.xml.rels', `${XML}<Relationships xmlns="${PACKAGE_RELATIONS}"><Relationship Id="rId1" Type="${OFFICE_RELATIONS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OFFICE_RELATIONS}/styles" Target="styles.xml"/></Relationships>`);
++    // Cell style 1 is Excel's built-in short date, format 14.
++    zip.file('xl/styles.xml', `${XML}<styleSheet xmlns="${MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
++    zip.file('xl/worksheets/sheet1.xml', `${XML}<worksheet xmlns="${MAIN}"><sheetData>${sheet}</sheetData></worksheet>`);
++    return zip.generateAsync({ type: 'blob', mimeType: CONTENT + '.sheet', compression: 'DEFLATE' });
++};
+ 
++TC.tool.ExcelExport.prototype.Save = async function (filename, rows, title) {
++    const url = URL.createObjectURL(await this.toXlsx(rows, title));
++    const link = document.createElement('a');
++    link.href = url;
++    link.download = filename.replace(/(\.xlsx?)?$/i, '.xlsx');
++    document.body.appendChild(link);
++    link.click();
++    document.body.removeChild(link);
++    setTimeout(() => URL.revokeObjectURL(url), 60000);
+ };
+ 
+ const ExcelExport = TC.tool.ExcelExport;
 diff --git a/TC/tool/FeatureHistoryEvent.d.ts b/TC/tool/FeatureHistoryEvent.d.ts
 index c1e37c4709cf99f3ff56515b502db7387b5b9e2a..21a59ce27b87c36507c0799d33e73d20cb7bc4b6 100644
 --- a/TC/tool/FeatureHistoryEvent.d.ts

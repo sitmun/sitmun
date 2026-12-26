@@ -1,3 +1,6 @@
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { urls } from '../ports.mjs';
 import { grant, loginAdmin } from './helpers/tasks';
@@ -62,6 +65,19 @@ async function openDownload(page: Page): Promise<Locator> {
   return modal;
 }
 
+/** Clicks **Export to Excel** and returns the downloaded file. */
+async function exportToExcel(page: Page, testInfo: TestInfo): Promise<{ filename: string; bytes: Buffer }> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.tc-ctl-wfsquery-results [class*="-btn-csv"]').first().click(),
+  ]);
+  const filename = download.suggestedFilename();
+  const path = testInfo.outputPath(filename);
+  await download.saveAs(path);
+  await testInfo.attach(filename, { path });
+  return { filename, bytes: readFileSync(path) };
+}
+
 test.describe('WFS Query results', () => {
   let seed: Seed | undefined;
   let admin: APIRequestContext;
@@ -106,6 +122,47 @@ test.describe('WFS Query results', () => {
     await expect(cell('Population label')).toHaveClass(/tc-numeric/);
     await expect(cell('Surveyed label')).toHaveClass(/tc-date/);
     await expect(cell('Code label')).not.toHaveClass(/tc-numeric|tc-date/);
+  });
+
+  test('exports the results as an .xlsx workbook with typed columns', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    await runQuery(page, seed!);
+    const { filename, bytes } = await exportToExcel(page, testInfo);
+    expect(filename).toMatch(/\.xlsx$/);
+
+    // jszip belongs to api-sitna, not to the root package.
+    const JSZip = createRequire(resolve('sitmun-viewer/node_modules/api-sitna/package.json'))('jszip');
+    const sheet: string = await (await JSZip.loadAsync(bytes)).file('xl/worksheets/sheet1.xml').async('string');
+    // The columns of the table on screen, without SITNA's h3_ and h4_ source headings.
+    const headers = [...sheet.split('</row>')[0].matchAll(/<t [^>]*>([^<]*)<\/t>/g)].map((match) => match[1]);
+    expect(headers).toEqual(['Code label', 'Population label', 'Surveyed label']);
+    expect(sheet).toMatch(/<c r="[A-Z]+2"><v>79007<\/v><\/c>/);
+    // 2026-03-01 as an Excel day number, with the date style.
+    expect(sheet).toMatch(/<c r="[A-Z]+2" s="1"><v>46082<\/v><\/c>/);
+  });
+
+  test('exports a feature that lacks an attribute under the right headers', async ({ page }) => {
+    test.setTimeout(180_000);
+    await runQuery(page, seed!);
+    const rows = await page.evaluate(() => {
+      type Panel = { tableData?: { results: Record<string, unknown>[] }; exportToExcel(): void };
+      const { TC } = window as unknown as {
+        TC: {
+          Map: { get: (el: Element) => { getControlsByClass: (name: string) => Panel[] } };
+          tool: { ExcelExport: { prototype: { Save: unknown } } };
+        };
+      };
+      const map = TC.Map.get(document.querySelector('.tc-map')!);
+      const panel = map.getControlsByClass('TC.control.ResultsPanel').find((control) => control.tableData)!;
+      panel.tableData!.results.push({ 'Code label': 'E2E-2', 'Surveyed label': '2026-03-02' });
+      return new Promise<unknown[][]>((done) => {
+        TC.tool.ExcelExport.prototype.Save = (_name: string, exported: unknown[][]) => done(exported);
+        panel.exportToExcel();
+      });
+    });
+    const [headers, , second] = rows;
+    expect(second[headers.indexOf('Population label')]).toBeUndefined();
+    expect(second[headers.indexOf('Surveyed label')]).toEqual(new Date('2026-03-02T00:00:00Z'));
   });
 
   test('without displayElevation the results download offers no elevation', async ({ page }, testInfo) => {
