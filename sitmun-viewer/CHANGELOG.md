@@ -57,6 +57,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
+- **WFS Query**: **Export to Excel** in the results writes a real `.xlsx` workbook, with number and date columns as Excel values and everything else as text. It has the columns of the table, without SITNA's `h3_` and `h4_` headings. SITNA wrote an HTML table named `.xls` with the values unescaped, and a feature that lacked an attribute had its later values under the wrong headers. The SITNA map engine is patched ([#753](https://github.com/sitmun/sitmun/issues/753)).
 - **Login**: When an external provider such as CAS accepts a person who cannot enter SITMUN, the message says **You could not enter SITMUN with this account. Contact the administrator**. It said **Incorrect access data**.
 - **Password recovery**: The page asks for the email address. It offered the user name too, but refused it.
 - **Password recovery**: When the server sends no mail, the page says so and why: too many requests, or an error. It said that the code was on its way beside a general error. A wrong code shows one message, not two. After too many codes tried from one address, the page says to try again in a few minutes.
