@@ -11,23 +11,23 @@ catalog:
   '@ag-grid-community/csv-export': 32.3.9
   '@ag-grid-community/infinite-row-model': 32.3.9
   '@ag-grid-community/styles': 32.3.9
-  '@angular-eslint/builder': 22.8.0
-  '@angular-eslint/eslint-plugin': 22.8.0
-  '@angular-eslint/eslint-plugin-template': 22.8.0
-  '@angular-eslint/schematics': 22.8.0
-  '@angular-eslint/template-parser': 22.8.0
+  '@angular-eslint/builder': 22.9.0
+  '@angular-eslint/eslint-plugin': 22.9.0
+  '@angular-eslint/eslint-plugin-template': 22.9.0
+  '@angular-eslint/schematics': 22.9.0
+  '@angular-eslint/template-parser': 22.9.0
   '@angular/build': 22.3.2
   '@angular/cdk': 22.3.4
   '@angular/cli': 22.3.2
-  '@angular/common': 22.3.3
-  '@angular/compiler': 22.3.3
-  '@angular/compiler-cli': 22.3.3
-  '@angular/core': 22.3.3
-  '@angular/forms': 22.3.3
-  '@angular/language-service': 22.3.3
+  '@angular/common': 22.3.4
+  '@angular/compiler': 22.3.4
+  '@angular/compiler-cli': 22.3.4
+  '@angular/core': 22.3.4
+  '@angular/forms': 22.3.4
+  '@angular/language-service': 22.3.4
   '@angular/material': 22.3.4
-  '@angular/platform-browser': 22.3.3
-  '@angular/router': 22.3.3
+  '@angular/platform-browser': 22.3.4
+  '@angular/router': 22.3.4
   '@capacitor-community/device': 8.0.0
   '@capacitor-community/sqlite': 8.1.1
   '@capacitor/android': 8.6.0
@@ -81,7 +81,7 @@ catalog:
   '@types/node': 24.19.2
   '@types/uri-templates': 0.1.34
   '@eslint/js': 10.0.1
-  angular-eslint: 22.8.0
+  angular-eslint: 22.9.0
   bootstrap: 5.3.7
   capacitor-native-settings: 8.2.0
   cesium: 1.142.0
